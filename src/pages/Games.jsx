@@ -849,6 +849,7 @@ export default function Games() {
       return;
     }
 
+    track("finished_attempt", { game_id: gid, time_ms: Math.round(numericTime) });
     scoreSubmitInFlightRef.current = true;
     let submissionAccepted = false;
     try {
