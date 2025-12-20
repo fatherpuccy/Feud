@@ -1,7 +1,7 @@
 import apiClient from "./apiClient";
 import { handleApiError } from "./errors";
 
-export const SERVICE_BASE_URL = "https://xjis-hj9i-gafl.n7e.xano.io/api:EJJ0vu-B";
+export const SERVICE_BASE_URL = process.env.REACT_APP_FEUD_API_BASE_URL + "/api:EJJ0vu-B";
 
 export async function paymentFinalizeGamePrizesPOST(options = {}) {
   const { pathParams = {}, query, data, headers } = options;

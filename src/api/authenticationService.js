@@ -1,7 +1,7 @@
 import apiClient, { setAuthTokens } from "./apiClient";
 import { handleApiError } from "./errors";
 
-export const SERVICE_BASE_URL = "https://xjis-hj9i-gafl.n7e.xano.io/api:WktSvDzD";
+export const SERVICE_BASE_URL = process.env.REACT_APP_FEUD_API_BASE_URL + "/api:WktSvDzD";
 
 export async function authenticationAuthLoginPOST(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
