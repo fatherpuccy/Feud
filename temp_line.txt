@@ -1,0 +1,1 @@
+                  {countdown.done ? "Game Started" : (countdown.text || "—")}

@@ -1,0 +1,18 @@
+// Add platform_revenue record
+query platform_revenue verb=POST {
+  api_group = "Feud Gaming Platform"
+
+  input {
+    dblink {
+      table = "platform_revenue"
+    }
+  }
+
+  stack {
+    db.add platform_revenue {
+      data = {created_at: "now"}
+    } as $platform_revenue
+  }
+
+  response = $platform_revenue
+}
