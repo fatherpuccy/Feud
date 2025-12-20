@@ -7,6 +7,7 @@ import AttemptResultPopup from "../components/AttemptResultPopup";
 import { motion, AnimatePresence } from "framer-motion";
 import { feudGamingPlatformCheckGameStatusGET, feudGamingPlatformGetUpcomingGamesGET, feudGamingPlatformGetWinnerResultsGET, feudGamingPlatformGameGET, feudGamingPlatformSubmitGameScorePOST, SERVICE_BASE_URL, feudGamingPlatformGameRoomGET } from "../api/feudgamingplatformService";
 import { paymentPaymentCheckoutPOST } from "../api/paymentService";
+import { track } from "@vercel/analytics";
 import apiClient from "../api/apiClient";
 import { Loading } from "../components/Loading";
 import resolveImageUrl from "../lib/resolveImageUrl";
@@ -685,6 +686,7 @@ export default function Games() {
 
   const handleJoin = (gid) => {
     if (!gid) return;
+    track("join_game", { game_id: gid });
     if (!user) {
       setAuthOpen(true);
       return;
