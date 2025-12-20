@@ -14,6 +14,7 @@ import { useAuth } from "../hooks/useAuth";
 import apiClient from "../api/apiClient";
 import { SERVICE_BASE_URL, feudGamingPlatformGetUpcomingGamesGET, feudGamingPlatformGetActiveGamesGET, feudGamingPlatformGetWinnerResultsGET, feudGamingPlatformSubmitGameScorePOST, feudGamingPlatformCheckGameStatusGET, feudGamingPlatformGameGameIdGET, feudGamingPlatformGameRoomGET, feudGamingPlatformGetLoggedInUserGET, feudGamingPlatformGamePassAccessGET } from "../api/feudgamingplatformService";
 import { paymentPaymentCheckoutPOST } from "../api/paymentService";
+import { track } from "@vercel/analytics";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import DottedMap from "dotted-map";
 
@@ -1489,6 +1490,17 @@ export default function Landing() {
                 if (Object.prototype.hasOwnProperty.call(res, "retry_granted")) {
                   const granted = Boolean(res.retry_granted);
                   if (granted) {
+                    const payload = {};
+                    if (userId != null) payload.referrer_id = userId;
+                    if (res?.referred_user_id != null) payload.referred_user_id = res.referred_user_id;
+                    if (res?.game_pass_id != null) payload.game_pass_id = res.game_pass_id;
+                    if (res?.amount != null) payload.purchase_amount = res.amount;
+                    if (res?.currency != null) payload.currency = res.currency;
+                    if (Object.keys(payload).length) {
+                      track("free_retry_granted", payload);
+                    } else {
+                      track("free_retry_granted");
+                    }
                     setRetryBalance((prev) => {
                       const numeric = Number(prev);
                       return Number.isFinite(numeric) ? numeric + 1 : 1;
