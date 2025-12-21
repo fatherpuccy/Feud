@@ -1446,104 +1446,123 @@ export default function Landing() {
 
       {/* Listen for game completion from the iframe via postMessage */}
       {playOpen && (
-        <MessageListener playingGame={playingGame} iframeRef={iframeRef} onComplete={async (timeMs) => {
-          const gid =
-            playingGame?.id ||
-            playingGame?.game_id ||
-            upcoming?.id ||
-            upcoming?.game_id ||
-            null;
-          let submissionAccepted = false;
-          const numericTime = Number(timeMs);
-          if (gid != null && Number.isFinite(numericTime) && numericTime > 0) {
-            try {
-              const payload = {
-                game_id: Number(gid),
-                completion_time: Math.round(numericTime),
-              };
-              setLastScore(payload.completion_time);
-              if (user) {
-                if (user.username || user.name) {
-                  payload.username = user.username || user.name;
-                }
-                if (user.email) {
-                  payload.email = user.email;
-                }
-              }
-              if (currentPlayIsRetry) {
-                payload.is_retry = true;
-              }
-              const res = await feudGamingPlatformSubmitGameScorePOST({ data: payload });
-              submissionAccepted = res != null;
-              if (submissionAccepted && res && typeof res === "object") {
-                const completionVal =
-                  res.completion_time ??
-                  res.time ??
-                  res.time_ms ??
-                  res.timeMs ??
-                  res.duration ??
-                  res.score ??
-                  null;
-                if (Number.isFinite(Number(completionVal)) && Number(completionVal) > 0) {
-                  setLastScore(Math.round(Number(completionVal)));
-                }
-                if (Object.prototype.hasOwnProperty.call(res, "retry_granted")) {
-                  const granted = Boolean(res.retry_granted);
-                  if (granted) {
-                    const payload = {};
-                    if (userId != null) payload.referrer_id = userId;
-                    if (res?.referred_user_id != null) payload.referred_user_id = res.referred_user_id;
-                    if (res?.game_pass_id != null) payload.game_pass_id = res.game_pass_id;
-                    if (res?.amount != null) payload.purchase_amount = res.amount;
-                    if (res?.currency != null) payload.currency = res.currency;
-                    if (Object.keys(payload).length) {
-                      track("free_retry_granted", payload);
-                    } else {
-                      track("free_retry_granted");
-                    }
-                    setRetryBalance((prev) => {
-                      const numeric = Number(prev);
-                      return Number.isFinite(numeric) ? numeric + 1 : 1;
-                      });
+        <MessageListener
+          playingGame={playingGame}
+          iframeRef={iframeRef}
+          onComplete={async (timeMs) => {
+            const gid =
+              playingGame?.id ||
+              playingGame?.game_id ||
+              upcoming?.id ||
+              upcoming?.game_id ||
+              null;
+            let submissionAccepted = false;
+            const numericTime = Number(timeMs);
+            let attemptNumber = null;
+            if (gid != null && Number.isFinite(numericTime) && numericTime > 0) {
+              try {
+                const payload = {
+                  game_id: Number(gid),
+                  completion_time: Math.round(numericTime),
+                };
+                setLastScore(payload.completion_time);
+                if (user) {
+                  if (user.username || user.name) {
+                    payload.username = user.username || user.name;
+                  }
+                  if (user.email) {
+                    payload.email = user.email;
                   }
                 }
+                if (currentPlayIsRetry) {
+                  payload.is_retry = true;
+                }
+                const res = await feudGamingPlatformSubmitGameScorePOST({ data: payload });
+                submissionAccepted = res != null;
+                if (submissionAccepted && res && typeof res === "object") {
+                  attemptNumber = res.attempt_number ?? attemptNumber;
+                  const completionVal =
+                    res.completion_time ??
+                    res.time ??
+                    res.time_ms ??
+                    res.timeMs ??
+                    res.duration ??
+                    res.score ??
+                    null;
+                  if (Number.isFinite(Number(completionVal)) && Number(completionVal) > 0) {
+                    setLastScore(Math.round(Number(completionVal)));
+                  }
+                  if (Object.prototype.hasOwnProperty.call(res, "retry_granted")) {
+                    const granted = Boolean(res.retry_granted);
+                    if (granted) {
+                      const payload = {};
+                      if (userId != null) payload.referrer_id = userId;
+                      if (res?.referred_user_id != null) payload.referred_user_id = res.referred_user_id;
+                      if (res?.game_pass_id != null) payload.game_pass_id = res.game_pass_id;
+                      if (res?.amount != null) payload.purchase_amount = res.amount;
+                      if (res?.currency != null) payload.currency = res.currency;
+                      if (Object.keys(payload).length) {
+                        track("free_retry_granted", payload);
+                      } else {
+                        track("free_retry_granted");
+                      }
+                      setRetryBalance((prev) => {
+                        const numeric = Number(prev);
+                        return Number.isFinite(numeric) ? numeric + 1 : 1;
+                      });
+                    }
+                  }
+                }
+              } catch (_) {
+                // ignore submission errors; still close overlay
               }
-            } catch (_) {
-              // ignore submission errors; still close overlay
             }
-          }
-          if (submissionAccepted) {
-            lastGameIdRef.current = gid;
-            if (!currentPlayIsRetry) {
-              setHasCompletedPaidAttempt(true);
+            if (submissionAccepted) {
+              if (!currentPlayIsRetry && hasCompletedPaidAttempt) {
+                const paidPayload = {};
+                if (userId != null) paidPayload.user_id = userId;
+                if (gid != null) paidPayload.game_id = gid;
+                if (attemptNumber != null) paidPayload.attempt_number = attemptNumber;
+                if (Object.keys(paidPayload).length) {
+                  track("paid_retry_used", paidPayload);
+                } else {
+                  track("paid_retry_used");
+                }
+              }
+              lastGameIdRef.current = gid;
+              if (!currentPlayIsRetry) {
+                setHasCompletedPaidAttempt(true);
+              }
+              if (currentPlayIsRetry) {
+                setRetryBalance((prev) => {
+                  const numeric = Number(prev);
+                  return Number.isFinite(numeric) ? Math.max(numeric - 1, 0) : 0;
+                });
+              }
+              setCurrentPlayIsRetry(false);
+              clearResumeAttempt();
+              setPlayOpen(false);
+              setPlayingGame(null);
+              try {
+                await refreshRetryBalance();
+              } catch (_) {}
+              try {
+                await fetchLatestRankForGame(gid || lastGameIdRef.current);
+              } catch (_) {
+                setResultPopupOpen(true);
+              }
+            } else {
+              // Treat incomplete/invalid runs as unused attempts
+              setCurrentPlayIsRetry(false);
+              clearResumeAttempt();
+              setPlayOpen(false);
+              setPlayingGame(null);
+              setLastScore(null);
             }
-            if (currentPlayIsRetry) {
-              setRetryBalance((prev) => {
-                const numeric = Number(prev);
-                return Number.isFinite(numeric) ? Math.max(numeric - 1, 0) : 0;
-              });
-            }
-            setCurrentPlayIsRetry(false);
-            clearResumeAttempt();
-            setPlayOpen(false);
-            setPlayingGame(null);
-            try {
-              await refreshRetryBalance();
-            } catch (_) {}
-            try {
-              await fetchLatestRankForGame(gid || lastGameIdRef.current);
-            } catch (_) {
-              setResultPopupOpen(true);
-            }
-          } else {
-            // Treat incomplete/invalid runs as unused attempts
-            setCurrentPlayIsRetry(false);
-            clearResumeAttempt();
-            setPlayOpen(false);
-            setPlayingGame(null);
-            setLastScore(null);
-          }
-        }} allowedOrigin={allowedOriginRef.current} getElapsedMs={getCurrentAttemptElapsedMs} />
+          }}
+          allowedOrigin={allowedOriginRef.current}
+          getElapsedMs={getCurrentAttemptElapsedMs}
+        />
       )}
 
       {/* Second section keeps the global gradient visible */}
