@@ -1,7 +1,7 @@
 import apiClient from "./apiClient";
 import { handleApiError } from "./errors";
 
-export const SERVICE_BASE_URL = process.env.REACT_APP_FEUD_API_BASE_URL + "/api:EJJ0vu-B";
+export const SERVICE_BASE_URL = (process.env.REACT_APP_FEUD_API_BASE_URL || "").replace(/\/$/, "") + "/api:EJJ0vu-B";
 
 export async function paymentFinalizeGamePrizesPOST(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
@@ -137,3 +137,4 @@ const paymentService = {
 };
 
 export default paymentService;
+

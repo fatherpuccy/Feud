@@ -1,7 +1,7 @@
 import apiClient from "./apiClient";
 import { handleApiError } from "./errors";
 
-export const SERVICE_BASE_URL = process.env.REACT_APP_FEUD_API_BASE_URL + "/api:8plt-Tpu";
+export const SERVICE_BASE_URL = (process.env.REACT_APP_FEUD_API_BASE_URL || "").replace(/\/$/, "") + "/api:8plt-Tpu";
 
 export async function feudGamingPlatformAutoCloseGamesPATCH(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
@@ -684,3 +684,4 @@ const feudGamingPlatformService = {
 };
 
 export default feudGamingPlatformService;
+

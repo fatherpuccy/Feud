@@ -1,7 +1,7 @@
 import apiClient, { setAuthTokens } from "./apiClient";
 import { handleApiError } from "./errors";
 
-export const SERVICE_BASE_URL = process.env.REACT_APP_FEUD_API_BASE_URL + "/api:WktSvDzD";
+export const SERVICE_BASE_URL = (process.env.REACT_APP_FEUD_API_BASE_URL || "").replace(/\/$/, "") + "/api:WktSvDzD";
 
 export async function authenticationAuthLoginPOST(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
@@ -62,3 +62,4 @@ export async function authenticationAuthSignupPOST(options = {}) {
 const authenticationService = { authenticationAuthLoginPOST, authenticationAuthMeGET, authenticationAuthSignupPOST };
 
 export default authenticationService;
+
