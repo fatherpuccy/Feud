@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useRef, useCallback } from "react";
+﻿import { useEffect, useMemo, useState, useRef, useCallback } from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence, useInView } from "framer-motion";
 import { Clock3, Gamepad2, Trophy } from "lucide-react";
@@ -317,19 +317,19 @@ export default function Landing() {
   const countdown = useCountdown(startTime, { remainingMs: upcoming?.time_until_start_ms });
   const countdownParts = countdown?.parts;
   const formattedCountdown = {
-    days: countdownParts?.days ?? "—",
-    hours: countdownParts?.hours ?? "—",
-    minutes: countdownParts?.minutes ?? "—",
-    seconds: countdownParts?.seconds != null ? String(countdownParts.seconds).padStart(2, "0") : "—",
+    days: countdownParts?.days ?? "â€”",
+    hours: countdownParts?.hours ?? "â€”",
+    minutes: countdownParts?.minutes ?? "â€”",
+    seconds: countdownParts?.seconds != null ? String(countdownParts.seconds).padStart(2, "0") : "â€”",
   };
   const nextStartTime = useMemo(() => nextUpcoming?.start_time || nextUpcoming?.start_at || nextUpcoming?.start, [nextUpcoming]);
   const nextCountdown = useCountdown(nextStartTime, { remainingMs: nextUpcoming?.time_until_start_ms });
   const nextCountdownParts = nextCountdown?.parts;
   const formattedNextCountdown = {
-    days: nextCountdownParts?.days ?? "—",
-    hours: nextCountdownParts?.hours ?? "—",
-    minutes: nextCountdownParts?.minutes ?? "—",
-    seconds: nextCountdownParts?.seconds != null ? String(nextCountdownParts.seconds).padStart(2, "0") : "—",
+    days: nextCountdownParts?.days ?? "â€”",
+    hours: nextCountdownParts?.hours ?? "â€”",
+    minutes: nextCountdownParts?.minutes ?? "â€”",
+    seconds: nextCountdownParts?.seconds != null ? String(nextCountdownParts.seconds).padStart(2, "0") : "â€”",
   };
   const referralSphereImages = useMemo(
     () => [
@@ -1160,11 +1160,11 @@ export default function Landing() {
   }, [handlePaidRetryPurchase, lastGameIdRef, nextUpcoming, playingGame, selectedGameId, upcoming]);
 
   const worldMapDots = useMemo(() => [
-    { start: { lat: 37.7749, lng: -122.4194 }, end: { lat: 6.5244, lng: 3.3792 } },   // SF → Lagos
-    { start: { lat: 25.7617, lng: -80.1918 }, end: { lat: -33.9249, lng: 18.4241 } }, // Miami → Cape Town
-    { start: { lat: 51.5074, lng: -0.1278 }, end: { lat: 28.6139, lng: 77.2090 } },   // London → New Delhi
-    { start: { lat: 55.7558, lng: 37.6173 }, end: { lat: 1.3521, lng: 103.8198 } },   // Moscow → Singapore
-    { start: { lat: 35.6762, lng: 139.6503 }, end: { lat: -33.8688, lng: 151.2093 } },// Tokyo → Sydney
+    { start: { lat: 37.7749, lng: -122.4194 }, end: { lat: 6.5244, lng: 3.3792 } },   // SF â†’ Lagos
+    { start: { lat: 25.7617, lng: -80.1918 }, end: { lat: -33.9249, lng: 18.4241 } }, // Miami â†’ Cape Town
+    { start: { lat: 51.5074, lng: -0.1278 }, end: { lat: 28.6139, lng: 77.2090 } },   // London â†’ New Delhi
+    { start: { lat: 55.7558, lng: 37.6173 }, end: { lat: 1.3521, lng: 103.8198 } },   // Moscow â†’ Singapore
+    { start: { lat: 35.6762, lng: 139.6503 }, end: { lat: -33.8688, lng: 151.2093 } },// Tokyo â†’ Sydney
   ], []);
 
   const handleDiscordClick = useCallback((e) => {
@@ -1198,7 +1198,7 @@ export default function Landing() {
   ];
 
   const footerCopyright = {
-    text: "© Feud, 2025",
+    text: "Â© Feud, 2025",
     license: "All rights reserved.",
   };
 
@@ -1419,7 +1419,7 @@ export default function Landing() {
                 className="text-gray-500 hover:text-gray-700"
                 aria-label="Close"
               >
-                ✕
+                âœ•
               </button>
             </div>
             <div className="absolute inset-0 p-0">
@@ -1858,7 +1858,7 @@ export default function Landing() {
             </p>
             <div className="pt-2">
               <a
-                href="https://discord.gg/5atgCgFv"
+                href="https://discord.gg/GbhR24d8vz"
                 target="_blank"
                 rel="noreferrer"
                 onClick={handleDiscordClick}
