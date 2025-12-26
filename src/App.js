@@ -67,6 +67,11 @@ function App() {
         ) : (
           <div className="min-h-screen flex items-center justify-center bg-neutral-950 text-neutral-100 px-6">
             <div className="max-w-lg text-center space-y-4">
+              <img
+                src="/feud-logo.png"
+                alt="Feud"
+                className="mx-auto h-12 w-auto"
+              />
               <p className="text-xs uppercase tracking-[0.4em] text-neutral-400">Desktop Only</p>
               <h1 className="text-3xl font-semibold">Feud runs best on desktop.</h1>
               <p className="text-base text-neutral-300">
