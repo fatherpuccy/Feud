@@ -70,7 +70,7 @@ function App() {
               <img
                 src="/feud-logo.png"
                 alt="Feud"
-                className="mx-auto h-12 w-auto"
+                className="mx-auto h-24 w-auto"
               />
               <p className="text-xs uppercase tracking-[0.4em] text-neutral-400">Desktop Only</p>
               <h1 className="text-3xl font-semibold">Feud runs best on desktop.</h1>
