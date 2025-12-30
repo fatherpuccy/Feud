@@ -1341,14 +1341,10 @@ export default function Landing() {
                     disabled={cta.disabled}
                     onClick={cta.action}
                     className={`w-full ${btnStyle} text-white py-3 rounded-lg text-lg font-medium disabled:opacity-50`}
-                    initial={{ opacity: 0, scale: 0.98 }}
-                    animate={cta.label === 'Play Now' ? { opacity: 1, scale: [1, 1.04, 1], boxShadow: [
-                      '0 0 0 0 rgba(234,88,12,0.6)',
-                      '0 0 0 12px rgba(234,88,12,0)',
-                      '0 0 0 0 rgba(234,88,12,0)'
-                    ] } : { opacity: 1, scale: 1 }}
+                    initial={cta.label === 'Play Now' ? false : { opacity: 0, scale: 0.98 }}
+                    animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0 }}
-                    transition={cta.label === 'Play Now' ? { duration: 1.4, repeat: Infinity, repeatType: 'loop', ease: 'easeInOut' } : { duration: 0.3, ease: 'easeOut' }}
+                    transition={cta.label === 'Play Now' ? { duration: 0 } : { duration: 0.3, ease: 'easeOut' }}
                   >
                     {cta.label}
                   </motion.button>
@@ -1383,14 +1379,11 @@ export default function Landing() {
         open={buyOpen}
         onClose={() => setBuyOpen(false)}
         gameId={selectedGameId ?? (upcoming?.id || upcoming?.game_id)}
-        onPurchased={(id, meta) => {
+        onPurchased={(id) => {
           if (id != null) {
             setPurchasedIds(prev => { const next = new Set(prev); next.add(String(id)); return next; });
           }
           setBuyOpen(false);
-          if (meta?.fromTestPay) {
-            startGameAfterPurchase(id || selectedGameId || upcoming?.id || upcoming?.game_id, { openPopup: true });
-          }
         }}
       />
 
@@ -1660,14 +1653,10 @@ export default function Landing() {
                           disabled={nextCtaConfig.disabled}
                           onClick={nextCtaConfig.action}
                           className={`w-full ${nextBtnStyle} text-white py-3 rounded-lg text-lg font-medium disabled:opacity-50`}
-                          initial={{ opacity: 0, scale: 0.98 }}
-                          animate={nextCtaConfig.label === 'Play Now' ? { opacity: 1, scale: [1, 1.04, 1], boxShadow: [
-                            '0 0 0 0 rgba(234,88,12,0.6)',
-                            '0 0 0 12px rgba(234,88,12,0)',
-                            '0 0 0 0 rgba(234,88,12,0)'
-                          ] } : { opacity: 1, scale: 1 }}
+                          initial={nextCtaConfig.label === 'Play Now' ? false : { opacity: 0, scale: 0.98 }}
+                          animate={{ opacity: 1, scale: 1 }}
                           exit={{ opacity: 0 }}
-                          transition={nextCtaConfig.label === 'Play Now' ? { duration: 1.4, repeat: Infinity, repeatType: 'loop', ease: 'easeInOut' } : { duration: 0.3, ease: 'easeOut' }}
+                          transition={nextCtaConfig.label === 'Play Now' ? { duration: 0 } : { duration: 0.3, ease: 'easeOut' }}
                         >
                           {nextCtaConfig.label}
                         </motion.button>

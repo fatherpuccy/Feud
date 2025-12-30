@@ -115,7 +115,6 @@ export default function BuyAccessModal({ open, onClose, gameId, onPurchased }) {
     }
   };
 
-
   return (
     <AnimatePresence>
       {open && (
