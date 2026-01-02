@@ -196,10 +196,32 @@ export default function Landing() {
 
       <section className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-20">
         <div className="rounded-3xl border border-neutral-200 bg-white/80 p-6 shadow-xl backdrop-blur">
-          <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr]">
+          <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr]">
             <div>
-              <div className="text-xs uppercase tracking-[0.3em] text-neutral-500">Feud preview</div>
-              <h2 className="mt-3 text-2xl font-semibold text-neutral-900" style={{ fontFamily: "'Vollkorn', serif" }}>
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 overflow-hidden rounded-full bg-neutral-200">
+                  <div className="h-full w-full bg-gradient-to-br from-neutral-100 via-neutral-200 to-neutral-300" />
+                </div>
+                <div className="text-sm font-semibold text-neutral-900">@trackvault</div>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-4">
+              <div className="col-span-2 h-56 overflow-hidden rounded-2xl bg-neutral-200">
+                <div className="h-full w-full bg-gradient-to-br from-neutral-200 via-neutral-300 to-neutral-100" />
+              </div>
+              <div className="h-40 overflow-hidden rounded-2xl bg-neutral-200">
+                <div className="h-full w-full bg-gradient-to-br from-neutral-100 via-neutral-200 to-neutral-300" />
+              </div>
+              <div className="h-40 overflow-hidden rounded-2xl bg-neutral-200">
+                <div className="h-full w-full bg-gradient-to-br from-neutral-300 via-neutral-200 to-neutral-100" />
+              </div>
+              <div className="col-span-2 h-36 overflow-hidden rounded-2xl bg-neutral-900 text-neutral-200 flex items-center justify-center text-sm font-semibold">
+                Video preview
+              </div>
+              </div>
+            </div>
+
+            <div className="pt-14">
+              <h2 className="text-2xl font-semibold text-neutral-900" style={{ fontFamily: "'Vollkorn', serif" }}>
                 Limited Edition Track Car
               </h2>
               <p className="mt-2 text-sm text-neutral-600">
@@ -222,21 +244,6 @@ export default function Landing() {
                 >
                   Buy Access - $6
                 </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="col-span-2 h-56 overflow-hidden rounded-2xl bg-neutral-200">
-                <div className="h-full w-full bg-gradient-to-br from-neutral-200 via-neutral-300 to-neutral-100" />
-              </div>
-              <div className="h-40 overflow-hidden rounded-2xl bg-neutral-200">
-                <div className="h-full w-full bg-gradient-to-br from-neutral-100 via-neutral-200 to-neutral-300" />
-              </div>
-              <div className="h-40 overflow-hidden rounded-2xl bg-neutral-200">
-                <div className="h-full w-full bg-gradient-to-br from-neutral-300 via-neutral-200 to-neutral-100" />
-              </div>
-              <div className="col-span-2 h-36 overflow-hidden rounded-2xl bg-neutral-900 text-neutral-200 flex items-center justify-center text-sm font-semibold">
-                Video preview
               </div>
             </div>
           </div>
