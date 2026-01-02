@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import NavBar from './components/NavBar';
 import Games from './pages/Games';
+import Feuds from './pages/Feuds';
+import FeudDetail from './pages/FeudDetail';
+import FeudPlay from './pages/FeudPlay';
+import FeudConfirm from './pages/FeudConfirm';
+import CreateFeud from './pages/CreateFeud';
+import SellerDashboard from './pages/SellerDashboard';
 import Landing from './pages/Landing';
 import GameWait from './pages/GameWait';
 import Profile from './pages/Profile';
@@ -16,14 +22,22 @@ import ThemeToggle from './components/ThemeToggle';
 function AppShell() {
   const location = useLocation();
   const hideNav = location.pathname === '/login' || location.pathname === '/signup';
+  const isLanding = location.pathname === '/';
 
   return (
     <div className="relative min-h-screen flex flex-col">
       {!hideNav && <NavBar />}
-      <main className={`page-shell flex-1 ${hideNav ? '' : 'pt-16 md:pt-20'}`}>
+      <main className={`page-shell flex-1 ${hideNav || isLanding ? '' : 'pt-16 md:pt-20'}`}>
         <Routes>
           <Route path="/" element={<Landing />} />
+          <Route path="/feuds" element={<Feuds />} />
+          <Route path="/feud/:id" element={<FeudDetail />} />
+          <Route path="/feud/:id/play" element={<FeudPlay />} />
+          <Route path="/feud/:id/confirm" element={<FeudConfirm />} />
+          <Route path="/create" element={<CreateFeud />} />
+          <Route path="/dashboard" element={<SellerDashboard />} />
           <Route path="/games" element={<Games />} />
+          <Route path="/legacy-landing" element={<Navigate to="/" replace />} />
           <Route path="/game/:id/wait" element={<GameWait />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/player/:id" element={<PlayerProfile />} />

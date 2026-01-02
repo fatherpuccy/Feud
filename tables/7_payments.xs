@@ -1,4 +1,5 @@
 // Stores all payment transactions from Feud, including user, game, amount, and Stripe payment details.
+// Deprecated: replaced by feud_payment and feud_payout for the marketplace pivot.
 table payments {
   auth = false
 

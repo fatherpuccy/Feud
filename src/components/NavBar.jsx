@@ -38,9 +38,17 @@ export default function NavBar() {
             <NavLink to="/" className={navItem} end>
               Home
             </NavLink>
-            <NavLink to="/games" className={navItem}>
-              Games
+            <NavLink to="/feuds" className={navItem}>
+              Discover
             </NavLink>
+            <NavLink to="/create" className={navItem}>
+              Create
+            </NavLink>
+            {user && (
+              <NavLink to="/dashboard" className={navItem}>
+                Dashboard
+              </NavLink>
+            )}
             {!user && (
               <NavLink to="/login" className={navItem}>
                 Log In

@@ -1,0 +1,29 @@
+table feud_dispute {
+  auth = false
+
+  schema {
+    int id
+    timestamp created_at?=now
+    int feud_id {
+      table = "feud"
+    }
+  
+    int winner_user_id {
+      table = "user"
+    }
+  
+    text reason filters=trim
+    enum status {
+      values = ["open", "under_review", "resolved_refund", "resolved_release"]
+    }
+  
+    text resolution_notes? filters=trim
+  }
+
+  index = [
+    {type: "primary", field: [{name: "id"}]}
+    {type: "btree", field: [{name: "feud_id", op: "asc"}]}
+    {type: "btree", field: [{name: "winner_user_id", op: "asc"}]}
+    {type: "btree", field: [{name: "status", op: "asc"}]}
+  ]
+}

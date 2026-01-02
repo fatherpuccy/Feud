@@ -1,4 +1,5 @@
 // Game room information
+// Deprecated: replaced by feud_entry and feud_attempt for the marketplace pivot.
 table game_room {
   auth = false
 

@@ -1,0 +1,90 @@
+// Submit a completion time and update best attempt for a paid entry
+function "feud/submit_attempt" {
+  input {
+    // Feud id for the attempt
+    int feud_id
+  
+    // User id for the attempt
+    int user_id
+  
+    // Completion time in milliseconds
+    int time_ms filters=min:1
+  }
+
+  stack {
+    db.get feud {
+      field_name = "id"
+      field_value = $input.feud_id
+    } as $feud
+  
+    precondition ($feud != null) {
+      error_type = "inputerror"
+      error = "Feud not found"
+    }
+  
+    precondition ($feud.status == "active") {
+      error_type = "inputerror"
+      error = "Feud is not active"
+    }
+  
+    var $now_ms {
+      value = "now"|to_ms
+    }
+  
+    var $end_ms {
+      value = $feud.end_time|to_ms
+    }
+  
+    precondition ($end_ms == null || $now_ms <= $end_ms) {
+      error_type = "inputerror"
+      error = "Feud has ended"
+    }
+  
+    db.query feud_entry {
+      where = $db.feud_entry.feud_id == $input.feud_id && $db.feud_entry.user_id == $input.user_id
+      return = {type: "list"}
+    } as $entries
+  
+    var $entry {
+      value = $entries|first
+    }
+  
+    precondition ($entry != null) {
+      error_type = "inputerror"
+      error = "Entry not found"
+    }
+  
+    precondition ($entry.status == "paid") {
+      error_type = "inputerror"
+      error = "Entry is not paid"
+    }
+  
+    db.add feud_attempt {
+      data = {
+        feud_id : $input.feud_id
+        user_id : $input.user_id
+        entry_id: $entry.id
+        time_ms : $input.time_ms
+      }
+    } as $attempt
+  
+    var $should_update_best {
+      value = $entry.best_time_ms == null || $input.time_ms < $entry.best_time_ms
+    }
+  
+    conditional {
+      if ($should_update_best) {
+        db.edit feud_entry {
+          field_name = "id"
+          field_value = $entry.id
+          data = {
+            best_time_ms   : $input.time_ms
+            best_attempt_id: $attempt.id
+          }
+        } as $entry
+      }
+    }
+  }
+
+  response = $entry
+}

@@ -6,25 +6,28 @@ table user {
     timestamp created_at?=now
   
     // username
-    text username? filters=trim
+    text username filters=trim
   
-    email? email filters=trim|lower
-    password? password filters=min:8|minAlpha:1|minDigit:1
-    text name filters=trim
-  
-    // user profile picture
-    image? profile_picture?
-  
-    // user bio
-    text bio? filters=trim
-  
+    email email filters=trim|lower
+    password password filters=min:8|minAlpha:1|minDigit:1
+    text first_name filters=trim
+    text last_name filters=trim
+    text phone filters=trim
+    text country_of_residence filters=trim
+    text address_line1 filters=trim
+    text address_line2? filters=trim
+    text city filters=trim
+    text state_region filters=trim
+    text postal_code filters=trim
+    text stripe_account_id? filters=trim
     text referral_code?
-    int total_games_played?
-    int total_games_won?
-    decimal total_earnings?
     int referred_by? {
       table = "user"
     }
+  
+    int total_games_played?
+    int total_games_won?
+    decimal total_earnings?
   
     // number of game passes per user
     int[] relation_to_gamepass? {
@@ -42,5 +45,9 @@ table user {
     {type: "primary", field: [{name: "id"}]}
     {type: "btree", field: [{name: "created_at", op: "desc"}]}
     {type: "btree|unique", field: [{name: "email", op: "asc"}]}
+    {
+      type : "btree|unique"
+      field: [{name: "username", op: "asc"}]
+    }
   ]
 }

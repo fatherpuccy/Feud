@@ -1,0 +1,50 @@
+table feud {
+  auth = false
+
+  schema {
+    int id
+    timestamp created_at?=now
+    int seller_user_id {
+      table = "user"
+    }
+  
+    text title filters=trim
+    text description filters=trim
+    attachment[] item_media?
+    int game_id {
+      table = "game_library"
+    }
+  
+    timestamp start_time
+    timestamp end_time
+    decimal entry_fee_usd?=6 filters=min:0
+    decimal platform_fee_percent?=6 filters=min:0
+    enum status {
+      values = [
+        "draft"
+        "scheduled"
+        "active"
+        "ended"
+        "pending_confirmation"
+        "completed"
+        "cancelled"
+        "disputed"
+        "refunded"
+      ]
+    }
+  
+    int winner_user_id? {
+      table = "user"
+    }
+  
+    int winner_time_ms?
+  }
+
+  index = [
+    {type: "primary", field: [{name: "id"}]}
+    {type: "btree", field: [{name: "seller_user_id", op: "asc"}]}
+    {type: "btree", field: [{name: "status", op: "asc"}]}
+    {type: "btree", field: [{name: "start_time", op: "asc"}]}
+    {type: "btree", field: [{name: "end_time", op: "asc"}]}
+  ]
+}

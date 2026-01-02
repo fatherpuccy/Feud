@@ -147,6 +147,15 @@ export default function Signup() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [country, setCountry] = useState("");
+  const [addressLine1, setAddressLine1] = useState("");
+  const [addressLine2, setAddressLine2] = useState("");
+  const [city, setCity] = useState("");
+  const [stateRegion, setStateRegion] = useState("");
+  const [postalCode, setPostalCode] = useState("");
   const [referral, setReferral] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -268,7 +277,22 @@ export default function Signup() {
     setError("");
     setIsLoading(true);
     try {
-      await signup({ email, password, username, referral, referral_code: username });
+      await signup({
+        email,
+        password,
+        username,
+        first_name: firstName.trim(),
+        last_name: lastName.trim(),
+        phone: phone.trim(),
+        country_of_residence: country.trim(),
+        address_line1: addressLine1.trim(),
+        address_line2: addressLine2.trim(),
+        city: city.trim(),
+        state_region: stateRegion.trim(),
+        postal_code: postalCode.trim(),
+        referral,
+        referral_code: username,
+      });
       if (referral) {
         try {
           await feudGamingPlatformReferralRedeemPOST({ data: { referral_code: referral } });
@@ -557,6 +581,45 @@ export default function Signup() {
           </div>
 
           <form onSubmit={onSubmit} className="space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label htmlFor="first_name" className="text-sm font-medium dark:text-white">
+                  First name
+                </label>
+                <div className="relative">
+                  <input
+                    id="first_name"
+                    type="text"
+                    placeholder="Anna"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    onFocus={() => setIsTyping(true)}
+                    onBlur={() => setIsTyping(false)}
+                    required
+                    className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <label htmlFor="last_name" className="text-sm font-medium dark:text-white">
+                  Last name
+                </label>
+                <div className="relative">
+                  <input
+                    id="last_name"
+                    type="text"
+                    placeholder="Johnson"
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    onFocus={() => setIsTyping(true)}
+                    onBlur={() => setIsTyping(false)}
+                    required
+                    className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
             <div className="space-y-2">
               <label htmlFor="username" className="text-sm font-medium dark:text-white">
                 Username
@@ -605,7 +668,7 @@ export default function Signup() {
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
-                  placeholder="••••••••"
+                  placeholder="Create a strong password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -618,6 +681,125 @@ export default function Signup() {
                 >
                   {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
                 </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label htmlFor="phone" className="text-sm font-medium dark:text-white">
+                  Phone
+                </label>
+                <input
+                  id="phone"
+                  type="tel"
+                  placeholder="+1 555 000 0000"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  onFocus={() => setIsTyping(true)}
+                  onBlur={() => setIsTyping(false)}
+                  required
+                  className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
+                />
+              </div>
+              <div className="space-y-2">
+                <label htmlFor="country" className="text-sm font-medium dark:text-white">
+                  Country of residence
+                </label>
+                <input
+                  id="country"
+                  type="text"
+                  placeholder="United States"
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  onFocus={() => setIsTyping(true)}
+                  onBlur={() => setIsTyping(false)}
+                  required
+                  className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="address_line1" className="text-sm font-medium dark:text-white">
+                Address line 1
+              </label>
+              <input
+                id="address_line1"
+                type="text"
+                placeholder="123 Market Street"
+                value={addressLine1}
+                onChange={(e) => setAddressLine1(e.target.value)}
+                onFocus={() => setIsTyping(true)}
+                onBlur={() => setIsTyping(false)}
+                required
+                className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="address_line2" className="text-sm font-medium dark:text-white">
+                Address line 2 (optional)
+              </label>
+              <input
+                id="address_line2"
+                type="text"
+                placeholder="Apt, suite, unit"
+                value={addressLine2}
+                onChange={(e) => setAddressLine2(e.target.value)}
+                onFocus={() => setIsTyping(true)}
+                onBlur={() => setIsTyping(false)}
+                className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <label htmlFor="city" className="text-sm font-medium dark:text-white">
+                  City
+                </label>
+                <input
+                  id="city"
+                  type="text"
+                  placeholder="Los Angeles"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  onFocus={() => setIsTyping(true)}
+                  onBlur={() => setIsTyping(false)}
+                  required
+                  className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
+                />
+              </div>
+              <div className="space-y-2">
+                <label htmlFor="state_region" className="text-sm font-medium dark:text-white">
+                  State / region
+                </label>
+                <input
+                  id="state_region"
+                  type="text"
+                  placeholder="CA"
+                  value={stateRegion}
+                  onChange={(e) => setStateRegion(e.target.value)}
+                  onFocus={() => setIsTyping(true)}
+                  onBlur={() => setIsTyping(false)}
+                  required
+                  className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
+                />
+              </div>
+              <div className="space-y-2">
+                <label htmlFor="postal_code" className="text-sm font-medium dark:text-white">
+                  Postal code
+                </label>
+                <input
+                  id="postal_code"
+                  type="text"
+                  placeholder="90015"
+                  value={postalCode}
+                  onChange={(e) => setPostalCode(e.target.value)}
+                  onFocus={() => setIsTyping(true)}
+                  onBlur={() => setIsTyping(false)}
+                  required
+                  className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
+                />
               </div>
             </div>
 
