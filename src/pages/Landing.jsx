@@ -213,7 +213,7 @@ export default function Landing() {
             <motion.div variants={fadeUp} className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}>
                 <Link
-                  to="/feuds"
+                  to="/login"
                   className="inline-flex items-center rounded-full bg-[#FB5C22] px-8 py-4 text-sm font-semibold text-white shadow-2xl hover:bg-[#e75420]"
                 >
                   Start a Feud
@@ -221,7 +221,7 @@ export default function Landing() {
               </motion.div>
               <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}>
                 <Link
-                  to="/create"
+                  to="/login"
                   className="inline-flex items-center rounded-full border border-neutral-900/40 px-8 py-4 text-sm font-semibold text-neutral-900 backdrop-blur hover:bg-neutral-900 hover:text-white"
                 >
                   Browse upcoming Feuds
@@ -234,7 +234,10 @@ export default function Landing() {
       </section>
 
       <section className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-20">
-        <div className="rounded-3xl border border-neutral-200 bg-white/80 p-6 shadow-xl backdrop-blur">
+        <div
+          className="rounded-3xl border border-neutral-200 bg-white/80 p-6 shadow-xl backdrop-blur"
+          style={{ fontFamily: "'Inter', sans-serif" }}
+        >
           <div className="space-y-8">
             <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr] items-stretch">
               <div>
@@ -373,12 +376,12 @@ export default function Landing() {
               <span className="text-neutral-900 font-semibold">Number of players</span>
               <span className="ml-2">3000</span>
             </div>
-            <button
-              type="button"
+            <Link
+              to="/login"
               className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-[#FB5C22] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#e75420]"
             >
               Join the Feud - $6
-            </button>
+            </Link>
           </div>
         </div>
       </section>

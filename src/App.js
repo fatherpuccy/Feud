@@ -17,29 +17,79 @@ import Login from './pages/Auth/Login';
 import Signup from './pages/Auth/Signup';
 import Disclaimer from './pages/Disclaimer';
 import { AuthProvider } from './hooks/useAuth';
+import { useAuth } from './hooks/useAuth';
 import ThemeToggle from './components/ThemeToggle';
+
+function RequireAuth({ children }) {
+  const { isAuthenticated } = useAuth();
+  if (!isAuthenticated) return <Navigate to="/" replace />;
+  return children;
+}
 
 function AppShell() {
   const location = useLocation();
   const hideNav = location.pathname === '/login' || location.pathname === '/signup';
   const isLanding = location.pathname === '/';
+  const { isAuthenticated } = useAuth();
 
   return (
     <div className="relative min-h-screen flex flex-col">
       {!hideNav && <NavBar />}
       <main className={`page-shell flex-1 ${hideNav || isLanding ? '' : 'pt-16 md:pt-20'}`}>
         <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/feuds" element={<Feuds />} />
-          <Route path="/feud/:id" element={<FeudDetail />} />
-          <Route path="/feud/:id/play" element={<FeudPlay />} />
-          <Route path="/feud/:id/confirm" element={<FeudConfirm />} />
-          <Route path="/create" element={<CreateFeud />} />
-          <Route path="/dashboard" element={<SellerDashboard />} />
-          <Route path="/games" element={<Games />} />
+          <Route path="/" element={isAuthenticated ? <Navigate to="/feuds" replace /> : <Landing />} />
+          <Route
+            path="/feuds"
+            element={(
+              <RequireAuth>
+                <Feuds />
+              </RequireAuth>
+            )}
+          />
+          <Route
+            path="/feud/:id"
+            element={(
+              <RequireAuth>
+                <FeudDetail />
+              </RequireAuth>
+            )}
+          />
+          <Route
+            path="/feud/:id/play"
+            element={(
+              <RequireAuth>
+                <FeudPlay />
+              </RequireAuth>
+            )}
+          />
+          <Route
+            path="/feud/:id/confirm"
+            element={(
+              <RequireAuth>
+                <FeudConfirm />
+              </RequireAuth>
+            )}
+          />
+          <Route
+            path="/create"
+            element={(
+              <RequireAuth>
+                <CreateFeud />
+              </RequireAuth>
+            )}
+          />
+          <Route path="/dashboard" element={<Navigate to="/profile" replace />} />
+          <Route path="/games" element={<Navigate to="/feuds" replace />} />
           <Route path="/legacy-landing" element={<Navigate to="/" replace />} />
           <Route path="/game/:id/wait" element={<GameWait />} />
-          <Route path="/profile" element={<Profile />} />
+          <Route
+            path="/profile"
+            element={(
+              <RequireAuth>
+                <Profile />
+              </RequireAuth>
+            )}
+          />
           <Route path="/player/:id" element={<PlayerProfile />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/login" element={<Login />} />

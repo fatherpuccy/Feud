@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
+import SellerDashboard from "./SellerDashboard";
 import { feudGamingPlatformUserUpdateProfilePATCH } from "../api/feudgamingplatformService";
 
 export default function Profile() {
@@ -271,6 +272,17 @@ export default function Profile() {
           </div>
         </div>
       </form>
+
+      <div className="mt-12">
+        <div className="text-xs uppercase tracking-[0.3em] text-orange-600">Seller</div>
+        <h2 className="mt-2 text-2xl font-semibold text-gray-900">Seller dashboard</h2>
+        <p className="mt-2 text-sm text-gray-600">
+          Manage your feuds and payout readiness in one place.
+        </p>
+        <div className="mt-6">
+          <SellerDashboard embedded />
+        </div>
+      </div>
     </div>
   );
 }

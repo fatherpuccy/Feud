@@ -35,18 +35,9 @@ export default function NavBar() {
           </Link>
 
           <div className="flex items-center gap-2">
-            <NavLink to="/" className={navItem} end>
-              Home
-            </NavLink>
-            <NavLink to="/feuds" className={navItem}>
-              Discover
-            </NavLink>
-            <NavLink to="/create" className={navItem}>
-              Create
-            </NavLink>
             {user && (
-              <NavLink to="/dashboard" className={navItem}>
-                Dashboard
+              <NavLink to="/feuds" className={navItem}>
+                Discover
               </NavLink>
             )}
             {!user && (

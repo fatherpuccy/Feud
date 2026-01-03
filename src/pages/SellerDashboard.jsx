@@ -12,7 +12,7 @@ const formatDateTime = (value) => {
   return d.toLocaleString();
 };
 
-export default function SellerDashboard() {
+export default function SellerDashboard({ embedded = false }) {
   const { user } = useAuth();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -128,13 +128,21 @@ export default function SellerDashboard() {
 
   const formatUsd = (value) => `$${Number(value || 0).toFixed(2)}`;
 
+  const containerClass = embedded
+    ? "w-full"
+    : "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10";
+
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div className="text-xs uppercase tracking-[0.3em] text-orange-600">Seller</div>
-      <h1 className="text-3xl font-bold text-gray-900 mt-2">Seller Dashboard</h1>
-      <p className="text-sm text-gray-600 mt-2">
-        Track your feuds, their status, and payout readiness.
-      </p>
+    <div className={containerClass}>
+      {!embedded && (
+        <>
+          <div className="text-xs uppercase tracking-[0.3em] text-orange-600">Seller</div>
+          <h1 className="text-3xl font-bold text-gray-900 mt-2">Seller Dashboard</h1>
+          <p className="text-sm text-gray-600 mt-2">
+            Track your feuds, their status, and payout readiness.
+          </p>
+        </>
+      )}
 
       {error && <div className="mt-6"><ErrorAlert error={error} /></div>}
       {loading && <Loading />}
