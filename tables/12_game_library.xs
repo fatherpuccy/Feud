@@ -6,7 +6,9 @@ table game_library {
     timestamp created_at?=now
     text title filters=trim
     text description? filters=trim
-    text thumbnail_url? filters=trim
+    file preview_video?
+    int levels_count?
+    int avg_duration_minutes?
     text play_url filters=trim
     enum status {
       values = ["active", "inactive"]

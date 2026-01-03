@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { feudGetList } from "../api/feudMarketplaceService";
+import { feudGetList, gameLibraryList } from "../api/feudMarketplaceService";
 import { Loading } from "../components/Loading";
 import { ErrorAlert } from "../components/ErrorAlert";
 import resolveImageUrl from "../lib/resolveImageUrl";
@@ -110,6 +110,8 @@ export default function Landing() {
   const [feuds, setFeuds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [activeMediaIndex, setActiveMediaIndex] = useState(0);
+  const [mockGame, setMockGame] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -131,6 +133,35 @@ export default function Landing() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadGame() {
+      try {
+        const res = await gameLibraryList({ status: "active", page: 1, per_page: 100 });
+        const list = Array.isArray(res) ? res : res?.items ?? [];
+        const found = list.find((game) => String(game?.title || "").toLowerCase() === "astray");
+        if (!cancelled) setMockGame(found || null);
+      } catch (_) {
+        if (!cancelled) setMockGame(null);
+      }
+    }
+    loadGame();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const mockMedia = useMemo(
+    () => [
+      { type: "image", label: "Front angle" },
+      { type: "image", label: "Interior view" },
+      { type: "image", label: "Rear detail" },
+      { type: "video", label: "Video preview" },
+    ],
+    []
+  );
+  const activeMedia = mockMedia[activeMediaIndex] ?? mockMedia[0];
 
   return (
     <div className="relative overflow-hidden bg-[#f7f1e8]">
@@ -196,48 +227,94 @@ export default function Landing() {
 
       <section className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-20">
         <div className="rounded-3xl border border-neutral-200 bg-white/80 p-6 shadow-xl backdrop-blur">
-          <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr]">
-            <div>
+          <div className="space-y-8">
+            <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr] items-stretch">
+              <div>
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 overflow-hidden rounded-full bg-neutral-200">
                   <div className="h-full w-full bg-gradient-to-br from-neutral-100 via-neutral-200 to-neutral-300" />
                 </div>
                 <div className="text-sm font-semibold text-neutral-900">@trackvault</div>
               </div>
-              <div className="mt-4 grid grid-cols-2 gap-4">
-              <div className="col-span-2 h-56 overflow-hidden rounded-2xl bg-neutral-200">
-                <div className="h-full w-full bg-gradient-to-br from-neutral-200 via-neutral-300 to-neutral-100" />
-              </div>
-              <div className="h-40 overflow-hidden rounded-2xl bg-neutral-200">
-                <div className="h-full w-full bg-gradient-to-br from-neutral-100 via-neutral-200 to-neutral-300" />
-              </div>
-              <div className="h-40 overflow-hidden rounded-2xl bg-neutral-200">
-                <div className="h-full w-full bg-gradient-to-br from-neutral-300 via-neutral-200 to-neutral-100" />
-              </div>
-              <div className="col-span-2 h-36 overflow-hidden rounded-2xl bg-neutral-900 text-neutral-200 flex items-center justify-center text-sm font-semibold">
-                Video preview
-              </div>
+              <div className="mt-4 flex gap-4">
+                <div className="w-20 space-y-3">
+                  {mockMedia.map((item, index) => {
+                    const isActive = index === activeMediaIndex;
+                    return (
+                      <button
+                        key={`${item.type}-${item.label}-${index}`}
+                        type="button"
+                        onClick={() => setActiveMediaIndex(index)}
+                        className={`h-16 w-20 overflow-hidden rounded-xl border text-[10px] font-semibold uppercase tracking-[0.2em] transition ${
+                          isActive
+                            ? "border-orange-500 bg-orange-50 text-orange-700"
+                            : "border-neutral-200 bg-neutral-100 text-neutral-500 hover:border-neutral-300"
+                        }`}
+                      >
+                        {item.type === "video" ? "Video" : "Image"}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex-1 overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100">
+                  {activeMedia?.type === "video" ? (
+                    <div className="flex h-72 items-center justify-center bg-neutral-900 text-sm font-semibold text-neutral-100">
+                      Video preview
+                    </div>
+                  ) : (
+                    <div className="h-72 bg-gradient-to-br from-neutral-200 via-neutral-300 to-neutral-100" />
+                  )}
+                </div>
               </div>
             </div>
 
-            <div className="pt-14">
-              <h2 className="text-2xl font-semibold text-neutral-900" style={{ fontFamily: "'Vollkorn', serif" }}>
-                Limited Edition Track Car
-              </h2>
+              <div className="pt-14 flex flex-col">
+                <h2 className="text-2xl font-semibold text-neutral-900" style={{ fontFamily: "'Vollkorn', serif" }}>
+                  Limited Edition Track Car
+                </h2>
               <p className="mt-2 text-sm text-neutral-600">
                 A rare, low-mileage performance car with custom carbon trim and track-ready setup.
                 This preview shows how a real Feud listing will appear for players.
               </p>
-
-              <div className="mt-5 rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
-                <div className="text-xs uppercase tracking-[0.25em] text-neutral-500">Game</div>
-                <div className="mt-2 text-lg font-semibold text-neutral-900">ASTRAY</div>
-                <p className="mt-1 text-sm text-neutral-600">
-                  Drift through neon skylines and hit the cleanest lines. Fastest completion time wins.
-                </p>
+              <div className="mt-5">
+                <div className="text-xs uppercase tracking-[0.25em] text-neutral-500">Item specifics</div>
+                <ul className="mt-3 grid gap-2 text-sm text-neutral-600">
+                  <li className="flex items-center justify-between border-b border-neutral-200 pb-2">
+                    <span className="font-semibold text-neutral-900">Condition</span>
+                    <span>Like new</span>
+                  </li>
+                  <li className="flex items-center justify-between border-b border-neutral-200 pb-2">
+                    <span className="font-semibold text-neutral-900">Mileage</span>
+                    <span>2,140 miles</span>
+                  </li>
+                  <li className="flex items-center justify-between border-b border-neutral-200 pb-2">
+                    <span className="font-semibold text-neutral-900">Year</span>
+                    <span>2022</span>
+                  </li>
+                  <li className="flex items-center justify-between border-b border-neutral-200 pb-2">
+                    <span className="font-semibold text-neutral-900">Location</span>
+                    <span>Los Angeles, CA</span>
+                  </li>
+                  <li className="flex items-center justify-between">
+                    <span className="font-semibold text-neutral-900">Delivery</span>
+                    <span>Seller arranged</span>
+                  </li>
+                </ul>
               </div>
+                <div className="flex-1" />
+              </div>
+            </div>
 
-              <div className="mt-6">
+            <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-5">
+              <div className="text-xs uppercase tracking-[0.25em] text-neutral-500">Game</div>
+              <div className="mt-2 text-lg font-semibold text-neutral-900">
+                {mockGame?.title || "ASTRAY"}
+              </div>
+              <p className="mt-1 text-sm text-neutral-600">
+                {mockGame?.description ||
+                  "Drift through neon skylines and hit the cleanest lines. Fastest completion time wins."}
+              </p>
+              <div className="mt-4">
                 <button
                   type="button"
                   className="inline-flex items-center rounded-lg bg-[#FB5C22] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#e75420]"

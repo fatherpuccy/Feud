@@ -56,7 +56,7 @@ query auto_close_games verb=PATCH {
               method = "POST"
               params = {}|set:"game_id":$current_game.id
               headers = []
-                |push:("Authorization: Bearer " ~ $env.INTERNAL_API_KEY)
+                |push:"Authorization: Bearer " ~ $env.INTERNAL_API_KEY
               timeout = 60
             } as $winner_selection_response
           

@@ -23,7 +23,7 @@ query "stripe/payment_status" verb=GET {
           url = "https://api.stripe.com/v1/payment_intents/" ~ $input.payment_id
           method = "GET"
           headers = []
-            |push:("Authorization: Bearer " ~ $env.STRIPE_SECRET_KEY)
+            |push:"Authorization: Bearer " ~ $env.STRIPE_SECRET_KEY
             |push:"Content-Type: application/x-www-form-urlencoded"
           timeout = 30
         } as $stripe_response
