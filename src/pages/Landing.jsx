@@ -307,13 +307,43 @@ export default function Landing() {
 
             <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-5">
               <div className="text-xs uppercase tracking-[0.25em] text-neutral-500">Game</div>
-              <div className="mt-2 text-lg font-semibold text-neutral-900">
-                {mockGame?.title || "ASTRAY"}
+              <div className="mt-4 grid gap-4 lg:grid-cols-[220px_1fr] lg:items-start">
+                <div className="overflow-hidden rounded-xl border border-neutral-200 bg-neutral-900">
+                  {mockGame?.preview_video ? (
+                    <video
+                      src={mockGame.preview_video}
+                      className="h-40 w-full object-cover"
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                    />
+                  ) : (
+                    <div className="flex h-40 items-center justify-center text-xs font-semibold uppercase tracking-[0.3em] text-neutral-200">
+                      Video
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <div className="text-lg font-semibold text-neutral-900">
+                    {mockGame?.title || "ASTRAY"}
+                  </div>
+                  <p className="mt-1 text-sm text-neutral-600">
+                    {mockGame?.description ||
+                      "Drift through neon skylines and hit the cleanest lines. Fastest completion time wins."}
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-4 text-sm text-neutral-600">
+                    <div className="flex items-center gap-2">
+                      <span className="text-neutral-900 font-semibold">Levels</span>
+                      <span>{mockGame?.levels_count ?? 12}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-neutral-900 font-semibold">Avg duration</span>
+                      <span>{mockGame?.avg_duration_minutes ?? 8} min</span>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <p className="mt-1 text-sm text-neutral-600">
-                {mockGame?.description ||
-                  "Drift through neon skylines and hit the cleanest lines. Fastest completion time wins."}
-              </p>
               <div className="mt-4">
                 <button
                   type="button"
