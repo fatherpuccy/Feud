@@ -20,7 +20,7 @@ body {
   @apply text-gray-900 antialiased font-sans;
   position: relative;
   background: var(--feud-page-bg);
-  font-family: 'Instrument Sans', sans-serif;
+  font-family: 'Inter', sans-serif;
 }
 
 code {

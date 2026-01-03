@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { feudGetList, gameLibraryGetById } from "../api/feudMarketplaceService";
-import { Loading } from "../components/Loading";
-import { ErrorAlert } from "../components/ErrorAlert";
+import { gameLibraryGetById } from "../api/feudMarketplaceService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { Footer } from "../components/ui/footer";
 
@@ -16,22 +14,6 @@ const stagger = {
   show: { transition: { staggerChildren: 0.12 } },
 };
 
-const formatDate = (value) => {
-  if (!value) return "TBA";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "TBA";
-  return date.toLocaleString();
-};
-
-const mediaFromFeud = (feud) => {
-  const media = feud?.item_media;
-  if (Array.isArray(media) && media.length) {
-    const first = media[0];
-    if (typeof first === "string") return resolveImageUrl(first);
-    return resolveImageUrl(first?.url || first?.path || first?.image_url);
-  }
-  return resolveImageUrl(feud?.cover_url || feud?.image_url || feud?.thumbnail_url);
-};
 
 const resolveVideoUrl = (video) => {
   if (!video) return null;
@@ -39,106 +21,10 @@ const resolveVideoUrl = (video) => {
   return resolveImageUrl(video?.url || video?.path || video?.src);
 };
 
-const statusLabel = (status) => {
-  if (!status) return "Draft";
-  return status.replace(/_/g, " ");
-};
-
-const statusTone = (status) => {
-  switch (status) {
-    case "active":
-      return "bg-emerald-100 text-emerald-700";
-    case "scheduled":
-      return "bg-blue-100 text-blue-700";
-    case "pending_confirmation":
-      return "bg-amber-100 text-amber-700";
-    case "completed":
-      return "bg-slate-100 text-slate-700";
-    case "cancelled":
-      return "bg-rose-100 text-rose-700";
-    default:
-      return "bg-neutral-100 text-neutral-600";
-  }
-};
-
-function FeudCard({ feud }) {
-  const mediaUrl = mediaFromFeud(feud);
-  const entryFee = Number(feud?.entry_fee_usd ?? 6).toFixed(2);
-  const status = feud?.status || "draft";
-  const startLabel = formatDate(feud?.start_time);
-  const endLabel = formatDate(feud?.end_time);
-
-  return (
-    <Link
-      to={`/feud/${feud.id}`}
-      className="group block overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl"
-    >
-      <div className="relative h-48 w-full overflow-hidden bg-gradient-to-br from-orange-100 via-amber-50 to-neutral-100">
-        {mediaUrl ? (
-          <img src={mediaUrl} alt={feud?.title || "Feud item"} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-        ) : (
-          <div className="h-full w-full" />
-        )}
-        <div className="absolute left-4 top-4">
-          <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide shadow-sm ${statusTone(status)}`}>
-            {statusLabel(status)}
-          </span>
-        </div>
-      </div>
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="text-lg font-semibold text-neutral-900 group-hover:text-orange-600" style={{ fontFamily: "'Vollkorn', serif" }}>
-            {feud?.title || "Untitled feud"}
-          </h3>
-          <div className="rounded-full bg-neutral-900 px-3 py-1 text-xs font-semibold text-white">
-            ${entryFee}
-          </div>
-        </div>
-        <p className="mt-2 line-clamp-2 text-sm text-neutral-600">
-          {feud?.description || "An item-based feud with one winner and a 24-hour play window."}
-        </p>
-        <div className="mt-4 grid grid-cols-2 gap-3 text-xs text-neutral-500">
-          <div>
-            <div className="text-[10px] uppercase tracking-[0.2em] text-neutral-400">Starts</div>
-            <div className="text-sm text-neutral-700">{startLabel}</div>
-          </div>
-          <div>
-            <div className="text-[10px] uppercase tracking-[0.2em] text-neutral-400">Ends</div>
-            <div className="text-sm text-neutral-700">{endLabel}</div>
-          </div>
-        </div>
-      </div>
-    </Link>
-  );
-}
 
 export default function Landing() {
-  const [feuds, setFeuds] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [mockGame, setMockGame] = useState(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await feudGetList({ page: 1, per_page: 12 });
-        const list = Array.isArray(res) ? res : res?.items ?? [];
-        if (!cancelled) setFeuds(list);
-      } catch (err) {
-        if (!cancelled) setError(err);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -235,7 +121,7 @@ export default function Landing() {
 
       <section className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-20">
         <div
-          className="rounded-3xl border border-neutral-200 bg-white/80 p-6 shadow-xl backdrop-blur"
+          className="rounded-3xl border border-neutral-200/70 bg-white/80 p-6 shadow-xl backdrop-blur"
           style={{ fontFamily: "'Inter', sans-serif" }}
         >
           <div className="space-y-8">
@@ -243,7 +129,7 @@ export default function Landing() {
               <div>
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 overflow-hidden rounded-full bg-neutral-200">
-                  <div className="h-full w-full bg-gradient-to-br from-neutral-100 via-neutral-200 to-neutral-300" />
+                  <img src="/images/avatar.jpeg" alt="@trackvault" className="h-full w-full object-cover" />
                 </div>
                 <div className="text-sm font-semibold text-neutral-900">@fatherpuccy</div>
               </div>
@@ -386,118 +272,6 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pb-14">
-        <motion.div variants={stagger} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.2 }}>
-          <motion.div variants={fadeUp} className="flex items-center justify-between">
-            <div>
-              <p className="text-xs uppercase tracking-[0.4em] text-neutral-500">Discover</p>
-              <h2 className="mt-2 text-3xl font-semibold text-neutral-900" style={{ fontFamily: "'Domine', serif" }}>
-                Live and upcoming feuds
-              </h2>
-            </div>
-            <Link to="/feuds" className="text-sm font-semibold text-orange-600 hover:text-orange-700">
-              View all
-            </Link>
-          </motion.div>
-
-          <motion.div variants={fadeUp} className="mt-6">
-            {error && <ErrorAlert error={error} />}
-            {loading && <Loading />}
-            {!loading && !error && (
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {feuds.slice(0, 6).map((feud) => (
-                  <FeudCard key={feud.id} feud={feud} />
-                ))}
-                {!feuds.length && (
-                  <div className="rounded-2xl border border-dashed border-neutral-300 bg-white/60 px-6 py-10 text-center text-sm text-neutral-500">
-                    No feuds published yet. Be the first to list an item.
-                  </div>
-                )}
-              </div>
-            )}
-          </motion.div>
-        </motion.div>
-      </section>
-
-      <section className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pb-16">
-        <motion.div variants={stagger} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.2 }}>
-          <motion.div variants={fadeUp} className="grid gap-6 lg:grid-cols-3">
-            {[
-              {
-                title: "List the item",
-                body: "Upload photos, set a start time, and pick a game from the curated library.",
-              },
-              {
-                title: "Players compete",
-                body: "Each entry buys a $6 game pass. The best completion time wins.",
-              },
-              {
-                title: "Escrow release",
-                body: "Stripe Connect holds funds. After delivery confirmation, FEUD releases 94% to the seller.",
-              },
-            ].map((step, index) => (
-              <motion.div
-                key={step.title}
-                variants={fadeUp}
-                className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm"
-              >
-                <div className="text-xs uppercase tracking-[0.25em] text-neutral-500">Step {index + 1}</div>
-                <h3 className="mt-3 text-xl font-semibold text-neutral-900" style={{ fontFamily: "'Vollkorn', serif" }}>
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-sm text-neutral-600">{step.body}</p>
-              </motion.div>
-            ))}
-          </motion.div>
-        </motion.div>
-      </section>
-
-      <section className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pb-20">
-        <motion.div variants={stagger} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.3 }}>
-          <motion.div variants={fadeUp} className="rounded-3xl border border-neutral-200 bg-neutral-900 px-8 py-10 text-white shadow-xl">
-            <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-              <div>
-                <p className="text-xs uppercase tracking-[0.4em] text-orange-300">Seller control</p>
-                <h2 className="mt-3 text-3xl font-semibold" style={{ fontFamily: "'Domine', serif" }}>
-                  Host feuds with confidence.
-                </h2>
-                <p className="mt-4 text-sm text-neutral-200">
-                  Sellers manage delivery directly. If a winner never confirms receipt, admins can trigger a full refund to entrants.
-                  Sellers can cancel before the feud starts, keeping participants protected.
-                </p>
-                <div className="mt-6 flex flex-wrap gap-3">
-                  <Link
-                    to="/create"
-                    className="inline-flex items-center rounded-full bg-orange-500 px-6 py-3 text-sm font-semibold text-white hover:bg-orange-600"
-                  >
-                    Create a feud
-                  </Link>
-                  <Link
-                    to="/feuds"
-                    className="inline-flex items-center rounded-full border border-white/40 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10"
-                  >
-                    Browse marketplace
-                  </Link>
-                </div>
-              </div>
-              <div className="grid gap-3 text-sm text-neutral-100">
-                <div className="rounded-2xl border border-white/20 bg-white/5 p-4">
-                  <div className="text-xs uppercase tracking-[0.2em] text-orange-200">Best attempt only</div>
-                  <p className="mt-2">Only the fastest completion time counts, and attempts can happen anytime in the 24-hour window.</p>
-                </div>
-                <div className="rounded-2xl border border-white/20 bg-white/5 p-4">
-                  <div className="text-xs uppercase tracking-[0.2em] text-orange-200">Single winner</div>
-                  <p className="mt-2">Every feud crowns one winner who receives the listed item.</p>
-                </div>
-                <div className="rounded-2xl border border-white/20 bg-white/5 p-4">
-                  <div className="text-xs uppercase tracking-[0.2em] text-orange-200">Referral retries</div>
-                  <p className="mt-2">Invite new players and earn a retry after their first game pass purchase.</p>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        </motion.div>
-      </section>
 
       <Footer
         logo={<img src="/favicon.ico" alt="Feud favicon" className="h-20 w-auto" />}
