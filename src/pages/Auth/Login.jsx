@@ -276,7 +276,7 @@ export default function Login() {
 
   return (
     <div className="min-h-screen lg:h-screen lg:overflow-hidden grid lg:grid-cols-2">
-      <div className="relative hidden lg:flex flex-col justify-between bg-gradient-to-br from-primary/90 via-primary to-primary/80 p-12 text-primary-foreground">
+      <div className="relative hidden lg:flex flex-col bg-gradient-to-br from-primary/90 via-primary to-primary/80 px-12 pt-12 pb-0 text-primary-foreground">
         <div className="relative z-20">
           <div className="flex items-center gap-2 text-lg font-semibold">
             <Link to="/">
@@ -293,7 +293,7 @@ export default function Login() {
           </div>
         </div>
 
-        <div className="relative z-20 flex items-end justify-center h-[500px]">
+        <div className="relative z-20 mt-auto flex items-end justify-center h-[500px]">
           <div className="relative" style={{ width: "550px", height: "400px" }}>
             <div
               ref={purpleRef}
@@ -506,18 +506,6 @@ export default function Login() {
               />
             </div>
           </div>
-        </div>
-
-        <div className="relative z-20 flex items-center gap-8 text-sm text-primary-foreground/60">
-          <Link to="/disclaimer" className="hover:text-primary-foreground transition-colors">
-            Privacy Policy
-          </Link>
-          <Link to="/disclaimer" className="hover:text-primary-foreground transition-colors">
-            Terms of Service
-          </Link>
-          <Link to="/contact" className="hover:text-primary-foreground transition-colors">
-            Contact
-          </Link>
         </div>
 
         <div className="absolute inset-0 bg-grid-white/[0.05] bg-[size:20px_20px]" />

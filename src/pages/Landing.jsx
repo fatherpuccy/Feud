@@ -119,9 +119,15 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-20">
+      <motion.section
+        className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-20"
+        variants={fadeUp}
+        initial="hidden"
+        whileInView="show"
+        viewport={{ once: false, amount: 0.2 }}
+      >
         <div
-          className="rounded-3xl border border-neutral-200/70 bg-white/80 p-6 shadow-xl backdrop-blur dark:border-neutral-700/70 dark:bg-neutral-900/80"
+          className="rounded-3xl bg-white/80 p-6 shadow-xl backdrop-blur dark:bg-neutral-900/80"
           style={{ fontFamily: "'Inter', sans-serif" }}
         >
           <div className="space-y-8">
@@ -270,11 +276,15 @@ export default function Landing() {
             </Link>
           </div>
         </div>
-      </section>
+      </motion.section>
 
-      <section
+      <motion.section
         className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-16"
         style={{ fontFamily: "'Inter', sans-serif" }}
+        variants={fadeUp}
+        initial="hidden"
+        whileInView="show"
+        viewport={{ once: false, amount: 0.2 }}
       >
         <div className="flex items-center gap-4">
           <div className="text-xs uppercase tracking-[0.25em] text-neutral-500 dark:text-neutral-400">Referrals</div>
@@ -345,9 +355,15 @@ export default function Landing() {
               </div>
           </div>
         </div>
-      </section>
+      </motion.section>
 
-      <section className="relative mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8 pb-32">
+      <motion.section
+        className="relative mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8 pb-32"
+        variants={fadeUp}
+        initial="hidden"
+        whileInView="show"
+        viewport={{ once: false, amount: 0.2 }}
+      >
         <div className="mt-8 flex flex-col items-center text-center">
           <p className="mb-6 max-w-2xl text-xl sm:text-2xl text-neutral-700 dark:text-neutral-200">
             Players, jump into amazing challenges. Sellers, put your best items on a Feud and let the competition begin !
@@ -361,7 +377,7 @@ export default function Landing() {
             </Link>
           </motion.div>
         </div>
-      </section>
+      </motion.section>
 
 
       <Footer

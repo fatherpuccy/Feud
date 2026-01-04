@@ -8,8 +8,7 @@ export default function ThemeToggle() {
   useEffect(() => {
     try {
       const stored = localStorage.getItem("theme");
-      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-      const startDark = stored ? stored === "dark" : prefersDark;
+      const startDark = stored ? stored === "dark" : false;
       setIsDark(startDark);
       applyHtmlClass(startDark);
     } catch (_) {
