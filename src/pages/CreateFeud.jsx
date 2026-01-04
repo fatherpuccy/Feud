@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PlusCircle, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { ErrorAlert } from "../components/ErrorAlert";
@@ -37,9 +37,14 @@ export default function CreateFeud() {
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [itemSpecifics, setItemSpecifics] = useState([{ label: "", value: "" }]);
+  const itemSpecificIdRef = useRef(1);
+  const [itemSpecifics, setItemSpecifics] = useState([{ id: 1, label: "", value: "" }]);
   const [imageFiles, setImageFiles] = useState([]);
   const [videoFiles, setVideoFiles] = useState([]);
+  const [videoPreviews, setVideoPreviews] = useState([]);
+  const [imagePreviews, setImagePreviews] = useState([]);
+  const imageInputRef = useRef(null);
+  const videoInputRef = useRef(null);
 
   const [startDate, setStartDate] = useState("");
   const [entryFee, setEntryFee] = useState("6");
@@ -123,13 +128,37 @@ export default function CreateFeud() {
 
   const handleImageFiles = (event) => {
     const next = Array.from(event.target.files || []);
-    setImageFiles(next);
+    setImageFiles((prev) => [...prev, ...next]);
+    event.target.value = "";
   };
 
   const handleVideoFiles = (event) => {
     const next = Array.from(event.target.files || []);
-    setVideoFiles(next);
+    setVideoFiles((prev) => [...prev, ...next]);
+    event.target.value = "";
   };
+
+  useEffect(() => {
+    const previews = imageFiles.map((file) => ({
+      file,
+      url: URL.createObjectURL(file),
+    }));
+    setImagePreviews(previews);
+    return () => {
+      previews.forEach((preview) => URL.revokeObjectURL(preview.url));
+    };
+  }, [imageFiles]);
+
+  useEffect(() => {
+    const previews = videoFiles.map((file) => ({
+      file,
+      url: URL.createObjectURL(file),
+    }));
+    setVideoPreviews(previews);
+    return () => {
+      previews.forEach((preview) => URL.revokeObjectURL(preview.url));
+    };
+  }, [videoFiles]);
 
   const updateItemSpecific = (index, field, value) => {
     setItemSpecifics((prev) =>
@@ -138,7 +167,9 @@ export default function CreateFeud() {
   };
 
   const addItemSpecific = () => {
-    setItemSpecifics((prev) => [...prev, { label: "", value: "" }]);
+    const nextId = itemSpecificIdRef.current + 1;
+    itemSpecificIdRef.current = nextId;
+    setItemSpecifics((prev) => [...prev, { id: nextId, label: "", value: "" }]);
   };
 
   const removeItemSpecific = (index) => {
@@ -209,7 +240,7 @@ export default function CreateFeud() {
                     className="items-start"
                   >
                     <StepperTrigger className="items-start gap-3">
-                      <StepperIndicator className="bg-gray-200 text-gray-500 data-[state=active]:bg-neutral-900 data-[state=active]:text-white data-[state=completed]:bg-emerald-500 data-[state=completed]:text-white">
+                      <StepperIndicator className="bg-white text-gray-500 data-[state=active]:bg-neutral-900 data-[state=active]:text-white data-[state=completed]:bg-emerald-500 data-[state=completed]:text-white">
                         {isCompleted ? "✓" : stepNumber}
                       </StepperIndicator>
                       <div className="space-y-1">
@@ -220,7 +251,7 @@ export default function CreateFeud() {
                       </div>
                     </StepperTrigger>
                     {index < steps.length - 1 && (
-                      <StepperSeparator className="ml-[11px] data-[state=active]:bg-emerald-500 data-[state=completed]:bg-emerald-500 data-[state=inactive]:bg-gray-200" />
+                      <StepperSeparator className="ml-[11px] data-[state=active]:bg-emerald-500 data-[state=completed]:bg-emerald-500 data-[state=inactive]:bg-white" />
                     )}
                   </StepperItem>
                 );
@@ -284,7 +315,7 @@ export default function CreateFeud() {
               </div>
               <div className="mt-3 space-y-3">
                 {itemSpecifics.map((item, index) => (
-                  <div key={`${index}-${item.label}`} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+                  <div key={item.id} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
                     <input
                       value={item.label}
                       onChange={(e) => updateItemSpecific(index, "label", e.target.value)}
@@ -302,7 +333,7 @@ export default function CreateFeud() {
                     <button
                       type="button"
                       onClick={() => removeItemSpecific(index)}
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full text-gray-500 hover:bg-white"
                       disabled={itemSpecifics.length === 1}
                       aria-label="Remove item specific"
                     >
@@ -313,28 +344,81 @@ export default function CreateFeud() {
               </div>
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-2">
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Item photos</label>
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Item photos</label>
+              <div className="mt-2 rounded-md border border-gray-300 px-3 py-6">
+                <div className="flex flex-col items-center justify-center gap-3 text-center">
+                  <button
+                    type="button"
+                    onClick={() => imageInputRef.current?.click()}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-orange-500 text-white shadow-sm hover:bg-orange-600"
+                    aria-label="Add pictures"
+                  >
+                    <PlusCircle className="h-5 w-5" />
+                  </button>
+                  <p className="text-xs text-gray-500">PNG, JPG, or GIF. At least one image is required.</p>
+                </div>
                 <input
+                  ref={imageInputRef}
                   type="file"
                   accept="image/*"
                   multiple
                   onChange={handleImageFiles}
-                  className="mt-1 block w-full text-sm text-gray-600"
+                  className="hidden"
                 />
-                <p className="mt-1 text-xs text-gray-500">At least one image is required.</p>
+                {imagePreviews.length > 0 && (
+                  <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {imagePreviews.map((preview) => (
+                      <div key={preview.url} className="overflow-hidden rounded-lg border border-gray-200">
+                        <img
+                          src={preview.url}
+                          alt={preview.file.name}
+                          className="h-24 w-full object-cover"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Item videos</label>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Item videos</label>
+              <div className="mt-2 rounded-md border border-gray-300 px-3 py-6">
+                <div className="flex flex-col items-center justify-center gap-3 text-center">
+                  <button
+                    type="button"
+                    onClick={() => videoInputRef.current?.click()}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-orange-200 text-orange-600 hover:bg-orange-50"
+                    aria-label="Add videos"
+                  >
+                    <PlusCircle className="h-5 w-5" />
+                  </button>
+                  <p className="text-xs text-gray-500">MP4 or MOV. At least one video is required.</p>
+                </div>
                 <input
+                  ref={videoInputRef}
                   type="file"
                   accept="video/*"
                   multiple
                   onChange={handleVideoFiles}
-                  className="mt-1 block w-full text-sm text-gray-600"
+                  className="hidden"
                 />
-                <p className="mt-1 text-xs text-gray-500">At least one video is required.</p>
+                {videoPreviews.length > 0 && (
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {videoPreviews.map((preview) => (
+                      <div key={preview.url} className="overflow-hidden rounded-lg border border-gray-200">
+                        <video
+                          src={preview.url}
+                          className="h-28 w-full object-cover"
+                          muted
+                          playsInline
+                          controls
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -409,7 +493,7 @@ export default function CreateFeud() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700">End time</label>
-                <div className="mt-1 w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
+                <div className="mt-1 w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700">
                   {endDateLabel || "Select a start date"}
                 </div>
               </div>

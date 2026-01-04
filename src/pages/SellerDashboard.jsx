@@ -34,7 +34,7 @@ export default function SellerDashboard({ embedded = false }) {
   ];
 
   const statusStyles = {
-    draft: "bg-gray-100 text-gray-700",
+    draft: "bg-white text-gray-700",
     scheduled: "bg-blue-100 text-blue-700",
     active: "bg-green-100 text-green-700",
     ended: "bg-amber-100 text-amber-700",
@@ -43,11 +43,11 @@ export default function SellerDashboard({ embedded = false }) {
     cancelled: "bg-red-100 text-red-700",
     disputed: "bg-orange-100 text-orange-700",
     refunded: "bg-rose-100 text-rose-700",
-    unknown: "bg-gray-100 text-gray-700",
+    unknown: "bg-white text-gray-700",
   };
 
   const payoutStyles = {
-    pending: "bg-gray-100 text-gray-700",
+    pending: "bg-white text-gray-700",
     on_hold: "bg-amber-100 text-amber-700",
     released: "bg-emerald-100 text-emerald-700",
     refunded: "bg-rose-100 text-rose-700",

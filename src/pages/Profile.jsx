@@ -108,7 +108,7 @@ export default function Profile() {
         <button
           type="button"
           onClick={handleLogout}
-          className="inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+          className="inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-white"
         >
           Log out
         </button>
@@ -159,7 +159,7 @@ export default function Profile() {
               <input
                 value={form.email}
                 readOnly
-                className="mt-1 w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500"
+                className="mt-1 w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm text-gray-500"
               />
             </div>
           </div>
@@ -248,13 +248,13 @@ export default function Profile() {
             <div className="text-xs uppercase tracking-[0.3em] text-gray-500">Referral</div>
             <div className="mt-3 text-sm text-gray-600">Invite new players to earn retries.</div>
             <div className="mt-4 text-sm font-semibold text-gray-900">Referral code</div>
-            <div className="mt-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
+            <div className="mt-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700">
               {referralCode || "Not available"}
             </div>
             {referralLink && (
               <>
                 <div className="mt-4 text-sm font-semibold text-gray-900">Referral link</div>
-                <div className="mt-2 break-all rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-700">
+                <div className="mt-2 break-all rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-700">
                   {referralLink}
                 </div>
               </>

@@ -171,7 +171,7 @@ export default function Feuds() {
                 to={`/feud/${feud?.id}`}
                 className="group rounded-2xl overflow-hidden border border-gray-200 bg-white shadow-sm hover:shadow-md transition"
               >
-                <div className="relative h-44 bg-gray-100">
+                <div className="relative h-44 bg-white">
                   {thumb ? (
                     <img src={thumb} alt={feud?.title || "Feud item"} className="absolute inset-0 h-full w-full object-cover" />
                   ) : null}

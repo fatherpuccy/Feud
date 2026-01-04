@@ -30,7 +30,7 @@ function AppSidebarContent() {
 
   const handleLogout = () => {
     logout();
-    navigate("/login");
+    navigate("/");
   };
 
   return (
@@ -110,9 +110,9 @@ function AppShell() {
   return (
     <div className="relative min-h-screen flex flex-col">
       {showSidebar ? (
-        <div className="flex flex-1 min-h-screen">
+        <div className="flex flex-1 min-h-screen w-full" style={{ background: "#ffffff", "--feud-page-bg": "#ffffff" }}>
           <AppSidebar />
-          <main className="page-shell flex-1 bg-white">
+          <main className="page-shell flex-1 min-w-0" style={{ background: "#ffffff", "--feud-page-bg": "#ffffff" }}>
             {routes}
           </main>
         </div>

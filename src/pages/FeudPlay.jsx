@@ -169,7 +169,7 @@ export default function FeudPlay() {
                       />
                     </div>
                   ) : (
-                    <div className="mt-4 rounded-lg border border-gray-200 bg-gray-50 px-4 py-6 text-center text-sm text-gray-600">
+                    <div className="mt-4 rounded-lg border border-gray-200 bg-white px-4 py-6 text-center text-sm text-gray-600">
                       No playable URL is configured for this game.
                     </div>
                   )}
@@ -178,7 +178,7 @@ export default function FeudPlay() {
                       type="button"
                       onClick={handleManualSubmit}
                       disabled={submitting}
-                      className="inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                      className="inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-white disabled:opacity-50"
                     >
                       Submit best time
                     </button>

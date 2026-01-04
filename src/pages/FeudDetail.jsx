@@ -143,7 +143,7 @@ export default function FeudDetail() {
                 {feud.status === "active" && (
                   <Link
                     to={`/feud/${feud.id}/play`}
-                    className="inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                    className="inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-white"
                   >
                     Play now
                   </Link>
@@ -158,7 +158,7 @@ export default function FeudDetail() {
                 )}
                 <Link
                   to="/feuds"
-                  className="inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                  className="inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-white"
                 >
                   Back to Feuds
                 </Link>

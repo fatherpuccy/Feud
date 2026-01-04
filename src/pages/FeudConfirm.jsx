@@ -144,7 +144,7 @@ export default function FeudConfirm() {
                   type="button"
                   onClick={handleDispute}
                   disabled={working || !disputeReason.trim()}
-                  className="mt-3 inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60"
+                  className="mt-3 inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-white disabled:opacity-60"
                 >
                   Submit dispute
                 </button>
