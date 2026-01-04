@@ -9,6 +9,8 @@ table game_library {
   
     // A video preview of the game.
     video preview_video?
+    // A primary image for the game listing.
+    image picture?
   
     int levels_count?
     int avg_duration_minutes?

@@ -58,7 +58,7 @@ export default function Landing() {
   );
 
   return (
-    <div className="relative overflow-hidden bg-[#f7f1e8]">
+    <div className="relative overflow-hidden bg-[#f7f1e8] dark:bg-[#0b0b0b]">
       <div className="absolute -top-24 right-0 h-72 w-72 rounded-full bg-orange-200/60 blur-3xl" />
       <div className="absolute left-12 top-40 h-64 w-64 rounded-full bg-emerald-200/40 blur-3xl" />
       <div className="absolute bottom-0 right-1/4 h-72 w-72 rounded-full bg-amber-200/50 blur-3xl" />
@@ -81,14 +81,14 @@ export default function Landing() {
             <motion.div variants={fadeUp} className="space-y-6">
               <motion.h1
                 variants={fadeUp}
-                className="text-5xl sm:text-6xl lg:text-7xl font-semibold text-neutral-900 leading-tight tracking-tight"
+                className="text-5xl sm:text-6xl lg:text-7xl font-semibold text-neutral-900 dark:text-neutral-100 leading-tight tracking-tight"
                 style={{ fontFamily: "'Domine', serif" }}
               >
                 List an item. Run a skill competition. Crown one winner.
               </motion.h1>
               <motion.p
                 variants={fadeUp}
-                className="mx-auto max-w-3xl text-xl sm:text-2xl text-neutral-700 leading-relaxed"
+                className="mx-auto max-w-3xl text-xl sm:text-2xl text-neutral-700 dark:text-neutral-300 leading-relaxed"
               >
                 A Feud is a skill-based competition where players compete for a real item. Sellers list an item,
                 choose a curated game, and invite players to compete. The best performance wins the prize, while
@@ -108,7 +108,7 @@ export default function Landing() {
               <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}>
                 <Link
                   to="/login"
-                  className="inline-flex items-center rounded-full border border-neutral-900/40 px-8 py-4 text-sm font-semibold text-neutral-900 backdrop-blur hover:bg-neutral-900 hover:text-white"
+                  className="inline-flex items-center rounded-full border border-neutral-900/40 px-8 py-4 text-sm font-semibold text-neutral-900 dark:text-neutral-100 backdrop-blur hover:bg-neutral-900 hover:text-white dark:border-neutral-100/30 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
                 >
                   Browse upcoming Feuds
                 </Link>
@@ -121,17 +121,17 @@ export default function Landing() {
 
       <section className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-20">
         <div
-          className="rounded-3xl border border-neutral-200/70 bg-white/80 p-6 shadow-xl backdrop-blur"
+          className="rounded-3xl border border-neutral-200/70 bg-white/80 p-6 shadow-xl backdrop-blur dark:border-neutral-700/70 dark:bg-neutral-900/80"
           style={{ fontFamily: "'Inter', sans-serif" }}
         >
           <div className="space-y-8">
             <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr] items-stretch">
               <div>
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 overflow-hidden rounded-full bg-neutral-200">
+                <div className="h-10 w-10 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-700">
                   <img src="/images/avatar.jpeg" alt="@trackvault" className="h-full w-full object-cover" />
                 </div>
-                <div className="text-sm font-semibold text-neutral-900">@fatherpuccy</div>
+                <div className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">@fatherpuccy</div>
               </div>
               <div className="mt-4 flex gap-4">
                 <div className="w-20 space-y-3">
@@ -144,14 +144,14 @@ export default function Landing() {
                         onClick={() => setActiveMediaIndex(index)}
                         className={`h-16 w-20 overflow-hidden rounded-xl border transition ${
                           isActive
-                            ? "border-orange-500 bg-orange-50"
-                            : "border-neutral-200 bg-neutral-100 hover:border-neutral-300"
+                            ? "border-orange-500 bg-orange-50 dark:bg-orange-500/20"
+                            : "border-neutral-200 bg-neutral-100 hover:border-neutral-300 dark:border-neutral-700 dark:bg-neutral-800 dark:hover:border-neutral-500"
                         }`}
                       >
                         {item.src ? (
                           <img src={item.src} alt={item.label} className="h-full w-full object-cover" />
                         ) : (
-                          <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-500">
+                          <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-500 dark:text-neutral-400">
                             {item.type === "video" ? "Video" : "Image"}
                           </span>
                         )}
@@ -159,7 +159,7 @@ export default function Landing() {
                     );
                   })}
                 </div>
-                <div className="flex-1 overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100">
+                <div className="flex-1 overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800">
                   {activeMedia?.type === "video" && activeMedia?.src ? (
                     <video
                       src={activeMedia.src}
@@ -179,34 +179,34 @@ export default function Landing() {
             </div>
 
               <div className="pt-14 flex flex-col">
-                <h2 className="text-2xl font-semibold text-neutral-900" style={{ fontFamily: "'Vollkorn', serif" }}>
+                <h2 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100" style={{ fontFamily: "'Vollkorn', serif" }}>
                   Carbon Frame Electric Bike
                 </h2>
-                <p className="mt-2 text-sm text-neutral-600">
+                <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
                   Lightweight commuter e-bike with 80 mile range, hydraulic brakes, and a fast charger included.
                   This preview shows how a real Feud listing will appear for players.
                 </p>
               <div className="mt-5">
-                <div className="text-xs uppercase tracking-[0.25em] text-neutral-500">Item specifics</div>
-                <ul className="mt-3 grid gap-2 text-sm text-neutral-600">
-                  <li className="flex items-center justify-between border-b border-neutral-200 pb-2">
-                    <span className="font-semibold text-neutral-900">Condition</span>
+                <div className="text-xs uppercase tracking-[0.25em] text-neutral-500 dark:text-neutral-400">Item specifics</div>
+                <ul className="mt-3 grid gap-2 text-sm text-neutral-600 dark:text-neutral-300">
+                  <li className="flex items-center justify-between border-b border-neutral-200 pb-2 dark:border-neutral-700">
+                    <span className="font-semibold text-neutral-900 dark:text-neutral-100">Condition</span>
                     <span>Excellent</span>
                   </li>
-                  <li className="flex items-center justify-between border-b border-neutral-200 pb-2">
-                    <span className="font-semibold text-neutral-900">Range</span>
+                  <li className="flex items-center justify-between border-b border-neutral-200 pb-2 dark:border-neutral-700">
+                    <span className="font-semibold text-neutral-900 dark:text-neutral-100">Range</span>
                     <span>Up to 80 miles</span>
                   </li>
-                  <li className="flex items-center justify-between border-b border-neutral-200 pb-2">
-                    <span className="font-semibold text-neutral-900">Motor</span>
+                  <li className="flex items-center justify-between border-b border-neutral-200 pb-2 dark:border-neutral-700">
+                    <span className="font-semibold text-neutral-900 dark:text-neutral-100">Motor</span>
                     <span>750W hub</span>
                   </li>
-                  <li className="flex items-center justify-between border-b border-neutral-200 pb-2">
-                    <span className="font-semibold text-neutral-900">Battery</span>
+                  <li className="flex items-center justify-between border-b border-neutral-200 pb-2 dark:border-neutral-700">
+                    <span className="font-semibold text-neutral-900 dark:text-neutral-100">Battery</span>
                     <span>48V 14Ah</span>
                   </li>
                   <li className="flex items-center justify-between">
-                    <span className="font-semibold text-neutral-900">Delivery</span>
+                    <span className="font-semibold text-neutral-900 dark:text-neutral-100">Delivery</span>
                     <span>Seller arranged</span>
                   </li>
                 </ul>
@@ -217,11 +217,11 @@ export default function Landing() {
 
             <div className="pt-6">
               <div className="flex items-center gap-4">
-                <div className="text-xs uppercase tracking-[0.25em] text-neutral-500">Game</div>
-                <div className="h-px flex-1 bg-neutral-200" />
+                <div className="text-xs uppercase tracking-[0.25em] text-neutral-500 dark:text-neutral-400">Game</div>
+                <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-700" />
               </div>
               <div className="mt-4 grid gap-4 lg:grid-cols-[220px_1fr] lg:items-start">
-                <div className="overflow-hidden rounded-xl border border-neutral-200 bg-neutral-900">
+                <div className="overflow-hidden rounded-xl border border-neutral-200 bg-neutral-900 dark:border-neutral-700">
                   {previewVideoUrl ? (
                     <video
                       src={previewVideoUrl}
@@ -238,28 +238,28 @@ export default function Landing() {
                   )}
                 </div>
                 <div>
-                  <div className="text-lg font-semibold text-neutral-900">
+                  <div className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
                     {mockGame?.title || "ASTRAY"}
                   </div>
-                  <p className="mt-1 text-sm text-neutral-600">
+                  <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">
                     {mockGame?.description ||
                       "Drift through neon skylines and hit the cleanest lines. Fastest completion time wins."}
                   </p>
-                  <div className="mt-4 flex flex-wrap gap-4 text-sm text-neutral-600">
+                  <div className="mt-4 flex flex-wrap gap-4 text-sm text-neutral-600 dark:text-neutral-300">
                     <div className="flex items-center gap-2">
-                      <span className="text-neutral-900 font-semibold">Levels</span>
+                      <span className="text-neutral-900 font-semibold dark:text-neutral-100">Levels</span>
                       <span>{mockGame?.levels_count ?? 12}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-neutral-900 font-semibold">Avg duration</span>
+                      <span className="text-neutral-900 font-semibold dark:text-neutral-100">Avg duration</span>
                       <span>{mockGame?.avg_duration_minutes ?? 8} min</span>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-            <div className="text-sm text-neutral-600">
-              <span className="text-neutral-900 font-semibold">Number of players</span>
+            <div className="text-sm text-neutral-600 dark:text-neutral-300">
+              <span className="text-neutral-900 font-semibold dark:text-neutral-100">Number of players</span>
               <span className="ml-2">3000</span>
             </div>
             <Link
@@ -269,6 +269,97 @@ export default function Landing() {
               Join the Feud - $6
             </Link>
           </div>
+        </div>
+      </section>
+
+      <section
+        className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-16"
+        style={{ fontFamily: "'Inter', sans-serif" }}
+      >
+        <div className="flex items-center gap-4">
+          <div className="text-xs uppercase tracking-[0.25em] text-neutral-500 dark:text-neutral-400">Referrals</div>
+          <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-700" />
+        </div>
+          <div className="mt-6 grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-800 dark:border-emerald-400/40 dark:bg-emerald-500/10 dark:text-emerald-200">
+                Free retry reward
+              </div>
+              <h2 className="text-3xl sm:text-4xl font-semibold text-neutral-900 dark:text-neutral-100" style={{ fontFamily: "'Vollkorn', serif" }}>
+                Turn invites into real entry credit.
+              </h2>
+              <p className="mt-4 text-base sm:text-lg text-neutral-600 dark:text-neutral-300 leading-relaxed">
+                Every member gets a personalized referral link. When someone joins through your link and completes their
+                first paid entry, the system records a verified referral. Each successful referral grants a free retry so
+                you can keep playing after paid attempts. You can follow each invite from click to signup, and your rewards
+                unlock as soon as the entry is confirmed.
+              </p>
+              <div className="mt-6 grid gap-4 sm:grid-cols-3">
+              {[
+                {
+                  step: "01",
+                  title: "Share your link",
+                  text: "Send a unique URL from your dashboard or invite straight from a Feud page.",
+                },
+                {
+                  step: "02",
+                  title: "Friends compete",
+                  text: "Referrals count once they verify their account and enter their first Feud.",
+                },
+                {
+                  step: "03",
+                  title: "Credits unlock",
+                  text: "Successful referrals grant a free retry so players can keep pushing after paid attempts.",
+                },
+              ].map((item) => (
+                <div key={item.step} className="rounded-2xl border border-neutral-200 bg-neutral-50 p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-900/60">
+                  <div className="text-xs font-semibold tracking-[0.3em] text-neutral-500 dark:text-neutral-400">{item.step}</div>
+                  <div className="mt-3 text-base font-semibold text-neutral-900 dark:text-neutral-100">{item.title}</div>
+                  <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">{item.text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="mt-12 lg:mt-16 border-l border-neutral-300/70 pl-6 text-neutral-900 dark:border-neutral-700 dark:text-neutral-100">
+            <div className="text-sm uppercase tracking-[0.3em] text-neutral-500 dark:text-neutral-400">How it works</div>
+            <ul className="mt-4 space-y-7 text-sm text-neutral-700 dark:text-neutral-300">
+                <li className="flex gap-3">
+                  <span className="mt-1 h-2 w-2 rounded-full bg-orange-400" />
+                  <span>Track every referral in your dashboard with a live status timeline.</span>
+                </li>
+                <li className="flex gap-3">
+                  <span className="mt-1 h-2 w-2 rounded-full bg-emerald-400" />
+                  <span>Rewards trigger after the first verified entry to keep the system fair.</span>
+                </li>
+                <li className="flex gap-3">
+                  <span className="mt-1 h-2 w-2 rounded-full bg-amber-400" />
+                  <span>Each successful referral adds a free retry after paid attempts, usable any time within the 24-hour Feud window.</span>
+                </li>
+                <li className="flex gap-3">
+                  <span className="mt-1 h-2 w-2 rounded-full bg-orange-400" />
+                  <span>Retries can be used back-to-back or spaced out and can start at any time during the 24 hours.</span>
+                </li>
+              </ul>
+              <div className="mt-6 rounded-xl border border-neutral-200 bg-white/80 p-4 text-sm text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900/70 dark:text-neutral-200">
+                Share responsibly: referrals should be personal invites to players who will actually compete.
+              </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="relative mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8 pb-32">
+        <div className="mt-8 flex flex-col items-center text-center">
+          <p className="mb-6 max-w-2xl text-xl sm:text-2xl text-neutral-700 dark:text-neutral-200">
+            Players, jump into amazing challenges. Sellers, put your best items on a Feud and let the competition begin !
+          </p>
+          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}>
+            <Link
+              to="/login"
+              className="inline-flex items-center justify-center rounded-xl bg-[#FB5C22] px-14 py-5 text-lg font-semibold text-white shadow-xl transition hover:bg-[#e75420]"
+            >
+              Get started
+            </Link>
+          </motion.div>
         </div>
       </section>
 
