@@ -1,24 +1,17 @@
 import { useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import NavBar from './components/NavBar';
-import Games from './pages/Games';
-import Feuds from './pages/Feuds';
-import FeudDetail from './pages/FeudDetail';
-import FeudPlay from './pages/FeudPlay';
-import FeudConfirm from './pages/FeudConfirm';
 import CreateFeud from './pages/CreateFeud';
-import SellerDashboard from './pages/SellerDashboard';
 import Landing from './pages/Landing';
-import GameWait from './pages/GameWait';
 import Profile from './pages/Profile';
-import PlayerProfile from './pages/PlayerProfile';
-import Contact from './pages/Contact';
 import Login from './pages/Auth/Login';
 import Signup from './pages/Auth/Signup';
-import Disclaimer from './pages/Disclaimer';
 import { AuthProvider } from './hooks/useAuth';
 import { useAuth } from './hooks/useAuth';
 import ThemeToggle from './components/ThemeToggle';
+import { Sidebar, SidebarBody, SidebarLink, useSidebar } from './components/Sidebar';
+import { LogOut, PlusCircle, User } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 function RequireAuth({ children }) {
   const { isAuthenticated } = useAuth();
@@ -26,78 +19,111 @@ function RequireAuth({ children }) {
   return children;
 }
 
+function AppSidebarContent() {
+  const navigate = useNavigate();
+  const { logout } = useAuth();
+  const { open, animate } = useSidebar();
+  const links = [
+    { label: 'Create', href: '/create', icon: <PlusCircle className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
+    { label: 'Profile', href: '/profile', icon: <User className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
+  ];
+
+  const handleLogout = () => {
+    logout();
+    navigate("/login");
+  };
+
+  return (
+    <SidebarBody className="h-screen">
+      <div className="flex h-full flex-col gap-6">
+        <div className="flex items-center px-1 min-w-[2.5rem]">
+          <img src="/favicon.ico" alt="Feud" className="h-10 w-10 shrink-0" />
+        </div>
+        <div className="flex flex-1 flex-col gap-1">
+          {links.map((link) => (
+            <SidebarLink key={link.href} link={link} />
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex items-center justify-start gap-2 group/sidebar py-2 text-neutral-700 dark:text-neutral-200"
+        >
+          <LogOut className="h-5 w-5 text-neutral-600 dark:text-neutral-300" />
+          <motion.span
+            animate={{
+              display: animate ? (open ? "inline-block" : "none") : "inline-block",
+              opacity: animate ? (open ? 1 : 0) : 1,
+            }}
+            className="text-sm group-hover/sidebar:translate-x-1 transition duration-150 whitespace-pre inline-block !p-0 !m-0"
+          >
+            Log out
+          </motion.span>
+        </button>
+      </div>
+    </SidebarBody>
+  );
+}
+
+function AppSidebar() {
+  const keepCollapsed = () => {};
+  return (
+    <Sidebar animate open={false} setOpen={keepCollapsed}>
+      <AppSidebarContent />
+    </Sidebar>
+  );
+}
+
 function AppShell() {
   const location = useLocation();
   const hideNav = location.pathname === '/login' || location.pathname === '/signup';
   const isLanding = location.pathname === '/';
   const { isAuthenticated } = useAuth();
+  const showSidebar = !hideNav && !isLanding;
+
+  const routes = (
+    <Routes>
+      <Route path="/" element={isAuthenticated ? <Navigate to="/create" replace /> : <Landing />} />
+      <Route
+        path="/create"
+        element={(
+          <RequireAuth>
+            <CreateFeud />
+          </RequireAuth>
+        )}
+      />
+      <Route
+        path="/profile"
+        element={(
+          <RequireAuth>
+            <Profile />
+          </RequireAuth>
+        )}
+      />
+      <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
+      <Route path="/legacy-landing" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<Navigate to="/create" replace />} />
+    </Routes>
+  );
 
   return (
     <div className="relative min-h-screen flex flex-col">
-      {!hideNav && <NavBar />}
-      <main className={`page-shell flex-1 ${hideNav || isLanding ? '' : 'pt-16 md:pt-20'}`}>
-        <Routes>
-          <Route path="/" element={isAuthenticated ? <Navigate to="/feuds" replace /> : <Landing />} />
-          <Route
-            path="/feuds"
-            element={(
-              <RequireAuth>
-                <Feuds />
-              </RequireAuth>
-            )}
-          />
-          <Route
-            path="/feud/:id"
-            element={(
-              <RequireAuth>
-                <FeudDetail />
-              </RequireAuth>
-            )}
-          />
-          <Route
-            path="/feud/:id/play"
-            element={(
-              <RequireAuth>
-                <FeudPlay />
-              </RequireAuth>
-            )}
-          />
-          <Route
-            path="/feud/:id/confirm"
-            element={(
-              <RequireAuth>
-                <FeudConfirm />
-              </RequireAuth>
-            )}
-          />
-          <Route
-            path="/create"
-            element={(
-              <RequireAuth>
-                <CreateFeud />
-              </RequireAuth>
-            )}
-          />
-          <Route path="/dashboard" element={<Navigate to="/profile" replace />} />
-          <Route path="/games" element={<Navigate to="/feuds" replace />} />
-          <Route path="/legacy-landing" element={<Navigate to="/" replace />} />
-          <Route path="/game/:id/wait" element={<GameWait />} />
-          <Route
-            path="/profile"
-            element={(
-              <RequireAuth>
-                <Profile />
-              </RequireAuth>
-            )}
-          />
-          <Route path="/player/:id" element={<PlayerProfile />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
-          <Route path="/disclaimer" element={<Disclaimer />} />
-          <Route path="*" element={<Navigate to="/" />} />
-        </Routes>
-      </main>
+      {showSidebar ? (
+        <div className="flex flex-1 min-h-screen">
+          <AppSidebar />
+          <main className="page-shell flex-1 bg-white">
+            {routes}
+          </main>
+        </div>
+      ) : (
+        <>
+          {isLanding && <NavBar />}
+          <main className="page-shell flex-1">
+            {routes}
+          </main>
+        </>
+      )}
       {/* Global discreet dark mode toggle */}
       <ThemeToggle />
     </div>

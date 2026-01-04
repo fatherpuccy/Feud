@@ -1,27 +1,59 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { PlusCircle, X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { gameLibraryList, feudCreate } from "../api/feudMarketplaceService";
 import { useAuth } from "../hooks/useAuth";
+import {
+  Stepper,
+  StepperDescription,
+  StepperIndicator,
+  StepperItem,
+  StepperNav,
+  StepperSeparator,
+  StepperTitle,
+  StepperTrigger,
+} from "../components/ui/stepper";
+
+const DEFAULT_START_TIME = "12:00:00";
+
+const formatDateInputValue = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+const buildFixedStart = (dateValue) => {
+  if (!dateValue) return null;
+  return new Date(`${dateValue}T${DEFAULT_START_TIME}`);
+};
 
 export default function CreateFeud() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const [step, setStep] = useState(0);
+
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [startTime, setStartTime] = useState("");
+  const [itemSpecifics, setItemSpecifics] = useState([{ label: "", value: "" }]);
+  const [imageFiles, setImageFiles] = useState([]);
+  const [videoFiles, setVideoFiles] = useState([]);
+
+  const [startDate, setStartDate] = useState("");
+  const [entryFee, setEntryFee] = useState("6");
+
   const [gameId, setGameId] = useState("");
-  const [files, setFiles] = useState([]);
   const [games, setGames] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loadingGames, setLoadingGames] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
     async function loadGames() {
-      setLoading(true);
+      setLoadingGames(true);
       setError(null);
       try {
         const res = await gameLibraryList({ status: "active", page: 1, per_page: 100 });
@@ -30,7 +62,7 @@ export default function CreateFeud() {
       } catch (e) {
         if (!cancelled) setError(e);
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setLoadingGames(false);
       }
     }
     loadGames();
@@ -39,13 +71,88 @@ export default function CreateFeud() {
     };
   }, []);
 
-  const canSubmit = useMemo(() => {
-    return title.trim() && description.trim() && startTime && gameId && !saving;
-  }, [title, description, startTime, gameId, saving]);
+  const steps = [
+    { id: 1, label: "Listing", description: "Item details + media" },
+    { id: 2, label: "Game selection", description: "Choose a game" },
+    { id: 3, label: "Schedule & entry fee", description: "Set timing + fee" },
+  ];
 
-  const handleFiles = (event) => {
+  const minStartDate = useMemo(() => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return formatDateInputValue(tomorrow);
+  }, []);
+
+  const endDateLabel = useMemo(() => {
+    const start = buildFixedStart(startDate);
+    if (!start || Number.isNaN(start.getTime())) return "";
+    const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+    return `${formatDateInputValue(end)} ${DEFAULT_START_TIME}`;
+  }, [startDate]);
+
+  const validItemSpecifics = useMemo(() => {
+    return itemSpecifics.length > 0 && itemSpecifics.every((item) => item.label.trim() && item.value.trim());
+  }, [itemSpecifics]);
+
+  const canProceedListing = useMemo(() => {
+    return (
+      title.trim() &&
+      description.trim() &&
+      validItemSpecifics &&
+      imageFiles.length > 0 &&
+      videoFiles.length > 0
+    );
+  }, [title, description, validItemSpecifics, imageFiles, videoFiles]);
+
+  const canProceedGame = useMemo(() => {
+    return Boolean(gameId);
+  }, [gameId]);
+
+  const maxStepAllowed = useMemo(() => {
+    if (canProceedListing && canProceedGame) return 3;
+    if (canProceedListing) return 2;
+    return 1;
+  }, [canProceedListing, canProceedGame]);
+
+  const entryFeeValue = Number(entryFee);
+  const isEntryFeeValid = !Number.isNaN(entryFeeValue) && entryFeeValue > 0 && entryFeeValue <= 20;
+
+  const canSubmit = useMemo(() => {
+    return Boolean(startDate) && isEntryFeeValid && !saving;
+  }, [startDate, isEntryFeeValid, saving]);
+
+  const handleImageFiles = (event) => {
     const next = Array.from(event.target.files || []);
-    setFiles(next);
+    setImageFiles(next);
+  };
+
+  const handleVideoFiles = (event) => {
+    const next = Array.from(event.target.files || []);
+    setVideoFiles(next);
+  };
+
+  const updateItemSpecific = (index, field, value) => {
+    setItemSpecifics((prev) =>
+      prev.map((item, idx) => (idx === index ? { ...item, [field]: value } : item))
+    );
+  };
+
+  const addItemSpecific = () => {
+    setItemSpecifics((prev) => [...prev, { label: "", value: "" }]);
+  };
+
+  const removeItemSpecific = (index) => {
+    setItemSpecifics((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const goNext = () => {
+    if (step === 0 && !canProceedListing) return;
+    if (step === 1 && !canProceedGame) return;
+    setStep((prev) => Math.min(prev + 1, steps.length - 1));
+  };
+
+  const goBack = () => {
+    setStep((prev) => Math.max(prev - 1, 0));
   };
 
   const handleSubmit = async (event) => {
@@ -62,16 +169,14 @@ export default function CreateFeud() {
       payload.append("title", title.trim());
       payload.append("description", description.trim());
       payload.append("game_id", String(gameId));
-      payload.append("start_time", new Date(startTime).toISOString());
-      files.forEach((file) => payload.append("item_media", file));
+      payload.append("entry_fee", String(entryFeeValue));
+      payload.append("start_time", buildFixedStart(startDate).toISOString());
+      payload.append("item_specifics", JSON.stringify(itemSpecifics));
+      imageFiles.forEach((file) => payload.append("item_media", file));
+      videoFiles.forEach((file) => payload.append("item_media", file));
 
-      const created = await feudCreate(payload);
-      const id = created?.id ?? created?.feud_id ?? created?.data?.id;
-      if (id) {
-        navigate(`/feud/${id}`);
-      } else {
-        navigate("/feuds");
-      }
+      await feudCreate(payload);
+      navigate("/profile");
     } catch (e) {
       setError(e);
     } finally {
@@ -80,89 +185,273 @@ export default function CreateFeud() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div className="text-xs uppercase tracking-[0.3em] text-orange-600">Create</div>
-      <h1 className="text-3xl font-bold text-gray-900 mt-2">Create a Feud</h1>
-      <p className="text-sm text-gray-600 mt-2">
-        Add item details, pick a game, and schedule the 24 hour feud window.
-      </p>
-      <div className="mt-4 rounded-lg border border-orange-100 bg-orange-50 px-4 py-3 text-sm text-orange-800">
-        Entry fee defaults to $6 and the play window runs 24 hours from your start time.
-      </div>
+    <div className="max-w-6xl mx-0 px-4 sm:px-6 lg:px-8 py-10 bg-white">
+      <div className="mt-8 grid gap-10 lg:grid-cols-[260px_1fr]">
+        <div>
+          <Stepper
+            orientation="vertical"
+            value={step + 1}
+            onValueChange={(value) => setStep(Math.max(0, value - 1))}
+            className="sticky top-24"
+          >
+            <StepperNav className="gap-7">
+              {steps.map((item, index) => {
+                const stepNumber = index + 1;
+                const isCompleted = stepNumber < step + 1;
+                const isDisabled = stepNumber > maxStepAllowed;
 
-      {error && <div className="mt-6"><ErrorAlert error={error} /></div>}
-      {loading && <Loading />}
+                return (
+                  <StepperItem
+                    key={item.id}
+                    step={stepNumber}
+                    completed={isCompleted}
+                    disabled={isDisabled}
+                    className="items-start"
+                  >
+                    <StepperTrigger className="items-start gap-3">
+                      <StepperIndicator className="bg-gray-200 text-gray-500 data-[state=active]:bg-neutral-900 data-[state=active]:text-white data-[state=completed]:bg-emerald-500 data-[state=completed]:text-white">
+                        {isCompleted ? "✓" : stepNumber}
+                      </StepperIndicator>
+                      <div className="space-y-1">
+                        <StepperTitle className="text-gray-900 data-[state=inactive]:text-gray-700 data-[state=completed]:text-gray-900">
+                          {item.label}
+                        </StepperTitle>
+                        <StepperDescription className="text-gray-500">{item.description}</StepperDescription>
+                      </div>
+                    </StepperTrigger>
+                    {index < steps.length - 1 && (
+                      <StepperSeparator className="ml-[11px] data-[state=active]:bg-emerald-500 data-[state=completed]:bg-emerald-500 data-[state=inactive]:bg-gray-200" />
+                    )}
+                  </StepperItem>
+                );
+              })}
+            </StepperNav>
+          </Stepper>
+        </div>
 
-      {!loading && (
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4 bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Item title</label>
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
-              placeholder="PlayStation 5 bundle"
-              required
-            />
-          </div>
+        <div>
+          <h1 className="mt-2 flex items-center gap-3 text-3xl font-bold text-orange-600">
+            <span>Create a</span>
+            <img src="/feud-logo.png" alt="Feud" className="h-24 w-auto" />
+          </h1>
+          <p className="text-sm text-gray-600 mt-2">
+            Complete each step to publish your Feud. All listing details and media are required before you can choose a game.
+          </p>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Item description</label>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={5}
-              className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
-              placeholder="Describe condition, included items, and delivery details."
-              required
-            />
-          </div>
+          {error && (
+            <div className="mb-6">
+              <ErrorAlert error={error} />
+            </div>
+          )}
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Item photos or videos</label>
-            <input
-              type="file"
-              accept="image/*,video/*"
-              multiple
-              onChange={handleFiles}
-              className="mt-1 block w-full text-sm text-gray-600"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <form onSubmit={handleSubmit} className="mt-6 space-y-6">
+        {step === 0 && (
+          <div className="space-y-6">
             <div>
-              <label className="block text-sm font-medium text-gray-700">Start time</label>
+              <label className="block text-sm font-medium text-gray-700">Item title</label>
               <input
-                type="datetime-local"
-                value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
                 className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                placeholder="PlayStation 5 bundle"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700">Game</label>
-              <select
-                value={gameId}
-                onChange={(e) => setGameId(e.target.value)}
+              <label className="block text-sm font-medium text-gray-700">Item description</label>
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={5}
                 className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                placeholder="Describe condition, included items, and delivery details."
                 required
-              >
-                <option value="">Select a game</option>
-                {games.map((game) => (
-                  <option key={game.id} value={game.id}>
-                    {game.title}
-                  </option>
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between">
+                <label className="block text-sm font-medium text-gray-700">Item specifics</label>
+                <button
+                  type="button"
+                  onClick={addItemSpecific}
+                  className="inline-flex h-8 w-8 items-center justify-center text-orange-600 hover:bg-orange-50 rounded-full"
+                  aria-label="Add another item specific"
+                >
+                  <PlusCircle className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="mt-3 space-y-3">
+                {itemSpecifics.map((item, index) => (
+                  <div key={`${index}-${item.label}`} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+                    <input
+                      value={item.label}
+                      onChange={(e) => updateItemSpecific(index, "label", e.target.value)}
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                      placeholder="Condition"
+                      required
+                    />
+                    <input
+                      value={item.value}
+                      onChange={(e) => updateItemSpecific(index, "value", e.target.value)}
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                      placeholder="Like new"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeItemSpecific(index)}
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100"
+                      disabled={itemSpecifics.length === 1}
+                      aria-label="Remove item specific"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
                 ))}
-              </select>
+              </div>
+            </div>
+
+            <div className="grid gap-4 lg:grid-cols-2">
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Item photos</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleImageFiles}
+                  className="mt-1 block w-full text-sm text-gray-600"
+                />
+                <p className="mt-1 text-xs text-gray-500">At least one image is required.</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Item videos</label>
+                <input
+                  type="file"
+                  accept="video/*"
+                  multiple
+                  onChange={handleVideoFiles}
+                  className="mt-1 block w-full text-sm text-gray-600"
+                />
+                <p className="mt-1 text-xs text-gray-500">At least one video is required.</p>
+              </div>
             </div>
           </div>
+        )}
 
-          <div className="flex items-center justify-between pt-4">
-            <Link to="/feuds" className="text-orange-600 hover:underline text-sm">
-              Back to Feuds
-            </Link>
+        {step === 1 && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-semibold text-gray-900">Choose a game</h2>
+                <p className="text-sm text-gray-600">Pick a game from your active library.</p>
+              </div>
+              {loadingGames && <Loading />}
+            </div>
+
+            {!loadingGames && (
+              <div className="max-h-[420px] overflow-y-auto rounded-xl border border-gray-200">
+                {games.map((game) => {
+                  const selected = String(game.id) === String(gameId);
+                  return (
+                    <div
+                      key={game.id}
+                      className={`flex flex-col gap-3 border-b border-gray-200 p-4 sm:flex-row sm:items-center sm:justify-between ${
+                        selected ? "bg-orange-50" : "bg-white"
+                      }`}
+                    >
+                      <div>
+                        <div className="text-base font-semibold text-gray-900">{game.title}</div>
+                        <p className="text-sm text-gray-600 max-w-xl">{game.description}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setGameId(String(game.id))}
+                        className={`inline-flex items-center rounded-lg px-4 py-2 text-sm font-semibold ${
+                          selected
+                            ? "bg-orange-500 text-white"
+                            : "border border-orange-200 text-orange-600 hover:bg-orange-50"
+                        }`}
+                      >
+                        {selected ? "Selected" : "Choose"}
+                      </button>
+                    </div>
+                  );
+                })}
+                {games.length === 0 && (
+                  <div className="p-6 text-sm text-gray-600">No active games found.</div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900">Schedule & entry fee</h2>
+              <p className="text-sm text-gray-600">Start time is fixed at 12:00:00 and the Feud runs for 24 hours.</p>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Start date (future only)</label>
+                <input
+                  type="date"
+                  min={minStartDate}
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                  required
+                />
+                <p className="mt-1 text-xs text-gray-500">Start time is fixed at {DEFAULT_START_TIME}.</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">End time</label>
+                <div className="mt-1 w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
+                  {endDateLabel || "Select a start date"}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Entry fee (USD)</label>
+              <input
+                type="number"
+                min="1"
+                max="20"
+                step="0.01"
+                value={entryFee}
+                onChange={(e) => setEntryFee(e.target.value)}
+                className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                required
+              />
+              <p className="mt-1 text-xs text-gray-500">Maximum entry fee is $20.00.</p>
+            </div>
+          </div>
+        )}
+
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={goBack}
+            disabled={step === 0}
+            className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 disabled:opacity-40"
+          >
+            Back
+          </button>
+
+          {step < steps.length - 1 ? (
+            <button
+              type="button"
+              onClick={goNext}
+              disabled={(step === 0 && !canProceedListing) || (step === 1 && !canProceedGame)}
+              className="inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50"
+            >
+              Next
+            </button>
+          ) : (
             <button
               type="submit"
               disabled={!canSubmit}
@@ -170,9 +459,11 @@ export default function CreateFeud() {
             >
               {saving ? "Creating..." : "Create Feud"}
             </button>
-          </div>
-        </form>
-      )}
+          )}
+        </div>
+          </form>
+        </div>
+      </div>
     </div>
   );
 }
