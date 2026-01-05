@@ -89,6 +89,18 @@ export async function gameLibraryGetById(gameId) {
   return res.data;
 }
 
+export async function uploadFile(file) {
+  const payload = new FormData();
+  payload.append("file", file);
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: "/upload",
+    method: "POST",
+    data: payload,
+  });
+  return res.data;
+}
+
 export async function feudCreate(data) {
   const res = await apiClient.request({
     baseURL: BASE_URL,

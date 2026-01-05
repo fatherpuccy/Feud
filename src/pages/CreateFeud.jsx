@@ -3,7 +3,7 @@ import { PlusCircle, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
-import { gameLibraryList, feudCreate } from "../api/feudMarketplaceService";
+import { gameLibraryList, feudCreate, uploadFile } from "../api/feudMarketplaceService";
 import { useAuth } from "../hooks/useAuth";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import {
@@ -218,15 +218,29 @@ export default function CreateFeud() {
     setSaving(true);
     setError(null);
     try {
-      const payload = new FormData();
-      payload.append("title", title.trim());
-      payload.append("description", description.trim());
-      payload.append("game_id", String(gameId));
-      payload.append("entry_fee_usd", String(entryFeeValue));
-      payload.append("start_time", buildFixedStart(startDate).toISOString());
-      payload.append("item_specifics", JSON.stringify(itemSpecifics));
-      imageFiles.forEach((file) => payload.append("item_media", file));
-      videoFiles.forEach((file) => payload.append("item_media", file));
+      const filesToUpload = [...imageFiles, ...videoFiles];
+      let uploadedMedia = [];
+      if (filesToUpload.length > 0) {
+        const uploads = await Promise.all(
+          filesToUpload.map(async (file) => {
+            const res = await uploadFile(file);
+            if (res?.path) return res;
+            if (res?.data?.path) return res.data;
+            return res;
+          })
+        );
+        uploadedMedia = uploads.filter(Boolean);
+      }
+
+      const payload = {
+        title: title.trim(),
+        description: description.trim(),
+        game_id: Number(gameId),
+        entry_fee_usd: entryFeeValue,
+        start_time: buildFixedStart(startDate).toISOString(),
+        item_specifics: itemSpecifics,
+        item_media: uploadedMedia.length > 0 ? uploadedMedia : undefined,
+      };
 
       await feudCreate(payload);
       navigate("/profile");
