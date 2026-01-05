@@ -224,9 +224,12 @@ export default function CreateFeud() {
         const uploads = await Promise.all(
           filesToUpload.map(async (file) => {
             const res = await uploadFile(file);
-            if (res?.path) return res;
-            if (res?.data?.path) return res.data;
-            return res;
+            const attachment = res?.path ? res : res?.data?.path ? res.data : res;
+            if (!attachment) return null;
+            return {
+              ...attachment,
+              type: attachment.type || file.type || attachment.mime || "application/octet-stream",
+            };
           })
         );
         uploadedMedia = uploads.filter(Boolean);

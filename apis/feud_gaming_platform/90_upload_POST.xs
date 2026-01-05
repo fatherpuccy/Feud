@@ -8,14 +8,10 @@ query upload verb=POST {
   }
 
   stack {
-    var $filename {
-      value = $input.file.name|first_notnull:"upload"
-    }
-  
     storage.create_attachment {
       value = $input.file
       access = "public"
-      filename = $filename
+      filename = "upload"
     } as $attachment
   }
 
