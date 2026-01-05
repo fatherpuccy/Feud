@@ -5,6 +5,7 @@ import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { gameLibraryList, feudCreate } from "../api/feudMarketplaceService";
 import { useAuth } from "../hooks/useAuth";
+import resolveImageUrl from "../lib/resolveImageUrl";
 import {
   Stepper,
   StepperDescription,
@@ -17,6 +18,12 @@ import {
 } from "../components/ui/stepper";
 
 const DEFAULT_START_TIME = "12:00:00";
+
+const resolveVideoUrl = (video) => {
+  if (!video) return null;
+  if (typeof video === "string") return resolveImageUrl(video);
+  return resolveImageUrl(video?.url || video?.path || video?.src);
+};
 
 const formatDateInputValue = (date) => {
   const year = date.getFullYear();
@@ -48,6 +55,7 @@ export default function CreateFeud() {
 
   const [startDate, setStartDate] = useState("");
   const [entryFee, setEntryFee] = useState("6");
+  const [entryFeeTooHigh, setEntryFeeTooHigh] = useState(false);
 
   const [gameId, setGameId] = useState("");
   const [games, setGames] = useState([]);
@@ -61,7 +69,7 @@ export default function CreateFeud() {
       setLoadingGames(true);
       setError(null);
       try {
-        const res = await gameLibraryList({ status: "active", page: 1, per_page: 100 });
+        const res = await gameLibraryList({ page: 1, per_page: 100 });
         const list = Array.isArray(res) ? res : res?.items ?? [];
         if (!cancelled) setGames(list);
       } catch (e) {
@@ -121,6 +129,18 @@ export default function CreateFeud() {
 
   const entryFeeValue = Number(entryFee);
   const isEntryFeeValid = !Number.isNaN(entryFeeValue) && entryFeeValue > 0 && entryFeeValue <= 20;
+
+  const handleEntryFeeChange = (event) => {
+    const nextValue = event.target.value;
+    const numericValue = Number(nextValue);
+    if (!Number.isNaN(numericValue) && numericValue > 20) {
+      setEntryFee("");
+      setEntryFeeTooHigh(true);
+      return;
+    }
+    setEntryFee(nextValue);
+    if (entryFeeTooHigh) setEntryFeeTooHigh(false);
+  };
 
   const canSubmit = useMemo(() => {
     return Boolean(startDate) && isEntryFeeValid && !saving;
@@ -216,8 +236,8 @@ export default function CreateFeud() {
   };
 
   return (
-    <div className="max-w-6xl mx-0 px-4 sm:px-6 lg:px-8 py-10 bg-white">
-      <div className="mt-8 grid gap-10 lg:grid-cols-[260px_1fr]">
+    <div className="max-w-7xl mx-0 px-4 sm:px-6 lg:px-8 py-10 bg-white">
+      <div className="mt-8 grid gap-10 lg:grid-cols-[260px_minmax(0,1fr)]">
         <div>
           <Stepper
             orientation="vertical"
@@ -413,7 +433,13 @@ export default function CreateFeud() {
                           className="h-28 w-full object-cover"
                           muted
                           playsInline
+                          loop
+                          autoPlay
                           controls
+                          preload="metadata"
+                          onLoadedMetadata={(event) => {
+                            event.currentTarget.play().catch(() => {});
+                          }}
                         />
                       </div>
                     ))}
@@ -435,19 +461,47 @@ export default function CreateFeud() {
             </div>
 
             {!loadingGames && (
-              <div className="max-h-[420px] overflow-y-auto rounded-xl border border-gray-200">
+              <div className="max-h-[560px] overflow-y-auto rounded-xl border border-gray-200 w-full">
                 {games.map((game) => {
                   const selected = String(game.id) === String(gameId);
+                  const previewUrl = resolveVideoUrl(game.preview_video);
                   return (
                     <div
                       key={game.id}
-                      className={`flex flex-col gap-3 border-b border-gray-200 p-4 sm:flex-row sm:items-center sm:justify-between ${
+                      className={`flex flex-col gap-4 border-b border-gray-200 p-5 sm:flex-row sm:items-center sm:justify-between ${
                         selected ? "bg-orange-50" : "bg-white"
                       }`}
                     >
-                      <div>
-                        <div className="text-base font-semibold text-gray-900">{game.title}</div>
-                        <p className="text-sm text-gray-600 max-w-xl">{game.description}</p>
+                      <div className="flex flex-1 gap-4">
+                        <div className="h-28 w-44 overflow-hidden rounded-lg border border-gray-200 bg-white">
+                          {previewUrl ? (
+                            <video
+                              src={previewUrl}
+                              className="h-full w-full object-cover"
+                              muted
+                              loop
+                              playsInline
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center text-xs text-gray-400">
+                              Preview
+                            </div>
+                          )}
+                        </div>
+                        <div>
+                          <div className="text-lg font-semibold text-gray-900">{game.title}</div>
+                          <p className="text-sm text-gray-600 max-w-xl">{game.description}</p>
+                          <div className="mt-2 flex flex-wrap gap-4 text-xs text-gray-500">
+                            <span>
+                              <span className="font-semibold text-gray-700">Levels:</span>{" "}
+                              {game.levels_count ?? "--"}
+                            </span>
+                            <span>
+                              <span className="font-semibold text-gray-700">Avg duration:</span>{" "}
+                              {game.avg_duration_minutes ?? "--"} min
+                            </span>
+                          </div>
+                        </div>
                       </div>
                       <button
                         type="button"
@@ -507,11 +561,13 @@ export default function CreateFeud() {
                 max="20"
                 step="0.01"
                 value={entryFee}
-                onChange={(e) => setEntryFee(e.target.value)}
+                onChange={handleEntryFeeChange}
                 className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
                 required
               />
-              <p className="mt-1 text-xs text-gray-500">Maximum entry fee is $20.00.</p>
+              <p className={`mt-1 text-xs ${entryFeeTooHigh ? "text-red-500" : "text-gray-500"}`}>
+                Maximum entry fee is $20.00.
+              </p>
             </div>
           </div>
         )}
