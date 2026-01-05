@@ -12,7 +12,7 @@ function "feud/create_feud" {
   
     // Optional list of item media attachments
     attachment[] item_media?
-
+  
     // Optional item specifics as JSON (label/value pairs)
     json item_specifics?
   
@@ -21,7 +21,7 @@ function "feud/create_feud" {
   
     // Start time for the feud
     timestamp start_time
-
+  
     // Entry fee in USD (max $20)
     decimal entry_fee_usd filters=min:0|max:20
   }

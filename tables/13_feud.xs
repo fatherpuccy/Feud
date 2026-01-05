@@ -10,8 +10,10 @@ table feud {
   
     text title filters=trim
     text description filters=trim
+  
     // Item specifics captured at listing time (label/value pairs).
     json item_specifics?
+  
     attachment[] item_media?
     int game_id {
       table = "game_library"
