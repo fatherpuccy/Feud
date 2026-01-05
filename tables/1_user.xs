@@ -19,6 +19,7 @@ table user {
     text city filters=trim
     text state_region filters=trim
     text postal_code filters=trim
+    image profile_picture?
     text stripe_account_id? filters=trim
     text referral_code?
     int referred_by? {

@@ -23,6 +23,8 @@ table feud {
     timestamp end_time
     decimal entry_fee_usd? filters=min:0
     decimal platform_fee_percent?=6 filters=min:0
+    int players_count? filters=min:0
+    decimal revenue_usd? filters=min:0
     enum status {
       values = [
         "draft"

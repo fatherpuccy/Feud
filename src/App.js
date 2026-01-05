@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import NavBar from './components/NavBar';
 import CreateFeud from './pages/CreateFeud';
+import FeudDetail from './pages/FeudDetail';
 import Landing from './pages/Landing';
 import Profile from './pages/Profile';
 import Login from './pages/Auth/Login';
@@ -78,11 +79,13 @@ function AppShell() {
   const hideNav = location.pathname === '/login' || location.pathname === '/signup';
   const isLanding = location.pathname === '/';
   const { isAuthenticated } = useAuth();
-  const showSidebar = !hideNav && !isLanding;
+  const isPublicFeud = location.pathname.startsWith('/feud/');
+  const showSidebar = !hideNav && !isLanding && !isPublicFeud;
 
   const routes = (
     <Routes>
       <Route path="/" element={isAuthenticated ? <Navigate to="/create" replace /> : <Landing />} />
+      <Route path="/feud/:id" element={<FeudDetail />} />
       <Route
         path="/create"
         element={(
