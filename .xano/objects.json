@@ -4,769 +4,769 @@
     "path": "functions/feud/1_create_feud.xs",
     "status": "new",
     "type": "function",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "functions/feud/2_join_feud.xs",
     "status": "new",
     "type": "function",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "functions/feud/3_submit_attempt.xs",
     "status": "new",
     "type": "function",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "functions/feud/4_resolve_winner.xs",
     "status": "new",
     "type": "function",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "functions/feud/5_cancel_feud.xs",
     "status": "new",
     "type": "function",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "functions/feud/6_open_dispute.xs",
     "status": "new",
     "type": "function",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "functions/feud/7_confirm_receipt.xs",
     "status": "new",
     "type": "function",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "functions/feud/8_resolve_dispute_refund.xs",
     "status": "new",
     "type": "function",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "functions/feud/9_resolve_dispute_release.xs",
     "status": "new",
     "type": "function",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "functions/payment/10_release_feud_payout.xs",
     "status": "new",
     "type": "function",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "functions/payment/11_refund_feud_payments.xs",
     "status": "new",
     "type": "function",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "tables/10_retry_ledger.xs",
     "status": "new",
     "type": "table",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "tables/11_game_log.xs",
     "status": "new",
     "type": "table",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "tables/12_game_library.xs",
     "status": "new",
     "type": "table",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "tables/13_feud.xs",
     "status": "new",
     "type": "table",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "tables/14_feud_entry.xs",
     "status": "new",
     "type": "table",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "tables/15_feud_attempt.xs",
     "status": "new",
     "type": "table",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "tables/16_feud_payment.xs",
     "status": "new",
     "type": "table",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "tables/17_feud_payout.xs",
     "status": "new",
     "type": "table",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "tables/18_feud_dispute.xs",
     "status": "new",
     "type": "table",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "tables/1_user.xs",
     "status": "new",
     "type": "table",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "tables/2_winner.xs",
     "status": "new",
     "type": "table",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "tables/3_referral.xs",
     "status": "new",
     "type": "table",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "tables/4_game.xs",
     "status": "new",
     "type": "table",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "tables/5_game_pass.xs",
     "status": "new",
     "type": "table",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "tables/6_game_room.xs",
     "status": "new",
     "type": "table",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "tables/7_payments.xs",
     "status": "new",
     "type": "table",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "tables/8_retry_grants.xs",
     "status": "new",
     "type": "table",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "tables/9_platform_revenue.xs",
     "status": "new",
     "type": "table",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/authentication/api_group.xs",
     "status": "new",
     "type": "api_group",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/api_group.xs",
     "status": "new",
     "type": "api_group",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/payment/api_group.xs",
     "status": "new",
     "type": "api_group",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/authentication/1_auth_login_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/authentication/2_auth_signup_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/authentication/3_auth_me_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/10_game_pass_game_pass_id_DELETE.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/11_game_game_id_DELETE.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/12_referral_referral_id_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/13_referral_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/14_referral_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/15_referral_referral_id_PATCH.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/16_game_pass_game_pass_id_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/17_game_pass_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/18_game_pass_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/19_game_pass_game_pass_id_PATCH.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/20_game_game_id_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/21_game_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/22_game_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/23_game_game_id_PATCH.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/24_get_upcoming_games_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/25_get_winner_results_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/26_post_purchase_logic_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/27_get_referral_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/28_game_pass_access_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/29_join_game_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/30_game_room_game_room_id_DELETE.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/31_game_room_game_room_id_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/32_game_room_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/33_game_room_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/34_game_room_game_room_id_PATCH.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/35_submit_game_score_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/43_check_game_status_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/44_auto_close_games_PATCH.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/47_auto_select_winners_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/49_grant_retry_access_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/4_winner_winner_id_DELETE.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/50_retry_grants_retry_grants_id_DELETE.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/51_retry_grants_retry_grants_id_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/52_retry_grants_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/53_retry_grants_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/54_retry_grants_retry_grants_id_PATCH.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/55_platform_revenue_platform_revenue_id_DELETE.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/56_platform_revenue_platform_revenue_id_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/57_platform_revenue_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/58_platform_revenue_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/59_platform_revenue_platform_revenue_id_PATCH.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/5_winner_winner_id_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/60_get_active_games_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/61_game_result_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/62_get_logged_in_user_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/63_referral_redeem_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/65_user_update_profile_PATCH.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/67_current_rank_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/68_feud_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/69_feud_feud_id_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/6_winner_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/70_feud_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/71_feud_feud_id_join_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/72_feud_feud_id_attempt_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/73_feud_feud_id_cancel_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/74_feud_feud_id_resolve_winner_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/75_feud_feud_id_confirm_receipt_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/76_feud_feud_id_dispute_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/77_feud_feud_id_dispute_refund_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/78_feud_feud_id_dispute_release_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/79_game_library_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/7_winner_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/80_game_library_game_id_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/81_feud_feud_id_leaderboard_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/8_winner_winner_id_PATCH.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/9_referral_referral_id_DELETE.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/payment/36_payment_checkout_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/payment/37_payments_payments_id_DELETE.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/payment/38_payments_payments_id_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/payment/39_payments_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/payment/40_payments_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/payment/41_payments_payments_id_PATCH.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/payment/42_stripe_webhook_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/payment/45_stripe_payment_status_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/payment/48_finalize_game_prizes_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   }
 ]
