@@ -4,6 +4,8 @@ import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
 import SellerDashboard from "./SellerDashboard";
+import { feudGetList } from "../api/feudMarketplaceService";
+import { cn } from "../lib/utils";
 import { feudGamingPlatformUserUpdateProfilePATCH } from "../api/feudgamingplatformService";
 
 export default function Profile() {
@@ -25,6 +27,9 @@ export default function Profile() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState("");
+  const [upcomingFeuds, setUpcomingFeuds] = useState([]);
+  const [loadingFeuds, setLoadingFeuds] = useState(false);
+  const [feudsError, setFeudsError] = useState(null);
 
   useEffect(() => {
     if (!user && !loading) refresh();
@@ -45,6 +50,28 @@ export default function Profile() {
       state_region: user.state_region || "",
       postal_code: user.postal_code || "",
     });
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    async function loadFeuds() {
+      setLoadingFeuds(true);
+      setFeudsError(null);
+      try {
+        const res = await feudGetList({ seller_user_id: user.id, status: "scheduled", page: 1, per_page: 50 });
+        const list = Array.isArray(res) ? res : res?.items ?? [];
+        if (!cancelled) setUpcomingFeuds(list);
+      } catch (err) {
+        if (!cancelled) setFeudsError(err);
+      } finally {
+        if (!cancelled) setLoadingFeuds(false);
+      }
+    }
+    loadFeuds();
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   const referralCode = useMemo(() => user?.referral_code || user?.referral || user?.username || "", [user]);
@@ -81,6 +108,17 @@ export default function Profile() {
   const handleLogout = () => {
     logout();
     navigate("/");
+  };
+
+  const normalizeItemSpecifics = (itemSpecifics) => {
+    if (!itemSpecifics) return [];
+    if (Array.isArray(itemSpecifics)) return itemSpecifics;
+    try {
+      const parsed = JSON.parse(itemSpecifics);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
   };
 
   if (loading) return <Loading />;
@@ -281,6 +319,62 @@ export default function Profile() {
         </p>
         <div className="mt-6">
           <SellerDashboard embedded />
+        </div>
+      </div>
+
+      <div className="mt-12">
+        <div className="text-xs uppercase tracking-[0.3em] text-orange-600">Feuds</div>
+        <h2 className="mt-2 text-2xl font-semibold text-gray-900">Upcoming Feuds</h2>
+        <p className="mt-2 text-sm text-gray-600">
+          Your scheduled feuds will appear here once you publish them.
+        </p>
+
+        {feudsError && (
+          <div className="mt-4">
+            <ErrorAlert error={feudsError} />
+          </div>
+        )}
+
+        <div className="mt-4 space-y-3">
+          {loadingFeuds && <Loading />}
+          {!loadingFeuds && upcomingFeuds.length === 0 && (
+            <div className="rounded-lg border border-gray-200 px-4 py-3 text-sm text-gray-600">
+              No upcoming feuds yet.
+            </div>
+          )}
+          {upcomingFeuds.map((feud) => {
+            const start = feud.start_time ? new Date(feud.start_time) : null;
+            const startLabel = start ? start.toLocaleString() : "TBD";
+            const specifics = normalizeItemSpecifics(feud.item_specifics);
+            return (
+              <div key={feud.id} className="rounded-lg border border-gray-200 px-4 py-3">
+                <div className="text-sm font-semibold text-gray-900">{feud.title}</div>
+                <div className="mt-1 text-xs text-gray-600">{feud.description}</div>
+                <div className="mt-2 flex flex-wrap gap-4 text-xs text-gray-600">
+                  <span>
+                    <span className="font-semibold text-gray-700">Start:</span> {startLabel}
+                  </span>
+                  <span>
+                    <span className="font-semibold text-gray-700">Entry fee:</span>{" "}
+                    ${feud.entry_fee_usd ?? "0"}
+                  </span>
+                </div>
+                {specifics.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2 text-xs text-gray-700">
+                    {specifics.map((item, index) => (
+                      <span
+                        key={`${item.label || "item"}-${index}`}
+                        className={cn("rounded-full border border-gray-200 px-2 py-1 text-gray-600")}
+                      >
+                        <span className="font-semibold text-gray-700">{item.label}:</span>{" "}
+                        {item.value}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

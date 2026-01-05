@@ -3,7 +3,7 @@ import { PlusCircle, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
-import { gameLibraryList, feudCreate } from "../api/feudMarketplaceService";
+import { gameLibraryList, feudCreate, uploadFile } from "../api/feudMarketplaceService";
 import { useAuth } from "../hooks/useAuth";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import {
@@ -108,14 +108,8 @@ export default function CreateFeud() {
   }, [itemSpecifics]);
 
   const canProceedListing = useMemo(() => {
-    return (
-      title.trim() &&
-      description.trim() &&
-      validItemSpecifics &&
-      imageFiles.length > 0 &&
-      videoFiles.length > 0
-    );
-  }, [title, description, validItemSpecifics, imageFiles, videoFiles]);
+    return title.trim() && description.trim() && validItemSpecifics && imageFiles.length > 0;
+  }, [title, description, validItemSpecifics, imageFiles]);
 
   const canProceedGame = useMemo(() => {
     return Boolean(gameId);
@@ -180,6 +174,14 @@ export default function CreateFeud() {
     };
   }, [videoFiles]);
 
+  const removeImage = (index) => {
+    setImageFiles((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const removeVideo = (index) => {
+    setVideoFiles((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
   const updateItemSpecific = (index, field, value) => {
     setItemSpecifics((prev) =>
       prev.map((item, idx) => (idx === index ? { ...item, [field]: value } : item))
@@ -216,15 +218,32 @@ export default function CreateFeud() {
     setSaving(true);
     setError(null);
     try {
-      const payload = new FormData();
-      payload.append("title", title.trim());
-      payload.append("description", description.trim());
-      payload.append("game_id", String(gameId));
-      payload.append("entry_fee", String(entryFeeValue));
-      payload.append("start_time", buildFixedStart(startDate).toISOString());
-      payload.append("item_specifics", JSON.stringify(itemSpecifics));
-      imageFiles.forEach((file) => payload.append("item_media", file));
-      videoFiles.forEach((file) => payload.append("item_media", file));
+      const filesToUpload = [...imageFiles, ...videoFiles];
+      let uploadedMedia = [];
+      if (filesToUpload.length > 0) {
+        const uploads = await Promise.all(
+          filesToUpload.map(async (file) => {
+            const res = await uploadFile(file);
+            const attachment = res?.path ? res : res?.data?.path ? res.data : res;
+            if (!attachment) return null;
+            return {
+              ...attachment,
+              type: attachment.type || file.type || attachment.mime || "application/octet-stream",
+            };
+          })
+        );
+        uploadedMedia = uploads.filter(Boolean);
+      }
+
+      const payload = {
+        title: title.trim(),
+        description: description.trim(),
+        game_id: Number(gameId),
+        entry_fee_usd: entryFeeValue,
+        start_time: buildFixedStart(startDate).toISOString(),
+        item_specifics: itemSpecifics,
+        item_media: uploadedMedia.length > 0 ? uploadedMedia : undefined,
+      };
 
       await feudCreate(payload);
       navigate("/profile");
@@ -388,13 +407,21 @@ export default function CreateFeud() {
                 />
                 {imagePreviews.length > 0 && (
                   <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {imagePreviews.map((preview) => (
-                      <div key={preview.url} className="overflow-hidden rounded-lg border border-gray-200">
+                    {imagePreviews.map((preview, index) => (
+                      <div key={preview.url} className="relative overflow-hidden rounded-lg border border-gray-200">
                         <img
                           src={preview.url}
                           alt={preview.file.name}
                           className="h-24 w-full object-cover"
                         />
+                        <button
+                          type="button"
+                          onClick={() => removeImage(index)}
+                          className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-gray-600 shadow hover:bg-white"
+                          aria-label={`Remove ${preview.file.name}`}
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
                       </div>
                     ))}
                   </div>
@@ -414,7 +441,7 @@ export default function CreateFeud() {
                   >
                     <PlusCircle className="h-5 w-5" />
                   </button>
-                  <p className="text-xs text-gray-500">MP4 or MOV. At least one video is required.</p>
+                  <p className="text-xs text-gray-500">MP4 or MOV (optional).</p>
                 </div>
                 <input
                   ref={videoInputRef}
@@ -426,8 +453,8 @@ export default function CreateFeud() {
                 />
                 {videoPreviews.length > 0 && (
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    {videoPreviews.map((preview) => (
-                      <div key={preview.url} className="overflow-hidden rounded-lg border border-gray-200">
+                    {videoPreviews.map((preview, index) => (
+                      <div key={preview.url} className="relative overflow-hidden rounded-lg border border-gray-200">
                         <video
                           src={preview.url}
                           className="h-28 w-full object-cover"
@@ -441,6 +468,14 @@ export default function CreateFeud() {
                             event.currentTarget.play().catch(() => {});
                           }}
                         />
+                        <button
+                          type="button"
+                          onClick={() => removeVideo(index)}
+                          className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-gray-600 shadow hover:bg-white"
+                          aria-label={`Remove ${preview.file.name}`}
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
                       </div>
                     ))}
                   </div>

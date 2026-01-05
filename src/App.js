@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import NavBar from './components/NavBar';
 import CreateFeud from './pages/CreateFeud';
@@ -131,45 +130,10 @@ function AppShell() {
 }
 
 function App() {
-  const [isDesktop, setIsDesktop] = useState(true);
-
-  useEffect(() => {
-    const evaluateDevice = () => {
-      const width = window.innerWidth;
-      const supportsHover = window.matchMedia?.('(hover: hover)').matches;
-      const finePointer = window.matchMedia?.('(pointer: fine)').matches;
-      const desktopSized = width >= 1024;
-
-      setIsDesktop(desktopSized && (supportsHover || finePointer));
-    };
-
-    evaluateDevice();
-    window.addEventListener('resize', evaluateDevice);
-
-    return () => window.removeEventListener('resize', evaluateDevice);
-  }, []);
-
   return (
     <AuthProvider>
       <BrowserRouter>
-        {isDesktop ? (
-          <AppShell />
-        ) : (
-          <div className="min-h-screen flex items-center justify-center bg-neutral-950 text-neutral-100 px-6">
-            <div className="max-w-lg text-center space-y-4">
-              <img
-                src="/feud-logo.png"
-                alt="Feud"
-                className="mx-auto h-24 w-auto"
-              />
-              <p className="text-xs uppercase tracking-[0.4em] text-neutral-400">Desktop Only</p>
-              <h1 className="text-3xl font-semibold">Feud runs best on desktop.</h1>
-              <p className="text-base text-neutral-300">
-                Please open this site on a desktop or laptop to continue.
-              </p>
-            </div>
-          </div>
-        )}
+        <AppShell />
       </BrowserRouter>
     </AuthProvider>
   );

@@ -10,6 +10,10 @@ table feud {
   
     text title filters=trim
     text description filters=trim
+  
+    // Item specifics captured at listing time (label/value pairs).
+    json item_specifics?
+  
     attachment[] item_media?
     int game_id {
       table = "game_library"
@@ -17,7 +21,7 @@ table feud {
   
     timestamp start_time
     timestamp end_time
-    decimal entry_fee_usd?=6 filters=min:0
+    decimal entry_fee_usd? filters=min:0
     decimal platform_fee_percent?=6 filters=min:0
     enum status {
       values = [
