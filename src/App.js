@@ -47,7 +47,7 @@ function AppSidebarContent() {
         <button
           type="button"
           onClick={handleLogout}
-          className="flex items-center justify-start gap-2 group/sidebar py-2 text-neutral-700 dark:text-neutral-200"
+          className="flex w-full items-center justify-center gap-2 group/sidebar py-2 text-neutral-700 dark:text-neutral-200"
         >
           <LogOut className="h-5 w-5 text-neutral-600 dark:text-neutral-300" />
           <motion.span

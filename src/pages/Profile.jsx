@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { MoreVertical } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
@@ -25,6 +26,7 @@ export default function Profile() {
   const [feuds, setFeuds] = useState([]);
   const [loadingFeuds, setLoadingFeuds] = useState(false);
   const [error, setError] = useState(null);
+  const [menuOpenId, setMenuOpenId] = useState(null);
 
   useEffect(() => {
     if (!user && !loading) refresh();
@@ -60,7 +62,7 @@ export default function Profile() {
   if (loading && !user) return <Loading />;
 
   return (
-    <div className="max-w-6xl mx-0 px-4 sm:px-6 lg:px-8 py-10 bg-white">
+    <div className="mx-0 w-full px-4 sm:px-6 lg:px-8 py-10 bg-white">
       <div className="flex items-center gap-4">
         <div className="h-16 w-16 overflow-hidden rounded-full border border-gray-200 bg-white">
           {profileImage ? (
@@ -98,13 +100,13 @@ export default function Profile() {
             No feuds found for this filter.
           </div>
         )}
-        <div className="mt-4 space-y-4">
+        <div className="mt-4 divide-y divide-gray-200 border-t border-gray-200">
           {feuds.map((feud) => {
             const media = Array.isArray(feud.item_media) ? feud.item_media : [];
             const firstMedia = media.find(Boolean);
             const mediaUrl = firstMedia ? resolveImageUrl(firstMedia) : null;
             return (
-              <div key={feud.id} className="relative rounded-lg border border-gray-200 px-4 py-3">
+              <div key={feud.id} className="relative py-4">
                 <div className="flex gap-4 items-start">
                   <div className="h-16 w-24 overflow-hidden rounded-lg border border-gray-200 bg-white">
                     {mediaUrl ? (
@@ -134,6 +136,32 @@ export default function Profile() {
                       </span>
                     </div>
                   </div>
+                </div>
+                <div className="absolute top-3 right-4">
+                  <button
+                    type="button"
+                    onClick={() => setMenuOpenId(menuOpenId === feud.id ? null : feud.id)}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 text-gray-600 hover:bg-gray-100"
+                    aria-label="Open feud actions"
+                  >
+                    <MoreVertical className="h-4 w-4" />
+                  </button>
+                  {menuOpenId === feud.id && (
+                    <div className="absolute right-0 mt-2 w-32 rounded-lg border border-gray-200 bg-white shadow-lg z-10">
+                      <button
+                        type="button"
+                        className="w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="w-full px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  )}
                 </div>
                 <div className="absolute bottom-3 right-4 text-right text-xs text-gray-600">
                   <div>
