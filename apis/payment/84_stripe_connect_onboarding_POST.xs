@@ -162,6 +162,11 @@ query stripe_connect_onboarding verb=POST {
       }
     }
   
+    precondition ($account_link.response.result.url != null) {
+      error_type = "inputerror"
+      error = $account_link.body.error.message
+        |first_notnull:"Stripe account link failed"
+    }
   
     var $account_status {
       value = {
