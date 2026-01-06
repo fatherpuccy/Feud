@@ -585,6 +585,7 @@ export default function Signup() {
                     onBlur={() => setIsTyping(false)}
                     required
                     className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
+                      style={{ color: '#000000' }}
                   />
                 </div>
               </div>
@@ -661,6 +662,7 @@ export default function Signup() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   className="h-12 w-full rounded-md border border-border/60 bg-background px-3 pr-10 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
+                  style={{ color: '#000000' }}
                 />
                 <button
                   type="button"

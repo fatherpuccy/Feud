@@ -22,6 +22,12 @@ const Pupil = ({ size = 12, maxDistance = 5, pupilColor = "black", forceLookX, f
     };
   }, []);
 
+  useEffect(() => {
+    // This component should not attempt to access or sync dark-mode state.
+    // Keep the effect placeholder in case we need future local side-effects.
+    return undefined;
+  }, []);
+
   const calculatePupilPosition = () => {
     if (!pupilRef.current) return { x: 0, y: 0 };
 
@@ -154,6 +160,10 @@ export default function Login() {
   const [isTyping, setIsTyping] = useState(false);
   const [isLookingAtEachOther, setIsLookingAtEachOther] = useState(false);
   const [isPurplePeeking, setIsPurplePeeking] = useState(false);
+  const [isDarkMode] = useState(() => {
+    if (typeof document === "undefined") return false;
+    return document.documentElement.classList.contains("dark-mode");
+  });
   const purpleRef = useRef(null);
   const blackRef = useRef(null);
   const yellowRef = useRef(null);
@@ -550,7 +560,8 @@ export default function Login() {
                   onFocus={() => setIsTyping(true)}
                   onBlur={() => setIsTyping(false)}
                   required
-                  className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
+                    className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
+                    style={{ color: '#000000' }}
                 />
                 <Mail className="size-4 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground dark:text-gray-300" />
               </div>
@@ -569,6 +580,7 @@ export default function Login() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   className="h-12 w-full rounded-md border border-border/60 bg-background px-3 pr-10 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
+                  style={{ color: '#000000' }}
                 />
                 <button
                   type="button"

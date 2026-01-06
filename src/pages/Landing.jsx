@@ -377,14 +377,10 @@ export default function Landing() {
         brandName="FEUD"
         socialLinks={[]}
         mainLinks={[
-          { href: "/feuds", label: "Feuds" },
-          { href: "/create", label: "Create" },
           { href: "/dashboard", label: "Dashboard" },
-          { href: "/contact", label: "Contact" },
         ]}
         legalLinks={[
           { href: "/disclaimer", label: "Disclaimer" },
-          { href: "/disclaimer", label: "Privacy" },
         ]}
         copyright={{
           text: "© 2026 FEUD",
