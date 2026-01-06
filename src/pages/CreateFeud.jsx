@@ -54,6 +54,7 @@ export default function CreateFeud() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const itemSpecificIdRef = useRef(1);
+  const descriptionRef = useRef(null);
   const [itemSpecifics, setItemSpecifics] = useState([{ id: 1, label: "", value: "" }]);
   const [imageFiles, setImageFiles] = useState([]);
   const [videoFiles, setVideoFiles] = useState([]);
@@ -76,6 +77,7 @@ export default function CreateFeud() {
   const [connectError, setConnectError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const isDescriptionFocusedRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -189,6 +191,13 @@ export default function CreateFeud() {
     return `${formatDateInputValue(end)} ${DEFAULT_START_TIME}`;
   }, [startDate]);
 
+  const stripHtml = (value) => {
+    if (!value) return "";
+    return value.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+  };
+
+  const descriptionText = useMemo(() => stripHtml(description), [description]);
+
   const validItemSpecifics = useMemo(() => {
     return itemSpecifics.length > 0 && itemSpecifics.every((item) => item.label.trim() && item.value.trim());
   }, [itemSpecifics]);
@@ -211,8 +220,8 @@ export default function CreateFeud() {
   ]);
 
   const canProceedListing = useMemo(() => {
-    return title.trim() && description.trim() && validItemSpecifics && totalImages > 0;
-  }, [title, description, validItemSpecifics, totalImages]);
+    return title.trim() && descriptionText && validItemSpecifics && totalImages > 0;
+  }, [title, descriptionText, validItemSpecifics, totalImages]);
 
   const canProceedGame = useMemo(() => {
     return Boolean(gameId);
@@ -291,6 +300,24 @@ export default function CreateFeud() {
     setExistingMedia((prev) => prev.filter((_, idx) => idx !== index));
   };
 
+  const handleDescriptionInput = (event) => {
+    setDescription(event.currentTarget.innerHTML);
+  };
+
+  const formatDescription = (command, value) => {
+    if (!descriptionRef.current) return;
+    descriptionRef.current.focus();
+    document.execCommand(command, false, value || null);
+    setDescription(descriptionRef.current.innerHTML);
+  };
+
+  const applyListStyle = (styleType) => {
+    if (!descriptionRef.current) return;
+    descriptionRef.current.focus();
+    document.execCommand(styleType);
+    setDescription(descriptionRef.current.innerHTML);
+  };
+
   const handleConnectPayouts = async () => {
     setConnectLoading(true);
     setConnectError(null);
@@ -314,6 +341,14 @@ export default function CreateFeud() {
     if (connectStatus?.details_submitted) return "Verification in progress";
     return "Needs verification";
   }, [connectStatus]);
+
+  useEffect(() => {
+    if (!descriptionRef.current) return;
+    if (isDescriptionFocusedRef.current) return;
+    if (descriptionRef.current.innerHTML !== description) {
+      descriptionRef.current.innerHTML = description || "";
+    }
+  }, [description]);
 
   const updateItemSpecific = (index, field, value) => {
     setItemSpecifics((prev) =>
@@ -473,14 +508,101 @@ export default function CreateFeud() {
 
             <div>
               <label className="block text-sm font-medium text-gray-700">Item description</label>
-              <textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                rows={5}
-                className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
-                placeholder="Describe condition, included items, and delivery details."
-                required
-              />
+              <div className="mt-2 rounded-md border border-gray-300">
+                <div className="flex flex-wrap items-center gap-2 border-b border-gray-200 px-3 py-2 text-sm text-gray-600">
+                  <button
+                    type="button"
+                    onClick={() => formatDescription("bold")}
+                    className="rounded px-2 py-1 font-semibold text-gray-700 hover:bg-gray-100"
+                    aria-label="Bold"
+                  >
+                    B
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => formatDescription("underline")}
+                    className="rounded px-2 py-1 text-gray-700 hover:bg-gray-100"
+                    aria-label="Underline"
+                  >
+                    U
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => formatDescription("italic")}
+                    className="rounded px-2 py-1 italic text-gray-700 hover:bg-gray-100"
+                    aria-label="Italic"
+                  >
+                    I
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyListStyle("insertUnorderedList")}
+                    className="rounded px-2 py-1 text-gray-700 hover:bg-gray-100"
+                    aria-label="Bulleted list"
+                  >
+                    •
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyListStyle("insertOrderedList")}
+                    className="rounded px-2 py-1 text-gray-700 hover:bg-gray-100"
+                    aria-label="Numbered list"
+                  >
+                    1.
+                  </button>
+                  <select
+                    onChange={(e) => formatDescription("fontName", e.target.value)}
+                    className="rounded border border-gray-200 bg-white px-2 py-1 text-xs text-gray-700"
+                    defaultValue=""
+                  >
+                    <option value="" disabled>
+                      Font
+                    </option>
+                    <option value="Georgia, serif">Georgia</option>
+                    <option value="Times New Roman, serif">Times</option>
+                    <option value="Arial, sans-serif">Arial</option>
+                    <option value="Verdana, sans-serif">Verdana</option>
+                  </select>
+                  <select
+                    onChange={(e) => formatDescription("fontSize", e.target.value)}
+                    className="rounded border border-gray-200 bg-white px-2 py-1 text-xs text-gray-700"
+                    defaultValue=""
+                  >
+                    <option value="" disabled>
+                      Size
+                    </option>
+                    <option value="2">Small</option>
+                    <option value="3">Normal</option>
+                    <option value="4">Large</option>
+                    <option value="5">XL</option>
+                  </select>
+                  <input
+                    type="color"
+                    onChange={(e) => formatDescription("foreColor", e.target.value)}
+                    className="h-7 w-7 rounded border border-gray-200 p-0"
+                    aria-label="Text color"
+                  />
+                </div>
+                <div className="relative">
+                  {descriptionText.length === 0 && (
+                    <div className="pointer-events-none absolute left-3 top-3 text-sm text-gray-400">
+                      Describe condition, included items, and delivery details.
+                    </div>
+                  )}
+                  <div
+                    ref={descriptionRef}
+                    contentEditable
+                    onInput={handleDescriptionInput}
+                    onFocus={() => {
+                      isDescriptionFocusedRef.current = true;
+                    }}
+                    onBlur={() => {
+                      isDescriptionFocusedRef.current = false;
+                    }}
+                    className="min-h-[140px] w-full px-3 py-2 text-sm text-gray-800 focus:outline-none"
+                  />
+                </div>
+              </div>
             </div>
 
             <div>
@@ -489,7 +611,7 @@ export default function CreateFeud() {
                 <button
                   type="button"
                   onClick={addItemSpecific}
-                  className="inline-flex h-8 w-8 items-center justify-center text-orange-600 hover:bg-orange-50 rounded-full"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full text-orange-600 hover:bg-orange-50"
                   aria-label="Add another item specific"
                 >
                   <PlusCircle className="h-5 w-5" />
@@ -820,14 +942,17 @@ export default function CreateFeud() {
                 <button
                   type="button"
                   onClick={handleConnectPayouts}
-                  className="rounded-lg border border-orange-200 px-4 py-2 text-sm font-semibold text-orange-600 hover:bg-orange-50 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
+                  style={{ backgroundColor: "#635BFF" }}
                   disabled={connectLoading}
                 >
-                  {connectLoading
-                    ? "Opening..."
-                    : connectStatus?.connected
-                    ? "Update payout details"
-                    : "Connect payout account"}
+                  <span>
+                    {connectLoading
+                      ? "Opening..."
+                      : connectStatus?.connected
+                      ? "Update payout details"
+                      : "Connect payout account"}
+                  </span>
                 </button>
               </div>
               {connectError && (

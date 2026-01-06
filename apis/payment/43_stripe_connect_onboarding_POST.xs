@@ -27,7 +27,11 @@ query stripe_connect_onboarding verb=POST {
     }
   
     conditional {
-      if ($account_id == null || $account_id == "") {
+      if ($account_id == null) {
+        var $account_create {
+          value = null
+        }
+      
         api.request {
           url = "https://api.stripe.com/v1/accounts"
           method = "POST"
@@ -43,11 +47,73 @@ query stripe_connect_onboarding verb=POST {
         } as $account_create
       
         conditional {
-          if ($account_create.status_code >= 400) {
+          if ($account_create == null) {
             throw {
               name = "StripeAPIError"
-              value = $account_create.body.error.message
-                |first_notnull:"Stripe account creation failed"
+              value = "Stripe account creation failed"
+            }
+          }
+        
+          else {
+            conditional {
+              if ($account_create.status_code >= 400) {
+                throw {
+                  name = "StripeAPIError"
+                  value = $account_create.body.error.message
+                    |first_notnull:"Stripe account creation failed"
+                }
+              }
+            }
+          }
+        }
+      
+        var $account_id {
+          value = $account_create.response.result.id
+        }
+      
+        db.edit user {
+          field_name = "id"
+          field_value = $user.id
+          data = {stripe_account_id: $account_id}
+        } as $user
+      }
+    
+      elseif ($account_id == "") {
+        var $account_create {
+          value = null
+        }
+      
+        api.request {
+          url = "https://api.stripe.com/v1/accounts"
+          method = "POST"
+          params = {}
+            |set:"type":"express"
+            |set:"email":$user.email
+            |set:"metadata[user_id]":$user.id
+            |set:"capabilities[card_payments][requested]":"true"
+            |set:"capabilities[transfers][requested]":"true"
+          headers = []
+            |push:"Authorization: Bearer " ~ $env.STRIPE_SECRET_KEY
+            |push:"Content-Type: application/x-www-form-urlencoded"
+        } as $account_create
+      
+        conditional {
+          if ($account_create == null) {
+            throw {
+              name = "StripeAPIError"
+              value = "Stripe account creation failed"
+            }
+          }
+        
+          else {
+            conditional {
+              if ($account_create.status_code >= 400) {
+                throw {
+                  name = "StripeAPIError"
+                  value = $account_create.body.error.message
+                    |first_notnull:"Stripe account creation failed"
+                }
+              }
             }
           }
         }
@@ -64,6 +130,10 @@ query stripe_connect_onboarding verb=POST {
       }
     }
   
+    var $account_link {
+      value = null
+    }
+  
     api.request {
       url = "https://api.stripe.com/v1/account_links"
       method = "POST"
@@ -78,6 +148,15 @@ query stripe_connect_onboarding verb=POST {
     } as $account_link
   
     conditional {
+      if ($account_link == null) {
+        throw {
+          name = "StripeAPIError"
+          value = "Stripe account link failed"
+        }
+      }
+    }
+  
+    conditional {
       if ($account_link.status_code >= 400) {
         throw {
           name = "StripeAPIError"
@@ -87,12 +166,25 @@ query stripe_connect_onboarding verb=POST {
       }
     }
   
+    var $account_status {
+      value = null
+    }
+  
     api.request {
       url = "https://api.stripe.com/v1/accounts/" ~ $account_id
       method = "GET"
       headers = []
         |push:"Authorization: Bearer " ~ $env.STRIPE_SECRET_KEY
     } as $account_status
+  
+    conditional {
+      if ($account_status == null) {
+        throw {
+          name = "StripeAPIError"
+          value = "Stripe account lookup failed"
+        }
+      }
+    }
   
     conditional {
       if ($account_status.status_code >= 400) {
