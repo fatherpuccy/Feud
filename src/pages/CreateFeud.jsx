@@ -78,6 +78,8 @@ export default function CreateFeud() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const isDescriptionFocusedRef = useRef(false);
+  const connectPopupRef = useRef(null);
+  const connectPollRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -120,6 +122,18 @@ export default function CreateFeud() {
       cancelled = true;
     };
   }, [user]);
+
+  useEffect(() => {
+    return () => {
+      if (connectPollRef.current) {
+        clearInterval(connectPollRef.current);
+        connectPollRef.current = null;
+      }
+      if (connectPopupRef.current && !connectPopupRef.current.closed) {
+        connectPopupRef.current.close();
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!isEditing) return;
@@ -322,6 +336,12 @@ export default function CreateFeud() {
     setConnectLoading(true);
     setConnectError(null);
     try {
+      if (connectPopupRef.current && !connectPopupRef.current.closed) {
+        connectPopupRef.current.focus();
+        setConnectLoading(false);
+        return;
+      }
+
       const href = window.location.href;
       const res = await paymentStripeConnectOnboardingPOST({
         data: { return_url: href, refresh_url: href },
@@ -332,7 +352,28 @@ export default function CreateFeud() {
         res?.account_link?.response?.url ||
         res?.account_link?.url;
       if (!url) throw new Error("Unable to start Stripe onboarding.");
-      window.location.href = url;
+      const popup = window.open(url, "stripe-connect", "width=720,height=900");
+      if (!popup) throw new Error("Popup blocked. Please allow popups to continue.");
+      connectPopupRef.current = popup;
+      if (connectPollRef.current) {
+        clearInterval(connectPollRef.current);
+      }
+      connectPollRef.current = setInterval(async () => {
+        if (connectPopupRef.current && connectPopupRef.current.closed) {
+          clearInterval(connectPollRef.current);
+          connectPollRef.current = null;
+          connectPopupRef.current = null;
+          try {
+            const status = await paymentStripeConnectStatusGET();
+            setConnectStatus(status || { connected: false });
+          } catch (e) {
+            setConnectError(e);
+          } finally {
+            setConnectLoading(false);
+          }
+        }
+      }, 1000);
+      setConnectLoading(false);
     } catch (e) {
       setConnectError(e);
       setConnectLoading(false);
