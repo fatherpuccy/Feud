@@ -326,7 +326,11 @@ export default function CreateFeud() {
       const res = await paymentStripeConnectOnboardingPOST({
         data: { return_url: href, refresh_url: href },
       });
-      const url = res?.url;
+      const url =
+        res?.url ||
+        res?.account_link?.response?.result?.url ||
+        res?.account_link?.response?.url ||
+        res?.account_link?.url;
       if (!url) throw new Error("Unable to start Stripe onboarding.");
       window.location.href = url;
     } catch (e) {
@@ -348,7 +352,7 @@ export default function CreateFeud() {
     if (descriptionRef.current.innerHTML !== description) {
       descriptionRef.current.innerHTML = description || "";
     }
-  }, [description]);
+  }, [description, step]);
 
   const updateItemSpecific = (index, field, value) => {
     setItemSpecifics((prev) =>
@@ -406,7 +410,7 @@ export default function CreateFeud() {
 
       const payload = {
         title: title.trim(),
-        description: description.trim(),
+        description: description,
         game_id: Number(gameId),
         entry_fee_usd: entryFeeValue,
         start_time: buildFixedStart(startDate).toISOString(),

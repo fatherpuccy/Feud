@@ -1,7 +1,7 @@
 [
   {
     "id": 0,
-    "path": "functions/feud/10_update_feud.xs",
+    "path": "functions/feud/12_update_feud.xs",
     "status": "new",
     "type": "function",
     "staged": true
@@ -778,20 +778,6 @@
   },
   {
     "id": 0,
-    "path": "apis/payment/43_stripe_connect_onboarding_POST.xs",
-    "status": "new",
-    "type": "api_endpoint",
-    "staged": true
-  },
-  {
-    "id": 0,
-    "path": "apis/payment/44_stripe_connect_status_GET.xs",
-    "status": "new",
-    "type": "api_endpoint",
-    "staged": true
-  },
-  {
-    "id": 0,
     "path": "apis/payment/45_stripe_payment_status_GET.xs",
     "status": "new",
     "type": "api_endpoint",
@@ -800,6 +786,20 @@
   {
     "id": 0,
     "path": "apis/payment/48_finalize_game_prizes_POST.xs",
+    "status": "new",
+    "type": "api_endpoint",
+    "staged": true
+  },
+  {
+    "id": 0,
+    "path": "apis/payment/84_stripe_connect_onboarding_POST.xs",
+    "status": "new",
+    "type": "api_endpoint",
+    "staged": true
+  },
+  {
+    "id": 0,
+    "path": "apis/payment/85_stripe_connect_status_GET.xs",
     "status": "new",
     "type": "api_endpoint",
     "staged": true
