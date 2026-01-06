@@ -98,13 +98,13 @@ export default function Landing() {
 
             <motion.div variants={fadeUp} className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}>
-  <Link
-    to="/login"
-    className="inline-flex items-center rounded-full bg-[#FB5C22] px-32 py-10 text-3xl font-semibold text-white shadow-2xl hover:bg-[#e75420]"
-  >
-    Start a Feud
-  </Link>
-</motion.div>
+                <Link
+                  to="/login"
+                  className="inline-flex items-center rounded-full bg-[#FB5C22] px-16 py-5 text-xl font-semibold text-white shadow-2xl hover:bg-[#e75420]"
+                >
+                  Start a Feud
+                </Link>
+              </motion.div>
             </motion.div>
 
           </motion.div>

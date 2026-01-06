@@ -111,6 +111,30 @@ export async function paymentStripeWebhookPOST(options = {}) {
   }
 }
 
+export async function paymentStripeConnectOnboardingPOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/stripe_connect_onboarding";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function paymentStripeConnectStatusGET(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/stripe_connect_status";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
 export async function paymentWebhookReceiverPOST(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
   let url = "/webhook_receiver";
@@ -133,6 +157,8 @@ const paymentService = {
   paymentPaymentsPOST,
   paymentStripePaymentStatusGET,
   paymentStripeWebhookPOST,
+  paymentStripeConnectOnboardingPOST,
+  paymentStripeConnectStatusGET,
   paymentWebhookReceiverPOST
 };
 

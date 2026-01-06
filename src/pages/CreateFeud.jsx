@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PlusCircle, X } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
-import { gameLibraryList, feudCreate, uploadFile } from "../api/feudMarketplaceService";
+import { feudCreate, feudGetById, feudUpdate, gameLibraryList, uploadFile } from "../api/feudMarketplaceService";
+import { paymentStripeConnectOnboardingPOST, paymentStripeConnectStatusGET } from "../api/paymentService";
 import { useAuth } from "../hooks/useAuth";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import {
@@ -25,6 +26,12 @@ const resolveVideoUrl = (video) => {
   return resolveImageUrl(video?.url || video?.path || video?.src);
 };
 
+const isVideoAttachment = (attachment) => {
+  if (!attachment) return false;
+  const type = attachment.type || attachment.mime || "";
+  return type.startsWith("video/");
+};
+
 const formatDateInputValue = (date) => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -39,6 +46,8 @@ const buildFixedStart = (dateValue) => {
 
 export default function CreateFeud() {
   const navigate = useNavigate();
+  const { feudId } = useParams();
+  const isEditing = Boolean(feudId);
   const { user } = useAuth();
   const [step, setStep] = useState(0);
 
@@ -50,6 +59,7 @@ export default function CreateFeud() {
   const [videoFiles, setVideoFiles] = useState([]);
   const [videoPreviews, setVideoPreviews] = useState([]);
   const [imagePreviews, setImagePreviews] = useState([]);
+  const [existingMedia, setExistingMedia] = useState([]);
   const imageInputRef = useRef(null);
   const videoInputRef = useRef(null);
 
@@ -60,6 +70,10 @@ export default function CreateFeud() {
   const [gameId, setGameId] = useState("");
   const [games, setGames] = useState([]);
   const [loadingGames, setLoadingGames] = useState(true);
+  const [loadingFeud, setLoadingFeud] = useState(false);
+  const [connectStatus, setConnectStatus] = useState({ connected: false });
+  const [connectLoading, setConnectLoading] = useState(false);
+  const [connectError, setConnectError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
 
@@ -84,6 +98,78 @@ export default function CreateFeud() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    async function loadConnectStatus() {
+      setConnectLoading(true);
+      setConnectError(null);
+      try {
+        const status = await paymentStripeConnectStatusGET();
+        if (!cancelled) setConnectStatus(status || { connected: false });
+      } catch (e) {
+        if (!cancelled) setConnectError(e);
+      } finally {
+        if (!cancelled) setConnectLoading(false);
+      }
+    }
+    loadConnectStatus();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  useEffect(() => {
+    if (!isEditing) return;
+    let cancelled = false;
+    async function loadFeud() {
+      setLoadingFeud(true);
+      setError(null);
+      try {
+        const data = await feudGetById(feudId);
+        if (cancelled) return;
+        setTitle(data?.title ?? "");
+        setDescription(data?.description ?? "");
+        setGameId(data?.game_id ? String(data.game_id) : "");
+        const parsedStart = data?.start_time ? new Date(data.start_time) : null;
+        const startValue =
+          parsedStart && !Number.isNaN(parsedStart.getTime()) ? formatDateInputValue(parsedStart) : "";
+        setStartDate(startValue);
+        setEntryFee(data?.entry_fee_usd != null ? String(data.entry_fee_usd) : "");
+        setEntryFeeTooHigh(false);
+        setImageFiles([]);
+        setVideoFiles([]);
+
+        const specifics = Array.isArray(data?.item_specifics) ? data.item_specifics : [];
+        const normalizedSpecifics =
+          specifics.length > 0
+            ? specifics.map((item, index) => ({
+                id: item?.id ?? index + 1,
+                label: item?.label ?? "",
+                value: item?.value ?? "",
+              }))
+            : [{ id: 1, label: "", value: "" }];
+        setItemSpecifics(normalizedSpecifics);
+        itemSpecificIdRef.current = normalizedSpecifics.reduce(
+          (maxId, item) => Math.max(maxId, item.id || 0),
+          1
+        );
+
+        const media = Array.isArray(data?.item_media) ? data.item_media : [];
+        setExistingMedia(media);
+        setStep(0);
+      } catch (e) {
+        if (!cancelled) setError(e);
+      } finally {
+        if (!cancelled) setLoadingFeud(false);
+      }
+    }
+    loadFeud();
+    return () => {
+      cancelled = true;
+    };
+  }, [feudId, isEditing]);
+
   const steps = [
     { id: 1, label: "Listing", description: "Item details + media" },
     { id: 2, label: "Game selection", description: "Choose a game" },
@@ -107,9 +193,26 @@ export default function CreateFeud() {
     return itemSpecifics.length > 0 && itemSpecifics.every((item) => item.label.trim() && item.value.trim());
   }, [itemSpecifics]);
 
+  const existingImageEntries = useMemo(() => {
+    return existingMedia
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) => !isVideoAttachment(item));
+  }, [existingMedia]);
+
+  const existingVideoEntries = useMemo(() => {
+    return existingMedia
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) => isVideoAttachment(item));
+  }, [existingMedia]);
+
+  const totalImages = useMemo(() => imageFiles.length + existingImageEntries.length, [
+    imageFiles.length,
+    existingImageEntries.length,
+  ]);
+
   const canProceedListing = useMemo(() => {
-    return title.trim() && description.trim() && validItemSpecifics && imageFiles.length > 0;
-  }, [title, description, validItemSpecifics, imageFiles]);
+    return title.trim() && description.trim() && validItemSpecifics && totalImages > 0;
+  }, [title, description, validItemSpecifics, totalImages]);
 
   const canProceedGame = useMemo(() => {
     return Boolean(gameId);
@@ -182,6 +285,34 @@ export default function CreateFeud() {
     setVideoFiles((prev) => prev.filter((_, idx) => idx !== index));
   };
 
+  const removeExistingMedia = (index) => {
+    setExistingMedia((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const handleConnectPayouts = async () => {
+    setConnectLoading(true);
+    setConnectError(null);
+    try {
+      const href = window.location.href;
+      const res = await paymentStripeConnectOnboardingPOST({
+        data: { return_url: href, refresh_url: href },
+      });
+      const url = res?.url;
+      if (!url) throw new Error("Unable to start Stripe onboarding.");
+      window.location.href = url;
+    } catch (e) {
+      setConnectError(e);
+      setConnectLoading(false);
+    }
+  };
+
+  const connectStatusLabel = useMemo(() => {
+    if (!connectStatus?.connected) return "Not connected";
+    if (connectStatus?.charges_enabled && connectStatus?.payouts_enabled) return "Connected";
+    if (connectStatus?.details_submitted) return "Verification in progress";
+    return "Needs verification";
+  }, [connectStatus]);
+
   const updateItemSpecific = (index, field, value) => {
     setItemSpecifics((prev) =>
       prev.map((item, idx) => (idx === index ? { ...item, [field]: value } : item))
@@ -210,6 +341,7 @@ export default function CreateFeud() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (step < steps.length - 1) return;
     if (!user) {
       navigate("/login");
       return;
@@ -242,10 +374,14 @@ export default function CreateFeud() {
         entry_fee_usd: entryFeeValue,
         start_time: buildFixedStart(startDate).toISOString(),
         item_specifics: itemSpecifics,
-        item_media: uploadedMedia.length > 0 ? uploadedMedia : undefined,
+        item_media: [...existingMedia, ...uploadedMedia],
       };
 
-      await feudCreate(payload);
+      if (isEditing) {
+        await feudUpdate(feudId, payload);
+      } else {
+        await feudCreate(payload);
+      }
       navigate("/profile");
     } catch (e) {
       setError(e);
@@ -308,6 +444,11 @@ export default function CreateFeud() {
             Complete each step to publish your Feud. All listing details and media are required before you can choose a game.
           </p>
 
+          {loadingFeud && (
+            <div className="mb-6">
+              <Loading />
+            </div>
+          )}
           {error && (
             <div className="mb-6">
               <ErrorAlert error={error} />
@@ -405,8 +546,30 @@ export default function CreateFeud() {
                   onChange={handleImageFiles}
                   className="hidden"
                 />
-                {imagePreviews.length > 0 && (
+                {(existingImageEntries.length > 0 || imagePreviews.length > 0) && (
                   <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {existingImageEntries.map(({ item, index }) => {
+                      const url = resolveImageUrl(item);
+                      return (
+                        <div key={item.path || item.url || item.name || `existing-${index}`} className="relative overflow-hidden rounded-lg border border-gray-200">
+                          {url ? (
+                            <img src={url} alt={item.name || "Existing image"} className="h-24 w-full object-cover" />
+                          ) : (
+                            <div className="flex h-24 w-full items-center justify-center text-xs text-gray-400">
+                              Image
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => removeExistingMedia(index)}
+                            className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-gray-600 shadow hover:bg-white"
+                            aria-label="Remove existing image"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                      );
+                    })}
                     {imagePreviews.map((preview, index) => (
                       <div key={preview.url} className="relative overflow-hidden rounded-lg border border-gray-200">
                         <img
@@ -451,8 +614,42 @@ export default function CreateFeud() {
                   onChange={handleVideoFiles}
                   className="hidden"
                 />
-                {videoPreviews.length > 0 && (
+                {(existingVideoEntries.length > 0 || videoPreviews.length > 0) && (
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {existingVideoEntries.map(({ item, index }) => {
+                      const url = resolveImageUrl(item);
+                      return (
+                        <div key={item.path || item.url || item.name || `existing-video-${index}`} className="relative overflow-hidden rounded-lg border border-gray-200">
+                          {url ? (
+                            <video
+                              src={url}
+                              className="h-28 w-full object-cover"
+                              muted
+                              playsInline
+                              loop
+                              autoPlay
+                              controls
+                              preload="metadata"
+                              onLoadedMetadata={(event) => {
+                                event.currentTarget.play().catch(() => {});
+                              }}
+                            />
+                          ) : (
+                            <div className="flex h-28 w-full items-center justify-center text-xs text-gray-400">
+                              Video
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => removeExistingMedia(index)}
+                            className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-gray-600 shadow hover:bg-white"
+                            aria-label="Remove existing video"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                      );
+                    })}
                     {videoPreviews.map((preview, index) => (
                       <div key={preview.url} className="relative overflow-hidden rounded-lg border border-gray-200">
                         <video
@@ -604,6 +801,32 @@ export default function CreateFeud() {
                 Maximum entry fee is $20.00.
               </p>
             </div>
+
+            <div className="rounded-md border border-gray-200 bg-white p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-semibold text-gray-800">Payout account</div>
+                  <div className="mt-1 text-xs text-gray-600">Status: {connectStatusLabel}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleConnectPayouts}
+                  className="rounded-lg border border-orange-200 px-4 py-2 text-sm font-semibold text-orange-600 hover:bg-orange-50 disabled:opacity-60"
+                  disabled={connectLoading}
+                >
+                  {connectLoading
+                    ? "Opening..."
+                    : connectStatus?.connected
+                    ? "Update payout details"
+                    : "Connect payout account"}
+                </button>
+              </div>
+              {connectError && (
+                <div className="mt-2 text-xs text-red-500">
+                  {connectError.message || "Unable to load Stripe Connect status."}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -620,7 +843,10 @@ export default function CreateFeud() {
           {step < steps.length - 1 ? (
             <button
               type="button"
-              onClick={goNext}
+              onClick={(event) => {
+                event.preventDefault();
+                goNext();
+              }}
               disabled={(step === 0 && !canProceedListing) || (step === 1 && !canProceedGame)}
               className="inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50"
             >
@@ -632,7 +858,7 @@ export default function CreateFeud() {
               disabled={!canSubmit}
               className="inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50"
             >
-              {saving ? "Creating..." : "Create Feud"}
+              {saving ? (isEditing ? "Saving..." : "Creating...") : isEditing ? "Save changes" : "Create Feud"}
             </button>
           )}
         </div>

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { MoreVertical } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
-import { feudGetList } from "../api/feudMarketplaceService";
+import { feudCancel, feudGetList } from "../api/feudMarketplaceService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 
 const STATUS_FILTERS = [
@@ -21,12 +21,15 @@ const formatDateTime = (value) => {
 };
 
 export default function Profile() {
+  const navigate = useNavigate();
   const { user, loading, refresh } = useAuth();
   const [filter, setFilter] = useState(STATUS_FILTERS[0]);
   const [feuds, setFeuds] = useState([]);
   const [loadingFeuds, setLoadingFeuds] = useState(false);
   const [error, setError] = useState(null);
   const [menuOpenId, setMenuOpenId] = useState(null);
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [canceling, setCanceling] = useState(false);
 
   useEffect(() => {
     if (!user && !loading) refresh();
@@ -58,6 +61,34 @@ export default function Profile() {
 
   const profileImage = useMemo(() => resolveImageUrl(user?.profile_picture), [user?.profile_picture]);
   const username = useMemo(() => user?.username || user?.email || "", [user]);
+  const handleEdit = (feudId) => {
+    setMenuOpenId(null);
+    navigate(`/create/${feudId}`);
+  };
+
+  const handleOpenCancel = (feud) => {
+    setMenuOpenId(null);
+    setCancelTarget(feud);
+  };
+
+  const handleCloseCancel = () => {
+    setCancelTarget(null);
+  };
+
+  const handleConfirmCancel = async () => {
+    if (!cancelTarget) return;
+    setCanceling(true);
+    setError(null);
+    try {
+      await feudCancel(cancelTarget.id);
+      setFeuds((prev) => prev.filter((item) => item.id !== cancelTarget.id));
+      setCancelTarget(null);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setCanceling(false);
+    }
+  };
 
   if (loading && !user) return <Loading />;
 
@@ -141,29 +172,41 @@ export default function Profile() {
                   <button
                     type="button"
                     onClick={() => setMenuOpenId(menuOpenId === feud.id ? null : feud.id)}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 text-gray-600 hover:bg-gray-100"
+                    className="inline-flex items-center justify-center text-gray-600 hover:text-gray-900 translate-x-[14px]"
                     aria-label="Open feud actions"
                   >
                     <MoreVertical className="h-4 w-4" />
                   </button>
                   {menuOpenId === feud.id && (
-                    <div className="absolute right-0 mt-2 w-32 rounded-lg border border-gray-200 bg-white shadow-lg z-10">
+                    <div className="absolute right-0 mt-2 w-32 rounded-lg bg-white shadow-md z-10">
+                      {feud.status === "scheduled" && (
+                        <button
+                          type="button"
+                          onClick={() => handleEdit(feud.id)}
+                          className="w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+                        >
+                          Edit
+                        </button>
+                      )}
                       <button
                         type="button"
-                        className="w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
+                        onClick={() => handleOpenCancel(feud)}
                         className="w-full px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
                       >
                         Cancel
                       </button>
                     </div>
                   )}
+                  {menuOpenId === feud.id && (
+                    <button
+                      type="button"
+                      className="fixed inset-0 z-0 cursor-default"
+                      onClick={() => setMenuOpenId(null)}
+                      aria-label="Close feud actions"
+                    />
+                  )}
                 </div>
-                <div className="absolute bottom-3 right-4 text-right text-xs text-gray-600">
+                <div className="absolute bottom-3 right-4 text-right text-xs text-gray-600 translate-x-[14px]">
                   <div>
                     <span className="font-semibold text-gray-700">Players:</span>{" "}
                     {feud.players_count ?? 0}
@@ -178,6 +221,40 @@ export default function Profile() {
           })}
         </div>
       </div>
+
+      {cancelTarget && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center">
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/30"
+            onClick={handleCloseCancel}
+            aria-label="Close cancel dialog"
+          />
+          <div className="relative z-50 w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
+            <h2 className="text-lg font-semibold text-gray-900">Cancel this Feud?</h2>
+            <p className="mt-2 text-sm text-gray-600">
+              This action is irreversible. All players who purchased a game pass for this Feud will be refunded.
+            </p>
+            <div className="mt-6 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={handleCloseCancel}
+                className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700"
+              >
+                Keep Feud
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmCancel}
+                disabled={canceling}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+              >
+                {canceling ? "Cancelling..." : "Confirm cancel"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

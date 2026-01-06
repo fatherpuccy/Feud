@@ -95,6 +95,14 @@ function AppShell() {
         )}
       />
       <Route
+        path="/create/:feudId"
+        element={(
+          <RequireAuth>
+            <CreateFeud />
+          </RequireAuth>
+        )}
+      />
+      <Route
         path="/profile"
         element={(
           <RequireAuth>

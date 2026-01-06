@@ -110,3 +110,22 @@ export async function feudCreate(data) {
   });
   return res.data;
 }
+
+export async function feudCancel(feudId) {
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: `/feud/${encodeURIComponent(feudId)}/cancel`,
+    method: "POST",
+  });
+  return res.data;
+}
+
+export async function feudUpdate(feudId, data) {
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: `/feud/${encodeURIComponent(feudId)}`,
+    method: "PATCH",
+    data,
+  });
+  return res.data;
+}

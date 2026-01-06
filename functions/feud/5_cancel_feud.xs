@@ -42,7 +42,7 @@ function "feud/cancel_feud" {
       error = "Feud has already started"
     }
   
-    function.run "" {
+    function.run "payment/refund_feud_payments" {
       input = {feud_id: $feud.id}
     } as $refund_result
   
