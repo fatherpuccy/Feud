@@ -239,9 +239,11 @@ export default function CreateFeud() {
     if (entryFeeTooHigh) setEntryFeeTooHigh(false);
   };
 
+  const payoutReady = Boolean(connectStatus?.connected && connectStatus?.charges_enabled && connectStatus?.payouts_enabled);
+
   const canSubmit = useMemo(() => {
-    return Boolean(startDate) && isEntryFeeValid && !saving;
-  }, [startDate, isEntryFeeValid, saving]);
+    return Boolean(startDate) && isEntryFeeValid && payoutReady && !saving;
+  }, [startDate, isEntryFeeValid, payoutReady, saving]);
 
   const handleImageFiles = (event) => {
     const next = Array.from(event.target.files || []);
@@ -802,11 +804,18 @@ export default function CreateFeud() {
               </p>
             </div>
 
-            <div className="rounded-md border border-gray-200 bg-white p-4">
+            <div className="border-t border-gray-200 pt-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="text-sm font-semibold text-gray-800">Payout account</div>
+                  <div className="mt-1 text-sm text-gray-600">
+                    We use Stripe Connect as an escrow. Funds are released to you after the winner confirms receipt.
+                    Click the button to connect your Stripe account and start onboarding.
+                  </div>
                   <div className="mt-1 text-xs text-gray-600">Status: {connectStatusLabel}</div>
+                  {!payoutReady && (
+                    <div className="mt-1 text-xs text-red-500">Connect a payout account to continue.</div>
+                  )}
                 </div>
                 <button
                   type="button"
