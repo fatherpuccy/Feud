@@ -78,8 +78,6 @@ export default function CreateFeud() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const isDescriptionFocusedRef = useRef(false);
-  const connectPopupRef = useRef(null);
-  const connectPollRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -123,16 +121,52 @@ export default function CreateFeud() {
     };
   }, [user]);
 
-  useEffect(() => {
-    return () => {
-      if (connectPollRef.current) {
-        clearInterval(connectPollRef.current);
-        connectPollRef.current = null;
-      }
-      if (connectPopupRef.current && !connectPopupRef.current.closed) {
-        connectPopupRef.current.close();
-      }
+  const saveDraftToSession = () => {
+    const draft = {
+      step,
+      title,
+      description,
+      itemSpecifics,
+      gameId,
+      startDate,
+      entryFee,
+      existingMedia,
     };
+    sessionStorage.setItem("feudCreateDraft", JSON.stringify(draft));
+    sessionStorage.setItem("feudConnectReturn", "1");
+  };
+
+  useEffect(() => {
+    const shouldRestore = sessionStorage.getItem("feudConnectReturn") === "1";
+    if (!shouldRestore) return;
+    const raw = sessionStorage.getItem("feudCreateDraft");
+    if (raw) {
+      try {
+        const draft = JSON.parse(raw);
+        if (draft) {
+          setTitle(draft.title || "");
+          setDescription(draft.description || "");
+          setItemSpecifics(Array.isArray(draft.itemSpecifics) && draft.itemSpecifics.length > 0 ? draft.itemSpecifics : [{ id: 1, label: "", value: "" }]);
+          setGameId(draft.gameId || "");
+          setStartDate(draft.startDate || "");
+          setEntryFee(draft.entryFee || "");
+          setExistingMedia(Array.isArray(draft.existingMedia) ? draft.existingMedia : []);
+          setStep(Number.isInteger(draft.step) ? draft.step : 0);
+        }
+      } catch (e) {
+        // Ignore malformed draft state.
+      }
+    }
+    sessionStorage.removeItem("feudCreateDraft");
+    sessionStorage.removeItem("feudConnectReturn");
+    paymentStripeConnectStatusGET()
+      .then((status) => {
+        setConnectStatus(status || { connected: false });
+      })
+      .catch((e) => {
+        setConnectError(e);
+        setConnectStatus({ connected: false });
+      });
   }, []);
 
   useEffect(() => {
@@ -336,12 +370,7 @@ export default function CreateFeud() {
     setConnectLoading(true);
     setConnectError(null);
     try {
-      if (connectPopupRef.current && !connectPopupRef.current.closed) {
-        connectPopupRef.current.focus();
-        setConnectLoading(false);
-        return;
-      }
-
+      saveDraftToSession();
       const href = window.location.href;
       const res = await paymentStripeConnectOnboardingPOST({
         data: { return_url: href, refresh_url: href },
@@ -352,28 +381,7 @@ export default function CreateFeud() {
         res?.account_link?.response?.url ||
         res?.account_link?.url;
       if (!url) throw new Error("Unable to start Stripe onboarding.");
-      const popup = window.open(url, "stripe-connect", "width=720,height=900");
-      if (!popup) throw new Error("Popup blocked. Please allow popups to continue.");
-      connectPopupRef.current = popup;
-      if (connectPollRef.current) {
-        clearInterval(connectPollRef.current);
-      }
-      connectPollRef.current = setInterval(async () => {
-        if (connectPopupRef.current && connectPopupRef.current.closed) {
-          clearInterval(connectPollRef.current);
-          connectPollRef.current = null;
-          connectPopupRef.current = null;
-          try {
-            const status = await paymentStripeConnectStatusGET();
-            setConnectStatus(status || { connected: false });
-          } catch (e) {
-            setConnectError(e);
-          } finally {
-            setConnectLoading(false);
-          }
-        }
-      }, 1000);
-      setConnectLoading(false);
+      window.location.href = url;
     } catch (e) {
       setConnectError(e);
       setConnectLoading(false);
