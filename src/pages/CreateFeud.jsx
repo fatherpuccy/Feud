@@ -75,6 +75,7 @@ export default function CreateFeud() {
   const [connectStatus, setConnectStatus] = useState({ connected: false });
   const [connectLoading, setConnectLoading] = useState(false);
   const [connectError, setConnectError] = useState(null);
+  const [connectCompleted, setConnectCompleted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const isDescriptionFocusedRef = useRef(false);
@@ -159,6 +160,7 @@ export default function CreateFeud() {
     }
     sessionStorage.removeItem("feudCreateDraft");
     sessionStorage.removeItem("feudConnectReturn");
+    setConnectCompleted(true);
     paymentStripeConnectStatusGET()
       .then((status) => {
         setConnectStatus(status || { connected: false });
@@ -296,7 +298,7 @@ export default function CreateFeud() {
     if (entryFeeTooHigh) setEntryFeeTooHigh(false);
   };
 
-  const payoutReady = Boolean(connectStatus?.connected && connectStatus?.charges_enabled && connectStatus?.payouts_enabled);
+  const payoutReady = connectCompleted;
 
   const canSubmit = useMemo(() => {
     return Boolean(startDate) && isEntryFeeValid && payoutReady && !saving;
@@ -387,13 +389,6 @@ export default function CreateFeud() {
       setConnectLoading(false);
     }
   };
-
-  const connectStatusLabel = useMemo(() => {
-    if (!connectStatus?.connected) return "Not connected";
-    if (connectStatus?.charges_enabled && connectStatus?.payouts_enabled) return "Connected";
-    if (connectStatus?.details_submitted) return "Verification in progress";
-    return "Needs verification";
-  }, [connectStatus]);
 
   useEffect(() => {
     if (!descriptionRef.current) return;
@@ -982,12 +977,18 @@ export default function CreateFeud() {
             <div className="border-t border-gray-200 pt-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="text-sm font-semibold text-gray-800">Payout account</div>
+                  <div className="flex items-center gap-2 text-sm font-semibold text-gray-800">
+                    <span>Payout account</span>
+                    {connectCompleted && (
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-xs text-white">
+                        ✓
+                      </span>
+                    )}
+                  </div>
                   <div className="mt-1 text-sm text-gray-600">
                     We use Stripe Connect as an escrow. Funds are released to you after the winner confirms receipt.
                     Click the button to connect your Stripe account and start onboarding.
                   </div>
-                  <div className="mt-1 text-xs text-gray-600">Status: {connectStatusLabel}</div>
                   {!payoutReady && (
                     <div className="mt-1 text-xs text-red-500">Connect a payout account to continue.</div>
                   )}
