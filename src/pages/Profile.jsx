@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { MoreVertical } from "lucide-react";
+import { MoreVertical, ExternalLink } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
@@ -46,20 +46,21 @@ export default function Profile() {
       setLoadingFeuds(true);
       setError(null);
       try {
-        const results = await Promise.all(
+        const results = await Promise.allSettled(
           filter.statuses.map((status) => feudGetList({ seller_user_id: user.id, status, page: 1, per_page: 50 }))
         );
-        const merged = results.flatMap((res) => (Array.isArray(res) ? res : res?.items ?? []));
-        if (!cancelled) setFeuds(merged);
-      } catch (err) {
+        const merged = results
+          .filter((r) => r.status === "fulfilled")
+          .flatMap((r) => {
+            const res = r.value;
+            return Array.isArray(res) ? res : res?.items ?? [];
+          });
         if (!cancelled) {
-          if (err?.response?.status === 400) {
-            setFeuds([]);
-            setError(null);
-          } else {
-            setError(err);
-          }
+          setFeuds(merged);
+          setError(null);
         }
+      } catch (err) {
+        if (!cancelled) setError(err);
       } finally {
         if (!cancelled) setLoadingFeuds(false);
       }
@@ -69,11 +70,9 @@ export default function Profile() {
       setLoadingAnalytics(true);
       setError(null);
       try {
-        const allStatuses = ["active", "ended", "completed", "cancelled", "disputed", "refunded"];
-        const results = await Promise.all(
-          allStatuses.map((status) => feudGetList({ seller_user_id: user.id, status, page: 1, per_page: 200 }))
-        );
-        const merged = results.flatMap((res) => (Array.isArray(res) ? res : res?.items ?? []));
+        // Fetch all of this seller's feuds once, then aggregate by status locally.
+        const res = await feudGetList({ seller_user_id: user.id, page: 1, per_page: 500 });
+        const merged = Array.isArray(res) ? res : res?.items ?? [];
 
         const totalFeuds = merged.length;
         const totalRevenue = merged.reduce((sum, f) => sum + (Number(f.revenue_usd) || 0), 0);
@@ -139,23 +138,7 @@ export default function Profile() {
         if (!cancelled)
           setAnalyticsData({ totalFeuds, totalRevenue, totalPlayers, totalAds, byStatus, avgOriginalPrice, monthlySeries, weeklySeries });
       } catch (err) {
-        if (!cancelled) {
-          if (err?.response?.status === 400) {
-            setAnalyticsData({
-              totalFeuds: 0,
-              totalRevenue: 0,
-              totalPlayers: 0,
-              totalAds: 0,
-              byStatus: {},
-              avgOriginalPrice: 0,
-              monthlySeries: [],
-              weeklySeries: [],
-            });
-            setError(null);
-          } else {
-            setError(err);
-          }
-        }
+        if (!cancelled) setError(err);
       } finally {
         if (!cancelled) setLoadingAnalytics(false);
       }
@@ -493,7 +476,21 @@ export default function Profile() {
                         <Link to={`/feud/${feud.id}`} className="text-sm font-semibold text-orange-500 hover:text-orange-600" target="_blank" rel="noreferrer">
                           {feud.title}
                         </Link>
-                        <div className="mt-1 text-xs text-gray-600">{feud.description}</div>
+                        {filter.id === "active" && (
+                          <a
+                            href={`/feud/${feud.id}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="ml-2 inline-flex h-5 w-5 items-center justify-center text-gray-600 hover:text-gray-900"
+                            aria-label="Open public feud"
+                          >
+                            <ExternalLink className="h-4 w-4" />
+                          </a>
+                        )}
+                        <div
+                          className="mt-1 text-xs text-gray-600"
+                          dangerouslySetInnerHTML={{ __html: feud.description || "" }}
+                        />
                         <div className="mt-2 flex flex-wrap gap-4 text-xs text-gray-600">
                           <span>
                             <span className="font-semibold text-gray-700">Start:</span> {formatDateTime(feud.start_time)}
@@ -517,8 +514,11 @@ export default function Profile() {
                             </>
                           ) : (
                             <>
-                              {feud.status === "scheduled" && (
-                                <button type="button" onClick={() => handleEdit(feud.id)} className="w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">Edit</button>
+                              {feud.status === "active" && (
+                                <>
+                                  <button type="button" onClick={() => handleEdit(feud.id)} className="w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">Edit</button>
+                                  <button type="button" onClick={() => handleClone(feud)} className="w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">Clone</button>
+                                </>
                               )}
                               <button type="button" onClick={() => handleOpenCancel(feud)} className="w-full px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50">Cancel</button>
                             </>

@@ -265,6 +265,37 @@ export default function CreateFeud() {
     { id: 3, label: "Schedule & entry fee", description: "Set timing + fee" },
   ];
 
+  const disclaimerSections = [
+    {
+      title: "Skill-based only",
+      body: "All FEUD games are 100% skill-based. Outcomes do not depend on randomness, chance, or gambling.",
+    },
+    {
+      title: "Immediate start & end time",
+      body: "Every FEUD starts the moment it is created. The end time is chosen by the creator and can be adjusted while the FEUD is active.",
+    },
+    {
+      title: "Escrow & payouts",
+      body: "Gross revenues are held in escrow until the winner confirms receipt. Then funds are released to the creator's Stripe payout account.",
+    },
+    {
+      title: "Platform fee",
+      body: "FEUD retains a 6% platform fee from the gross revenue of every FEUD; 94% is payable to the creator.",
+    },
+    {
+      title: "Cancellation & refunds",
+      body: "If a FEUD is cancelled while active, all purchasers of access passes receive a full refund.",
+    },
+    {
+      title: "Shipping responsibility",
+      body: "Creators must ship the prize to the winner and provide tracking information to verify delivery.",
+    },
+    {
+      title: "Content standards",
+      body: "Listings containing unlawful, abusive, hateful, sexually explicit, exploitative, or unethical material will be removed and accounts may be banned.",
+    },
+  ];
+
   const stripHtml = (value) => {
     if (!value) return "";
     return value.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
@@ -302,15 +333,10 @@ export default function CreateFeud() {
   }, [gameId]);
 
   const maxStepAllowed = useMemo(() => {
-    // If editing an active feud, only allow the listing step to be edited
-    if (isEditing && feudStatus === "active") return 1;
     if (canProceedListing && canProceedGame) return 3;
     if (canProceedListing) return 2;
     return 1;
-  }, [canProceedListing, canProceedGame, isEditing, feudStatus]);
-
-  const isActiveEditing = isEditing && feudStatus === "active";
-  const canSaveListing = useMemo(() => canProceedListing && !saving, [canProceedListing, saving]);
+  }, [canProceedListing, canProceedGame]);
 
   const entryFeeValue = Number(entryFee);
   const isEntryFeeValid = !Number.isNaN(entryFeeValue) && entryFeeValue > 0 && entryFeeValue <= 20;
@@ -330,9 +356,9 @@ export default function CreateFeud() {
   const payoutReady = connectCompleted;
 
   const canSubmit = useMemo(() => {
-    const termsOk = isEditing ? true : acceptedTerms;
-    return Boolean(endDate) && isEntryFeeValid && payoutReady && termsOk && !saving;
-  }, [acceptedTerms, endDate, isEditing, isEntryFeeValid, payoutReady, saving]);
+    const payoutOk = isEditing ? true : payoutReady;
+    return Boolean(endDate) && isEntryFeeValid && payoutOk && !saving;
+  }, [endDate, isEditing, isEntryFeeValid, payoutReady, saving]);
 
   const handleImageFiles = (event) => {
     const next = Array.from(event.target.files || []);
@@ -477,8 +503,7 @@ export default function CreateFeud() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    // Allow saving listing edits when editing an active feud (we permit submit from step 0)
-    if (!(isEditing && feudStatus === "active") && step < steps.length - 1) return;
+    if (step < steps.length - 1) return;
     if (!user) {
       navigate("/login");
       return;
@@ -498,7 +523,7 @@ export default function CreateFeud() {
       setStep(2);
       return;
     }
-    if (!payoutReady) {
+    if (!isEditing && !payoutReady) {
       setError(new Error("Please connect your payout account to continue."));
       setStep(2);
       return;
@@ -1108,21 +1133,6 @@ export default function CreateFeud() {
                   {connectError.message || "Unable to load Stripe Connect status."}
                 </div>
               )}
-
-              <div className="mt-4">
-                <label className="inline-flex items-start gap-2 text-sm text-gray-700">
-                  <input
-                    type="checkbox"
-                    checked={acceptedTerms}
-                    onChange={(e) => setAcceptedTerms(e.target.checked)}
-                    className="mt-1 h-4 w-4"
-                    required
-                  />
-                  <span>
-                    I have read and understood the Terms &amp; Conditions of Feud.
-                  </span>
-                </label>
-              </div>
             </div>
           </div>
         )}
@@ -1137,15 +1147,7 @@ export default function CreateFeud() {
             Back
           </button>
 
-          {isActiveEditing && step === 0 ? (
-            <button
-              type="submit"
-              disabled={!canSaveListing}
-              className="inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50"
-            >
-              {saving ? "Saving..." : "Save changes"}
-            </button>
-          ) : step < steps.length - 1 ? (
+          {step < steps.length - 1 ? (
             <button
               type="button"
               onClick={(event) => {
@@ -1208,6 +1210,7 @@ export default function CreateFeud() {
                               <li>Gross revenues from each FEUD are held in escrow until the winner confirms receipt of the prize. After receipt is confirmed, the proceeds will be released to the FEUD creator’s configured Stripe payout account.</li>
                               <li>FEUD retains a 6% platform fee from the gross revenue of every FEUD; 94% of gross revenue is payable to the FEUD creator.</li>
                               <li>If a FEUD is cancelled while active, all purchasers who bought access passes for that FEUD will receive a full refund of their ticket price.</li>
+                              <li>Every FEUD starts immediately when created. The end time is chosen by the creator and can be adjusted while the FEUD is active.</li>
                               <li>FEUD creators are required to provide tracking information for shipped prizes. Tracking numbers must be uploaded to verify delivery to the winner and to support release of escrowed funds.</li>
                               <li className="text-red-600 font-semibold">All FEUD games are 100% skill-based; outcomes do not depend on randomness, chance, or gambling.</li>
                             </ul>
