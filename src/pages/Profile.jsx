@@ -8,10 +8,9 @@ import { feudCancel, feudGetList, feudUpdate } from "../api/feudMarketplaceServi
 import resolveImageUrl from "../lib/resolveImageUrl";
 
 const STATUS_FILTERS = [
-  { id: "analytics", label: "Analytics", statuses: [] },
-  { id: "upcoming", label: "Upcoming", statuses: ["scheduled"] },
   { id: "active", label: "Active", statuses: ["active"] },
   { id: "closed", label: "Closed", statuses: ["ended", "completed", "cancelled", "disputed", "refunded"] },
+  { id: "analytics", label: "Analytics", statuses: [] },
 ];
 
 const formatDateTime = (value) => {
@@ -53,7 +52,14 @@ export default function Profile() {
         const merged = results.flatMap((res) => (Array.isArray(res) ? res : res?.items ?? []));
         if (!cancelled) setFeuds(merged);
       } catch (err) {
-        if (!cancelled) setError(err);
+        if (!cancelled) {
+          if (err?.response?.status === 400) {
+            setFeuds([]);
+            setError(null);
+          } else {
+            setError(err);
+          }
+        }
       } finally {
         if (!cancelled) setLoadingFeuds(false);
       }
@@ -63,7 +69,7 @@ export default function Profile() {
       setLoadingAnalytics(true);
       setError(null);
       try {
-        const allStatuses = ["scheduled", "active", "ended", "completed", "cancelled", "disputed", "refunded"];
+        const allStatuses = ["active", "ended", "completed", "cancelled", "disputed", "refunded"];
         const results = await Promise.all(
           allStatuses.map((status) => feudGetList({ seller_user_id: user.id, status, page: 1, per_page: 200 }))
         );
@@ -133,7 +139,23 @@ export default function Profile() {
         if (!cancelled)
           setAnalyticsData({ totalFeuds, totalRevenue, totalPlayers, totalAds, byStatus, avgOriginalPrice, monthlySeries, weeklySeries });
       } catch (err) {
-        if (!cancelled) setError(err);
+        if (!cancelled) {
+          if (err?.response?.status === 400) {
+            setAnalyticsData({
+              totalFeuds: 0,
+              totalRevenue: 0,
+              totalPlayers: 0,
+              totalAds: 0,
+              byStatus: {},
+              avgOriginalPrice: 0,
+              monthlySeries: [],
+              weeklySeries: [],
+            });
+            setError(null);
+          } else {
+            setError(err);
+          }
+        }
       } finally {
         if (!cancelled) setLoadingAnalytics(false);
       }
@@ -343,7 +365,9 @@ export default function Profile() {
                       Weekly
                     </button>
                   </div>
-                  <div className="text-sm text-gray-500">Break-even (avg): ${analyticsData.avgOriginalPrice ? analyticsData.avgOriginalPrice.toFixed(2) : "N/A"}</div>
+                  <div className="text-sm text-gray-500">
+                    Break-even (avg): ${analyticsData.avgOriginalPrice ? analyticsData.avgOriginalPrice.toFixed(2) : "N/A"}
+                  </div>
                 </div>
 
                 <div className="space-y-4">

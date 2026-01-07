@@ -28,7 +28,6 @@ table feud {
     enum status {
       values = [
         "draft"
-        "scheduled"
         "active"
         "ended"
         "pending_confirmation"

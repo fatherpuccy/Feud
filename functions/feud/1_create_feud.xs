@@ -19,8 +19,8 @@ function "feud/create_feud" {
     // Selected game id from the game library
     int game_id
   
-    // Start time for the feud
-    timestamp start_time
+    // End time for the feud
+    timestamp end_time
   
     // Entry fee in USD (max $20)
     decimal entry_fee_usd filters=min:0|max:20
@@ -52,33 +52,21 @@ function "feud/create_feud" {
       error = "Game is inactive"
     }
   
+    var $now_ts {
+      value = "now"|to_timestamp
+    }
+  
     var $now_ms {
-      value = "now"|to_ms
+      value = $now_ts|to_ms
     }
   
-    var $start_ms {
-      value = $input.start_time|to_ms
+    var $end_ms {
+      value = $input.end_time|to_ms
     }
   
-    precondition ($start_ms != null) {
+    precondition ($end_ms != null && $end_ms > $now_ms) {
       error_type = "inputerror"
-      error = "Invalid start time"
-    }
-  
-    var $end_time {
-      value = $input.start_time|add_secs_to_timestamp:86400
-    }
-  
-    var $status {
-      value = "scheduled"
-    }
-  
-    conditional {
-      if ($start_ms <= $now_ms) {
-        var.update $status {
-          value = "active"
-        }
-      }
+      error = "Invalid end time"
     }
   
     db.add feud {
@@ -89,9 +77,9 @@ function "feud/create_feud" {
         item_specifics: $input.item_specifics
         item_media    : $input.item_media
         game_id       : $input.game_id
-        start_time    : $input.start_time
-        end_time      : $end_time
-        status        : $status
+        start_time    : $now_ts
+        end_time      : $input.end_time
+        status        : "active"
         entry_fee_usd : $input.entry_fee_usd
       }
     } as $feud

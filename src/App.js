@@ -27,13 +27,8 @@ function AppSidebarContent() {
   const links = [
     { label: 'Create', href: '/create', icon: <PlusCircle className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Profile', href: '/profile', icon: <User className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
+    { label: 'Disclaimer', href: '/disclaimer', icon: <Info className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
   ];
-
-  const disclaimerLink = {
-    label: 'Disclaimer',
-    href: '/disclaimer',
-    icon: <Info className="h-5 w-5 text-neutral-600 dark:text-neutral-300" />,
-  };
 
   const handleLogout = () => {
     logout();
@@ -50,9 +45,6 @@ function AppSidebarContent() {
           {links.map((link) => (
             <SidebarLink key={link.href} link={link} />
           ))}
-          <div className="mt-2">
-            <SidebarLink link={disclaimerLink} />
-          </div>
         </div>
         <button
           type="button"
@@ -100,12 +92,14 @@ function AppShell() {
   const isLanding = location.pathname === '/';
   const { isAuthenticated } = useAuth();
   const isPublicFeud = location.pathname.startsWith('/feud/');
-  const showSidebar = !hideNav && !isLanding && !isPublicFeud;
+  const isDisclaimer = location.pathname === '/disclaimer';
+  const showSidebar = !hideNav && !isLanding && !isPublicFeud && !isDisclaimer;
 
   const routes = (
     <Routes>
       <Route path="/" element={isAuthenticated ? <Navigate to="/profile" replace /> : <Landing />} />
       <Route path="/feud/:id" element={<FeudDetail />} />
+      <Route path="/disclaimer" element={<Disclaimer />} />
       <Route
         path="/create"
         element={(
@@ -149,7 +143,7 @@ function AppShell() {
         </div>
       ) : (
         <>
-          {isLanding && <NavBar />}
+          {(isLanding || isDisclaimer) && <NavBar />}
           <main className="page-shell flex-1">
             {routes}
           </main>
