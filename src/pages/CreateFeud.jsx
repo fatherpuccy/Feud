@@ -122,6 +122,12 @@ export default function CreateFeud() {
     };
   }, [user]);
 
+  useEffect(() => {
+    if (connectStatus?.connected) {
+      setConnectCompleted(true);
+    }
+  }, [connectStatus]);
+
   const buildDraft = (overrides = {}) => ({
     step,
     title,
