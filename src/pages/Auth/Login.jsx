@@ -276,7 +276,7 @@ export default function Login() {
     setIsLoading(true);
     try {
       await login({ email, password });
-      navigate("/");
+      navigate("/profile");
     } catch (err) {
       setError(err?.message || "Invalid email or password. Please try again.");
     } finally {

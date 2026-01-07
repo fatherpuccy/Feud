@@ -6,11 +6,12 @@ import Landing from './pages/Landing';
 import Profile from './pages/Profile';
 import Login from './pages/Auth/Login';
 import Signup from './pages/Auth/Signup';
+import Disclaimer from './pages/Disclaimer';
 import { AuthProvider } from './hooks/useAuth';
 import { useAuth } from './hooks/useAuth';
 import ThemeToggle from './components/ThemeToggle';
 import { Sidebar, SidebarBody, SidebarLink, useSidebar } from './components/Sidebar';
-import { LogOut, PlusCircle, User } from 'lucide-react';
+import { LogOut, PlusCircle, User, Info } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 function RequireAuth({ children }) {
@@ -28,6 +29,12 @@ function AppSidebarContent() {
     { label: 'Profile', href: '/profile', icon: <User className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
   ];
 
+  const disclaimerLink = {
+    label: 'Disclaimer',
+    href: '/disclaimer',
+    icon: <Info className="h-5 w-5 text-neutral-600 dark:text-neutral-300" />,
+  };
+
   const handleLogout = () => {
     logout();
     navigate("/");
@@ -43,13 +50,26 @@ function AppSidebarContent() {
           {links.map((link) => (
             <SidebarLink key={link.href} link={link} />
           ))}
+          <div className="mt-2">
+            <SidebarLink link={disclaimerLink} />
+          </div>
         </div>
         <button
           type="button"
           onClick={handleLogout}
           className="flex w-full items-center justify-center gap-2 group/sidebar py-2 text-neutral-700 dark:text-neutral-200"
         >
-          <LogOut className="h-5 w-5 text-neutral-600 dark:text-neutral-300" />
+          <div className="relative flex items-center justify-center">
+            <LogOut className="h-5 w-5 text-neutral-600 dark:text-neutral-300" />
+            {!open && (
+              <span className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 hidden group-hover/sidebar:block">
+                <span className="inline-block whitespace-nowrap rounded-md bg-neutral-900 text-white text-xs px-2 py-1 shadow-lg">
+                  Log out
+                </span>
+              </span>
+            )}
+          </div>
+
           <motion.span
             animate={{
               display: animate ? (open ? "inline-block" : "none") : "inline-block",
@@ -84,7 +104,7 @@ function AppShell() {
 
   const routes = (
     <Routes>
-      <Route path="/" element={isAuthenticated ? <Navigate to="/create" replace /> : <Landing />} />
+      <Route path="/" element={isAuthenticated ? <Navigate to="/profile" replace /> : <Landing />} />
       <Route path="/feud/:id" element={<FeudDetail />} />
       <Route
         path="/create"
@@ -112,6 +132,7 @@ function AppShell() {
       />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      <Route path="/disclaimer" element={<Disclaimer />} />
       <Route path="/legacy-landing" element={<Navigate to="/" replace />} />
       <Route path="*" element={<Navigate to="/create" replace />} />
     </Routes>

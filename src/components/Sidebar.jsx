@@ -115,12 +115,23 @@ export const SidebarLink = ({ link, className, ...props }) => {
     <Link
       to={link.href}
       className={cn(
-        "flex w-full items-center justify-center gap-2 group/sidebar py-2",
+        "relative flex w-full items-center justify-center gap-2 group/sidebar py-2",
         className
       )}
       {...props}
     >
-      {link.icon}
+      <div className="relative flex items-center justify-center">
+        {link.icon}
+        {/* Tooltip shown when sidebar is collapsed (open === false) on hover */}
+        {!open && (
+          <span className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 hidden group-hover/sidebar:block">
+            <span className="inline-block whitespace-nowrap rounded-md bg-neutral-900 text-white text-xs px-2 py-1 shadow-lg">
+              {link.label}
+            </span>
+          </span>
+        )}
+      </div>
+
       <motion.span
         animate={{
           display: animate ? (open ? "inline-block" : "none") : "inline-block",

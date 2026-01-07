@@ -300,7 +300,7 @@ export default function Signup() {
           // Ignore referral redemption errors
         }
       }
-      navigate("/");
+      navigate("/profile");
     } catch (err) {
       setError(err?.message || "Failed to sign up. Please try again.");
     } finally {

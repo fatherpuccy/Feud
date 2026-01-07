@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PlusCircle, X } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { feudCreate, feudGetById, feudUpdate, gameLibraryList, uploadFile } from "../api/feudMarketplaceService";
@@ -17,6 +17,8 @@ import {
   StepperTitle,
   StepperTrigger,
 } from "../components/ui/stepper";
+
+// TocDialog and custom Button import removed (cleanup of previously added UI code)
 
 const DEFAULT_START_TIME = "12:00:00";
 
@@ -48,6 +50,8 @@ export default function CreateFeud() {
   const navigate = useNavigate();
   const { feudId } = useParams();
   const isEditing = Boolean(feudId);
+  const location = useLocation();
+  const cloneFrom = location?.state?.cloneFrom;
   const { user } = useAuth();
   const [step, setStep] = useState(0);
 
@@ -71,11 +75,14 @@ export default function CreateFeud() {
   const [games, setGames] = useState([]);
   const [loadingGames, setLoadingGames] = useState(true);
   const [loadingFeud, setLoadingFeud] = useState(false);
+  const [feudStatus, setFeudStatus] = useState(null);
   const [connectStatus, setConnectStatus] = useState({ connected: false });
   const [connectLoading, setConnectLoading] = useState(false);
   const [connectError, setConnectError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const [showTermsModal, setShowTermsModal] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -119,6 +126,35 @@ export default function CreateFeud() {
     };
   }, [user]);
 
+  // Prefill form when cloning an existing feud (create new with same data)
+  useEffect(() => {
+    if (isEditing) return;
+    if (!cloneFrom) return;
+    const data = cloneFrom;
+    setTitle(data?.title ?? "");
+    setDescription(data?.description ?? "");
+    setGameId(data?.game_id ? String(data.game_id) : "");
+    const parsedStart = data?.start_time ? new Date(data.start_time) : null;
+    const startValue = parsedStart && !Number.isNaN(parsedStart.getTime()) ? formatDateInputValue(parsedStart) : "";
+    setStartDate(startValue);
+    setEntryFee(data?.entry_fee_usd != null ? String(data.entry_fee_usd) : "");
+    setEntryFeeTooHigh(false);
+
+    const specifics = Array.isArray(data?.item_specifics) ? data.item_specifics : [];
+    const normalizedSpecifics =
+      specifics.length > 0
+        ? specifics.map((item, index) => ({ id: item?.id ?? index + 1, label: item?.label ?? "", value: item?.value ?? "" }))
+        : [{ id: 1, label: "", value: "" }];
+    setItemSpecifics(normalizedSpecifics);
+    itemSpecificIdRef.current = normalizedSpecifics.reduce((maxId, item) => Math.max(maxId, item.id || 0), 1);
+
+    const media = Array.isArray(data?.item_media) ? data.item_media : [];
+    setExistingMedia(media);
+    setImageFiles([]);
+    setVideoFiles([]);
+    setStep(0);
+  }, [cloneFrom, isEditing]);
+
   useEffect(() => {
     if (!isEditing) return;
     let cancelled = false;
@@ -137,6 +173,7 @@ export default function CreateFeud() {
         setStartDate(startValue);
         setEntryFee(data?.entry_fee_usd != null ? String(data.entry_fee_usd) : "");
         setEntryFeeTooHigh(false);
+        setFeudStatus(data?.status ?? null);
         setImageFiles([]);
         setVideoFiles([]);
 
@@ -219,10 +256,15 @@ export default function CreateFeud() {
   }, [gameId]);
 
   const maxStepAllowed = useMemo(() => {
+    // If editing an active feud, only allow the listing step to be edited
+    if (isEditing && feudStatus === "active") return 1;
     if (canProceedListing && canProceedGame) return 3;
     if (canProceedListing) return 2;
     return 1;
-  }, [canProceedListing, canProceedGame]);
+  }, [canProceedListing, canProceedGame, isEditing, feudStatus]);
+
+  const isActiveEditing = isEditing && feudStatus === "active";
+  const canSaveListing = useMemo(() => canProceedListing && !saving, [canProceedListing, saving]);
 
   const entryFeeValue = Number(entryFee);
   const isEntryFeeValid = !Number.isNaN(entryFeeValue) && entryFeeValue > 0 && entryFeeValue <= 20;
@@ -343,7 +385,8 @@ export default function CreateFeud() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (step < steps.length - 1) return;
+    // Allow saving listing edits when editing an active feud (we permit submit from step 0)
+    if (!(isEditing && feudStatus === "active") && step < steps.length - 1) return;
     if (!user) {
       navigate("/login");
       return;
@@ -389,6 +432,15 @@ export default function CreateFeud() {
       setError(e);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const submitAfterAcceptance = async () => {
+    // call existing handleSubmit with a fake event
+    try {
+      await handleSubmit({ preventDefault: () => {} });
+    } catch (e) {
+      // errors handled in handleSubmit
     }
   };
 
@@ -458,6 +510,13 @@ export default function CreateFeud() {
           )}
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-6">
+            {cloneFrom && !isEditing && (
+              <div className="mb-4 rounded-md bg-yellow-50 border-l-4 border-yellow-400 p-3">
+                <div className="text-sm text-yellow-800">
+                  Cloned from: <span className="font-semibold text-yellow-900">{cloneFrom.title || "Untitled"}</span>
+                </div>
+              </div>
+            )}
         {step === 0 && (
           <div className="space-y-6">
             <div>
@@ -849,7 +908,15 @@ export default function CreateFeud() {
             Back
           </button>
 
-          {step < steps.length - 1 ? (
+          {isActiveEditing && step === 0 ? (
+            <button
+              type="submit"
+              disabled={!canSaveListing}
+              className="inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50"
+            >
+              {saving ? "Saving..." : "Save changes"}
+            </button>
+          ) : step < steps.length - 1 ? (
             <button
               type="button"
               onClick={(event) => {
@@ -862,13 +929,97 @@ export default function CreateFeud() {
               Next
             </button>
           ) : (
-            <button
-              type="submit"
-              disabled={!canSubmit}
-              className="inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50"
-            >
-              {saving ? (isEditing ? "Saving..." : "Creating...") : isEditing ? "Save changes" : "Create Feud"}
-            </button>
+            // If editing keep submit behavior, otherwise open T&C modal first
+            isEditing ? (
+              <button
+                type="submit"
+                disabled={!canSubmit}
+                className="inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50"
+              >
+                {saving ? (isEditing ? "Saving..." : "Creating...") : "Save changes"}
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowTermsModal(true)}
+                  disabled={!canSubmit}
+                  className="inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50"
+                >
+                  {saving ? "Creating..." : "Create Feud"}
+                </button>
+
+                {showTermsModal && (
+                  <div className="fixed inset-0 z-50 flex items-center justify-center">
+                    <div className="fixed inset-0 bg-black/40" onClick={() => { setShowTermsModal(false); setAcceptedTerms(false); }} />
+                    <div className="relative z-50 max-w-3xl w-full mx-4 bg-white rounded-lg shadow-lg overflow-auto max-h-[80vh]">
+                      <div className="flex items-start justify-between p-6 border-b">
+                        <h3 className="text-lg font-semibold">Terms & Conditions</h3>
+                        <button
+                          aria-label="Close"
+                          className="text-gray-500 hover:text-gray-700"
+                          onClick={() => { setShowTermsModal(false); setAcceptedTerms(false); }}
+                        >
+                          ×
+                        </button>
+                      </div>
+                      <div className="p-6">
+                        {/* Reuse the disclaimer content component */}
+                        <div className="prose max-w-none">
+                          {/* Lazy import-like render by requiring the component inline to avoid hoisting issues */}
+                          <div>
+                            {/* Disclaimer content markup copied for isolation */}
+                            <div className="flex items-center gap-4">
+                              <img src="/feud-logo.png" alt="FEUD" className="h-16 w-auto" />
+                              <h4 className="text-xl font-bold">DISCLAIMER</h4>
+                            </div>
+
+                            <ul className="mt-4 list-disc pl-6 space-y-3 text-sm text-neutral-700">
+                              <li>FEUD maintains strict standards for acceptable content. Any listing that contains unlawful, abusive, hateful, sexually explicit, exploitative, or otherwise unethical material will be removed. Users who post such content may have their accounts suspended or permanently banned; enforcement actions will be taken in accordance with FEUD’s Terms of Service and applicable law.</li>
+                              <li>Gross revenues from each FEUD are held in escrow until the winner confirms receipt of the prize. After receipt is confirmed, the proceeds will be released to the FEUD creator’s configured Stripe payout account.</li>
+                              <li>FEUD retains a 6% platform fee from the gross revenue of every FEUD; 94% of gross revenue is payable to the FEUD creator.</li>
+                              <li>If a FEUD is cancelled while active, all purchasers who bought access passes for that FEUD will receive a full refund of their ticket price.</li>
+                              <li>FEUD creators are required to provide tracking information for shipped prizes. Tracking numbers must be uploaded to verify delivery to the winner and to support release of escrowed funds.</li>
+                              <li className="text-red-600 font-semibold">All FEUD games are 100% skill-based; outcomes do not depend on randomness, chance, or gambling.</li>
+                            </ul>
+                          </div>
+                        </div>
+
+                        <div className="mt-6">
+                          <label className="inline-flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={acceptedTerms}
+                              onChange={(e) => setAcceptedTerms(e.target.checked)}
+                              className="h-4 w-4"
+                            />
+                            <span className="text-sm">I have read and understood the terms and condition</span>
+                          </label>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-end gap-3 p-4 border-t">
+                        <button
+                          type="button"
+                          className="rounded-lg border px-4 py-2 text-sm text-gray-700"
+                          onClick={() => { setShowTermsModal(false); setAcceptedTerms(false); }}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!acceptedTerms}
+                          onClick={async () => await submitAfterAcceptance()}
+                          className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                        >
+                          Create
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                      {/* Removed TocDialog-based trigger and stray Button — Create flow uses modal above */}
+              </>
+            )
           )}
         </div>
           </form>
