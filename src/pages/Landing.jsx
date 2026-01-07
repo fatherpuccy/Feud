@@ -335,16 +335,108 @@ export default function Landing() {
                 </li>
                 <li className="flex gap-3">
                   <span className="mt-1 h-2 w-2 rounded-full bg-amber-400" />
-                  <span>Each successful referral adds a free retry after paid attempts, usable any time within the 24-hour Feud window.</span>
+                  <span>Each successful referral adds a free retry after paid attempts, usable any time before the creator-specified end date.</span>
                 </li>
                 <li className="flex gap-3">
                   <span className="mt-1 h-2 w-2 rounded-full bg-orange-400" />
-                  <span>Retries can be used back-to-back or spaced out and can start at any time during the 24 hours.</span>
+                  <span>FEUDs are live immediately upon creation, and players can compete anytime until the end date set by the Feud creator.</span>
                 </li>
               </ul>
               <div className="mt-6 rounded-xl border border-neutral-200 bg-white/80 p-4 text-sm text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900/70 dark:text-neutral-200">
                 Share responsibly: referrals should be personal invites to players who will actually compete.
               </div>
+          </div>
+        </div>
+      </motion.section>
+
+      <motion.section
+        className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-20"
+        variants={fadeUp}
+        initial="hidden"
+        whileInView="show"
+        viewport={{ once: false, amount: 0.2 }}
+        style={{ fontFamily: "'Inter', sans-serif" }}
+      >
+        <div className="flex items-center gap-4 mb-8">
+          <div className="text-xs uppercase tracking-[0.25em] text-neutral-500 dark:text-neutral-400">Terms &amp; Conditions</div>
+          <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-700" />
+        </div>
+        <div className="rounded-3xl bg-white/80 p-8 shadow-xl backdrop-blur dark:bg-neutral-900/80">
+          <div className="space-y-6">
+            <div className="flex items-center gap-3">
+              <img src="/feud-logo.png" alt="FEUD" className="h-12 w-auto" />
+              <h3 className="text-2xl font-bold text-neutral-900 dark:text-neutral-100">Platform Rules &amp; Guidelines</h3>
+            </div>
+            
+            <div className="grid gap-6 md:grid-cols-2">
+              {[
+                {
+                  title: "Skill-based games only",
+                  body: "All games on Feud are 100% skill-based. Every player starts with the same level and conditions—no pay-to-win, no stat advantages.",
+                },
+                {
+                  title: "Win by best completion time",
+                  body: "Each game is a race for the best completion time. The player with the fastest valid completion is declared the winner.",
+                },
+                {
+                  title: "Seller shipping responsibility",
+                  body: "Sellers are solely responsible for shipping the prize item to the winner, including any handling and delivery arrangements.",
+                },
+                {
+                  title: "Funds held until receipt",
+                  body: "All funds are held in escrow until the winner confirms receipt of the item. Payouts occur only after confirmation.",
+                },
+                {
+                  title: "Cancellation and refunds",
+                  body: "Feuds can be cancelled at any time. All players who purchased a game pass will receive a refund if a feud is cancelled.",
+                },
+                {
+                  title: "Immediate start, seller-set end time",
+                  body: "Feuds go live the moment they are created. Sellers choose the end time and can adjust it while the feud is active.",
+                },
+                {
+                  title: "Editing active feuds",
+                  body: "Active feuds allow edits to title, description, item specifics, images, videos, and the end time. There is no upcoming mode.",
+                },
+                {
+                  title: "Cloning feuds",
+                  body: "Cloning creates a new feud with the same information. It does not restore or revert a previous feud.",
+                },
+                {
+                  title: "Prohibited items",
+                  body: "Items must be legal and ethical. Sellers offering items such as pornography, human trafficking, organ trafficking, gambling, or food will be permanently banned without appeal.",
+                },
+                {
+                  title: "Not gambling",
+                  body: "Feud is a skill-based competition platform, not a gambling company.",
+                },
+                {
+                  title: "Platform commission",
+                  body: "A 6% commission is taken from all feuds to cover platform services and operations.",
+                },
+              ].map((section) => (
+                <div key={section.title} className="space-y-2 rounded-xl border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-700 dark:bg-neutral-900/60">
+                  <div className="font-semibold text-neutral-900 dark:text-neutral-100">{section.title}</div>
+                  <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">{section.body}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-8 rounded-xl border border-neutral-200 bg-red-50/50 p-6 dark:border-neutral-700 dark:bg-red-500/5">
+              <p className="text-sm font-semibold text-red-900 dark:text-red-200">
+                All FEUD games are 100% skill-based; outcomes do not depend on randomness, chance, or gambling.
+              </p>
+              <p className="mt-3 text-sm text-red-800 dark:text-red-300">
+                FEUD maintains strict standards for acceptable content. Any listing that contains unlawful, abusive, hateful, sexually explicit, exploitative, or otherwise unethical material will be removed. Users who post such content may have their accounts suspended or permanently banned.
+              </p>
+            </div>
+
+            <Link
+              to="/disclaimer"
+              className="inline-block text-sm font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300 mt-4"
+            >
+              View full terms &amp; conditions →
+            </Link>
           </div>
         </div>
       </motion.section>
@@ -379,9 +471,7 @@ export default function Landing() {
         mainLinks={[
           { href: "/dashboard", label: "Dashboard" },
         ]}
-        legalLinks={[
-          { href: "/disclaimer", label: "Disclaimer" },
-        ]}
+        legalLinks={[]}
         copyright={{
           text: "© 2026 FEUD",
           license: "All rights reserved",
