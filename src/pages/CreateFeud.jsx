@@ -122,17 +122,19 @@ export default function CreateFeud() {
     };
   }, [user]);
 
-  const saveDraftToSession = () => {
-    const draft = {
-      step,
-      title,
-      description,
-      itemSpecifics,
-      gameId,
-      startDate,
-      entryFee,
-      existingMedia,
-    };
+  const buildDraft = (overrides = {}) => ({
+    step,
+    title,
+    description,
+    itemSpecifics,
+    gameId,
+    startDate,
+    entryFee,
+    existingMedia,
+    ...overrides,
+  });
+
+  const saveDraftToSession = (draft) => {
     sessionStorage.setItem("feudCreateDraft", JSON.stringify(draft));
     sessionStorage.setItem("feudConnectReturn", "1");
   };
@@ -372,7 +374,28 @@ export default function CreateFeud() {
     setConnectLoading(true);
     setConnectError(null);
     try {
-      saveDraftToSession();
+      let updatedMedia = existingMedia;
+      if (imageFiles.length > 0 || videoFiles.length > 0) {
+        const filesToUpload = [...imageFiles, ...videoFiles];
+        const uploads = await Promise.all(
+          filesToUpload.map(async (file) => {
+            const res = await uploadFile(file);
+            const attachment = res?.path ? res : res?.data?.path ? res.data : res;
+            if (!attachment) return null;
+            return {
+              ...attachment,
+              type: attachment.type || file.type || attachment.mime || "application/octet-stream",
+            };
+          })
+        );
+        const uploadedMedia = uploads.filter(Boolean);
+        updatedMedia = [...existingMedia, ...uploadedMedia];
+        setExistingMedia(updatedMedia);
+        setImageFiles([]);
+        setVideoFiles([]);
+      }
+
+      saveDraftToSession(buildDraft({ existingMedia: updatedMedia }));
       const href = window.location.href;
       const res = await paymentStripeConnectOnboardingPOST({
         data: { return_url: href, refresh_url: href },
