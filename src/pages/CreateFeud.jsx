@@ -431,7 +431,31 @@ export default function CreateFeud() {
       navigate("/login");
       return;
     }
-    if (!canSubmit) return;
+    if (!canProceedListing) {
+      setError(new Error("Please complete the listing details, item specifics, and add at least one photo."));
+      setStep(0);
+      return;
+    }
+    if (!canProceedGame) {
+      setError(new Error("Please select a game to continue."));
+      setStep(1);
+      return;
+    }
+    if (!startDate) {
+      setError(new Error("Please select a future start date."));
+      setStep(2);
+      return;
+    }
+    if (!isEntryFeeValid) {
+      setError(new Error("Please enter a valid entry fee (max $20)."));
+      setStep(2);
+      return;
+    }
+    if (!payoutReady) {
+      setError(new Error("Please connect your payout account to continue."));
+      setStep(2);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
