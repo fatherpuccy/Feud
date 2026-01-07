@@ -65,55 +65,49 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener("storage", onStorage);
   }, [refresh]);
 
-  const login = useCallback(
-    async (payload) => {
-      setError(null);
-      const res = await authenticationAuthLoginPOST({ data: payload });
-      const accessToken = res?.accessToken || res?.token || res?.authToken;
-      const refreshToken = res?.refreshToken;
-      if (accessToken) setAuthTokens({ accessToken, refreshToken });
-      try {
-        let baseUser = res?.user || null;
-        if (!baseUser) {
-          baseUser = await authenticationAuthMeGET();
-        }
-        let userTable = null;
-        try {
-          userTable = await feudGamingPlatformGetLoggedInUserGET();
-        } catch (_) {}
-        setUser(normalizeUser({ ...(baseUser || {}), ...(userTable || {}) }));
-      } finally {
-        setLoading(false);
+  const login = useCallback(async (payload) => {
+    setError(null);
+    const res = await authenticationAuthLoginPOST({ data: payload });
+    const accessToken = res?.accessToken || res?.token || res?.authToken;
+    const refreshToken = res?.refreshToken;
+    if (accessToken) setAuthTokens({ accessToken, refreshToken });
+    try {
+      let baseUser = res?.user || null;
+      if (!baseUser) {
+        baseUser = await authenticationAuthMeGET();
       }
-      return res;
-    },
-    [refresh]
-  );
+      let userTable = null;
+      try {
+        userTable = await feudGamingPlatformGetLoggedInUserGET();
+      } catch (_) {}
+      setUser(normalizeUser({ ...(baseUser || {}), ...(userTable || {}) }));
+    } finally {
+      setLoading(false);
+    }
+    return res;
+  }, []);
 
-  const signup = useCallback(
-    async (payload) => {
-      setError(null);
-      const res = await authenticationAuthSignupPOST({ data: payload });
-      const accessToken = res?.accessToken || res?.token || res?.authToken;
-      const refreshToken = res?.refreshToken;
-      if (accessToken) setAuthTokens({ accessToken, refreshToken });
-      try {
-        let baseUser = res?.user || null;
-        if (!baseUser) {
-          baseUser = await authenticationAuthMeGET();
-        }
-        let userTable = null;
-        try {
-          userTable = await feudGamingPlatformGetLoggedInUserGET();
-        } catch (_) {}
-        setUser(normalizeUser({ ...(baseUser || {}), ...(userTable || {}) }));
-      } finally {
-        setLoading(false);
+  const signup = useCallback(async (payload) => {
+    setError(null);
+    const res = await authenticationAuthSignupPOST({ data: payload });
+    const accessToken = res?.accessToken || res?.token || res?.authToken;
+    const refreshToken = res?.refreshToken;
+    if (accessToken) setAuthTokens({ accessToken, refreshToken });
+    try {
+      let baseUser = res?.user || null;
+      if (!baseUser) {
+        baseUser = await authenticationAuthMeGET();
       }
-      return res;
-    },
-    [refresh]
-  );
+      let userTable = null;
+      try {
+        userTable = await feudGamingPlatformGetLoggedInUserGET();
+      } catch (_) {}
+      setUser(normalizeUser({ ...(baseUser || {}), ...(userTable || {}) }));
+    } finally {
+      setLoading(false);
+    }
+    return res;
+  }, []);
 
   const logout = useCallback(() => {
     clearAuthTokens();

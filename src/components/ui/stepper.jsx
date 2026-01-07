@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "../../lib/utils";
 
 const StepperContext = createContext(undefined);
@@ -46,13 +46,35 @@ function Stepper({
 
   const currentStep = value ?? activeStep;
 
-  const focusTrigger = (idx) => {
-    if (triggerNodes[idx]) triggerNodes[idx].focus();
-  };
-  const focusNext = (currentIdx) => focusTrigger((currentIdx + 1) % triggerNodes.length);
-  const focusPrev = (currentIdx) => focusTrigger((currentIdx - 1 + triggerNodes.length) % triggerNodes.length);
-  const focusFirst = () => focusTrigger(0);
-  const focusLast = () => focusTrigger(triggerNodes.length - 1);
+  const focusTrigger = useCallback(
+    (idx) => {
+      if (triggerNodes[idx]) triggerNodes[idx].focus();
+    },
+    [triggerNodes]
+  );
+
+  const focusNext = useCallback(
+    (currentIdx) => {
+      if (!triggerNodes.length) return;
+      focusTrigger((currentIdx + 1) % triggerNodes.length);
+    },
+    [focusTrigger, triggerNodes]
+  );
+
+  const focusPrev = useCallback(
+    (currentIdx) => {
+      if (!triggerNodes.length) return;
+      focusTrigger((currentIdx - 1 + triggerNodes.length) % triggerNodes.length);
+    },
+    [focusTrigger, triggerNodes]
+  );
+
+  const focusFirst = useCallback(() => focusTrigger(0), [focusTrigger]);
+
+  const focusLast = useCallback(() => {
+    if (!triggerNodes.length) return;
+    focusTrigger(triggerNodes.length - 1);
+  }, [focusTrigger, triggerNodes]);
 
   const contextValue = useMemo(
     () => ({
@@ -70,7 +92,19 @@ function Stepper({
       triggerNodes,
       indicators,
     }),
-    [currentStep, handleSetActiveStep, children, orientation, registerTrigger, triggerNodes, indicators]
+    [
+      currentStep,
+      handleSetActiveStep,
+      children,
+      orientation,
+      registerTrigger,
+      triggerNodes,
+      indicators,
+      focusNext,
+      focusPrev,
+      focusFirst,
+      focusLast,
+    ]
   );
 
   return (
