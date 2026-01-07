@@ -19,8 +19,8 @@ query feud verb=POST {
     // Game id from the game library
     int game_id filters=min:1
   
-    // Feud start time
-    timestamp start_time
+    // Feud end time
+    timestamp end_time
   
     // Entry fee in USD (max $20)
     decimal entry_fee_usd filters=min:0|max:20
@@ -35,7 +35,7 @@ query feud verb=POST {
         item_specifics: $input.item_specifics
         item_media    : $input.item_media
         game_id       : $input.game_id
-        start_time    : $input.start_time
+        end_time      : $input.end_time
         entry_fee_usd : $input.entry_fee_usd
       }
     } as $feud

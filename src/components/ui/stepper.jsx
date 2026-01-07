@@ -46,13 +46,16 @@ function Stepper({
 
   const currentStep = value ?? activeStep;
 
-  const focusTrigger = (idx) => {
-    if (triggerNodes[idx]) triggerNodes[idx].focus();
-  };
-  const focusNext = (currentIdx) => focusTrigger((currentIdx + 1) % triggerNodes.length);
-  const focusPrev = (currentIdx) => focusTrigger((currentIdx - 1 + triggerNodes.length) % triggerNodes.length);
-  const focusFirst = () => focusTrigger(0);
-  const focusLast = () => focusTrigger(triggerNodes.length - 1);
+  const focusTrigger = React.useCallback(
+    (idx) => {
+      if (triggerNodes[idx]) triggerNodes[idx].focus();
+    },
+    [triggerNodes]
+  );
+  const focusNext = React.useCallback((currentIdx) => focusTrigger((currentIdx + 1) % triggerNodes.length), [focusTrigger, triggerNodes.length]);
+  const focusPrev = React.useCallback((currentIdx) => focusTrigger((currentIdx - 1 + triggerNodes.length) % triggerNodes.length), [focusTrigger, triggerNodes.length]);
+  const focusFirst = React.useCallback(() => focusTrigger(0), [focusTrigger]);
+  const focusLast = React.useCallback(() => focusTrigger(triggerNodes.length - 1), [focusTrigger, triggerNodes.length]);
 
   const contextValue = useMemo(
     () => ({
@@ -70,7 +73,19 @@ function Stepper({
       triggerNodes,
       indicators,
     }),
-    [currentStep, handleSetActiveStep, children, orientation, registerTrigger, triggerNodes, indicators]
+    [
+      currentStep,
+      handleSetActiveStep,
+      children,
+      orientation,
+      registerTrigger,
+      triggerNodes,
+      indicators,
+      focusNext,
+      focusPrev,
+      focusFirst,
+      focusLast,
+    ]
   );
 
   return (

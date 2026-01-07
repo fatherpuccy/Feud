@@ -20,8 +20,6 @@ import {
 
 // TocDialog and custom Button import removed (cleanup of previously added UI code)
 
-const DEFAULT_START_TIME = "12:00:00";
-
 const resolveVideoUrl = (video) => {
   if (!video) return null;
   if (typeof video === "string") return resolveImageUrl(video);
@@ -34,16 +32,9 @@ const isVideoAttachment = (attachment) => {
   return type.startsWith("video/");
 };
 
-const formatDateInputValue = (date) => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
-
-const buildFixedStart = (dateValue) => {
+const buildEndTimestamp = (dateValue) => {
   if (!dateValue) return null;
-  return new Date(`${dateValue}T${DEFAULT_START_TIME}`);
+  return new Date(dateValue);
 };
 
 export default function CreateFeud() {
@@ -68,7 +59,7 @@ export default function CreateFeud() {
   const imageInputRef = useRef(null);
   const videoInputRef = useRef(null);
 
-  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [entryFee, setEntryFee] = useState("6");
   const [entryFeeTooHigh, setEntryFeeTooHigh] = useState(false);
 
@@ -141,7 +132,7 @@ export default function CreateFeud() {
     description,
     itemSpecifics,
     gameId,
-    startDate,
+    endDate,
     entryFee,
     existingMedia,
     ...overrides,
@@ -160,9 +151,9 @@ export default function CreateFeud() {
     setTitle(data?.title ?? "");
     setDescription(data?.description ?? "");
     setGameId(data?.game_id ? String(data.game_id) : "");
-    const parsedStart = data?.start_time ? new Date(data.start_time) : null;
-    const startValue = parsedStart && !Number.isNaN(parsedStart.getTime()) ? formatDateInputValue(parsedStart) : "";
-    setStartDate(startValue);
+    const parsedEnd = data?.end_time ? new Date(data.end_time) : null;
+    const endValue = parsedEnd && !Number.isNaN(parsedEnd.getTime()) ? parsedEnd.toISOString().slice(0, 16) : "";
+    setEndDate(endValue);
     setEntryFee(data?.entry_fee_usd != null ? String(data.entry_fee_usd) : "");
     setEntryFeeTooHigh(false);
 
@@ -194,7 +185,7 @@ export default function CreateFeud() {
           setDescription(draft.description || "");
           setItemSpecifics(Array.isArray(draft.itemSpecifics) && draft.itemSpecifics.length > 0 ? draft.itemSpecifics : [{ id: 1, label: "", value: "" }]);
           setGameId(draft.gameId || "");
-          setStartDate(draft.startDate || "");
+          setEndDate(draft.endDate || "");
           setEntryFee(draft.entryFee || "");
           setExistingMedia(Array.isArray(draft.existingMedia) ? draft.existingMedia : []);
           setStep(Number.isInteger(draft.step) ? draft.step : 0);
@@ -228,10 +219,10 @@ export default function CreateFeud() {
         setTitle(data?.title ?? "");
         setDescription(data?.description ?? "");
         setGameId(data?.game_id ? String(data.game_id) : "");
-        const parsedStart = data?.start_time ? new Date(data.start_time) : null;
-        const startValue =
-          parsedStart && !Number.isNaN(parsedStart.getTime()) ? formatDateInputValue(parsedStart) : "";
-        setStartDate(startValue);
+        const parsedEnd = data?.end_time ? new Date(data.end_time) : null;
+        const endValue =
+          parsedEnd && !Number.isNaN(parsedEnd.getTime()) ? parsedEnd.toISOString().slice(0, 16) : "";
+        setEndDate(endValue);
         setEntryFee(data?.entry_fee_usd != null ? String(data.entry_fee_usd) : "");
         setEntryFeeTooHigh(false);
         setFeudStatus(data?.status ?? null);
@@ -273,19 +264,6 @@ export default function CreateFeud() {
     { id: 2, label: "Game selection", description: "Choose a game" },
     { id: 3, label: "Schedule & entry fee", description: "Set timing + fee" },
   ];
-
-  const minStartDate = useMemo(() => {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    return formatDateInputValue(tomorrow);
-  }, []);
-
-  const endDateLabel = useMemo(() => {
-    const start = buildFixedStart(startDate);
-    if (!start || Number.isNaN(start.getTime())) return "";
-    const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
-    return `${formatDateInputValue(end)} ${DEFAULT_START_TIME}`;
-  }, [startDate]);
 
   const stripHtml = (value) => {
     if (!value) return "";
@@ -352,8 +330,9 @@ export default function CreateFeud() {
   const payoutReady = connectCompleted;
 
   const canSubmit = useMemo(() => {
-    return Boolean(startDate) && isEntryFeeValid && payoutReady && !saving;
-  }, [startDate, isEntryFeeValid, payoutReady, saving]);
+    const termsOk = isEditing ? true : acceptedTerms;
+    return Boolean(endDate) && isEntryFeeValid && payoutReady && termsOk && !saving;
+  }, [acceptedTerms, endDate, isEditing, isEntryFeeValid, payoutReady, saving]);
 
   const handleImageFiles = (event) => {
     const next = Array.from(event.target.files || []);
@@ -514,11 +493,6 @@ export default function CreateFeud() {
       setStep(1);
       return;
     }
-    if (!startDate) {
-      setError(new Error("Please select a future start date."));
-      setStep(2);
-      return;
-    }
     if (!isEntryFeeValid) {
       setError(new Error("Please enter a valid entry fee (max $20)."));
       setStep(2);
@@ -526,6 +500,12 @@ export default function CreateFeud() {
     }
     if (!payoutReady) {
       setError(new Error("Please connect your payout account to continue."));
+      setStep(2);
+      return;
+    }
+    const endTimestamp = buildEndTimestamp(endDate);
+    if (!endTimestamp || Number.isNaN(endTimestamp.getTime()) || endTimestamp <= new Date()) {
+      setError(new Error("Please choose a future end time."));
       setStep(2);
       return;
     }
@@ -554,7 +534,8 @@ export default function CreateFeud() {
         description: description,
         game_id: Number(gameId),
         entry_fee_usd: entryFeeValue,
-        start_time: buildFixedStart(startDate).toISOString(),
+        start_time: new Date().toISOString(),
+        end_time: endTimestamp.toISOString(),
         item_specifics: itemSpecifics,
         item_media: [...existingMedia, ...uploadedMedia],
       };
@@ -1046,27 +1027,27 @@ export default function CreateFeud() {
           <div className="space-y-6">
             <div>
               <h2 className="text-lg font-semibold text-gray-900">Schedule & entry fee</h2>
-              <p className="text-sm text-gray-600">Start time is fixed at 12:00:00 and the Feud runs for 24 hours.</p>
+              <p className="text-sm text-gray-600">Feuds start immediately. Pick an end time (you can edit it later).</p>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-sm font-medium text-gray-700">Start date (future only)</label>
-                <input
-                  type="date"
-                  min={minStartDate}
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
-                  required
-                />
-                <p className="mt-1 text-xs text-gray-500">Start time is fixed at {DEFAULT_START_TIME}.</p>
+                <label className="block text-sm font-medium text-gray-700">Start</label>
+                <div className="mt-1 w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700">
+                  Starts now
+                </div>
+                <p className="mt-1 text-xs text-gray-500">Feuds go live immediately.</p>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700">End time</label>
-                <div className="mt-1 w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700">
-                  {endDateLabel || "Select a start date"}
-                </div>
+                <input
+                  type="datetime-local"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                  required
+                />
+                <p className="mt-1 text-xs text-gray-500">Choose when this Feud ends (editable later).</p>
               </div>
             </div>
 
@@ -1127,6 +1108,21 @@ export default function CreateFeud() {
                   {connectError.message || "Unable to load Stripe Connect status."}
                 </div>
               )}
+
+              <div className="mt-4">
+                <label className="inline-flex items-start gap-2 text-sm text-gray-700">
+                  <input
+                    type="checkbox"
+                    checked={acceptedTerms}
+                    onChange={(e) => setAcceptedTerms(e.target.checked)}
+                    className="mt-1 h-4 w-4"
+                    required
+                  />
+                  <span>
+                    I have read and understood the Terms &amp; Conditions of Feud.
+                  </span>
+                </label>
+              </div>
             </div>
           </div>
         )}
