@@ -567,10 +567,12 @@ export default function CreateFeud() {
 
       if (isEditing) {
         await feudUpdate(feudId, payload);
+        navigate("/profile");
       } else {
-        await feudCreate(payload);
+        const created = await feudCreate({ ...payload, status: "draft" });
+        // Prefer landing into Draft tab per new flow
+        navigate("/profile?tab=draft");
       }
-      navigate("/profile");
     } catch (e) {
       setError(e);
     } finally {

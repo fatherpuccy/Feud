@@ -4,6 +4,7 @@ import CreateFeud from './pages/CreateFeud';
 import FeudDetail from './pages/FeudDetail';
 import Landing from './pages/Landing';
 import Profile from './pages/Profile';
+import FeudDesign from './pages/FeudDesign';
 import Login from './pages/Auth/Login';
 import Signup from './pages/Auth/Signup';
 import Disclaimer from './pages/Disclaimer';
@@ -121,6 +122,14 @@ function AppShell() {
         element={(
           <RequireAuth>
             <Profile />
+          </RequireAuth>
+        )}
+      />
+      <Route
+        path="/design/:feudId"
+        element={(
+          <RequireAuth>
+            <FeudDesign />
           </RequireAuth>
         )}
       />
