@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
 import NavBar from './components/NavBar';
 import CreateFeud from './pages/CreateFeud';
 import FeudDetail from './pages/FeudDetail';
@@ -97,6 +98,14 @@ function AppShell() {
   const isPublicFeud = location.pathname.startsWith('/feud/');
   const isDisclaimer = location.pathname === '/disclaimer';
   const showSidebar = !hideNav && !isLanding && !isPublicFeud && !isDisclaimer;
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const connectReturn = sessionStorage.getItem("feudConnectReturn") === "1";
+    if (connectReturn && isAuthenticated && location.pathname !== "/create") {
+      navigate("/create");
+    }
+  }, [isAuthenticated, location.pathname, navigate]);
 
   const routes = (
     <Routes>
