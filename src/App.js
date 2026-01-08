@@ -8,11 +8,12 @@ import FeudDesign from './pages/FeudDesign';
 import Login from './pages/Auth/Login';
 import Signup from './pages/Auth/Signup';
 import Disclaimer from './pages/Disclaimer';
+import Contact from './pages/Contact';
 import { AuthProvider } from './hooks/useAuth';
 import { useAuth } from './hooks/useAuth';
 import ThemeToggle from './components/ThemeToggle';
 import { Sidebar, SidebarBody, SidebarLink, useSidebar } from './components/Sidebar';
-import { LogOut, PlusCircle, User, Info } from 'lucide-react';
+import { LogOut, PlusCircle, User, Info, Mail } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 function RequireAuth({ children }) {
@@ -28,6 +29,7 @@ function AppSidebarContent() {
   const links = [
     { label: 'Create', href: '/create', icon: <PlusCircle className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Profile', href: '/profile', icon: <User className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
+    { label: 'Contact', href: '/contact', icon: <Mail className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Disclaimer', href: '/disclaimer', icon: <Info className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
   ];
 
@@ -101,6 +103,14 @@ function AppShell() {
       <Route path="/" element={isAuthenticated ? <Navigate to="/profile" replace /> : <Landing />} />
       <Route path="/feud/:id" element={<FeudDetail />} />
       <Route path="/disclaimer" element={<Disclaimer />} />
+      <Route
+        path="/contact"
+        element={(
+          <RequireAuth>
+            <Contact />
+          </RequireAuth>
+        )}
+      />
       <Route
         path="/create"
         element={(

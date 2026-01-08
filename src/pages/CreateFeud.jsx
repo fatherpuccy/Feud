@@ -9,16 +9,19 @@ import { useAuth } from "../hooks/useAuth";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import {
   Stepper,
-  StepperContent,
   StepperDescription,
   StepperIndicator,
   StepperItem,
   StepperNav,
-  StepperPanel,
   StepperSeparator,
   StepperTitle,
   StepperTrigger,
 } from "../components/ui/stepper";
+
+const buildEndTimestamp = (dateValue) => {
+  if (!dateValue) return null;
+  return new Date(dateValue);
+};
 
 function isVideoAttachment(attachment) {
   if (!attachment) return false;
@@ -44,6 +47,7 @@ export default function CreateFeud() {
   const videoInputRef = useRef(null);
   const descriptionRef = useRef(null);
   const itemSpecificIdRef = useRef(1);
+  const isDescriptionFocusedRef = useRef(false);
 
   const [saving, setSaving] = useState(false);
   const [games, setGames] = useState([]);
@@ -51,8 +55,9 @@ export default function CreateFeud() {
   const [loadingFeud, setLoadingFeud] = useState(false);
   const [error, setError] = useState(null);
   const [step, setStep] = useState(0);
-  const [showTermsModal, setShowTermsModal] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const showTermsModal = false;
+  const setShowTermsModal = () => {};
 
   // Step 0: Listing
   const [title, setTitle] = useState("");
@@ -83,6 +88,7 @@ export default function CreateFeud() {
   const [connectStatus, setConnectStatus] = useState(null);
   const [connectLoading, setConnectLoading] = useState(false);
   const [connectError, setConnectError] = useState(null);
+  const [connectTouched, setConnectTouched] = useState(false);
   const [connectCompleted, setConnectCompleted] = useState(false);
 
   useEffect(() => {
@@ -345,8 +351,8 @@ export default function CreateFeud() {
 
   const canSubmit = useMemo(() => {
     const payoutOk = isEditing ? true : payoutReady;
-    return Boolean(endDate) && isEntryFeeValid && payoutOk && !saving;
-  }, [endDate, isEditing, isEntryFeeValid, payoutReady, saving]);
+    return Boolean(endDate) && isEntryFeeValid && payoutOk && acceptedTerms && !saving;
+  }, [acceptedTerms, endDate, isEditing, isEntryFeeValid, payoutReady, saving]);
 
   const handleImageFiles = (event) => {
     const next = Array.from(event.target.files || []);
@@ -416,6 +422,7 @@ export default function CreateFeud() {
     setConnectLoading(true);
     setConnectError(null);
     try {
+      setConnectTouched(true);
       let updatedMedia = existingMedia;
       if (imageFiles.length > 0 || videoFiles.length > 0) {
         const filesToUpload = [...imageFiles, ...videoFiles];
@@ -1138,14 +1145,27 @@ export default function CreateFeud() {
                   </span>
                 </button>
               </div>
-              {connectError && (
+              {connectError && connectTouched && (
                 <div className="mt-2 text-xs text-red-500">
                   {connectError.message || "Unable to load Stripe Connect status."}
                 </div>
               )}
+
+              <div className="mt-4">
+                <label className="inline-flex items-center gap-2 text-sm text-gray-700">
+                  <input
+                    type="checkbox"
+                    checked={acceptedTerms}
+                    onChange={(e) => setAcceptedTerms(e.target.checked)}
+                    className="h-4 w-4"
+                    required
+                  />
+                  <span>I agree to the Terms &amp; Conditions of Feud.</span>
+                </label>
+              </div>
             </div>
           </div>
-          )}
+        )}
 
             {step === 3 && (<div className="space-y-6">
               <div>
@@ -1289,14 +1309,14 @@ export default function CreateFeud() {
       )}
 
             <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={goBack}
-                disabled={step === 0}
-                className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 disabled:opacity-40"
-              >
-                Back
-              </button>
+          <button
+            type="button"
+            onClick={goBack}
+            disabled={step === 0}
+            className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 disabled:opacity-40"
+          >
+            Back
+          </button>
 
               {step < steps.length - 1 ? (
                 <button

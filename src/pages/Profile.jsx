@@ -96,9 +96,11 @@ export default function Profile() {
       setLoadingAnalytics(true);
       setError(null);
       try {
-        // Fetch all of this seller's feuds once, then aggregate by status locally.
-        const res = await feudGetList({ seller_user_id: user.id, page: 1, per_page: 500 });
-        const merged = Array.isArray(res) ? res : res?.items ?? [];
+        const allStatuses = ["active", "ended", "completed", "cancelled", "disputed", "refunded"];
+        const results = await Promise.all(
+          allStatuses.map((status) => feudGetList({ seller_user_id: user.id, status, page: 1, per_page: 100 }))
+        );
+        const merged = results.flatMap((res) => (Array.isArray(res) ? res : res?.items ?? []));
 
         const totalFeuds = merged.length;
         const totalRevenue = merged.reduce((sum, f) => sum + (Number(f.revenue_usd) || 0), 0);

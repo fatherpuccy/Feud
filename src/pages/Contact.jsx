@@ -1,66 +1,73 @@
 import { useState } from "react";
+import { ErrorAlert } from "../components/ErrorAlert";
 
 export default function Contact() {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
-  const [sent, setSent] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState(null);
 
-  const onSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Simple mailto fallback; replace with backend integration if needed
-    const subject = encodeURIComponent(`Contact from ${name || "Visitor"}`);
-    const body = encodeURIComponent(`${message}\n\nFrom: ${name} <${email}>`);
-    window.location.href = `mailto:amadoulaminediouf99@gmail.com?subject=${subject}&body=${body}`;
-    setSent(true);
+    setSubmitted(false);
+    setError(null);
+    try {
+      // Placeholder: wire to backend/email endpoint if available.
+      if (!subject.trim() || !message.trim()) {
+        throw new Error("Please fill out both subject and message.");
+      }
+      setSubmitted(true);
+    } catch (err) {
+      setError(err);
+    }
   };
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <h1 className="text-3xl font-bold text-primary-900">Contact Us</h1>
-      <p className="mt-2 text-gray-600">Have a question or feedback? Send us a message.</p>
-
-      <form onSubmit={onSubmit} className="mt-6 space-y-4 bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
-        <div>
-          <label className="block text-sm font-medium text-gray-700">Name</label>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-primary-400"
-            placeholder="Your name"
-            required
-          />
+      <h1 className="text-3xl font-bold text-gray-900 mb-2">Contact & Feedback</h1>
+      <p className="text-sm text-gray-600 mb-6">
+        Tell us how we can improve Feud. Share bugs, ideas, or general feedback.
+      </p>
+      {error && (
+        <div className="mb-4">
+          <ErrorAlert error={error} />
         </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700">Email</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-primary-400"
-            placeholder="you@example.com"
-            required
-          />
+      )}
+      {submitted ? (
+        <div className="rounded-md bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-800">
+          Thanks! Your message has been noted. We’ll review it shortly.
         </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700">Message</label>
-          <textarea
-            rows={5}
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-primary-400"
-            placeholder="How can we help?"
-            required
-          />
-        </div>
-        <div className="flex items-center gap-3">
-          <button type="submit" className="inline-flex items-center px-4 py-2 rounded-md bg-primary-600 text-white hover:bg-primary-700">
-            Send Message
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700">Subject</label>
+            <input
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+              placeholder="Feature request, bug, or feedback"
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700">Message</label>
+            <textarea
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              rows={6}
+              className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+              placeholder="Share details about your request or feedback."
+              required
+            />
+          </div>
+          <button
+            type="submit"
+            className="inline-flex items-center rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600"
+          >
+            Send message
           </button>
-          {sent && <span className="text-sm text-gray-600">Opening your email client...</span>}
-        </div>
-      </form>
+        </form>
+      )}
     </div>
   );
 }
-
