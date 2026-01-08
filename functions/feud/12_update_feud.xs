@@ -110,6 +110,37 @@ function "feud/update_feud" {
         entry_fee_usd : $input.entry_fee_usd
       }
     } as $updated
+
+    // Recompute seller net revenue (94% of feud revenue_usd across all feuds)
+    db.list feud {
+      filter = {seller_user_id: $input.seller_user_id}
+      per_page = 200
+    } as $seller_feuds
+
+    var $net_revenue {
+      value = 0
+    }
+    var $total_players {
+      value = 0
+    }
+
+    foreach $seller_feuds as $row {
+      var.update $net_revenue {
+        value = $net_revenue + (($row.revenue_usd ?: 0) * 0.94)
+      }
+      var.update $total_players {
+        value = $total_players + ($row.players_count ?: 0)
+      }
+    }
+
+    db.update user {
+      field_name  = "id"
+      field_value = $input.seller_user_id
+      data = {
+        total_revenue_usd: $net_revenue
+        total_players    : $total_players
+      }
+    }
   }
 
   response = $updated
