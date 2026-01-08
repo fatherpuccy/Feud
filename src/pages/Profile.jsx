@@ -33,6 +33,22 @@ export default function Profile() {
   const [menuOpenId, setMenuOpenId] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [canceling, setCanceling] = useState(false);
+  const totalFeudsDisplay = useMemo(() => user?.total_feuds ?? analyticsData?.totalFeuds ?? 0, [user?.total_feuds, analyticsData?.totalFeuds]);
+  const totalRevenueDisplay = useMemo(() => {
+    // Default to the user’s stored net revenue; override with live analytics if present
+    const storedNet = user?.total_revenue_usd != null ? Number(user.total_revenue_usd) : 0;
+    if (analyticsData?.totalRevenue != null) {
+      return analyticsData.totalRevenue * 0.94;
+    }
+    return storedNet;
+  }, [analyticsData?.totalRevenue, user?.total_revenue_usd]);
+  const totalPlayersDisplay = useMemo(() => {
+    const storedPlayers = user?.total_players != null ? Number(user.total_players) : 0;
+    if (analyticsData?.totalPlayers != null) {
+      return analyticsData.totalPlayers;
+    }
+    return storedPlayers;
+  }, [analyticsData?.totalPlayers, user?.total_players]);
 
   useEffect(() => {
     if (!user && !loading) refresh();
@@ -320,18 +336,18 @@ export default function Profile() {
               <div className="space-y-6">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <div className="rounded-lg border border-gray-200 p-4">
-                    <div className="text-xs text-gray-500">Total FEUDs</div>
-                    <div className="mt-2 text-2xl font-semibold text-gray-900">{analyticsData.totalFeuds}</div>
+                  <div className="text-xs text-gray-500">Total FEUDs</div>
+                  <div className="mt-2 text-2xl font-semibold text-gray-900">{totalFeudsDisplay}</div>
                   </div>
                   <div className="rounded-lg border border-gray-200 p-4">
-                    <div className="text-xs text-gray-500">Net Revenue (USD)</div>
-                    <div className="mt-2 text-2xl font-semibold text-gray-900">${analyticsData.totalRevenue.toLocaleString()}</div>
-                  </div>
-                  <div className="rounded-lg border border-gray-200 p-4">
-                    <div className="text-xs text-gray-500">Total Players</div>
-                    <div className="mt-2 text-2xl font-semibold text-gray-900">{analyticsData.totalPlayers}</div>
-                  </div>
+                  <div className="text-xs text-gray-500">Net Revenue (USD)</div>
+                  <div className="mt-2 text-2xl font-semibold text-gray-900">${totalRevenueDisplay.toLocaleString()}</div>
                 </div>
+                <div className="rounded-lg border border-gray-200 p-4">
+                  <div className="text-xs text-gray-500">Total Players</div>
+                  <div className="mt-2 text-2xl font-semibold text-gray-900">{totalPlayersDisplay}</div>
+                </div>
+              </div>
 
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
@@ -396,15 +412,15 @@ export default function Profile() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <div className="rounded-lg border border-gray-200 p-4">
                     <div className="text-xs text-gray-500">Total FEUDs</div>
-                    <div className="mt-2 text-2xl font-semibold text-gray-900">0</div>
+                    <div className="mt-2 text-2xl font-semibold text-gray-900">{totalFeudsDisplay}</div>
                   </div>
                   <div className="rounded-lg border border-gray-200 p-4">
                     <div className="text-xs text-gray-500">Net Revenue (USD)</div>
-                    <div className="mt-2 text-2xl font-semibold text-gray-900">$0</div>
+                    <div className="mt-2 text-2xl font-semibold text-gray-900">${totalRevenueDisplay.toLocaleString()}</div>
                   </div>
                   <div className="rounded-lg border border-gray-200 p-4">
                     <div className="text-xs text-gray-500">Total Players</div>
-                    <div className="mt-2 text-2xl font-semibold text-gray-900">0</div>
+                    <div className="mt-2 text-2xl font-semibold text-gray-900">{totalPlayersDisplay}</div>
                   </div>
                 </div>
 
