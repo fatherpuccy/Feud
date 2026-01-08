@@ -605,7 +605,7 @@ export default function CreateFeud() {
     ? 'Inter, sans-serif' 
     : typography === 'georgia' 
     ? 'Georgia, serif' 
-    : ''Vollkorn', serif';
+    : 'Vollkorn, serif';
 
   return (
     <div className='max-w-7xl mx-0 px-4 sm:px-6 lg:px-8 py-10 bg-white'>
