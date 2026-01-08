@@ -56,6 +56,7 @@ export default function CreateFeud() {
   const [error, setError] = useState(null);
   const [step, setStep] = useState(0);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [showTermsModal, setShowTermsModal] = useState(false);
 
   // Step 0: Listing
   const [title, setTitle] = useState('');
