@@ -8,7 +8,6 @@ import { feudCancel, feudGetList, feudUpdate } from "../api/feudMarketplaceServi
 import resolveImageUrl from "../lib/resolveImageUrl";
 
 const STATUS_FILTERS = [
-  { id: "draft", label: "Draft", statuses: ["draft"] },
   { id: "active", label: "Active", statuses: ["active"] },
   { id: "closed", label: "Closed", statuses: ["ended", "completed", "cancelled", "disputed", "refunded"] },
   { id: "analytics", label: "Analytics", statuses: [] },
@@ -39,7 +38,7 @@ export default function Profile() {
     if (!user && !loading) refresh();
   }, [user, loading, refresh]);
 
-  // Initialize selected tab from query string (?tab=draft|active|closed|analytics)
+  // Initialize selected tab from query string (?tab=active|closed|analytics)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get("tab");
@@ -498,15 +497,6 @@ export default function Profile() {
                             <ExternalLink className="h-4 w-4" />
                           </a>
                         )}
-                        {filter.id === "draft" && (
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/design/${feud.id}`)}
-                            className="ml-2 inline-flex items-center rounded-md border border-orange-200 px-2 py-0.5 text-[11px] font-semibold text-orange-600 hover:bg-orange-50"
-                          >
-                            Edit appearance
-                          </button>
-                        )}
                         <div
                           className="mt-1 text-xs text-gray-600"
                           dangerouslySetInnerHTML={{ __html: feud.description || "" }}
@@ -538,47 +528,6 @@ export default function Profile() {
                                 <>
                                   <button type="button" onClick={() => handleEdit(feud.id)} className="w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">Edit</button>
                                   <button type="button" onClick={() => handleClone(feud)} className="w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">Clone</button>
-                                  <button
-                                    type="button"
-                                    onClick={async () => {
-                                      try {
-                                        await feudUpdate(feud.id, { status: "draft" });
-                                        setFeuds((prev) => prev.filter((f) => f.id !== feud.id));
-                                        setMenuOpenId(null);
-                                        const params = new URLSearchParams(window.location.search);
-                                        params.set("tab", "draft");
-                                        navigate(`/profile?${params.toString()}`);
-                                      } catch (err) {
-                                        setError(err);
-                                      }
-                                    }}
-                                    className="w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
-                                  >
-                                    Move to draft
-                                  </button>
-                                </>
-                              )}
-                              {feud.status === "draft" && (
-                                <>
-                                  <button type="button" onClick={() => navigate(`/design/${feud.id}`)} className="w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">Design</button>
-                                  <button
-                                    type="button"
-                                    onClick={async () => {
-                                      try {
-                                        await feudUpdate(feud.id, { status: "active", start_time: new Date().toISOString() });
-                                        setFeuds((prev) => prev.filter((f) => f.id !== feud.id));
-                                        setMenuOpenId(null);
-                                        const params = new URLSearchParams(window.location.search);
-                                        params.set("tab", "active");
-                                        navigate(`/profile?${params.toString()}`);
-                                      } catch (err) {
-                                        setError(err);
-                                      }
-                                    }}
-                                    className="w-full px-3 py-2 text-left text-sm text-green-700 hover:bg-green-50"
-                                  >
-                                    Publish
-                                  </button>
                                 </>
                               )}
                               <button type="button" onClick={() => handleOpenCancel(feud)} className="w-full px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50">Cancel</button>

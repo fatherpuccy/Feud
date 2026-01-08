@@ -9,74 +9,81 @@ import { useAuth } from "../hooks/useAuth";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import {
   Stepper,
+  StepperContent,
   StepperDescription,
   StepperIndicator,
   StepperItem,
   StepperNav,
+  StepperPanel,
   StepperSeparator,
   StepperTitle,
   StepperTrigger,
 } from "../components/ui/stepper";
 
-// TocDialog and custom Button import removed (cleanup of previously added UI code)
-
-const resolveVideoUrl = (video) => {
-  if (!video) return null;
-  if (typeof video === "string") return resolveImageUrl(video);
-  return resolveImageUrl(video?.url || video?.path || video?.src);
-};
-
-const isVideoAttachment = (attachment) => {
+function isVideoAttachment(attachment) {
   if (!attachment) return false;
-  const type = attachment.type || attachment.mime || "";
-  return type.startsWith("video/");
-};
+  const t = attachment.type || attachment.mime || "";
+  return t.startsWith("video/");
+}
 
-const buildEndTimestamp = (dateValue) => {
-  if (!dateValue) return null;
-  return new Date(dateValue);
-};
+function resolveVideoUrl(urlOrObj) {
+  if (typeof urlOrObj === "string") return urlOrObj;
+  if (urlOrObj?.path) return resolveImageUrl(urlOrObj);
+  if (urlOrObj?.url) return urlOrObj.url;
+  return null;
+}
 
 export default function CreateFeud() {
-  const navigate = useNavigate();
+  const { user } = useAuth();
   const { feudId } = useParams();
   const isEditing = Boolean(feudId);
+  const navigate = useNavigate();
   const location = useLocation();
-  const cloneFrom = location?.state?.cloneFrom;
-  const { user } = useAuth();
-  const [step, setStep] = useState(0);
-
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const itemSpecificIdRef = useRef(1);
-  const descriptionRef = useRef(null);
-  const [itemSpecifics, setItemSpecifics] = useState([{ id: 1, label: "", value: "" }]);
-  const [imageFiles, setImageFiles] = useState([]);
-  const [videoFiles, setVideoFiles] = useState([]);
-  const [videoPreviews, setVideoPreviews] = useState([]);
-  const [imagePreviews, setImagePreviews] = useState([]);
-  const [existingMedia, setExistingMedia] = useState([]);
+  const cloneFrom = location.state?.cloneFrom || null;
   const imageInputRef = useRef(null);
   const videoInputRef = useRef(null);
+  const descriptionRef = useRef(null);
+  const itemSpecificIdRef = useRef(1);
 
-  const [endDate, setEndDate] = useState("");
-  const [entryFee, setEntryFee] = useState("6");
-  const [entryFeeTooHigh, setEntryFeeTooHigh] = useState(false);
-
-  const [gameId, setGameId] = useState("");
+  const [saving, setSaving] = useState(false);
   const [games, setGames] = useState([]);
   const [loadingGames, setLoadingGames] = useState(true);
   const [loadingFeud, setLoadingFeud] = useState(false);
-  const [feudStatus, setFeudStatus] = useState(null);
-  const [connectStatus, setConnectStatus] = useState({ connected: false });
+  const [error, setError] = useState(null);
+  const [step, setStep] = useState(0);
+  const [showTermsModal, setShowTermsModal] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+
+  // Step 0: Listing
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [itemSpecifics, setItemSpecifics] = useState([{ id: 1, label: "", value: "" }]);
+  const [imageFiles, setImageFiles] = useState([]);
+  const [videoFiles, setVideoFiles] = useState([]);
+  const [existingMedia, setExistingMedia] = useState([]);
+  const [imagePreviews, setImagePreviews] = useState([]);
+  const [videoPreviews, setVideoPreviews] = useState([]);
+
+  // Step 1: Game selection
+  const [gameId, setGameId] = useState("");
+
+  // Step 2: Schedule & entry fee
+  const [endDate, setEndDate] = useState("");
+  const [entryFee, setEntryFee] = useState("");
+  const [entryFeeTooHigh, setEntryFeeTooHigh] = useState(false);
+
+  // Step 3: Customize (appearance)
+  const [template, setTemplate] = useState("classic");
+  const [layout, setLayout] = useState("gallery-left");
+  const [accent, setAccent] = useState("#FF6B35");
+  const [background, setBackground] = useState("#FFFFFF");
+  const [textColor, setTextColor] = useState("#333333");
+  const [typography, setTypography] = useState("inter");
+
+  const [connectStatus, setConnectStatus] = useState(null);
   const [connectLoading, setConnectLoading] = useState(false);
   const [connectError, setConnectError] = useState(null);
   const [connectCompleted, setConnectCompleted] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(null);
-  const [showTermsModal, setShowTermsModal] = useState(false);
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
-  const isDescriptionFocusedRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -135,6 +142,12 @@ export default function CreateFeud() {
     endDate,
     entryFee,
     existingMedia,
+    template,
+    layout,
+    accent,
+    background,
+    textColor,
+    typography,
     ...overrides,
   });
 
@@ -188,6 +201,12 @@ export default function CreateFeud() {
           setEndDate(draft.endDate || "");
           setEntryFee(draft.entryFee || "");
           setExistingMedia(Array.isArray(draft.existingMedia) ? draft.existingMedia : []);
+          setTemplate(draft.template || "classic");
+          setLayout(draft.layout || "gallery-left");
+          setAccent(draft.accent || "#f97316");
+          setBackground(draft.background || "#ffffff");
+          setTextColor(draft.textColor || "#111827");
+          setTypography(draft.typography || "inter");
           setStep(Number.isInteger(draft.step) ? draft.step : 0);
         }
       } catch (e) {
@@ -225,7 +244,6 @@ export default function CreateFeud() {
         setEndDate(endValue);
         setEntryFee(data?.entry_fee_usd != null ? String(data.entry_fee_usd) : "");
         setEntryFeeTooHigh(false);
-        setFeudStatus(data?.status ?? null);
         setImageFiles([]);
         setVideoFiles([]);
 
@@ -263,37 +281,7 @@ export default function CreateFeud() {
     { id: 1, label: "Listing", description: "Item details + media" },
     { id: 2, label: "Game selection", description: "Choose a game" },
     { id: 3, label: "Schedule & entry fee", description: "Set timing + fee" },
-  ];
-
-  const disclaimerSections = [
-    {
-      title: "Skill-based only",
-      body: "All FEUD games are 100% skill-based. Outcomes do not depend on randomness, chance, or gambling.",
-    },
-    {
-      title: "Immediate start & end time",
-      body: "Every FEUD starts the moment it is created. The end time is chosen by the creator and can be adjusted while the FEUD is active.",
-    },
-    {
-      title: "Escrow & payouts",
-      body: "Gross revenues are held in escrow until the winner confirms receipt. Then funds are released to the creator's Stripe payout account.",
-    },
-    {
-      title: "Platform fee",
-      body: "FEUD retains a 6% platform fee from the gross revenue of every FEUD; 94% is payable to the creator.",
-    },
-    {
-      title: "Cancellation & refunds",
-      body: "If a FEUD is cancelled while active, all purchasers of access passes receive a full refund.",
-    },
-    {
-      title: "Shipping responsibility",
-      body: "Creators must ship the prize to the winner and provide tracking information to verify delivery.",
-    },
-    {
-      title: "Content standards",
-      body: "Listings containing unlawful, abusive, hateful, sexually explicit, exploitative, or unethical material will be removed and accounts may be banned.",
-    },
+    { id: 4, label: "Customize", description: "Design your appearance" },
   ];
 
   const stripHtml = (value) => {
@@ -333,7 +321,7 @@ export default function CreateFeud() {
   }, [gameId]);
 
   const maxStepAllowed = useMemo(() => {
-    if (canProceedListing && canProceedGame) return 3;
+    if (canProceedListing && canProceedGame) return 4;
     if (canProceedListing) return 2;
     return 1;
   }, [canProceedListing, canProceedGame]);
@@ -563,15 +551,31 @@ export default function CreateFeud() {
         end_time: endTimestamp.toISOString(),
         item_specifics: itemSpecifics,
         item_media: [...existingMedia, ...uploadedMedia],
+        appearance: {
+          template,
+          layout,
+          accent,
+          background,
+          textColor,
+          typography,
+        },
+        appearance_config: {
+          template,
+          layout,
+          accent,
+          background,
+          textColor,
+          typography,
+        },
       };
 
       if (isEditing) {
         await feudUpdate(feudId, payload);
         navigate("/profile");
       } else {
-        const created = await feudCreate({ ...payload, status: "draft" });
-        // Prefer landing into Draft tab per new flow
-        navigate("/profile?tab=draft");
+        await feudCreate({ ...payload, status: "active" });
+        // Navigate to active feuds after successful creation
+        navigate("/profile?tab=active");
       }
     } catch (e) {
       setError(e);
@@ -588,6 +592,13 @@ export default function CreateFeud() {
       // errors handled in handleSubmit
     }
   };
+
+  // Computed font family for preview
+  const previewFontFamily = typography === 'inter' 
+    ? 'Inter, sans-serif' 
+    : typography === 'georgia' 
+    ? 'Georgia, serif' 
+    : "'Vollkorn', serif";
 
   return (
     <div className="max-w-7xl mx-0 px-4 sm:px-6 lg:px-8 py-10 bg-white">
@@ -662,8 +673,7 @@ export default function CreateFeud() {
                 </div>
               </div>
             )}
-        {step === 0 && (
-          <div className="space-y-6">
+            {step === 0 && (<div className="space-y-6">
             <div>
               <label className="block text-sm font-medium text-gray-700">Item title</label>
               <input
@@ -973,10 +983,9 @@ export default function CreateFeud() {
               </div>
             </div>
           </div>
-        )}
+          )}
 
-        {step === 1 && (
-          <div className="space-y-4">
+            {step === 1 && (<div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-semibold text-gray-900">Choose a game</h2>
@@ -1048,10 +1057,9 @@ export default function CreateFeud() {
               </div>
             )}
           </div>
-        )}
+          )}
 
-        {step === 2 && (
-          <div className="space-y-6">
+            {step === 2 && (<div className="space-y-6">
             <div>
               <h2 className="text-lg font-semibold text-gray-900">Schedule & entry fee</h2>
               <p className="text-sm text-gray-600">Feuds start immediately. Pick an end time (you can edit it later).</p>
@@ -1137,77 +1145,218 @@ export default function CreateFeud() {
               )}
             </div>
           </div>
-        )}
+          )}
 
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={goBack}
-            disabled={step === 0}
-            className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 disabled:opacity-40"
-          >
-            Back
-          </button>
+            {step === 3 && (<div className="space-y-6">
+              <div>
+                <h2 className="text-lg font-semibold text-gray-900">Customize your FEUD</h2>
+                <p className="text-sm text-gray-600">Design how your FEUD looks to players.</p>
+                </div>
 
-          {step < steps.length - 1 ? (
-            <button
-              type="button"
-              onClick={(event) => {
-                event.preventDefault();
-                goNext();
-              }}
-              disabled={(step === 0 && !canProceedListing) || (step === 1 && !canProceedGame)}
-              className="inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50"
-            >
-              Next
-            </button>
-          ) : (
-            // If editing keep submit behavior, otherwise open T&C modal first
-            isEditing ? (
+              <div className="space-y-8">
+              {/* Controls */}
+              <div className="space-y-4">
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:gap-6">
+                  <div className="flex-1">
+                    <label className="text-sm font-semibold text-gray-800">Template</label>
+                    <select
+                      value={template}
+                      onChange={(e) => setTemplate(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-200"
+                    >
+                      <option value="classic">Classic (balanced gallery)</option>
+                      <option value="showcase">Showcase (hero media)</option>
+                      <option value="minimal">Minimal (text forward)</option>
+                    </select>
+                  </div>
+
+                  <div className="flex-1">
+                    <label className="text-sm font-semibold text-gray-800">Layout</label>
+                    <select
+                      value={layout}
+                      onChange={(e) => setLayout(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-200"
+                    >
+                      <option value="gallery-left">Gallery left</option>
+                      <option value="gallery-right">Gallery right</option>
+                      <option value="gallery-top">Gallery top</option>
+                    </select>
+                  </div>
+
+                  <div className="flex-1">
+                    <label className="text-sm font-semibold text-gray-800">Typography</label>
+                    <select
+                      value={typography}
+                      onChange={(e) => setTypography(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-200"
+                    >
+                      <option value="inter">Inter (modern)</option>
+                      <option value="georgia">Georgia (serif)</option>
+                      <option value="vollkorn">Vollkorn (serif display)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:gap-6">
+                  <div className="flex-1">
+                    <label className="text-sm font-semibold text-gray-800">Accent color</label>
+                    <input
+                      type="color"
+                      value={accent}
+                      onChange={(e) => setAccent(e.target.value)}
+                      className="mt-1 h-10 w-full rounded-lg border border-gray-200 cursor-pointer"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <label className="text-sm font-semibold text-gray-800">Background color</label>
+                    <input
+                      type="color"
+                      value={background}
+                      onChange={(e) => setBackground(e.target.value)}
+                      className="mt-1 h-10 w-full rounded-lg border border-gray-200 cursor-pointer"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <label className="text-sm font-semibold text-gray-800">Text color</label>
+                    <input
+                      type="color"
+                      value={textColor}
+                      onChange={(e) => setTextColor(e.target.value)}
+                      className="mt-1 h-10 w-full rounded-lg border border-gray-200 cursor-pointer"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Live preview */}
+              <div className="rounded-2xl border border-gray-200 bg-[#f7f7f9] p-4 shadow-sm">
+                <div className="mb-3 flex items-center gap-2">
+                  <span className="h-3 w-3 rounded-full bg-red-400" aria-hidden="true" />
+                  <span className="h-3 w-3 rounded-full bg-amber-300" aria-hidden="true" />
+                  <span className="h-3 w-3 rounded-full bg-emerald-400" aria-hidden="true" />
+                </div>
+                <div
+                  className="rounded-xl border border-gray-200 bg-white p-6"
+                  style={{ fontFamily: previewFontFamily }}
+                >
+                  <div className={`grid gap-6 ${layout === 'gallery-top' ? '' : 'lg:grid-cols-[1.2fr_0.8fr]'}`}>
+                  {/* Media */}
+                  <div className={`${layout === 'gallery-right' ? 'lg:order-2' : ''}`}>
+                    <div className="grid grid-cols-2 gap-3">
+                      {existingImageEntries.slice(0, 4).map(({ item, index }) => {
+                        const url = resolveImageUrl(item);
+                        return (
+                          <div key={item.path || item.url || index} className="overflow-hidden rounded-lg border border-gray-200">
+                            {url ? (
+                              <img src={url} alt={`Media ${index + 1}`} className="h-32 w-full object-cover" />
+                            ) : (
+                              <div className="h-32 w-full flex items-center justify-center text-xs text-gray-400 bg-gray-50">Media</div>
+                            )}
+                          </div>
+                        );
+                      })}
+                      {imagePreviews.slice(0, 4).map((preview, index) => (
+                        <div key={preview.url} className="overflow-hidden rounded-lg border border-gray-200">
+                          <img src={preview.url} alt={`New media ${index + 1}`} className="h-32 w-full object-cover" />
+                        </div>
+                      ))}
+                      {(existingImageEntries.length + imagePreviews.length) === 0 && (
+                        <div className="col-span-2 h-40 rounded-lg border border-dashed border-gray-300 flex items-center justify-center text-xs text-gray-500">
+                          No media yet
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Details */}
+                  <div>
+                    <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold" style={{ backgroundColor: `${accent}1A`, color: accent, border: `1px solid ${accent}55` }}>
+                      FEUD Preview
+                    </div>
+                    <h2 className="mt-3 text-2xl font-bold" style={{ color: textColor }}>{title || "Your FEUD Title"}</h2>
+                    <div className="mt-2 text-sm text-gray-600">{description ? <div dangerouslySetInnerHTML={{ __html: description }} /> : <div className="text-gray-400">Your item description will appear here</div>}</div>
+                    <div className="mt-4">
+                      <button type="button" className="rounded-lg px-4 py-2 text-sm font-semibold text-white" style={{ backgroundColor: accent }}>
+                        Buy pass
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+            <div className="flex items-center justify-between">
               <button
-                type="submit"
-                disabled={!canSubmit}
-                className="inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50"
+                type="button"
+                onClick={goBack}
+                disabled={step === 0}
+                className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 disabled:opacity-40"
               >
-                {saving ? (isEditing ? "Saving..." : "Creating...") : "Save changes"}
+                Back
               </button>
-            ) : (
-              <>
+
+              {step < steps.length - 1 ? (
                 <button
                   type="button"
-                  onClick={() => setShowTermsModal(true)}
-                  disabled={!canSubmit}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    goNext();
+                  }}
+                  disabled={(step === 0 && !canProceedListing) || (step === 1 && !canProceedGame)}
                   className="inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50"
                 >
-                  {saving ? "Creating..." : "Create Feud"}
+                  Next
                 </button>
+              ) : (
+                // If editing keep submit behavior, otherwise open T&C modal first
+                isEditing ? (
+                  <button
+                    type="submit"
+                    disabled={!canSubmit}
+                    className="inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50"
+                  >
+                    {saving ? (isEditing ? "Saving..." : "Creating...") : "Save changes"}
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setShowTermsModal(true)}
+                      disabled={!canSubmit}
+                      className="inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50"
+                    >
+                      {saving ? "Creating..." : "Create Feud"}
+                    </button>
 
-                {showTermsModal && (
-                  <div className="fixed inset-0 z-50 flex items-center justify-center">
-                    <div className="fixed inset-0 bg-black/40" onClick={() => { setShowTermsModal(false); setAcceptedTerms(false); }} />
-                    <div className="relative z-50 max-w-3xl w-full mx-4 bg-white rounded-lg shadow-lg overflow-auto max-h-[80vh]">
-                      <div className="flex items-start justify-between p-6 border-b">
-                        <h3 className="text-lg font-semibold">Terms & Conditions</h3>
-                        <button
-                          aria-label="Close"
-                          className="text-gray-500 hover:text-gray-700"
-                          onClick={() => { setShowTermsModal(false); setAcceptedTerms(false); }}
-                        >
-                          ×
-                        </button>
-                      </div>
-                      <div className="p-6">
-                        {/* Reuse the disclaimer content component */}
-                        <div className="prose max-w-none">
-                          {/* Lazy import-like render by requiring the component inline to avoid hoisting issues */}
-                          <div>
-                            {/* Disclaimer content markup copied for isolation */}
-                            <div className="flex items-center gap-4">
-                              <img src="/feud-logo.png" alt="FEUD" className="h-16 w-auto" />
-                              <h4 className="text-xl font-bold">DISCLAIMER</h4>
-                            </div>
+                    {showTermsModal && (
+                      <div className="fixed inset-0 z-50 flex items-center justify-center">
+                        <div className="fixed inset-0 bg-black/40" onClick={() => { setShowTermsModal(false); setAcceptedTerms(false); }} />
+                        <div className="relative z-50 max-w-3xl w-full mx-4 bg-white rounded-lg shadow-lg overflow-auto max-h-[80vh]">
+                          <div className="flex items-start justify-between p-6 border-b">
+                            <h3 className="text-lg font-semibold">Terms & Conditions</h3>
+                            <button
+                              aria-label="Close"
+                              className="text-gray-500 hover:text-gray-700"
+                              onClick={() => { setShowTermsModal(false); setAcceptedTerms(false); }}
+                            >
+                              ×
+                            </button>
+                          </div>
+                          <div className="p-6">
+                            {/* Reuse the disclaimer content component */}
+                            <div className="prose max-w-none">
+                              {/* Lazy import-like render by requiring the component inline to avoid hoisting issues */}
+                              <div>
+                                {/* Disclaimer content markup copied for isolation */}
+                                <div className="flex items-center gap-4">
+                                  <img src="/feud-logo.png" alt="FEUD" className="h-16 w-auto" />
+                                  <h4 className="text-xl font-bold">DISCLAIMER</h4>
+                                </div>
 
-                            <ul className="mt-4 list-disc pl-6 space-y-3 text-sm text-neutral-700">
+                                <ul className="mt-4 list-disc pl-6 space-y-3 text-sm text-neutral-700">
                               <li>FEUD maintains strict standards for acceptable content. Any listing that contains unlawful, abusive, hateful, sexually explicit, exploitative, or otherwise unethical material will be removed. Users who post such content may have their accounts suspended or permanently banned; enforcement actions will be taken in accordance with FEUD’s Terms of Service and applicable law.</li>
                               <li>Gross revenues from each FEUD are held in escrow until the winner confirms receipt of the prize. After receipt is confirmed, the proceeds will be released to the FEUD creator’s configured Stripe payout account.</li>
                               <li>FEUD retains a 6% platform fee from the gross revenue of every FEUD; 94% of gross revenue is payable to the FEUD creator.</li>
