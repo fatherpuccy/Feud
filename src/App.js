@@ -178,7 +178,7 @@ function AppShell() {
         </>
       )}
       {/* Global discreet dark mode toggle */}
-      <ThemeToggle />
+      {!isPublicFeud && <ThemeToggle />}
     </div>
   );
 }

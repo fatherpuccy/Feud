@@ -210,11 +210,21 @@ function createCurvedPath(start, end, containerSize) {
 
 function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReachCenter, onComplete }) {
   const controls = useAnimation();
+  const waitForFrame = useCallback(
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => resolve());
+      }),
+    []
+  );
 
   useEffect(() => {
     let cancelled = false;
 
     const animateProduct = async () => {
+      await waitForFrame();
+      if (cancelled) return;
+
       if (isKeyProduct) {
         const edges = ["top", "bottom", "left", "right"];
         const entryEdge = edges[Math.floor(Math.random() * edges.length)];
@@ -510,7 +520,7 @@ function AnimatedProductHero() {
               </span>
               <br />
               <span className="bg-gradient-to-r from-orange-600 to-orange-400 bg-clip-text text-transparent">
-                Crown winner
+                Crown a winner
               </span>
             </motion.h1>
 
