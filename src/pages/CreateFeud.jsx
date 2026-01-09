@@ -36,6 +36,14 @@ function resolveVideoUrl(urlOrObj) {
   return null;
 }
 
+const normalizeDescription = (value = '') =>
+  value
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .trim();
+
 export default function CreateFeud() {
   const { user } = useAuth();
   const { feudId } = useParams();
@@ -45,9 +53,7 @@ export default function CreateFeud() {
   const cloneFrom = location.state?.cloneFrom || null;
   const imageInputRef = useRef(null);
   const videoInputRef = useRef(null);
-  const descriptionRef = useRef(null);
   const itemSpecificIdRef = useRef(1);
-  const isDescriptionFocusedRef = useRef(false);
 
   const [saving, setSaving] = useState(false);
   const [games, setGames] = useState([]);
@@ -166,7 +172,7 @@ export default function CreateFeud() {
     if (!cloneFrom) return;
     const data = cloneFrom;
     setTitle(data?.title ?? '');
-    setDescription(data?.description ?? '');
+    setDescription(normalizeDescription(data?.description ?? ''));
     setGameId(data?.game_id ? String(data.game_id) : '');
     const parsedEnd = data?.end_time ? new Date(data.end_time) : null;
     const endValue = parsedEnd && !Number.isNaN(parsedEnd.getTime()) ? parsedEnd.toISOString().slice(0, 16) : '';
@@ -199,7 +205,7 @@ export default function CreateFeud() {
         const draft = JSON.parse(raw);
         if (draft) {
           setTitle(draft.title || '');
-          setDescription(draft.description || '');
+          setDescription(normalizeDescription(draft.description || ''));
           setItemSpecifics(Array.isArray(draft.itemSpecifics) && draft.itemSpecifics.length > 0 ? draft.itemSpecifics : [{ id: 1, label: '', value: '' }]);
           setGameId(draft.gameId || '');
           setEndDate(draft.endDate || '');
@@ -240,7 +246,7 @@ export default function CreateFeud() {
         const data = await feudGetById(feudId);
         if (cancelled) return;
         setTitle(data?.title ?? '');
-        setDescription(data?.description ?? '');
+        setDescription(normalizeDescription(data?.description ?? ''));
         setGameId(data?.game_id ? String(data.game_id) : '');
         const parsedEnd = data?.end_time ? new Date(data.end_time) : null;
         const endValue =
@@ -288,12 +294,7 @@ export default function CreateFeud() {
     { id: 4, label: 'Customize', description: 'Design your appearance' },
   ];
 
-  const stripHtml = (value) => {
-    if (!value) return '';
-    return value.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
-  };
-
-  const descriptionText = useMemo(() => stripHtml(description), [description]);
+  const descriptionText = useMemo(() => normalizeDescription(description), [description]);
 
   const validItemSpecifics = useMemo(() => {
     return itemSpecifics.length > 0 && itemSpecifics.every((item) => item.label.trim() && item.value.trim());
@@ -406,24 +407,6 @@ export default function CreateFeud() {
     setExistingMedia((prev) => prev.filter((_, idx) => idx !== index));
   };
 
-  const handleDescriptionInput = (event) => {
-    setDescription(event.currentTarget.innerHTML);
-  };
-
-  const formatDescription = (command, value) => {
-    if (!descriptionRef.current) return;
-    descriptionRef.current.focus();
-    document.execCommand(command, false, value || null);
-    setDescription(descriptionRef.current.innerHTML);
-  };
-
-  const applyListStyle = (styleType) => {
-    if (!descriptionRef.current) return;
-    descriptionRef.current.focus();
-    document.execCommand(styleType);
-    setDescription(descriptionRef.current.innerHTML);
-  };
-
   const handleConnectPayouts = async () => {
     setConnectLoading(true);
     setConnectError(null);
@@ -467,14 +450,6 @@ export default function CreateFeud() {
       setConnectLoading(false);
     }
   };
-
-  useEffect(() => {
-    if (!descriptionRef.current) return;
-    if (isDescriptionFocusedRef.current) return;
-    if (descriptionRef.current.innerHTML !== description) {
-      descriptionRef.current.innerHTML = description || '';
-    }
-  }, [description, step]);
 
   const updateItemSpecific = (index, field, value) => {
     setItemSpecifics((prev) =>
@@ -697,101 +672,13 @@ export default function CreateFeud() {
 
             <div>
               <label className='block text-sm font-medium text-gray-700'>Item description</label>
-              <div className='mt-2 rounded-md border border-gray-300'>
-                <div className='flex flex-wrap items-center gap-2 border-b border-gray-200 px-3 py-2 text-sm text-gray-600'>
-                  <button
-                    type='button'
-                    onClick={() => formatDescription('bold')}
-                    className='rounded px-2 py-1 font-semibold text-gray-700 hover:bg-gray-100'
-                    aria-label='Bold'
-                  >
-                    B
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => formatDescription('underline')}
-                    className='rounded px-2 py-1 text-gray-700 hover:bg-gray-100'
-                    aria-label='Underline'
-                  >
-                    U
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => formatDescription('italic')}
-                    className='rounded px-2 py-1 italic text-gray-700 hover:bg-gray-100'
-                    aria-label='Italic'
-                  >
-                    I
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => applyListStyle('insertUnorderedList')}
-                    className='rounded px-2 py-1 text-gray-700 hover:bg-gray-100'
-                    aria-label='Bulleted list'
-                  >
-                    &bull;
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => applyListStyle('insertOrderedList')}
-                    className='rounded px-2 py-1 text-gray-700 hover:bg-gray-100'
-                    aria-label='Numbered list'
-                  >
-                    1.
-                  </button>
-                  <select
-                    onChange={(e) => formatDescription('fontName', e.target.value)}
-                    className='rounded border border-gray-200 bg-white px-2 py-1 text-xs text-gray-700'
-                    defaultValue=''
-                  >
-                    <option value='' disabled>
-                      Font
-                    </option>
-                    <option value='Georgia, serif'>Georgia</option>
-                    <option value='Times New Roman, serif'>Times</option>
-                    <option value='Arial, sans-serif'>Arial</option>
-                    <option value='Verdana, sans-serif'>Verdana</option>
-                  </select>
-                  <select
-                    onChange={(e) => formatDescription('fontSize', e.target.value)}
-                    className='rounded border border-gray-200 bg-white px-2 py-1 text-xs text-gray-700'
-                    defaultValue=''
-                  >
-                    <option value='' disabled>
-                      Size
-                    </option>
-                    <option value='2'>Small</option>
-                    <option value='3'>Normal</option>
-                    <option value='4'>Large</option>
-                    <option value='5'>XL</option>
-                  </select>
-                  <input
-                    type='color'
-                    onChange={(e) => formatDescription('foreColor', e.target.value)}
-                    className='h-7 w-7 rounded border border-gray-200 p-0'
-                    aria-label='Text color'
-                  />
-                </div>
-                <div className='relative'>
-                  {descriptionText.length === 0 && (
-                    <div className='pointer-events-none absolute left-3 top-3 text-sm text-gray-400'>
-                      Describe condition, included items, and delivery details.
-                    </div>
-                  )}
-                  <div
-                    ref={descriptionRef}
-                    contentEditable
-                    onInput={handleDescriptionInput}
-                    onFocus={() => {
-                      isDescriptionFocusedRef.current = true;
-                    }}
-                    onBlur={() => {
-                      isDescriptionFocusedRef.current = false;
-                    }}
-                    className='min-h-[140px] w-full px-3 py-2 text-sm text-gray-800 focus:outline-none'
-                  />
-                </div>
-              </div>
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder='Describe condition, included items, and delivery details.'
+                className='mt-2 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400'
+                rows={6}
+              />
             </div>
 
             <div>
@@ -1023,8 +910,17 @@ export default function CreateFeud() {
                               src={previewUrl}
                               className='h-full w-full object-cover'
                               muted
+                              autoPlay
                               loop
+                              preload='metadata'
                               playsInline
+                              onLoadedMetadata={(event) => {
+                                const vid = event.currentTarget;
+                                const playPromise = vid.play();
+                                if (playPromise?.catch) {
+                                  playPromise.catch(() => {});
+                                }
+                              }}
                             />
                           ) : (
                             <div className='flex h-full w-full items-center justify-center text-xs text-gray-400'>
@@ -1297,7 +1193,13 @@ export default function CreateFeud() {
                       FEUD Preview
                     </div>
                     <h2 className='mt-3 text-2xl font-bold' style={{ color: textColor }}>{title || 'Your FEUD Title'}</h2>
-                    <div className='mt-2 text-sm text-gray-600'>{description ? <div dangerouslySetInnerHTML={{ __html: description }} /> : <div className='text-gray-400'>Your item description will appear here</div>}</div>
+                    <div className='mt-2 text-sm whitespace-pre-wrap'>
+                      {descriptionText ? (
+                        <span className='text-gray-600'>{description}</span>
+                      ) : (
+                        <span className='text-gray-400'>Your item description will appear here</span>
+                      )}
+                    </div>
                     <div className='mt-4'>
                       <button type='button' className='rounded-lg px-4 py-2 text-sm font-semibold text-white' style={{ backgroundColor: accent }}>
                         Buy pass

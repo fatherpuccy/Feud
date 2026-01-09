@@ -32,7 +32,7 @@ const getMediaList = (media) => {
   return list.map((item) => resolveImageUrl(item)).filter(Boolean);
 };
 
-export default function FeudDetail() {
+export default function FeudPublic() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
