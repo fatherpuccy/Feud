@@ -4,7 +4,7 @@ import { MoreVertical, ExternalLink } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
-import { feudCancel, feudGetList, feudUpdate } from "../api/feudMarketplaceService";
+import { feudCancel, feudGetList, feudUpdate, gameLibraryGetById, gameLibraryList } from "../api/feudMarketplaceService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 
 const STATUS_FILTERS = [
@@ -26,6 +26,7 @@ export default function Profile() {
   const [filter, setFilter] = useState(STATUS_FILTERS[0]);
   const [feuds, setFeuds] = useState([]);
   const [loadingFeuds, setLoadingFeuds] = useState(false);
+  const [games, setGames] = useState([]);
   const [analyticsData, setAnalyticsData] = useState(null);
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
   const [viewMode, setViewMode] = useState("monthly");
@@ -53,6 +54,24 @@ export default function Profile() {
   useEffect(() => {
     if (!user && !loading) refresh();
   }, [user, loading, refresh]);
+
+  // Load games for display lookup (game title)
+  useEffect(() => {
+    let cancelled = false;
+    async function loadGames() {
+      try {
+        const res = await gameLibraryList({ page: 1, per_page: 200 });
+        const list = Array.isArray(res) ? res : res?.items ?? [];
+        if (!cancelled) setGames(list);
+      } catch {
+        // ignore errors; fallback will just not show title
+      }
+    }
+    loadGames();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Initialize selected tab from query string (?tab=active|closed|analytics)
   useEffect(() => {
@@ -187,6 +206,57 @@ export default function Profile() {
 
   const profileImage = useMemo(() => resolveImageUrl(user?.profile_picture), [user?.profile_picture]);
   const username = useMemo(() => user?.username || user?.email || "", [user]);
+  const gameTitleMap = useMemo(() => {
+    const map = new Map();
+    (games || []).forEach((g) => {
+      if (g?.id != null) map.set(Number(g.id), g.title || g.name || "Game");
+    });
+    return map;
+  }, [games]);
+
+  // Ensure we have game titles for all feuds (including inactive games)
+  useEffect(() => {
+    const missingIds = Array.from(
+      new Set(
+        feuds
+          .map((f) => (f?.game_id != null ? Number(f.game_id) : null))
+          .filter((id) => id && !gameTitleMap.has(id))
+      )
+    );
+    if (missingIds.length === 0) return;
+    let cancelled = false;
+    async function fetchMissingGames() {
+      try {
+        const results = await Promise.all(
+          missingIds.map(async (id) => {
+            try {
+              return await gameLibraryGetById(id);
+            } catch {
+              return null;
+            }
+          })
+        );
+        if (cancelled) return;
+        setGames((prev) => {
+          const existing = new Set(prev.map((g) => Number(g.id)));
+          const next = [...prev];
+          results.forEach((g) => {
+            if (g && g.id != null && !existing.has(Number(g.id))) {
+              next.push(g);
+              existing.add(Number(g.id));
+            }
+          });
+          return next;
+        });
+      } catch {
+        // ignore fetch errors; titles just won't show
+      }
+    }
+    fetchMissingGames();
+    return () => {
+      cancelled = true;
+    };
+  }, [feuds, gameTitleMap]);
   const handleEdit = (feudId) => {
     setMenuOpenId(null);
     navigate(`/create/${feudId}`);
@@ -490,6 +560,12 @@ export default function Profile() {
                 const media = Array.isArray(feud.item_media) ? feud.item_media : [];
                 const firstMedia = media.find(Boolean);
                 const mediaUrl = firstMedia ? resolveImageUrl(firstMedia) : null;
+                const gameTitle =
+                  feud?.game?.title ||
+                  feud?.game_title ||
+                  feud?.game_name ||
+                  gameTitleMap.get(Number(feud.game_id)) ||
+                  "Game title unavailable";
                 return (
                   <div key={feud.id} className="relative py-4">
                     <div className="flex gap-4 items-start">
@@ -520,6 +596,9 @@ export default function Profile() {
                           dangerouslySetInnerHTML={{ __html: feud.description || "" }}
                         />
                         <div className="mt-2 flex flex-wrap gap-4 text-xs text-gray-600">
+                          <span>
+                            <span className="font-semibold text-gray-700">Game:</span> {gameTitle}
+                          </span>
                           <span>
                             <span className="font-semibold text-gray-700">Start:</span> {formatDateTime(feud.start_time)}
                           </span>

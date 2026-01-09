@@ -55,6 +55,7 @@ export default function CreateFeud() {
   const [loadingFeud, setLoadingFeud] = useState(false);
   const [error, setError] = useState(null);
   const [step, setStep] = useState(0);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   // Step 0: Listing
   const [title, setTitle] = useState('');
@@ -323,14 +324,24 @@ export default function CreateFeud() {
     return Boolean(gameId);
   }, [gameId]);
 
-  const maxStepAllowed = useMemo(() => {
-    if (canProceedListing && canProceedGame) return 4;
-    if (canProceedListing) return 2;
-    return 1;
-  }, [canProceedListing, canProceedGame]);
-
   const entryFeeValue = Number(entryFee);
   const isEntryFeeValid = !Number.isNaN(entryFeeValue) && entryFeeValue > 0 && entryFeeValue <= 20;
+
+  const requiresPayout = !isEditing && !cloneFrom;
+  const payoutReady = connectCompleted;
+  const payoutDisplayComplete = requiresPayout ? connectCompleted : true;
+
+  const canProceedSchedule = useMemo(() => {
+    const payoutOk = requiresPayout ? payoutReady : true;
+    return Boolean(endDate) && isEntryFeeValid && payoutOk && acceptedTerms;
+  }, [acceptedTerms, endDate, isEntryFeeValid, payoutReady, requiresPayout]);
+
+  const maxStepAllowed = useMemo(() => {
+    if (canProceedListing && canProceedGame && canProceedSchedule) return 4;
+    if (canProceedListing && canProceedGame) return 3;
+    if (canProceedListing) return 2;
+    return 1;
+  }, [canProceedListing, canProceedGame, canProceedSchedule]);
 
   const handleEntryFeeChange = (event) => {
     const nextValue = event.target.value;
@@ -344,12 +355,10 @@ export default function CreateFeud() {
     if (entryFeeTooHigh) setEntryFeeTooHigh(false);
   };
 
-  const payoutReady = connectCompleted;
-
   const canSubmit = useMemo(() => {
-    const payoutOk = isEditing ? true : payoutReady;
-    return Boolean(endDate) && isEntryFeeValid && payoutOk && !saving;
-  }, [endDate, isEditing, isEntryFeeValid, payoutReady, saving]);
+    const payoutOk = requiresPayout ? payoutReady : true;
+    return Boolean(endDate) && isEntryFeeValid && payoutOk && acceptedTerms && !saving;
+  }, [acceptedTerms, endDate, isEntryFeeValid, payoutReady, requiresPayout, saving]);
 
   const handleImageFiles = (event) => {
     const next = Array.from(event.target.files || []);
@@ -486,6 +495,7 @@ export default function CreateFeud() {
   const goNext = () => {
     if (step === 0 && !canProceedListing) return;
     if (step === 1 && !canProceedGame) return;
+    if (step === 2 && !canProceedSchedule) return;
     setStep((prev) => Math.min(prev + 1, steps.length - 1));
   };
 
@@ -515,8 +525,13 @@ export default function CreateFeud() {
       setStep(2);
       return;
     }
-    if (!isEditing && !payoutReady) {
+    if (requiresPayout && !payoutReady) {
       setError(new Error('Please connect your payout account to continue.'));
+      setStep(2);
+      return;
+    }
+    if (!acceptedTerms) {
+      setError(new Error('Please accept the Terms & Conditions to continue.'));
       setStep(2);
       return;
     }
@@ -1103,7 +1118,7 @@ export default function CreateFeud() {
                 <div>
                   <div className='flex items-center gap-2 text-sm font-semibold text-gray-800'>
                     <span>Payout account</span>
-                    {connectCompleted && (
+                    {payoutDisplayComplete && (
                       <span className='inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-xs text-white'>
                         <Check className='h-3.5 w-3.5' />
                       </span>
@@ -1138,6 +1153,19 @@ export default function CreateFeud() {
                   {connectError.message || 'Unable to load Stripe Connect status.'}
                 </div>
               )}
+
+              <div className='mt-4'>
+                <label className='inline-flex items-center gap-2 text-sm text-gray-700'>
+                  <input
+                    type='checkbox'
+                    checked={acceptedTerms}
+                    onChange={(e) => setAcceptedTerms(e.target.checked)}
+                    className='h-4 w-4'
+                    required
+                  />
+                  <span>I agree to the Terms &amp; Conditions of Feud.</span>
+                </label>
+              </div>
             </div>
           </div>
         )}
@@ -1300,7 +1328,11 @@ export default function CreateFeud() {
                     event.preventDefault();
                     goNext();
                   }}
-                  disabled={(step === 0 && !canProceedListing) || (step === 1 && !canProceedGame)}
+                  disabled={
+                    (step === 0 && !canProceedListing) ||
+                    (step === 1 && !canProceedGame) ||
+                    (step === 2 && !canProceedSchedule)
+                  }
                   className='inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50'
                 >
                   Next
