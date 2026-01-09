@@ -8,9 +8,20 @@ query "feud/{feud_id}" verb=GET {
   }
 
   stack {
-    db.get feud {
-      field_name = "id"
-      field_value = $input.feud_id
+    db.query feud {
+      where = $db.feud.id == $input.feud_id
+      join = {
+        game: {
+          table: "game"
+          where: $db.feud.game_id == $db.game.id
+        }
+      }
+      eval = {
+        game: $db.game
+      }
+      return = {
+        type: "single"
+      }
     } as $feud
   
     precondition ($feud != null) {

@@ -42,6 +42,7 @@ export default function FeudDetail() {
   const [leaderboardLoading, setLeaderboardLoading] = useState(true);
   const [error, setError] = useState(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [hasPass, setHasPass] = useState(false);
 
   const fetchFeud = useCallback(async () => {
     const data = await feudGetById(id);
@@ -92,8 +93,23 @@ export default function FeudDetail() {
   const isWinner = user && feud && String(user.id) === String(feud.winner_user_id);
   const canConfirm = isWinner && ["pending_confirmation", "disputed"].includes(feud?.status);
 
+  // Appearance: read from saved feud settings with sensible defaults
+  const appearance = feud?.appearance || feud?.appearance_config || {};
+  const accent = appearance.accent || "#f97316";
+  const background = appearance.background || "#ffffff";
+  const textColor = appearance.textColor || "#111827";
+  const layout = appearance.layout || "gallery-left";
+  const typography = appearance.typography || "inter";
+  const fontFamily = typography === "inter" ? "Inter, sans-serif" : typography === "georgia" ? "Georgia, serif" : "Vollkorn, serif";
+
+  const gridClass = layout === "gallery-top" ? "grid-cols-1" : "grid-cols-1 lg:grid-cols-2";
+  const mediaOrderClass = layout === "gallery-right" ? "order-1 lg:order-2" : "order-1";
+  const detailsOrderClass = layout === "gallery-right" ? "order-2 lg:order-1" : "order-2";
+  const mediaOrderTopClass = layout === "gallery-top" ? "order-1" : mediaOrderClass;
+  const detailsOrderTopClass = layout === "gallery-top" ? "order-2" : detailsOrderClass;
+
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10" style={{ fontFamily }}>
       <div className="flex items-center gap-3 text-sm text-gray-500">
         <Link to="/feuds" className="hover:text-orange-600">Feuds</Link>
         <span>/</span>
@@ -105,11 +121,11 @@ export default function FeudDetail() {
 
       {!loading && feud && (
         <>
-          <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <div className="space-y-3">
-              <div className="text-xs uppercase tracking-[0.3em] text-orange-600">Feud</div>
-              <h1 className="text-3xl sm:text-4xl font-bold text-gray-900">{feud.title}</h1>
-              <p className="text-gray-600">{feud.description}</p>
+          <div className={`mt-6 grid ${gridClass} gap-8 rounded-xl`} style={{ backgroundColor: background }}>
+            <div className={`space-y-3 ${detailsOrderTopClass} p-4 sm:p-6`}>
+              <div className="text-xs uppercase tracking-[0.3em]" style={{ color: accent }}>Feud</div>
+              <h1 className="text-3xl sm:text-4xl font-bold" style={{ color: textColor }}>{feud.title}</h1>
+              <p style={{ color: textColor, opacity: 0.8 }}>{feud.description}</p>
               <div className="flex flex-wrap gap-3 text-xs text-gray-500">
                 <span>Status: {feud.status || "unknown"}</span>
                 <span>Start: {formatDateTime(feud.start_time)}</span>
@@ -127,26 +143,29 @@ export default function FeudDetail() {
               </div>
 
               <div className="mt-6 flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!user) {
-                      navigate("/login");
-                      return;
-                    }
-                    setCheckoutOpen(true);
-                  }}
-                  className="inline-flex items-center rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600"
-                >
-                  Join Feud - $6
-                </button>
-                {feud.status === "active" && (
+                {feud.status === "active" && hasPass ? (
                   <Link
                     to={`/feud/${feud.id}/play`}
-                    className="inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-white"
+                    className="inline-flex items-center rounded-lg border px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-white"
+                    style={{ borderColor: `${accent}55` }}
                   >
                     Play now
                   </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!user) {
+                        navigate("/login");
+                        return;
+                      }
+                      setCheckoutOpen(true);
+                    }}
+                    className="inline-flex items-center rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm"
+                    style={{ backgroundColor: accent }}
+                  >
+                    join FEUD
+                  </button>
                 )}
                 {canConfirm && (
                   <Link
@@ -156,16 +175,26 @@ export default function FeudDetail() {
                     Confirm receipt
                   </Link>
                 )}
-                <Link
-                  to="/feuds"
-                  className="inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-white"
-                >
-                  Back to Feuds
-                </Link>
+                
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className={`space-y-3 ${detailsOrderTopClass} p-4 sm:p-6 border-t border-gray-200`}>
+              <div className="text-xs uppercase tracking-[0.3em]" style={{ color: accent }}>Game</div>
+              <h2 className="text-2xl sm:text-3xl font-bold" style={{ color: textColor }}>
+                {feud.game?.name || 'Game Details'}
+              </h2>
+              {feud.game?.description && (
+                <p style={{ color: textColor, opacity: 0.8 }}>{feud.game.description}</p>
+              )}
+              {feud.game?.category && (
+                <div className="text-sm text-gray-600">
+                  <span className="font-semibold">Category:</span> {feud.game.category}
+                </div>
+              )}
+            </div>
+
+            <div className={`grid grid-cols-2 gap-3 ${mediaOrderTopClass} p-4 sm:p-6`}>
               {media.length ? (
                 media.map((url, index) => (
                   <img
@@ -216,6 +245,7 @@ export default function FeudDetail() {
         feudId={feud?.id}
         onPurchased={() => {
           setCheckoutOpen(false);
+          setHasPass(true);
         }}
       />
     </div>
