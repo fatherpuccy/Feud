@@ -65,49 +65,33 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener("storage", onStorage);
   }, [refresh]);
 
-  const login = useCallback(async (payload) => {
-    setError(null);
-    const res = await authenticationAuthLoginPOST({ data: payload });
-    const accessToken = res?.accessToken || res?.token || res?.authToken;
-    const refreshToken = res?.refreshToken;
-    if (accessToken) setAuthTokens({ accessToken, refreshToken });
-    try {
-      let baseUser = res?.user || null;
-      if (!baseUser) {
-        baseUser = await authenticationAuthMeGET();
-      }
-      let userTable = null;
-      try {
-        userTable = await feudGamingPlatformGetLoggedInUserGET();
-      } catch (_) {}
-      setUser(normalizeUser({ ...(baseUser || {}), ...(userTable || {}) }));
-    } finally {
-      setLoading(false);
-    }
-    return res;
-  }, []);
+  const login = useCallback(
+    async (payload) => {
+      setError(null);
+      setLoading(true);
+      const res = await authenticationAuthLoginPOST({ data: payload });
+      const accessToken = res?.accessToken || res?.token || res?.authToken;
+      const refreshToken = res?.refreshToken;
+      if (accessToken) setAuthTokens({ accessToken, refreshToken });
+      await refresh();
+      return res;
+    },
+    [refresh]
+  );
 
-  const signup = useCallback(async (payload) => {
-    setError(null);
-    const res = await authenticationAuthSignupPOST({ data: payload });
-    const accessToken = res?.accessToken || res?.token || res?.authToken;
-    const refreshToken = res?.refreshToken;
-    if (accessToken) setAuthTokens({ accessToken, refreshToken });
-    try {
-      let baseUser = res?.user || null;
-      if (!baseUser) {
-        baseUser = await authenticationAuthMeGET();
-      }
-      let userTable = null;
-      try {
-        userTable = await feudGamingPlatformGetLoggedInUserGET();
-      } catch (_) {}
-      setUser(normalizeUser({ ...(baseUser || {}), ...(userTable || {}) }));
-    } finally {
-      setLoading(false);
-    }
-    return res;
-  }, []);
+  const signup = useCallback(
+    async (payload) => {
+      setError(null);
+      setLoading(true);
+      const res = await authenticationAuthSignupPOST({ data: payload });
+      const accessToken = res?.accessToken || res?.token || res?.authToken;
+      const refreshToken = res?.refreshToken;
+      if (accessToken) setAuthTokens({ accessToken, refreshToken });
+      await refresh();
+      return res;
+    },
+    [refresh]
+  );
 
   const logout = useCallback(() => {
     clearAuthTokens();

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PlusCircle, X } from 'lucide-react';
+import { Check, PlusCircle, X } from 'lucide-react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { Loading } from '../components/Loading';
@@ -55,8 +55,6 @@ export default function CreateFeud() {
   const [loadingFeud, setLoadingFeud] = useState(false);
   const [error, setError] = useState(null);
   const [step, setStep] = useState(0);
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
-  const [showTermsModal, setShowTermsModal] = useState(false);
 
   // Step 0: Listing
   const [title, setTitle] = useState('');
@@ -362,9 +360,8 @@ export default function CreateFeud() {
 
   const canSubmit = useMemo(() => {
     const payoutOk = isEditing ? true : payoutReady;
-    const termsOk = isEditing ? true : acceptedTerms;
-    return Boolean(endDate) && isEntryFeeValid && payoutOk && termsOk && !saving;
-  }, [acceptedTerms, endDate, isEditing, isEntryFeeValid, payoutReady, saving]);
+    return Boolean(endDate) && isEntryFeeValid && payoutOk && !saving;
+  }, [endDate, isEditing, isEntryFeeValid, payoutReady, saving]);
 
   const handleImageFiles = (event) => {
     const next = Array.from(event.target.files || []);
@@ -603,15 +600,6 @@ export default function CreateFeud() {
     }
   };
 
-  const submitAfterAcceptance = async () => {
-    // call existing handleSubmit with a fake event
-    try {
-      await handleSubmit({ preventDefault: () => {} });
-    } catch (e) {
-      // errors handled in handleSubmit
-    }
-  };
-
   // Computed font family for preview
   const previewFontFamily = typography === 'inter' 
     ? 'Inter, sans-serif' 
@@ -645,7 +633,7 @@ export default function CreateFeud() {
                   >
                     <StepperTrigger className='items-start gap-3'>
                       <StepperIndicator className='bg-white text-gray-500 data-[state=active]:bg-neutral-900 data-[state=active]:text-white data-[state=completed]:bg-emerald-500 data-[state=completed]:text-white'>
-                        {isCompleted ? '✓' : stepNumber}
+                        {isCompleted ? <Check className='h-4 w-4' /> : stepNumber}
                       </StepperIndicator>
                       <div className='space-y-1'>
                         <StepperTitle className='text-gray-900 data-[state=inactive]:text-gray-700 data-[state=completed]:text-gray-900'>
@@ -738,7 +726,7 @@ export default function CreateFeud() {
                     className='rounded px-2 py-1 text-gray-700 hover:bg-gray-100'
                     aria-label='Bulleted list'
                   >
-                    •
+                    &bull;
                   </button>
                   <button
                     type='button'
@@ -1129,7 +1117,7 @@ export default function CreateFeud() {
                     <span>Payout account</span>
                     {connectCompleted && (
                       <span className='inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-xs text-white'>
-                        ✓
+                        <Check className='h-3.5 w-3.5' />
                       </span>
                     )}
                   </div>
@@ -1162,19 +1150,6 @@ export default function CreateFeud() {
                   {connectError.message || 'Unable to load Stripe Connect status.'}
                 </div>
               )}
-
-              <div className='mt-4'>
-                <label className='inline-flex items-center gap-2 text-sm text-gray-700'>
-                  <input
-                    type='checkbox'
-                    checked={acceptedTerms}
-                    onChange={(e) => setAcceptedTerms(e.target.checked)}
-                    className='h-4 w-4'
-                    required
-                  />
-                  <span>I agree to the Terms &amp; Conditions of Feud.</span>
-                </label>
-              </div>
             </div>
           </div>
         )}
@@ -1359,7 +1334,7 @@ export default function CreateFeud() {
                   Next
                 </button>
               ) : (
-                // If editing keep submit behavior, otherwise open T&C modal first
+                // If editing keep submit behavior; otherwise create new feud
                 isEditing ? (
                   <button
                     type='submit'
@@ -1369,93 +1344,22 @@ export default function CreateFeud() {
                     {saving ? (isEditing ? 'Saving...' : 'Creating...') : 'Save changes'}
                   </button>
                 ) : (
-                  <>
-                    <button
-                      type='button'
-                      onClick={() => setShowTermsModal(true)}
-                      disabled={!canSubmit}
-                      className='inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50'
-                    >
-                      {saving ? 'Creating...' : 'Create Feud'}
-                    </button>
-
-                    {showTermsModal && (
-                      <div className='fixed inset-0 z-50 flex items-center justify-center'>
-                        <div className='fixed inset-0 bg-black/40' onClick={() => { setShowTermsModal(false); setAcceptedTerms(false); }} />
-                        <div className='relative z-50 max-w-3xl w-full mx-4 bg-white rounded-lg shadow-lg overflow-auto max-h-[80vh]'>
-                          <div className='flex items-start justify-between p-6 border-b'>
-                            <h3 className='text-lg font-semibold'>Terms & Conditions</h3>
-                            <button
-                              aria-label='Close'
-                              className='text-gray-500 hover:text-gray-700'
-                              onClick={() => { setShowTermsModal(false); setAcceptedTerms(false); }}
-                            >
-                              ×
-                            </button>
-                          </div>
-                          <div className='p-6'>
-                            {/* Reuse the disclaimer content component */}
-                            <div className='prose max-w-none'>
-                              {/* Lazy import-like render by requiring the component inline to avoid hoisting issues */}
-                              <div>
-                                {/* Disclaimer content markup copied for isolation */}
-                                <div className='flex items-center gap-4'>
-                                  <img src='/feud-logo.png' alt='FEUD' className='h-16 w-auto' />
-                                  <h4 className='text-xl font-bold'>DISCLAIMER</h4>
-                                </div>
-
-                                <ul className='mt-4 list-disc pl-6 space-y-3 text-sm text-neutral-700'>
-                              <li>FEUD maintains strict standards for acceptable content. Any listing that contains unlawful, abusive, hateful, sexually explicit, exploitative, or otherwise unethical material will be removed. Users who post such content may have their accounts suspended or permanently banned; enforcement actions will be taken in accordance with FEUD’s Terms of Service and applicable law.</li>
-                              <li>Gross revenues from each FEUD are held in escrow until the winner confirms receipt of the prize. After receipt is confirmed, the proceeds will be released to the FEUD creator’s configured Stripe payout account.</li>
-                              <li>FEUD retains a 6% platform fee from the gross revenue of every FEUD; 94% of gross revenue is payable to the FEUD creator.</li>
-                              <li>If a FEUD is cancelled while active, all purchasers who bought access passes for that FEUD will receive a full refund of their ticket price.</li>
-                              <li>Every FEUD starts immediately when created. The end time is chosen by the creator and can be adjusted while the FEUD is active.</li>
-                              <li>FEUD creators are required to provide tracking information for shipped prizes. Tracking numbers must be uploaded to verify delivery to the winner and to support release of escrowed funds.</li>
-                              <li className='text-red-600 font-semibold'>All FEUD games are 100% skill-based; outcomes do not depend on randomness, chance, or gambling.</li>
-                            </ul>
-                          </div>
-                        </div>
-
-                        <div className='mt-6'>
-                          <label className='inline-flex items-center gap-2'>
-                            <input
-                              type='checkbox'
-                              checked={acceptedTerms}
-                              onChange={(e) => setAcceptedTerms(e.target.checked)}
-                              className='h-4 w-4'
-                            />
-                            <span className='text-sm'>I have read and understood the terms and condition</span>
-                          </label>
-                        </div>
-                      </div>
-                      <div className='flex items-center justify-end gap-3 p-4 border-t'>
-                        <button
-                          type='button'
-                          className='rounded-lg border px-4 py-2 text-sm text-gray-700'
-                          onClick={() => { setShowTermsModal(false); setAcceptedTerms(false); }}
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type='button'
-                          disabled={!acceptedTerms}
-                          onClick={async () => await submitAfterAcceptance()}
-                          className='rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50'
-                        >
-                          Create
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-                      {/* Removed TocDialog-based trigger and stray Button — Create flow uses modal above */}
-              </>
-            )
-          )}
-        </div>
+                  <button
+                    type='submit'
+                    disabled={!canSubmit}
+                    className='inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50'
+                  >
+                    {saving ? 'Creating...' : 'Create Feud'}
+                  </button>
+                )
+              )}
+            </div>
           </form>
         </div>
       </div>
     </div>
   );
 }
+
+
+

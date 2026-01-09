@@ -3,12 +3,12 @@ import { useEffect, useState } from "react";
 // Floating toggle styled from Uiverse.io (m1her)
 // Applies a 'dark-mode' class on <html> and persists preference
 export default function ThemeToggle() {
-  const [isDark, setIsDark] = useState(false);
+  const [isDark, setIsDark] = useState(true);
 
   useEffect(() => {
     try {
       const stored = localStorage.getItem("theme");
-      const startDark = stored ? stored === "dark" : false;
+      const startDark = stored ? stored === "dark" : true;
       setIsDark(startDark);
       applyHtmlClass(startDark);
     } catch (_) {
