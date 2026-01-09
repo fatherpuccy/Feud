@@ -2,7 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from
 import { useEffect } from 'react';
 import NavBar from './components/NavBar';
 import CreateFeud from './pages/CreateFeud';
-import FeudDetail from './pages/FeudDetail';
+import FeudPublic from './pages/FeudPublic';
 import Landing from './pages/Landing';
 import Profile from './pages/Profile';
 import FeudDesign from './pages/FeudDesign';
@@ -110,7 +110,7 @@ function AppShell() {
   const routes = (
     <Routes>
       <Route path="/" element={isAuthenticated ? <Navigate to="/profile" replace /> : <Landing />} />
-      <Route path="/feud/:id" element={<FeudDetail />} />
+      <Route path="/feud/:id" element={<FeudPublic />} />
       <Route path="/disclaimer" element={<Disclaimer />} />
       <Route
         path="/contact"
@@ -178,7 +178,7 @@ function AppShell() {
         </>
       )}
       {/* Global discreet dark mode toggle */}
-      <ThemeToggle />
+      {!isPublicFeud && <ThemeToggle />}
     </div>
   );
 }

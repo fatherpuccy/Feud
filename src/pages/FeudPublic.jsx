@@ -1,0 +1,638 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ErrorAlert } from "../components/ErrorAlert";
+import { Loading } from "../components/Loading";
+import FeudCheckoutModal from "../components/FeudCheckoutModal";
+import apiClient from "../api/apiClient";
+import { SERVICE_BASE_URL } from "../api/feudgamingplatformService";
+import { feudGetById, feudGetLeaderboard, gameLibraryGetById } from "../api/feudMarketplaceService";
+import resolveImageUrl from "../lib/resolveImageUrl";
+import { useAuth } from "../hooks/useAuth";
+import { Footer } from "../components/ui/footer";
+
+const formatTimeMs = (value) => {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return "--";
+  const seconds = n / 1000;
+  if (seconds >= 60) {
+    const minutes = Math.floor(seconds / 60);
+    const rem = seconds % 60;
+    return `${minutes}m ${rem.toFixed(2)}s`;
+  }
+  return `${seconds.toFixed(2)}s`;
+};
+
+const formatDateTime = (value) => {
+  if (!value) return "TBA";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "TBA";
+  return d.toLocaleString();
+};
+
+const isVideoAttachment = (attachment) => {
+  if (!attachment) return false;
+  const t = attachment.type || attachment.mime || "";
+  return t.startsWith("video/");
+};
+
+const resolveVideoUrl = (video) => {
+  if (!video) return null;
+  if (typeof video === "string") return resolveImageUrl(video);
+  return resolveImageUrl(video?.url || video?.path);
+};
+
+export default function FeudPublic() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [feud, setFeud] = useState(null);
+  const [leaderboard, setLeaderboard] = useState([]);
+  const [leaderboardMeta, setLeaderboardMeta] = useState({ total: 0 });
+  const [loading, setLoading] = useState(true);
+  const [leaderboardLoading, setLeaderboardLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [game, setGame] = useState(null);
+  const [gameLoading, setGameLoading] = useState(false);
+  const [gameError, setGameError] = useState(null);
+  const [sellerUser, setSellerUser] = useState(null);
+  const [activeMediaIndex, setActiveMediaIndex] = useState(0);
+  const [registration, setRegistration] = useState({
+    name: "",
+    email: "",
+    address: "",
+    phone: "",
+    username: "",
+  });
+  const [registrationError, setRegistrationError] = useState(null);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (root?.classList) root.classList.remove("dark-mode");
+    try {
+      localStorage.setItem("theme", "light");
+    } catch (_) {
+      // ignore storage issues
+    }
+  }, []);
+
+  const fetchFeud = useCallback(async () => {
+    const data = await feudGetById(id);
+    setFeud(data);
+  }, [id]);
+
+  const fetchLeaderboard = useCallback(async () => {
+    setLeaderboardLoading(true);
+    try {
+      const res = await feudGetLeaderboard(id, { page: 1, per_page: 25 });
+      const list = Array.isArray(res) ? res : res?.items ?? [];
+      setLeaderboard(list);
+      const total =
+        typeof res?.total_count === "number"
+          ? res.total_count
+          : typeof res?.total === "number"
+          ? res.total
+          : list.length;
+      setLeaderboardMeta({ total });
+    } finally {
+      setLeaderboardLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      setLoading(true);
+      setError(null);
+      try {
+        await fetchFeud();
+        await fetchLeaderboard();
+      } catch (e) {
+        if (!cancelled) setError(e);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchFeud, fetchLeaderboard]);
+
+  useEffect(() => {
+    if (!feud || feud.status !== "active") return undefined;
+    const intervalId = setInterval(() => {
+      fetchLeaderboard();
+    }, 30000);
+    return () => clearInterval(intervalId);
+  }, [feud, fetchLeaderboard]);
+
+  useEffect(() => {
+    if (!feud?.game_id) {
+      setGame(null);
+      return;
+    }
+    let cancelled = false;
+    async function loadGame() {
+      setGameLoading(true);
+      setGameError(null);
+      try {
+        const data = await gameLibraryGetById(feud.game_id);
+        if (!cancelled) setGame(data);
+      } catch (e) {
+        if (!cancelled) setGameError(e);
+      } finally {
+        if (!cancelled) setGameLoading(false);
+      }
+    }
+    loadGame();
+    return () => {
+      cancelled = true;
+    };
+  }, [feud?.game_id]);
+
+  useEffect(() => {
+    if (!feud?.seller_user_id) {
+      setSellerUser(null);
+      return;
+    }
+    let cancelled = false;
+    async function loadSeller() {
+      try {
+        const res = await apiClient.request({
+          baseURL: SERVICE_BASE_URL,
+          url: `/user/${encodeURIComponent(feud.seller_user_id)}`,
+          method: "GET",
+        });
+        if (!cancelled) setSellerUser(res?.data || res);
+      } catch (e) {
+        if (!cancelled) setSellerUser(null);
+      }
+    }
+    loadSeller();
+    return () => {
+      cancelled = true;
+    };
+  }, [feud?.seller_user_id]);
+
+  useEffect(() => {
+    if (feud?.title) {
+      document.title = `${feud.title} | Feud`;
+    } else {
+      document.title = "Feud";
+    }
+  }, [feud?.title]);
+
+  const mediaItems = useMemo(() => {
+    const items = feud?.item_media;
+    if (!items) return [];
+    const list = Array.isArray(items) ? items : [items];
+    return list
+      .map((item, index) => {
+        const url = resolveImageUrl(item);
+        if (!url) return null;
+        return {
+          key: item.path || item.url || index,
+          url,
+          isVideo: isVideoAttachment(item),
+        };
+      })
+      .filter(Boolean);
+  }, [feud?.item_media]);
+
+  useEffect(() => {
+    if (mediaItems.length === 0) {
+      setActiveMediaIndex(0);
+      return;
+    }
+    if (activeMediaIndex >= mediaItems.length) {
+      setActiveMediaIndex(0);
+    }
+  }, [mediaItems, activeMediaIndex]);
+
+  const playersCount = useMemo(() => {
+    if (leaderboardMeta.total) return leaderboardMeta.total;
+    if (typeof feud?.players_count === "number") return feud.players_count;
+    if (typeof feud?.participants_count === "number") return feud.participants_count;
+    return leaderboard.length;
+  }, [leaderboardMeta.total, leaderboard.length, feud?.players_count, feud?.participants_count]);
+
+  const bestEntry = leaderboard.length ? leaderboard[0] : null;
+  const isWinner = user && feud && String(user.id) === String(feud.winner_user_id);
+  const canConfirm = isWinner && ["pending_confirmation", "disputed"].includes(feud?.status);
+  const gamePreviewUrl = useMemo(() => resolveVideoUrl(game?.preview_video), [game?.preview_video]);
+  const sellerProfile = useMemo(() => {
+    const sellerId = feud?.seller_user_id;
+    const sellerObj =
+      feud?.seller ||
+      sellerUser ||
+      feud?.seller_user ||
+      feud?.owner ||
+      feud?.user ||
+      {};
+    const avatarRaw = sellerObj.profile_picture || sellerObj.avatar || feud?.seller_avatar;
+    const avatar = resolveImageUrl(avatarRaw) || "/favicon.ico";
+    const baseUsername =
+      sellerObj.username ||
+      feud?.seller_username ||
+      feud?.seller_user_username ||
+      (sellerObj.email ? sellerObj.email.split("@")[0] : "") ||
+      (sellerId != null ? `user${sellerId}` : "");
+    const username = baseUsername ? `@${baseUsername.replace(/^@/, "")}` : "";
+    const name =
+      sellerObj.name ||
+      sellerObj.full_name ||
+      sellerObj.display_name ||
+      feud?.seller_name ||
+      username ||
+      sellerObj.email ||
+      "Seller";
+    return { avatar, name, username, id: sellerId };
+  }, [feud]);
+
+  const updateRegistration = (field, value) => {
+    setRegistration((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleRegistrationSubmit = (event) => {
+    event.preventDefault();
+    setRegistrationError(null);
+    const missing = ["name", "email", "address", "phone", "username"].filter(
+      (field) => !registration[field]?.trim()
+    );
+    if (missing.length > 0) {
+      setRegistrationError(new Error("Please fill all required fields before continuing."));
+      return;
+    }
+    if (!user) {
+      navigate("/login");
+      return;
+    }
+    setCheckoutOpen(true);
+  };
+
+  return (
+    <div className="w-full px-4 sm:px-6 lg:px-10 py-5 bg-white">
+      <div className="flex items-center justify-center mb-2">
+        <a href="/" target="_blank" rel="noreferrer">
+          <img src="/feud-logo.png" alt="Feud logo" className="h-24 w-auto" />
+        </a>
+      </div>
+      <div className="border-t border-gray-200 mb-6" />
+
+      {error && <div className="mt-6"><ErrorAlert error={error} /></div>}
+      {loading && <Loading />}
+
+      {!loading && feud && (
+        <>
+          <div className="mt-6 space-y-10">
+            {/* Item listing */}
+            <section className="p-6">
+              <div className="flex flex-col gap-8">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center gap-3">
+                      <div className="h-14 w-14 overflow-hidden rounded-full border border-gray-200 bg-gray-100">
+                        <img
+                          src={sellerProfile.avatar}
+                          alt={sellerProfile.name}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                      {sellerProfile.username && (
+                        <div className="text-sm font-semibold text-gray-700">{sellerProfile.username}</div>
+                      )}
+                    </div>
+                    <h1 className="text-3xl sm:text-4xl font-bold text-gray-900">{feud.title}</h1>
+                    <div className="flex flex-wrap gap-3 text-xs text-gray-500">
+                      <span>Status: {feud.status || "unknown"}</span>
+                      <span>Start: {formatDateTime(feud.start_time)}</span>
+                      <span>End: {formatDateTime(feud.end_time)}</span>
+                    </div>
+                  </div>
+                  {canConfirm && (
+                    <Link
+                      to={`/feud/${feud.id}/confirm`}
+                      className="inline-flex items-center rounded-lg border border-emerald-200 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50"
+                    >
+                      Confirm receipt
+                    </Link>
+                  )}
+                </div>
+
+                <div className="grid gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+                  <div className="space-y-4">
+                    {mediaItems.length > 0 ? (
+                      <>
+                        <div className="relative overflow-hidden">
+                          {mediaItems[activeMediaIndex]?.isVideo ? (
+                            <video
+                              key={mediaItems[activeMediaIndex].key}
+                              src={mediaItems[activeMediaIndex].url}
+                              className="w-full h-auto"
+                              muted
+                              loop
+                              autoPlay
+                              playsInline
+                              controls
+                            />
+                          ) : (
+                            <img
+                              key={mediaItems[activeMediaIndex].key}
+                              src={mediaItems[activeMediaIndex].url}
+                              alt="Item media"
+                              className="w-full h-auto object-contain"
+                            />
+                          )}
+                        </div>
+                        {mediaItems.length > 1 && (
+                          <div className="grid grid-cols-4 gap-3">
+                            {mediaItems.map((media, idx) => (
+                              <button
+                                type="button"
+                                key={media.key || idx}
+                                onClick={() => setActiveMediaIndex(idx)}
+                                className={`relative overflow-hidden rounded-xl border transition ${
+                                  idx === activeMediaIndex
+                                    ? "border-orange-400 ring-2 ring-orange-200"
+                                    : "border-gray-200 hover:border-orange-300"
+                                }`}
+                              >
+                                {media.isVideo ? (
+                                  <video
+                                    src={media.url}
+                                    className="w-full h-full object-cover"
+                                    muted
+                                    loop
+                                    playsInline
+                                  />
+                                ) : (
+                                  <img src={media.url} alt="Thumbnail" className="w-full h-full object-cover" />
+                                )}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="h-60 rounded-xl border border-dashed border-gray-300 flex items-center justify-center text-sm text-gray-500">
+                        No media uploaded yet.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-4">
+                    <div>
+                      <h2 className="text-xl font-bold text-gray-900">{feud.title}</h2>
+                      <p className="mt-3 text-gray-700 whitespace-pre-wrap leading-relaxed">
+                        {feud.description || "No description provided."}
+                      </p>
+                      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                        <div>
+                          <div className="text-xs uppercase tracking-wide text-gray-500">Status</div>
+                          <div className="text-sm font-semibold text-gray-900">{feud.status || "unknown"}</div>
+                        </div>
+                        <div>
+                          <div className="text-xs uppercase tracking-wide text-gray-500">Ends</div>
+                          <div className="text-sm font-semibold text-gray-900">{formatDateTime(feud.end_time)}</div>
+                        </div>
+                      </div>
+                      <div className="mt-8" />
+                    </div>
+
+                    <div>
+                      <h3 className="text-sm font-semibold text-gray-900 mb-2">Item specifics</h3>
+                      {Array.isArray(feud.item_specifics) && feud.item_specifics.length > 0 ? (
+                        <dl className="grid gap-2 sm:grid-cols-2">
+                          {feud.item_specifics.map((item, idx) => (
+                            <div key={item.id || idx}>
+                              <dt className="text-xs uppercase tracking-wide text-gray-500">{item.label || "Label"}</dt>
+                              <dd className="text-sm font-medium text-gray-900">{item.value || "--"}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      ) : (
+                        <p className="text-sm text-gray-500">No item specifics provided.</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <div className="flex items-center gap-3 text-gray-500 uppercase text-xs tracking-[0.28em] px-1">
+              <span className="text-gray-500">Game</span>
+              <div className="flex-1 border-t border-gray-200" />
+            </div>
+
+            {/* Game */}
+            <section className="p-6">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
+                <div className="flex-1 space-y-2">
+                  <h2 className="text-2xl font-bold text-gray-900">{game?.title || "Game details"}</h2>
+                  <p className="text-gray-700">{game?.description || "Game information not available."}</p>
+                  {gameError && <div className="text-sm text-red-600">Unable to load game details.</div>}
+                  {gameLoading && <Loading />}
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 mt-3">
+                    <div className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2">
+                      <p className="text-xs uppercase text-gray-500">Players</p>
+                      <p className="text-lg font-semibold text-gray-900">{playersCount || 0}</p>
+                    </div>
+                    <div className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2">
+                      <p className="text-xs uppercase text-gray-500">Best score</p>
+                      <p className="text-lg font-semibold text-gray-900">
+                        {bestEntry ? formatTimeMs(bestEntry.best_time_ms) : "--"}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2">
+                      <p className="text-xs uppercase text-gray-500">Game</p>
+                      <p className="text-lg font-semibold text-gray-900">
+                        {game?.title || feud.game_id || "TBD"}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2">
+                      <p className="text-xs uppercase text-gray-500">Levels</p>
+                      <p className="text-lg font-semibold text-gray-900">
+                        {game?.levels_count ?? game?.level_count ?? "--"}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2">
+                      <p className="text-xs uppercase text-gray-500">Avg duration</p>
+                      <p className="text-lg font-semibold text-gray-900">
+                        {game?.avg_duration_minutes ??
+                        game?.average_duration_minutes ??
+                        game?.avg_duration ??
+                        "--"}{" "}
+                        {game?.avg_duration_minutes || game?.average_duration_minutes || game?.avg_duration ? "min" : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled
+                    className="mt-4 inline-flex items-center rounded-lg px-4 py-2 text-sm font-semibold text-gray-500 border border-gray-200 cursor-not-allowed"
+                  >
+                    Play now (available after registration)
+                  </button>
+                </div>
+
+                <div className="w-full max-w-xl">
+                  <div className="w-full overflow-hidden rounded-xl border border-gray-200 bg-black/5">
+                    {gamePreviewUrl ? (
+                      <video
+                        src={gamePreviewUrl}
+                        className="w-full h-auto pointer-events-none select-none"
+                        muted
+                        autoPlay
+                        loop
+                        playsInline
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-sm text-gray-500">Preview video unavailable</div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <div className="flex items-center gap-3 text-gray-500 uppercase text-xs tracking-[0.28em] px-1">
+              <span className="text-gray-500">Registration</span>
+              <div className="flex-1 border-t border-gray-200" />
+            </div>
+
+            {/* Registration */}
+            <section className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-2xl font-bold text-gray-900">Join this Feud</h3>
+                  <p className="text-gray-600">Provide your details and complete a secure payment to enter.</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm text-gray-500">Entry fee</p>
+                  <p className="text-3xl font-semibold text-emerald-600">
+                    {feud?.entry_fee_usd != null ? `$${Number(feud.entry_fee_usd).toLocaleString()}` : "$6"}
+                  </p>
+                </div>
+              </div>
+
+              <form className="mt-4 grid gap-4 md:grid-cols-2" onSubmit={handleRegistrationSubmit}>
+                <input
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                  placeholder="Full name"
+                  value={registration.name}
+                  onChange={(e) => updateRegistration("name", e.target.value)}
+                  required
+                />
+                <input
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                  placeholder="Email address"
+                  type="email"
+                  value={registration.email}
+                  onChange={(e) => updateRegistration("email", e.target.value)}
+                  required
+                />
+                <input
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 md:col-span-2"
+                  placeholder="Address"
+                  value={registration.address}
+                  onChange={(e) => updateRegistration("address", e.target.value)}
+                  required
+                />
+                <input
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                  placeholder="Phone number"
+                  value={registration.phone}
+                  onChange={(e) => updateRegistration("phone", e.target.value)}
+                  required
+                />
+                <input
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                  placeholder="Username"
+                  value={registration.username}
+                  onChange={(e) => updateRegistration("username", e.target.value)}
+                  required
+                />
+                {registrationError && (
+                  <div className="md:col-span-2">
+                    <ErrorAlert error={registrationError} />
+                  </div>
+                )}
+                <div className="md:col-span-2 flex flex-wrap gap-3">
+                  <button
+                    type="submit"
+                    className="inline-flex items-center rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600"
+                  >
+                    Continue to payment
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            <div className="flex items-center gap-3 text-gray-500 uppercase text-xs tracking-[0.28em] px-1">
+              <span className="text-gray-500">Leaderboard</span>
+              <div className="flex-1 border-t border-gray-200" />
+            </div>
+
+            {/* Leaderboard */}
+            <section className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-2xl font-bold text-gray-900">Top attempts</h3>
+                </div>
+                <div className="text-sm text-gray-500">Showing latest {leaderboard.length} of {playersCount} players</div>
+              </div>
+              {leaderboardLoading && <div className="mt-4"><Loading /></div>}
+              {!leaderboardLoading && (
+                <div className="mt-4">
+                  <div className="grid grid-cols-3 px-4 py-3 text-xs font-semibold text-gray-500 border-b">
+                    <div>Rank</div>
+                    <div>Username</div>
+                    <div>Score</div>
+                  </div>
+                  {leaderboard.length === 0 ? (
+                    <div className="p-4 text-sm text-gray-600">No attempts yet.</div>
+                  ) : (
+                    leaderboard.slice(0, 10).map((entry, idx) => (
+                      <div key={entry.id || idx} className="grid grid-cols-3 px-4 py-3 text-sm text-gray-900 border-b last:border-b-0">
+                        <div>#{idx + 1}</div>
+                        <div>{entry.username || `User #${entry.user_id}`}</div>
+                        <div>{formatTimeMs(entry.best_time_ms)}</div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </section>
+          </div>
+        </>
+      )}
+
+      <FeudCheckoutModal
+        open={checkoutOpen}
+        onClose={() => setCheckoutOpen(false)}
+        feudId={feud?.id}
+        onPurchased={() => {
+          setCheckoutOpen(false);
+        }}
+      />
+
+      <div className="mt-12">
+        <Footer
+          logo={
+            <a href="/" target="_blank" rel="noreferrer">
+              <img src="/favicon.ico" alt="Feud" className="h-16 w-auto" />
+            </a>
+          }
+          brandName="FEUD"
+          socialLinks={[]}
+          mainLinks={[]}
+          legalLinks={[]}
+          copyright={{
+            text: "© 2026 FEUD",
+            license: "All rights reserved",
+          }}
+        />
+      </div>
+    </div>
+  );
+}

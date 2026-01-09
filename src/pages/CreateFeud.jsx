@@ -36,6 +36,14 @@ function resolveVideoUrl(urlOrObj) {
   return null;
 }
 
+const normalizeDescription = (value = '') =>
+  value
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .trim();
+
 export default function CreateFeud() {
   const { user } = useAuth();
   const { feudId } = useParams();
@@ -45,9 +53,7 @@ export default function CreateFeud() {
   const cloneFrom = location.state?.cloneFrom || null;
   const imageInputRef = useRef(null);
   const videoInputRef = useRef(null);
-  const descriptionRef = useRef(null);
   const itemSpecificIdRef = useRef(1);
-  const isDescriptionFocusedRef = useRef(false);
 
   const [saving, setSaving] = useState(false);
   const [games, setGames] = useState([]);
@@ -55,6 +61,7 @@ export default function CreateFeud() {
   const [loadingFeud, setLoadingFeud] = useState(false);
   const [error, setError] = useState(null);
   const [step, setStep] = useState(0);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   // Step 0: Listing
   const [title, setTitle] = useState('');
@@ -165,7 +172,7 @@ export default function CreateFeud() {
     if (!cloneFrom) return;
     const data = cloneFrom;
     setTitle(data?.title ?? '');
-    setDescription(data?.description ?? '');
+    setDescription(normalizeDescription(data?.description ?? ''));
     setGameId(data?.game_id ? String(data.game_id) : '');
     const parsedEnd = data?.end_time ? new Date(data.end_time) : null;
     const endValue = parsedEnd && !Number.isNaN(parsedEnd.getTime()) ? parsedEnd.toISOString().slice(0, 16) : '';
@@ -198,7 +205,7 @@ export default function CreateFeud() {
         const draft = JSON.parse(raw);
         if (draft) {
           setTitle(draft.title || '');
-          setDescription(draft.description || '');
+          setDescription(normalizeDescription(draft.description || ''));
           setItemSpecifics(Array.isArray(draft.itemSpecifics) && draft.itemSpecifics.length > 0 ? draft.itemSpecifics : [{ id: 1, label: '', value: '' }]);
           setGameId(draft.gameId || '');
           setEndDate(draft.endDate || '');
@@ -239,7 +246,7 @@ export default function CreateFeud() {
         const data = await feudGetById(feudId);
         if (cancelled) return;
         setTitle(data?.title ?? '');
-        setDescription(data?.description ?? '');
+        setDescription(normalizeDescription(data?.description ?? ''));
         setGameId(data?.game_id ? String(data.game_id) : '');
         const parsedEnd = data?.end_time ? new Date(data.end_time) : null;
         const endValue =
@@ -299,12 +306,7 @@ export default function CreateFeud() {
     { id: 4, label: 'Customize', description: 'Design your appearance' },
   ];
 
-  const stripHtml = (value) => {
-    if (!value) return '';
-    return value.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
-  };
-
-  const descriptionText = useMemo(() => stripHtml(description), [description]);
+  const descriptionText = useMemo(() => normalizeDescription(description), [description]);
 
   const validItemSpecifics = useMemo(() => {
     return itemSpecifics.length > 0 && itemSpecifics.every((item) => item.label.trim() && item.value.trim());
@@ -335,14 +337,24 @@ export default function CreateFeud() {
     return Boolean(gameId);
   }, [gameId]);
 
-  const maxStepAllowed = useMemo(() => {
-    if (canProceedListing && canProceedGame) return 4;
-    if (canProceedListing) return 2;
-    return 1;
-  }, [canProceedListing, canProceedGame]);
-
   const entryFeeValue = Number(entryFee);
   const isEntryFeeValid = !Number.isNaN(entryFeeValue) && entryFeeValue > 0 && entryFeeValue <= 20;
+
+  const requiresPayout = !isEditing && !cloneFrom;
+  const payoutReady = connectCompleted;
+  const payoutDisplayComplete = requiresPayout ? connectCompleted : true;
+
+  const canProceedSchedule = useMemo(() => {
+    const payoutOk = requiresPayout ? payoutReady : true;
+    return Boolean(endDate) && isEntryFeeValid && payoutOk && acceptedTerms;
+  }, [acceptedTerms, endDate, isEntryFeeValid, payoutReady, requiresPayout]);
+
+  const maxStepAllowed = useMemo(() => {
+    if (canProceedListing && canProceedGame && canProceedSchedule) return 4;
+    if (canProceedListing && canProceedGame) return 3;
+    if (canProceedListing) return 2;
+    return 1;
+  }, [canProceedListing, canProceedGame, canProceedSchedule]);
 
   const handleEntryFeeChange = (event) => {
     const nextValue = event.target.value;
@@ -356,12 +368,10 @@ export default function CreateFeud() {
     if (entryFeeTooHigh) setEntryFeeTooHigh(false);
   };
 
-  const payoutReady = connectCompleted;
-
   const canSubmit = useMemo(() => {
-    const payoutOk = isEditing ? true : payoutReady;
-    return Boolean(endDate) && isEntryFeeValid && payoutOk && !saving;
-  }, [endDate, isEditing, isEntryFeeValid, payoutReady, saving]);
+    const payoutOk = requiresPayout ? payoutReady : true;
+    return Boolean(endDate) && isEntryFeeValid && payoutOk && acceptedTerms && !saving;
+  }, [acceptedTerms, endDate, isEntryFeeValid, payoutReady, requiresPayout, saving]);
 
   const handleImageFiles = (event) => {
     const next = Array.from(event.target.files || []);
@@ -409,24 +419,6 @@ export default function CreateFeud() {
     setExistingMedia((prev) => prev.filter((_, idx) => idx !== index));
   };
 
-  const handleDescriptionInput = (event) => {
-    setDescription(event.currentTarget.innerHTML);
-  };
-
-  const formatDescription = (command, value) => {
-    if (!descriptionRef.current) return;
-    descriptionRef.current.focus();
-    document.execCommand(command, false, value || null);
-    setDescription(descriptionRef.current.innerHTML);
-  };
-
-  const applyListStyle = (styleType) => {
-    if (!descriptionRef.current) return;
-    descriptionRef.current.focus();
-    document.execCommand(styleType);
-    setDescription(descriptionRef.current.innerHTML);
-  };
-
   const handleConnectPayouts = async () => {
     setConnectLoading(true);
     setConnectError(null);
@@ -471,14 +463,6 @@ export default function CreateFeud() {
     }
   };
 
-  useEffect(() => {
-    if (!descriptionRef.current) return;
-    if (isDescriptionFocusedRef.current) return;
-    if (descriptionRef.current.innerHTML !== description) {
-      descriptionRef.current.innerHTML = description || '';
-    }
-  }, [description, step]);
-
   const updateItemSpecific = (index, field, value) => {
     setItemSpecifics((prev) =>
       prev.map((item, idx) => (idx === index ? { ...item, [field]: value } : item))
@@ -498,6 +482,7 @@ export default function CreateFeud() {
   const goNext = () => {
     if (step === 0 && !canProceedListing) return;
     if (step === 1 && !canProceedGame) return;
+    if (step === 2 && !canProceedSchedule) return;
     setStep((prev) => Math.min(prev + 1, steps.length - 1));
   };
 
@@ -527,8 +512,13 @@ export default function CreateFeud() {
       setStep(2);
       return;
     }
-    if (!isEditing && !payoutReady) {
+    if (requiresPayout && !payoutReady) {
       setError(new Error('Please connect your payout account to continue.'));
+      setStep(2);
+      return;
+    }
+    if (!acceptedTerms) {
+      setError(new Error('Please accept the Terms & Conditions to continue.'));
       setStep(2);
       return;
     }
@@ -694,101 +684,13 @@ export default function CreateFeud() {
 
             <div>
               <label className='block text-sm font-medium text-gray-700'>Item description</label>
-              <div className='mt-2 rounded-md border border-gray-300'>
-                <div className='flex flex-wrap items-center gap-2 border-b border-gray-200 px-3 py-2 text-sm text-gray-600'>
-                  <button
-                    type='button'
-                    onClick={() => formatDescription('bold')}
-                    className='rounded px-2 py-1 font-semibold text-gray-700 hover:bg-gray-100'
-                    aria-label='Bold'
-                  >
-                    B
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => formatDescription('underline')}
-                    className='rounded px-2 py-1 text-gray-700 hover:bg-gray-100'
-                    aria-label='Underline'
-                  >
-                    U
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => formatDescription('italic')}
-                    className='rounded px-2 py-1 italic text-gray-700 hover:bg-gray-100'
-                    aria-label='Italic'
-                  >
-                    I
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => applyListStyle('insertUnorderedList')}
-                    className='rounded px-2 py-1 text-gray-700 hover:bg-gray-100'
-                    aria-label='Bulleted list'
-                  >
-                    &bull;
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => applyListStyle('insertOrderedList')}
-                    className='rounded px-2 py-1 text-gray-700 hover:bg-gray-100'
-                    aria-label='Numbered list'
-                  >
-                    1.
-                  </button>
-                  <select
-                    onChange={(e) => formatDescription('fontName', e.target.value)}
-                    className='rounded border border-gray-200 bg-white px-2 py-1 text-xs text-gray-700'
-                    defaultValue=''
-                  >
-                    <option value='' disabled>
-                      Font
-                    </option>
-                    <option value='Georgia, serif'>Georgia</option>
-                    <option value='Times New Roman, serif'>Times</option>
-                    <option value='Arial, sans-serif'>Arial</option>
-                    <option value='Verdana, sans-serif'>Verdana</option>
-                  </select>
-                  <select
-                    onChange={(e) => formatDescription('fontSize', e.target.value)}
-                    className='rounded border border-gray-200 bg-white px-2 py-1 text-xs text-gray-700'
-                    defaultValue=''
-                  >
-                    <option value='' disabled>
-                      Size
-                    </option>
-                    <option value='2'>Small</option>
-                    <option value='3'>Normal</option>
-                    <option value='4'>Large</option>
-                    <option value='5'>XL</option>
-                  </select>
-                  <input
-                    type='color'
-                    onChange={(e) => formatDescription('foreColor', e.target.value)}
-                    className='h-7 w-7 rounded border border-gray-200 p-0'
-                    aria-label='Text color'
-                  />
-                </div>
-                <div className='relative'>
-                  {descriptionText.length === 0 && (
-                    <div className='pointer-events-none absolute left-3 top-3 text-sm text-gray-400'>
-                      Describe condition, included items, and delivery details.
-                    </div>
-                  )}
-                  <div
-                    ref={descriptionRef}
-                    contentEditable
-                    onInput={handleDescriptionInput}
-                    onFocus={() => {
-                      isDescriptionFocusedRef.current = true;
-                    }}
-                    onBlur={() => {
-                      isDescriptionFocusedRef.current = false;
-                    }}
-                    className='min-h-[140px] w-full px-3 py-2 text-sm text-gray-800 focus:outline-none'
-                  />
-                </div>
-              </div>
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder='Describe condition, included items, and delivery details.'
+                className='mt-2 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400'
+                rows={6}
+              />
             </div>
 
             <div>
@@ -1020,8 +922,17 @@ export default function CreateFeud() {
                               src={previewUrl}
                               className='h-full w-full object-cover'
                               muted
+                              autoPlay
                               loop
+                              preload='metadata'
                               playsInline
+                              onLoadedMetadata={(event) => {
+                                const vid = event.currentTarget;
+                                const playPromise = vid.play();
+                                if (playPromise?.catch) {
+                                  playPromise.catch(() => {});
+                                }
+                              }}
                             />
                           ) : (
                             <div className='flex h-full w-full items-center justify-center text-xs text-gray-400'>
@@ -1115,7 +1026,7 @@ export default function CreateFeud() {
                 <div>
                   <div className='flex items-center gap-2 text-sm font-semibold text-gray-800'>
                     <span>Payout account</span>
-                    {connectCompleted && (
+                    {payoutDisplayComplete && (
                       <span className='inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-xs text-white'>
                         <Check className='h-3.5 w-3.5' />
                       </span>
@@ -1150,6 +1061,19 @@ export default function CreateFeud() {
                   {connectError.message || 'Unable to load Stripe Connect status.'}
                 </div>
               )}
+
+              <div className='mt-4'>
+                <label className='inline-flex items-center gap-2 text-sm text-gray-700'>
+                  <input
+                    type='checkbox'
+                    checked={acceptedTerms}
+                    onChange={(e) => setAcceptedTerms(e.target.checked)}
+                    className='h-4 w-4'
+                    required
+                  />
+                  <span>I agree to the Terms &amp; Conditions of Feud.</span>
+                </label>
+              </div>
             </div>
           </div>
         )}
@@ -1328,7 +1252,11 @@ export default function CreateFeud() {
                     event.preventDefault();
                     goNext();
                   }}
-                  disabled={(step === 0 && !canProceedListing) || (step === 1 && !canProceedGame)}
+                  disabled={
+                    (step === 0 && !canProceedListing) ||
+                    (step === 1 && !canProceedGame) ||
+                    (step === 2 && !canProceedSchedule)
+                  }
                   className='inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50'
                 >
                   Next
