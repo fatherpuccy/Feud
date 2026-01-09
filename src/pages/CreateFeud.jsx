@@ -56,6 +56,8 @@ export default function CreateFeud() {
   const [error, setError] = useState(null);
   const [step, setStep] = useState(0);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const showTermsModal = false;
+  const setShowTermsModal = () => {};
 
   // Step 0: Listing
   const [title, setTitle] = useState("");
@@ -1341,8 +1343,7 @@ export default function CreateFeud() {
                 ) : (
                   <>
                     <button
-                      type="button"
-                      onClick={() => setShowTermsModal(true)}
+                      type="submit"
                       disabled={!canSubmit}
                       className="inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50"
                     >

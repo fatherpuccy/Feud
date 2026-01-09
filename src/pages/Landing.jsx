@@ -1,19 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef, useCallback, memo } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion, useAnimation } from "framer-motion";
+import { DollarSign } from "lucide-react";
 import { gameLibraryGetById } from "../api/feudMarketplaceService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { Footer } from "../components/ui/footer";
+import { Button } from "../components/ui/button";
+import { cn } from "../lib/utils";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 16 },
   show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
 };
-
-const stagger = {
-  show: { transition: { staggerChildren: 0.12 } },
-};
-
 
 const resolveVideoUrl = (video) => {
   if (!video) return null;
@@ -21,6 +19,570 @@ const resolveVideoUrl = (video) => {
   return resolveImageUrl(video?.url || video?.path || video?.src);
 };
 
+const sampleProducts = [
+  {
+    id: 1,
+    name: "Rayban Sunglasses",
+    profit: "$14,500.00",
+    players: 3420,
+    image:
+      "https://images.unsplash.com/photo-1572635196237-14b3f281503f?q=80&w=1760&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: 2,
+    name: "Airpods Pro",
+    profit: "$12,300.00",
+    players: 2850,
+    image:
+      "https://images.unsplash.com/photo-1656068566049-67e3c04fd4ce?q=80&w=1760&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: 3,
+    name: "Acrylic Handmade Bracelet",
+    profit: "$18,750.00",
+    players: 3680,
+    image:
+      "https://images.unsplash.com/photo-1689397136362-dce64e557fcc?q=80&w=1760&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: 4,
+    name: "JBL Bluetooth Speaker",
+    profit: "$11,420.00",
+    players: 2760,
+    image:
+      "https://images.unsplash.com/photo-1588131153911-a4ea5189fe19?q=80&w=1762&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: 5,
+    name: "Andoor Essential Backpack",
+    profit: "$16,980.00",
+    players: 3125,
+    image:
+      "https://images.unsplash.com/photo-1546938576-6e6a64f317cc?q=80&w=1760&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: 6,
+    name: "Automatic Soap Dispenser",
+    profit: "$10,860.00",
+    players: 2410,
+    image:
+      "https://images.unsplash.com/photo-1605034313761-73ea4a0cfbf3?q=80&w=1760&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: 7,
+    name: "Foot Massage Roller",
+    profit: "$10,230.00",
+    players: 2590,
+    image:
+      "https://images.unsplash.com/photo-1672330427989-7676be4a34bc?q=80&w=1760&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: 8,
+    name: "Collapsible Water Bottle",
+    profit: "$12,940.00",
+    players: 2940,
+    image:
+      "https://images.unsplash.com/photo-1588959570984-9f1e0e9a91a6?q=80&w=1760&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: 9,
+    name: "Multi-Angle Phone Stand",
+    profit: "$10,480.00",
+    players: 2280,
+    image:
+      "https://images.unsplash.com/photo-1738721796968-bc0c4a55960d?q=80&w=1760&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: 10,
+    name: "Wireless Charging Pad",
+    profit: "$14,210.00",
+    players: 2710,
+    image:
+      "https://images.unsplash.com/photo-1562157705-52df57a5883b?q=80&w=1760&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: 11,
+    name: "Kids LED Night Light",
+    profit: "$11,760.00",
+    players: 2360,
+    image:
+      "https://images.unsplash.com/photo-1598032895397-b9472444bf93?q=80&w=1760&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: 12,
+    name: "Portable Blender Bottle",
+    profit: "$19,300.00",
+    players: 3530,
+    image:
+      "https://images.unsplash.com/photo-1691256676359-20e5c6d4bc92?q=80&w=1760&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: 13,
+    name: "Car Scratch Remover Pen",
+    profit: "$10,120.00",
+    players: 2140,
+    image:
+      "https://images.unsplash.com/photo-1729146768776-8356708e907d?q=80&w=1760&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: 14,
+    name: "Stretch Lid Set (6pcs)",
+    profit: "$12,670.00",
+    players: 2480,
+    image:
+      "https://images.unsplash.com/photo-1598443053960-0e8608b282fd?q=80&w=1760&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: 15,
+    name: "Pet Water Dispenser",
+    profit: "$13,890.00",
+    players: 2890,
+    image:
+      "https://images.unsplash.com/photo-1570841398833-43e352b440ca?q=80&w=1760&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: 16,
+    name: "Magnetic Lashes Kit",
+    profit: "$10,540.00",
+    players: 2230,
+    image:
+      "https://images.unsplash.com/photo-1664216294573-b28282de564b?q=80&w=1760&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: 17,
+    name: "Silicone Sink Organizer",
+    profit: "$11,150.00",
+    players: 2350,
+    image:
+      "https://images.unsplash.com/photo-1489423561257-34e31d8836b2?q=80&w=1801&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: 18,
+    name: "Electric Lint Remover",
+    profit: "$10,780.00",
+    players: 2190,
+    image:
+      "https://images.unsplash.com/photo-1561808843-7adeb9606939?q=80&w=1760&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: 19,
+    name: "Foldable Laptop Stand",
+    profit: "$15,600.00",
+    players: 3010,
+    image:
+      "https://images.unsplash.com/photo-1622818425825-1dcdb3a39c30?q=80&w=1760&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: 20,
+    name: "Reusable Food Storage Bags",
+    profit: "$10,920.00",
+    players: 2460,
+    image:
+      "https://images.unsplash.com/photo-1580130281320-0ef0754f2bf7?q=80&w=1760&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+];
+
+const keyProducts = sampleProducts.slice(0, 5);
+const backgroundProducts = sampleProducts.slice(5);
+
+function getRandomEdgePoint(containerSize, edge) {
+  const margin = 100;
+  switch (edge) {
+    case "top":
+      return { x: Math.random() * containerSize.width, y: -margin };
+    case "bottom":
+      return { x: Math.random() * containerSize.width, y: containerSize.height + margin };
+    case "left":
+      return { x: -margin, y: Math.random() * containerSize.height };
+    case "right":
+    default:
+      return { x: containerSize.width + margin, y: Math.random() * containerSize.height };
+  }
+}
+
+function createCurvedPath(start, end, containerSize) {
+  const curveVariation = 30 + Math.random() * 60;
+  const midX = (start.x + end.x) / 2 + (Math.random() - 0.5) * curveVariation;
+  const midY = (start.y + end.y) / 2 + (Math.random() - 0.5) * curveVariation;
+
+  return [start, { x: midX, y: midY }, end];
+}
+
+function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReachCenter, onComplete }) {
+  const controls = useAnimation();
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const animateProduct = async () => {
+      if (isKeyProduct) {
+        const edges = ["top", "bottom", "left", "right"];
+        const entryEdge = edges[Math.floor(Math.random() * edges.length)];
+
+        const startPoint = getRandomEdgePoint(containerSize, entryEdge);
+        const centerPoint = { x: containerSize.width / 2 - 40, y: containerSize.height / 2 - 40 };
+
+        await controls.set({
+          x: startPoint.x,
+          y: startPoint.y,
+          scale: 0.7,
+          filter: "blur(4px)",
+          opacity: 0.8,
+        });
+        if (cancelled) return;
+
+        await controls.start({
+          x: centerPoint.x,
+          y: centerPoint.y,
+          scale: 1.8,
+          filter: "blur(0px)",
+          opacity: 1,
+          transition: {
+            duration: 3 + Math.random() * 2,
+            ease: "easeInOut",
+            type: "tween",
+          },
+        });
+        if (cancelled) return;
+
+        onReachCenter?.({
+          name: product.name,
+          profit: product.profit,
+          players: product.players,
+        });
+
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        if (cancelled) return;
+
+        const exitEdges = ["top", "bottom", "left", "right"];
+        const randomExitEdge = exitEdges[Math.floor(Math.random() * exitEdges.length)];
+        const randomExitPoint = getRandomEdgePoint(containerSize, randomExitEdge);
+
+        await controls.start({
+          x: randomExitPoint.x,
+          y: randomExitPoint.y,
+          scale: 0.7,
+          filter: "blur(4px)",
+          opacity: 0.5,
+          transition: {
+            duration: 2.5 + Math.random() * 1,
+            ease: "easeInOut",
+            type: "tween",
+          },
+        });
+      } else {
+        const animateLoop = async () => {
+          while (!cancelled) {
+            const edges = ["top", "bottom", "left", "right"];
+            const entryEdge = edges[Math.floor(Math.random() * edges.length)];
+            const exitEdge = edges[Math.floor(Math.random() * edges.length)];
+
+            const startPoint = getRandomEdgePoint(containerSize, entryEdge);
+            const endPoint = getRandomEdgePoint(containerSize, exitEdge);
+            const path = createCurvedPath(startPoint, endPoint, containerSize);
+
+            await controls.set({
+              x: startPoint.x,
+              y: startPoint.y,
+              scale: 0.5 + Math.random() * 0.4,
+              filter: "blur(2px)",
+              opacity: 0.6 + Math.random() * 0.4,
+            });
+            if (cancelled) return;
+
+            for (let i = 1; i < path.length; i++) {
+              await controls.start({
+                x: path[i].x,
+                y: path[i].y,
+                transition: {
+                  duration: 2 + Math.random() * 2,
+                  ease: "linear",
+                  type: "tween",
+                },
+              });
+              if (cancelled) return;
+            }
+
+            await new Promise((resolve) => setTimeout(resolve, 100));
+          }
+        };
+
+        await animateLoop();
+      }
+
+      if (isKeyProduct && !cancelled) {
+        onComplete?.();
+      }
+    };
+
+    animateProduct();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [containerSize, controls, isKeyProduct, onComplete, onReachCenter, product]);
+
+  return (
+    <motion.div
+      className="absolute w-16 h-16 md:w-20 md:h-20"
+      animate={controls}
+      initial={{
+        scale: 0.5 + Math.random() * 0.4,
+        filter: "blur(2px)",
+        opacity: 0.6 + Math.random() * 0.4,
+      }}
+      style={{ willChange: "transform, opacity, filter" }}
+    >
+      <div className="relative w-full h-full rounded-lg overflow-hidden border border-neutral-200/60 shadow-lg dark:border-neutral-700/60">
+        <img
+          src={product.image}
+          alt={product.name}
+          className="absolute inset-0 h-full w-full object-cover"
+          loading={isKeyProduct ? "eager" : "lazy"}
+        />
+        <div className="absolute inset-0 bg-black/20" />
+      </div>
+    </motion.div>
+  );
+}
+
+function PlayerBadge({ value, className }) {
+  const formatted = typeof value === "number" ? value.toLocaleString() : value ?? "—";
+
+  return (
+    <div className={cn("flex items-center gap-2", className)}>
+      <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center dark:bg-emerald-900/40 dark:text-emerald-200">
+        {formatted}
+      </div>
+      <div>
+        <div className="text-xs text-gray-500 dark:text-gray-400 font-medium">Players</div>
+        <div className="text-sm font-bold text-green-600 dark:text-green-400">{formatted}</div>
+      </div>
+    </div>
+  );
+}
+
+const MetadataDisplay = memo(function MetadataDisplay({ metadata }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.8 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.8 }}
+      transition={{ duration: 0.3, ease: "easeInOut" }}
+      className="absolute inset-0 flex items-center justify-center pointer-events-none z-20"
+      style={{ willChange: "transform, opacity" }}
+    >
+      <div className="relative w-20 h-20 md:w-24 md:h-24">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.5, y: 14 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ delay: 0.1, duration: 0.3 }}
+          className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-full bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm border border-gray-200/30 dark:border-gray-700/30 rounded-lg p-3 shadow-lg min-w-[200px] max-w-[260px]"
+        >
+          <div className="text-sm font-semibold text-gray-900 dark:text-white text-center leading-tight">
+            {metadata.name}
+          </div>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, scale: 0.5, x: -12, y: 8 }}
+          animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
+          transition={{ delay: 0.15, duration: 0.3 }}
+          className="absolute left-0 bottom-0 transform -translate-x-full translate-y-1/2 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm border border-gray-200/30 dark:border-gray-700/30 rounded-lg p-2.5 shadow-lg"
+        >
+          <PlayerBadge value={metadata.players} />
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, scale: 0.5, x: 12, y: 8 }}
+          animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
+          transition={{ delay: 0.2, duration: 0.3 }}
+          className="absolute right-0 bottom-0 transform translate-x-full translate-y-1/2 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm border border-gray-200/30 dark:border-gray-700/30 rounded-lg p-2.5 shadow-lg"
+        >
+          <div className="flex items-center gap-2">
+            <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center">
+              <DollarSign className="w-3 h-3 text-white" />
+            </div>
+            <div>
+              <div className="text-xs text-gray-500 dark:text-gray-400 font-medium">Profit</div>
+              <div className="text-sm font-bold text-gray-900 dark:text-white">{metadata.profit}</div>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    </motion.div>
+  );
+});
+
+function AnimatedProductHero() {
+  const containerRef = useRef(null);
+  const [containerSize, setContainerSize] = useState({ width: 800, height: 600 });
+  const [currentMetadata, setCurrentMetadata] = useState(null);
+  const [keyProductIndex, setKeyProductIndex] = useState(0);
+  const [isKeyProductAnimating, setIsKeyProductAnimating] = useState(true);
+  const [backgroundProductInstances] = useState(() =>
+    Array.from({ length: 15 }, (_, index) => ({
+      id: `bg-stable-${index}`,
+      product: backgroundProducts[index % backgroundProducts.length],
+    }))
+  );
+  const isDarkMode =
+    typeof document !== "undefined" &&
+    (document.documentElement.classList.contains("dark-mode") ||
+      document.documentElement.classList.contains("dark"));
+  const heroBackground = isDarkMode
+    ? "linear-gradient(135deg, #0b0b0d, #0f1116)"
+    : "linear-gradient(135deg, #f9f5ed, #f6f1e7)";
+  const containerBackground = isDarkMode
+    ? `
+        radial-gradient(circle at 30% 20%, rgba(59, 130, 246, 0.12), transparent 55%),
+        radial-gradient(circle at 70% 80%, rgba(251, 92, 34, 0.12), transparent 55%),
+        linear-gradient(135deg, #0b0b0d, #11131a)
+      `
+    : `
+        radial-gradient(circle at 30% 20%, rgba(59, 130, 246, 0.08), transparent 55%),
+        radial-gradient(circle at 70% 80%, rgba(251, 92, 34, 0.08), transparent 55%),
+        linear-gradient(135deg, #f9f5ed, #f6f1e7)
+      `;
+  const containerShadow = isDarkMode
+    ? "inset 0 0 60px rgba(255,255,255,0.03), 0 30px 80px rgba(0,0,0,0.35)"
+    : "inset 0 0 60px rgba(0,0,0,0.04), 0 30px 80px rgba(0,0,0,0.12)";
+
+  useEffect(() => {
+    let timeout = null;
+    const updateSize = () => {
+      if (timeout) clearTimeout(timeout);
+      timeout = setTimeout(() => {
+        if (containerRef.current) {
+          const rect = containerRef.current.getBoundingClientRect();
+          setContainerSize({ width: rect.width, height: rect.height });
+        }
+      }, 100);
+    };
+    updateSize();
+    window.addEventListener("resize", updateSize);
+    return () => {
+      window.removeEventListener("resize", updateSize);
+      if (timeout) clearTimeout(timeout);
+    };
+  }, []);
+
+  const handleKeyProductComplete = useCallback(() => {
+    setIsKeyProductAnimating(false);
+    setTimeout(() => {
+      setKeyProductIndex((prev) => (prev + 1) % keyProducts.length);
+      setIsKeyProductAnimating(true);
+    }, 120);
+  }, []);
+
+  const handleProductReachCenter = useCallback((metadata) => {
+    setCurrentMetadata(metadata);
+    const timeout = setTimeout(() => {
+      setCurrentMetadata(null);
+    }, 3000);
+    return () => clearTimeout(timeout);
+  }, []);
+
+  return (
+    <section className="relative min-h-screen flex items-center py-12 overflow-hidden">
+      <div className="absolute inset-0" style={{ background: heroBackground }} />
+      <div className="absolute inset-0 opacity-50 bg-[radial-gradient(circle_at_20%_20%,rgba(59,130,246,0.18),transparent_35%),radial-gradient(circle_at_80%_70%,rgba(251,92,34,0.14),transparent_38%)] dark:opacity-60" />
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center min-h-[80vh]">
+          <motion.div
+            className="space-y-6 text-center lg:text-left order-2 lg:order-1"
+            initial={{ opacity: 0, x: -50 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.8 }}
+          >
+            <motion.h1
+              className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.2 }}
+            >
+              <span className="bg-gradient-to-r from-neutral-900 to-neutral-700 bg-clip-text text-transparent">
+                List an item,
+              </span>
+              <br />
+              <span className="bg-gradient-to-r from-orange-600 to-orange-400 bg-clip-text text-transparent">
+                Run a skill-based competition,
+              </span>
+              <br />
+              <span className="bg-gradient-to-r from-orange-600 to-orange-400 bg-clip-text text-transparent">
+                Crown winner
+              </span>
+            </motion.h1>
+
+            <motion.p
+              className="text-lg md:text-xl text-neutral-600 dark:text-neutral-300 max-w-2xl mx-auto lg:mx-0"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.4 }}
+            >
+              FEUD is a skill-based selling platform for creators: list your item, choose a curated game, let players compete, and funds stay in escrow until your winner confirms delivery.
+            </motion.p>
+
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.6 }}
+            >
+              <Button
+                asChild
+                size="md"
+                className="text-lg px-8 py-3 h-auto font-semibold shadow-lg hover:shadow-xl transition-all duration-300 bg-orange-500 hover:bg-orange-600"
+              >
+                <Link to="/login">Try It Free</Link>
+              </Button>
+            </motion.div>
+          </motion.div>
+
+          <motion.div
+            className="relative order-1 lg:order-2"
+            initial={{ opacity: 0, x: 50 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.8, delay: 0.3 }}
+          >
+            <div
+              ref={containerRef}
+              className="relative w-full h-96 md:h-[500px] lg:h-[600px] rounded-2xl overflow-hidden shadow-2xl"
+              style={{
+                background: containerBackground,
+                boxShadow: containerShadow,
+                willChange: "transform",
+                transform: "translate3d(0, 0, 0)",
+              }}
+            >
+              {backgroundProductInstances.map((item) => (
+                <AnimatedProduct
+                  key={item.id}
+                  product={item.product}
+                  isKeyProduct={false}
+                  containerSize={containerSize}
+                />
+              ))}
+              {isKeyProductAnimating && (
+                <AnimatedProduct
+                  key={`key-${keyProducts[keyProductIndex].id}-${keyProductIndex}`}
+                  product={keyProducts[keyProductIndex]}
+                  isKeyProduct
+                  containerSize={containerSize}
+                  onReachCenter={handleProductReachCenter}
+                  onComplete={handleKeyProductComplete}
+                />
+              )}
+              <AnimatePresence mode="wait">
+                {currentMetadata && <MetadataDisplay metadata={currentMetadata} />}
+              </AnimatePresence>
+              <div className="absolute inset-0 bg-gradient-to-t from-white/10 via-transparent to-white/10 pointer-events-none" />
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export default function Landing() {
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
@@ -63,53 +625,9 @@ export default function Landing() {
       <div className="absolute left-12 top-40 h-64 w-64 rounded-full bg-emerald-200/40 blur-3xl" />
       <div className="absolute bottom-0 right-1/4 h-72 w-72 rounded-full bg-amber-200/50 blur-3xl" />
 
-      <section className="relative flex min-h-[90vh] items-center justify-center px-4 sm:px-6 lg:px-8 pt-44 pb-16">
-        <div className="absolute inset-0 -z-10">
-          <div className="absolute left-1/2 top-0 h-72 w-[36rem] -translate-x-1/2 rounded-full bg-gradient-to-r from-orange-200 via-amber-100 to-emerald-200 opacity-70 blur-3xl" />
-          <div className="absolute bottom-10 left-10 h-72 w-72 rounded-full bg-orange-300/40 blur-3xl" />
-          <div className="absolute right-10 top-1/3 h-64 w-64 rounded-full bg-emerald-200/40 blur-3xl" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(0,0,0,0.08),_transparent_55%)]" />
-        </div>
+      <AnimatedProductHero />
 
-        <div className="relative mx-auto w-full max-w-6xl">
-          <motion.div
-            variants={stagger}
-            initial="hidden"
-            animate="show"
-            className="relative z-10 text-center space-y-8"
-          >
-            <motion.div variants={fadeUp} className="space-y-6">
-              <motion.h1
-                variants={fadeUp}
-                className="text-5xl sm:text-6xl lg:text-7xl font-semibold text-neutral-900 dark:text-neutral-100 leading-tight tracking-tight"
-                style={{ fontFamily: "'Domine', serif" }}
-              >
-                List an item. Run a skill competition. Crown one winner.
-              </motion.h1>
-              <motion.p
-                variants={fadeUp}
-                className="mx-auto max-w-3xl text-xl sm:text-2xl text-neutral-700 dark:text-neutral-300 leading-relaxed"
-              >
-                A Feud is a skill-based competition where players compete for a real item. Sellers list an item,
-                choose a curated game, and invite players to compete. The best performance wins the prize, while
-                payments are securely held in Stripe Connect escrow until delivery is confirmed.
-              </motion.p>
-            </motion.div>
-
-            <motion.div variants={fadeUp} className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}>
-                <Link
-                  to="/login"
-                  className="inline-flex items-center rounded-full bg-[#FB5C22] px-16 py-5 text-xl font-semibold text-white shadow-2xl hover:bg-[#e75420]"
-                >
-                  Start a Feud
-                </Link>
-              </motion.div>
-            </motion.div>
-
-          </motion.div>
-        </div>
-      </section>
+      <div className="h-14 bg-gradient-to-b from-transparent via-white/70 to-white dark:via-[#0b0b0d]/60 dark:to-[#0b0b0d]" />
 
       <motion.section
         className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-20"
@@ -480,6 +998,8 @@ export default function Landing() {
     </div>
   );
 }
+
+
 
 
 

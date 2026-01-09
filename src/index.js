@@ -6,6 +6,16 @@ import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 
+// Default to dark mode platform-wide (respects stored preference if set)
+try {
+  const storedTheme = localStorage.getItem('theme');
+  const preferDark = storedTheme ? storedTheme === 'dark' : true;
+  if (preferDark) document.documentElement.classList.add('dark-mode');
+  else document.documentElement.classList.remove('dark-mode');
+} catch (_) {
+  document.documentElement.classList.add('dark-mode');
+}
+
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
