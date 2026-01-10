@@ -16,7 +16,14 @@ table feud_payment {
       table = "user"
     }
   
-    decimal amount_usd?=6 filters=min:0
+    decimal amount_usd? filters=min:0
+    text full_name?
+    text email?
+    text address?
+    text phone?
+    text username?
+    text referral_code?
+    text referrer_code_used?
     enum status {
       values = ["authorized", "held", "released", "refunded", "failed"]
     }

@@ -66,11 +66,27 @@ function FeudPaymentSheet({ clientSecret, onSuccess, onCancel, amountLabel = "Pa
   );
 }
 
-export default function FeudCheckoutModal({ open, onClose, feudId, onPurchased }) {
+export default function FeudCheckoutModal({ open, onClose, feudId, onPurchased, entryFee, registrationDetails }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [clientSecret, setClientSecret] = useState(null);
   const [showStripeSheet, setShowStripeSheet] = useState(false);
+
+  const entryFeeValue = useMemo(() => {
+    const n = Number(entryFee);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  }, [entryFee]);
+
+  const entryFeeLabel = useMemo(() => {
+    if (!Number.isFinite(entryFeeValue)) return null;
+    const hasCents = Math.abs(entryFeeValue % 1) > 0;
+    return `$${entryFeeValue.toLocaleString(undefined, {
+      minimumFractionDigits: hasCents ? 2 : 0,
+      maximumFractionDigits: 2,
+    })}`;
+  }, [entryFeeValue]);
+
+  const payLabel = useMemo(() => (entryFeeLabel ? `Pay ${entryFeeLabel}` : "Pay"), [entryFeeLabel]);
 
   useEffect(() => {
     if (open) {
@@ -87,10 +103,36 @@ export default function FeudCheckoutModal({ open, onClose, feudId, onPurchased }
   );
 
   const handleCheckout = async () => {
+    if (!entryFeeValue) {
+      setError(new Error("Entry fee is unavailable. Please reload the page and try again."));
+      return;
+    }
+    if (
+      !registrationDetails ||
+      !registrationDetails.name ||
+      !registrationDetails.email ||
+      !registrationDetails.address ||
+      !registrationDetails.phone ||
+      !registrationDetails.username
+    ) {
+      setError(new Error("Please complete registration details before checkout."));
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
-      const res = await paymentPaymentCheckoutPOST({ data: { feud_id: Number(feudId) } });
+      const res = await paymentPaymentCheckoutPOST({
+        data: {
+          feud_id: Number(feudId),
+          entry_fee_usd: entryFeeValue,
+          full_name: registrationDetails.name,
+          email: registrationDetails.email,
+          address: registrationDetails.address,
+          phone: registrationDetails.phone,
+          username: registrationDetails.username,
+          referral_code: registrationDetails.referral_code,
+        },
+      });
       const clientSecretValue =
         res?.client_secret ||
         res?.clientSecret ||
@@ -136,13 +178,15 @@ export default function FeudCheckoutModal({ open, onClose, feudId, onPurchased }
 
               <div className="mt-4 space-y-3">
                 {error && <ErrorAlert error={error} />}
-                <p className="text-gray-700">Pay $6 to enter this feud.</p>
+                <p className="text-gray-700">
+                  {entryFeeLabel ? `Pay ${entryFeeLabel} to enter this feud.` : "Entry fee unavailable."}
+                </p>
                 <button
                   onClick={handleCheckout}
-                  disabled={loading}
+                  disabled={loading || !entryFeeValue}
                   className="w-full bg-orange-600 text-white py-2 rounded-md hover:bg-orange-700 disabled:opacity-50"
                 >
-                  {loading ? "Preparing checkout..." : "Pay with Card"}
+                  {loading ? "Preparing checkout..." : payLabel}
                 </button>
               </div>
             </div>
@@ -175,7 +219,7 @@ export default function FeudCheckoutModal({ open, onClose, feudId, onPurchased }
             <Elements stripe={stripePromise} options={stripeOptions}>
               <FeudPaymentSheet
                 clientSecret={clientSecret}
-                amountLabel="Pay $6"
+                amountLabel={payLabel}
                 onSuccess={() => {
                   setShowStripeSheet(false);
                   onPurchased?.(feudId);
