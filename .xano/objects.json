@@ -803,5 +803,46 @@
     "status": "new",
     "type": "api_endpoint",
     "staged": false
+  },
+  {
+    "id": 19,
+    "path": "tables/19_feud_visit.xs",
+    "status": "unchanged",
+    "type": "table",
+    "staged": false,
+    "sha256": "3758b06043a80a96f36984fd00668e063c058b1da69df32cf0cb28942d2c6c77",
+    "original": "dGFibGUgZmV1ZF92aXNpdCB7CiAgYXV0aCA9IGZhbHNlCgogIHNjaGVtYSB7CiAgICBpbnQgaWQKICAgIHRpbWVzdGFtcCBjcmVhdGVkX2F0Pz1ub3cKICAgIGludCBmZXVkX2lkIHsKICAgICAgdGFibGUgPSAiZmV1ZCIKICAgIH0KICAKICAgIGludCB1c2VyX2lkPyB7CiAgICAgIHRhYmxlID0gInVzZXIiCiAgICB9CiAgfQoKICBpbmRleCA9IFsKICAgIHt0eXBlOiAicHJpbWFyeSIsIGZpZWxkOiBbe25hbWU6ICJpZCJ9XX0KICAgIHt0eXBlOiAiYnRyZWUiLCBmaWVsZDogW3tuYW1lOiAiZmV1ZF9pZCIsIG9wOiAiYXNjIn1dfQogICAge3R5cGU6ICJidHJlZSIsIGZpZWxkOiBbe25hbWU6ICJ1c2VyX2lkIiwgb3A6ICJhc2MifV19CiAgXQp9"
+  },
+  {
+    "id": 0,
+    "path": "apis/feud_gaming_platform/84_feud_feud_id_visit_POST.xs",
+    "status": "new",
+    "type": "api_endpoint",
+    "staged": true
+  },
+  {
+    "id": 0,
+    "path": "apis/feud_gaming_platform/85_feud_visit_summary_GET.xs",
+    "status": "new",
+    "type": "api_endpoint",
+    "staged": true
+  },
+  {
+    "id": 13,
+    "path": "functions/feud/13_track_visit.xs",
+    "status": "unchanged",
+    "type": "function",
+    "staged": false,
+    "sha256": "bf2ee40fa7adf62bb0062604903cb8043105a9d8a0b5e62d57f8475d76fedaf0",
+    "original": "Ly8gUmVjb3JkIGEgdmlzaXQgdG8gYSBmZXVkICh1bmF1dGhlbnRpY2F0ZWQgYWxsb3dlZCkKZnVuY3Rpb24gImZldWQvdHJhY2tfdmlzaXQiIHsKICBpbnB1dCB7CiAgICBpbnQgZmV1ZF9pZCBmaWx0ZXJzPW1pbjoxCiAgfQoKICBzdGFjayB7CiAgICBkYi5nZXQgZmV1ZCB7CiAgICAgIGZpZWxkX25hbWUgPSAiaWQiCiAgICAgIGZpZWxkX3ZhbHVlID0gJGlucHV0LmZldWRfaWQKICAgIH0gYXMgJGZldWQKICAKICAgIHByZWNvbmRpdGlvbiAoJGZldWQgIT0gbnVsbCkgewogICAgICBlcnJvcl90eXBlID0gImlucHV0ZXJyb3IiCiAgICAgIGVycm9yID0gIkZldWQgbm90IGZvdW5kIgogICAgfQogIAogICAgZGIuYWRkIGZldWRfdmlzaXQgewogICAgICBkYXRhID0ge2ZldWRfaWQ6ICRmZXVkLmlkLCB1c2VyX2lkOiAkYXV0aC5pZH0KICAgIH0gYXMgJHZpc2l0CiAgfQoKICByZXNwb25zZSA9ICR2aXNpdAp9"
+  },
+  {
+    "id": 14,
+    "path": "functions/feud/14_visit_summary.xs",
+    "status": "unchanged",
+    "type": "function",
+    "staged": false,
+    "sha256": "984c8e9c0cb0948a248698f03e7a95946e4e9da2929ff36ec1c405015f861612",
+    "original": "Ly8gU3VtbWFyaXplIHZpc2l0cyBwZXIgZmV1ZCBmb3IgYSBzZWxsZXIKZnVuY3Rpb24gImZldWQvdmlzaXRfc3VtbWFyeSIgewogIGlucHV0IHsKICAgIGludCBzZWxsZXJfdXNlcl9pZD8KICB9CgogIHN0YWNrIHsKICAgIHZhciAkc2VsbGVyX2lkIHsKICAgICAgdmFsdWUgPSAkaW5wdXQuc2VsbGVyX3VzZXJfaWQKICAgIH0KICAKICAgIGNvbmRpdGlvbmFsIHsKICAgICAgaWYgKCRzZWxsZXJfaWQgPT0gbnVsbCAmJiAkYXV0aC5pZCAhPSBudWxsKSB7CiAgICAgICAgdmFyLnVwZGF0ZSAkc2VsbGVyX2lkIHsKICAgICAgICAgIHZhbHVlID0gJGF1dGguaWQKICAgICAgICB9CiAgICAgIH0KICAgIH0KICAKICAgIHByZWNvbmRpdGlvbiAoJHNlbGxlcl9pZCAhPSBudWxsKSB7CiAgICAgIGVycm9yX3R5cGUgPSAiaW5wdXRlcnJvciIKICAgICAgZXJyb3IgPSAiU2VsbGVyIGlkIHJlcXVpcmVkIgogICAgfQogIAogICAgZGIucXVlcnkgZmV1ZCB7CiAgICAgIHdoZXJlID0gJGRiLmZldWQuc2VsbGVyX3VzZXJfaWQgPT0gJHNlbGxlcl9pZAogICAgICByZXR1cm4gPSB7dHlwZTogImxpc3QifQogICAgfSBhcyAkZmV1ZHMKICAKICAgIHZhciAkc3VtbWFyeSB7CiAgICAgIHZhbHVlID0gW10KICAgIH0KICAKICAgIGZvcmVhY2ggKCRmZXVkcykgewogICAgICBlYWNoIGFzICRmZXVkIHsKICAgICAgICBkYi5xdWVyeSBmZXVkX3Zpc2l0IHsKICAgICAgICAgIHdoZXJlID0gJGRiLmZldWRfdmlzaXQuZmV1ZF9pZCA9PSAkZmV1ZC5pZAogICAgICAgICAgcmV0dXJuID0ge3R5cGU6ICJsaXN0In0KICAgICAgICB9IGFzICR2aXNpdF9lbnRyaWVzCiAgICAgIAogICAgICAgIHZhciAkdmlzaXRfY291bnQgewogICAgICAgICAgdmFsdWUgPSAkdmlzaXRfZW50cmllc3xjb3VudAogICAgICAgIH0KICAgICAgCiAgICAgICAgYXJyYXkucHVzaCAkc3VtbWFyeSB7CiAgICAgICAgICB2YWx1ZSA9IHsKICAgICAgICAgICAgZmV1ZF9pZDogJGZldWQuaWQKICAgICAgICAgICAgdmlzaXRzIDogJHZpc2l0X2NvdW50CiAgICAgICAgICAgIHRpdGxlICA6ICRmZXVkLnRpdGxlCiAgICAgICAgICB9CiAgICAgICAgfQogICAgICB9CiAgICB9CiAgfQoKICByZXNwb25zZSA9ICRzdW1tYXJ5Cn0="
   }
 ]

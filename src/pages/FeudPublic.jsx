@@ -5,7 +5,7 @@ import { Loading } from "../components/Loading";
 import FeudCheckoutModal from "../components/FeudCheckoutModal";
 import apiClient from "../api/apiClient";
 import { SERVICE_BASE_URL } from "../api/feudgamingplatformService";
-import { feudGetById, feudGetLeaderboard, gameLibraryGetById } from "../api/feudMarketplaceService";
+import { feudGetById, feudGetLeaderboard, feudTrackVisit, gameLibraryGetById } from "../api/feudMarketplaceService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { useAuth } from "../hooks/useAuth";
 import { Footer } from "../components/ui/footer";
@@ -183,6 +183,11 @@ export default function FeudPublic() {
     }
   }, [feud?.title]);
 
+  useEffect(() => {
+    if (!feud?.id) return;
+    feudTrackVisit(feud.id).catch(() => {});
+  }, [feud?.id]);
+
   const mediaItems = useMemo(() => {
     const items = feud?.item_media;
     if (!items) return [];
@@ -272,8 +277,8 @@ export default function FeudPublic() {
   };
 
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-10 py-5 bg-white">
-      <div className="flex items-center justify-center mb-2">
+    <div className="w-full px-4 sm:px-6 lg:px-10 py-3 bg-white">
+      <div className="flex items-center justify-center mb-1">
         <a href="/" target="_blank" rel="noreferrer">
           <img src="/feud-logo.png" alt="Feud logo" className="h-24 w-auto" />
         </a>
@@ -625,7 +630,7 @@ export default function FeudPublic() {
           }
           brandName="FEUD"
           socialLinks={[]}
-          mainLinks={[]}
+          mainLinks={[{ href: "/", label: "Want to start a Feud ?" }]}
           legalLinks={[]}
           copyright={{
             text: "© 2026 FEUD",

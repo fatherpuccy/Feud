@@ -4,7 +4,7 @@ import { MoreVertical, ExternalLink } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
-import { feudCancel, feudGetList, feudUpdate, gameLibraryGetById, gameLibraryList } from "../api/feudMarketplaceService";
+import { feudCancel, feudGetList, feudGetVisitSummary, feudUpdate, gameLibraryGetById, gameLibraryList } from "../api/feudMarketplaceService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 
 const STATUS_FILTERS = [
@@ -28,6 +28,7 @@ export default function Profile() {
   const [loadingFeuds, setLoadingFeuds] = useState(false);
   const [games, setGames] = useState([]);
   const [analyticsData, setAnalyticsData] = useState(null);
+  const [visitSummary, setVisitSummary] = useState([]);
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
   const [viewMode, setViewMode] = useState("monthly");
   const [error, setError] = useState(null);
@@ -50,6 +51,12 @@ export default function Profile() {
     }
     return storedPlayers;
   }, [analyticsData?.totalPlayers, user?.total_players]);
+  const totalVisitsDisplay = useMemo(() => {
+    if (visitSummary.length > 0) {
+      return visitSummary.reduce((sum, row) => sum + (Number(row.visits || row.count || 0)), 0);
+    }
+    return 0;
+  }, [visitSummary]);
 
   useEffect(() => {
     if (!user && !loading) refresh();
@@ -182,6 +189,24 @@ export default function Profile() {
           .sort()
           .map((k) => ({ period: k, label: weekMap[k].label, ...weekMap[k] }));
 
+        let visits = [];
+        try {
+          const resVisits = await feudGetVisitSummary({ seller_user_id: user.id });
+          const rows = Array.isArray(resVisits) ? resVisits : resVisits?.items ?? [];
+          visits = rows.map((row) => {
+            const feudId = row.feud_id || row.id;
+            const visitsCount = Number(row.visits || row.count || 0);
+            const title =
+              merged.find((f) => Number(f.id) === Number(feudId))?.title ||
+              `Feud #${feudId || row.id || ""}`;
+            return { feud_id: feudId, visits: visitsCount, title };
+          });
+        } catch (_) {
+          visits = [];
+        }
+
+        setVisitSummary(visits);
+
         if (!cancelled)
           setAnalyticsData({ totalFeuds, totalRevenue, totalPlayers, totalAds, byStatus, avgOriginalPrice, monthlySeries, weeklySeries });
       } catch (err) {
@@ -196,6 +221,7 @@ export default function Profile() {
       loadAnalytics();
     } else {
       setAnalyticsData(null);
+      setVisitSummary([]);
       loadFeuds();
     }
 
@@ -475,8 +501,8 @@ export default function Profile() {
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <div className="rounded-lg border border-gray-200 p-4">
-                    <div className="text-xs text-gray-500">Total Ads Revenue</div>
-                    <div className="mt-2 text-lg font-semibold text-gray-900">${(analyticsData.totalAds || 0).toLocaleString()}</div>
+                    <div className="text-xs text-gray-500">FEUD visits</div>
+                    <div className="mt-2 text-lg font-semibold text-gray-900">{totalVisitsDisplay}</div>
                   </div>
                   <div className="rounded-lg border border-gray-200 p-4">
                     <div className="text-xs text-gray-500">Avg Profit per FEUD</div>
@@ -486,6 +512,32 @@ export default function Profile() {
                     <div className="text-xs text-gray-500">Avg Players per FEUD</div>
                     <div className="mt-2 text-lg font-semibold text-gray-900">{analyticsData.totalFeuds ? (analyticsData.totalPlayers / analyticsData.totalFeuds).toFixed(1) : "0"}</div>
                   </div>
+                </div>
+
+                <div className="mt-6">
+                  <div className="text-sm font-semibold text-gray-900">FEUD visits by listing</div>
+                  {visitSummary.length === 0 ? (
+                    <div className="mt-2 text-sm text-gray-500">No visit data yet.</div>
+                  ) : (
+                    <div className="mt-3 overflow-x-auto">
+                      <table className="min-w-full divide-y divide-gray-200">
+                        <thead className="bg-gray-50">
+                          <tr>
+                            <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Feud</th>
+                            <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Visits</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100 bg-white">
+                          {visitSummary.map((row) => (
+                            <tr key={row.feud_id || row.title}>
+                              <td className="px-4 py-2 text-sm text-gray-900">{row.title || `Feud #${row.feud_id}`}</td>
+                              <td className="px-4 py-2 text-sm text-gray-900">{row.visits ?? row.count ?? 0}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -534,8 +586,8 @@ export default function Profile() {
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <div className="rounded-lg border border-gray-200 p-4">
-                    <div className="text-xs text-gray-500">Total Ads Revenue</div>
-                    <div className="mt-2 text-lg font-semibold text-gray-900">$0</div>
+                    <div className="text-xs text-gray-500">FEUD visits</div>
+                    <div className="mt-2 text-lg font-semibold text-gray-900">{totalVisitsDisplay}</div>
                   </div>
                   <div className="rounded-lg border border-gray-200 p-4">
                     <div className="text-xs text-gray-500">Avg Profit per FEUD</div>
@@ -545,6 +597,32 @@ export default function Profile() {
                     <div className="text-xs text-gray-500">Avg Players per FEUD</div>
                     <div className="mt-2 text-lg font-semibold text-gray-900">0</div>
                   </div>
+                </div>
+
+                <div className="mt-6">
+                  <div className="text-sm font-semibold text-gray-900">FEUD visits by listing</div>
+                  {visitSummary.length === 0 ? (
+                    <div className="mt-2 text-sm text-gray-500">No visit data yet.</div>
+                  ) : (
+                    <div className="mt-3 overflow-x-auto">
+                      <table className="min-w-full divide-y divide-gray-200">
+                        <thead className="bg-gray-50">
+                          <tr>
+                            <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Feud</th>
+                            <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Visits</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100 bg-white">
+                          {visitSummary.map((row) => (
+                            <tr key={row.feud_id || row.title}>
+                              <td className="px-4 py-2 text-sm text-gray-900">{row.title || `Feud #${row.feud_id}`}</td>
+                              <td className="px-4 py-2 text-sm text-gray-900">{row.visits ?? row.count ?? 0}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
               </div>
             )}

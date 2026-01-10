@@ -32,6 +32,25 @@ export async function feudGetLeaderboard(feudId, params = {}) {
   return res.data;
 }
 
+export async function feudTrackVisit(feudId) {
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: `/feud/${encodeURIComponent(feudId)}/visit`,
+    method: "POST",
+  });
+  return res.data;
+}
+
+export async function feudGetVisitSummary(params = {}) {
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: "/feud/visit_summary",
+    method: "GET",
+    params,
+  });
+  return res.data;
+}
+
 export async function feudSubmitAttempt(feudId, data) {
   const res = await apiClient.request({
     baseURL: BASE_URL,
