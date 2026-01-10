@@ -3,6 +3,18 @@ import { handleApiError } from "./errors";
 
 export const SERVICE_BASE_URL = (process.env.REACT_APP_FEUD_API_BASE_URL || "").replace(/\/$/, "") + "/api:8plt-Tpu";
 
+export async function feudGamingPlatformUploadPOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/upload";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
 export async function feudGamingPlatformAutoCloseGamesPATCH(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
   let url = "/auto_close_games";

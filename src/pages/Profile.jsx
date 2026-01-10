@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { MoreVertical, ExternalLink } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
 import { feudCancel, feudGetList, feudGetVisitSummary, feudUpdate, gameLibraryGetById, gameLibraryList } from "../api/feudMarketplaceService";
+import { feudGamingPlatformUserUpdateProfilePATCH, feudGamingPlatformUploadPOST } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 
 const STATUS_FILTERS = [
@@ -28,6 +29,9 @@ export default function Profile() {
   const [menuOpenId, setMenuOpenId] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [canceling, setCanceling] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarError, setAvatarError] = useState(null);
+  const avatarInputRef = useRef(null);
 
   const totalFeudsDisplay = useMemo(() => user?.total_feuds ?? analyticsData?.totalFeuds ?? 0, [user?.total_feuds, analyticsData?.totalFeuds]);
   const totalRevenueDisplay = useMemo(() => {
@@ -50,6 +54,46 @@ export default function Profile() {
     }
     return 0;
   }, [visitSummary]);
+
+  const handleAvatarClick = () => {
+    setAvatarError(null);
+    avatarInputRef.current?.click();
+  };
+
+  const handleAvatarChange = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setAvatarError(null);
+    setUploadingAvatar(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const uploaded = await feudGamingPlatformUploadPOST({ data: formData });
+      
+      console.log("Upload response:", uploaded);
+      
+      // Xano storage.create_attachment returns the attachment object directly
+      // which should be passed as-is to the profile_picture field (type: image)
+      try {
+        await feudGamingPlatformUserUpdateProfilePATCH({ data: { profile_picture: uploaded } });
+      } catch (patchErr) {
+        // Fallback: if backend expects a string, try sending the file path/url instead
+        const fallbackUrl = resolveImageUrl(uploaded) || uploaded?.path || uploaded?.url || uploaded?.Location;
+        if (!fallbackUrl) throw patchErr;
+        await feudGamingPlatformUserUpdateProfilePATCH({ data: { profile_picture: fallbackUrl } });
+      }
+      await refresh();
+    } catch (e) {
+      console.error(e);
+      setAvatarError(e?.message || "Failed to update profile picture");
+    } finally {
+      setUploadingAvatar(false);
+      if (avatarInputRef.current) {
+        avatarInputRef.current.value = "";
+      }
+    }
+  };
 
   useEffect(() => {
     if (!user && !loading) refresh();
@@ -319,11 +363,11 @@ export default function Profile() {
     }
   };
 
-  function ChartLine({ data = [], valueKey = "revenue", breakEven = 0 }) {
+  function ChartLine({ data = [], valueKey = "revenue" }) {
     if (!data || data.length === 0) return <div className="text-sm text-gray-500">No data</div>;
     const values = data.map((d) => Number(d[valueKey] || 0));
     const labels = data.map((d) => d.label || d.period);
-    const max = Math.max(...values, breakEven || 0) || 1;
+    const max = Math.max(...values) || 1;
     const w = Math.min(900, Math.max(300, labels.length * 60));
     const h = 180;
     const pad = 30;
@@ -334,7 +378,6 @@ export default function Profile() {
         return `${x},${y}`;
       })
       .join(" ");
-    const breakY = h - pad - (breakEven / max) * (h - pad * 2);
     return (
       <div className="overflow-x-auto">
         <svg width={w} height={h} className="w-full">
@@ -344,12 +387,6 @@ export default function Profile() {
             const y = h - pad - (v / max) * (h - pad * 2);
             return <circle key={i} cx={x} cy={y} r={3} fill="#fb923c" />;
           })}
-          {breakEven > 0 && (
-            <g>
-              <line x1={pad} x2={w - pad} y1={breakY} y2={breakY} stroke="#10b981" strokeDasharray="4 4" strokeWidth="1" />
-              <text x={w - pad} y={Math.max(12, breakY - 6)} fontSize={10} fill="#10b981" textAnchor="end">Break-even ${breakEven.toFixed(2)}</text>
-            </g>
-          )}
         </svg>
         <div className="mt-2 flex gap-2 overflow-x-auto">
           {labels.map((l, i) => (
@@ -394,16 +431,41 @@ export default function Profile() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center justify-between gap-6">
             <div className="flex items-center gap-4">
-              <div className="h-20 w-20 overflow-hidden rounded-full border-2 border-orange-200 bg-white shadow-md">
+              <div
+                className="relative h-20 w-20 overflow-hidden rounded-full border-2 border-orange-200 bg-white shadow-md cursor-pointer"
+                role="button"
+                tabIndex={0}
+                onClick={handleAvatarClick}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleAvatarClick();
+                  }
+                }}
+              >
                 {profileImage ? (
                   <img src={profileImage} alt={username || "Profile"} className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-xs text-gray-400">No photo</div>
                 )}
+                <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 transition-opacity hover:opacity-100 focus-within:opacity-100">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-700/80 text-sm text-gray-100 shadow-sm">
+                    📷
+                  </div>
+                </div>
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleAvatarChange}
+                  disabled={uploadingAvatar}
+                />
               </div>
               <div>
                 <div className="text-2xl font-bold text-gray-900">@{username}</div>
                 <div className="mt-1 text-sm text-gray-600">Seller Dashboard</div>
+                {avatarError && <div className="mt-1 text-xs text-red-600">{avatarError}</div>}
               </div>
             </div>
           </div>
@@ -536,12 +598,7 @@ export default function Profile() {
                       </button>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Break-even</div>
-                    <div className="mt-1 text-lg font-bold text-gray-900">
-                      ${analyticsData.avgOriginalPrice ? analyticsData.avgOriginalPrice.toFixed(2) : "N/A"}
-                    </div>
-                  </div>
+                  {/* Break-even display removed */}
                 </div>
 
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -553,7 +610,6 @@ export default function Profile() {
                     <ChartLine
                       data={viewMode === "monthly" ? analyticsData.monthlySeries : analyticsData.weeklySeries}
                       valueKey="revenue"
-                      breakEven={analyticsData.avgOriginalPrice}
                     />
                   </div>
 
@@ -636,10 +692,7 @@ export default function Profile() {
                       <button className="rounded-lg bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-600">Weekly</button>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Break-even</div>
-                    <div className="mt-1 text-lg font-bold text-gray-900">N/A</div>
-                  </div>
+                  {/* Break-even display removed (no analytics data) */}
                 </div>
 
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
