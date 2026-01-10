@@ -274,6 +274,18 @@ export default function CreateFeud() {
 
         const media = Array.isArray(data?.item_media) ? data.item_media : [];
         setExistingMedia(media);
+
+        // Hydrate appearance so edits don't overwrite saved settings with defaults
+        const ap = data?.appearance || data?.appearance_config || null;
+        if (ap) {
+          setTemplate(ap.template || 'classic');
+          setLayout(ap.layout || 'gallery-left');
+          setAccent(ap.accent || '#f97316');
+          setBackground(ap.background || '#ffffff');
+          setTextColor(ap.textColor || '#111827');
+          setTypography(ap.typography || 'inter');
+        }
+
         setStep(0);
       } catch (e) {
         if (!cancelled) setError(e);
@@ -1155,8 +1167,8 @@ export default function CreateFeud() {
                   <span className='h-3 w-3 rounded-full bg-emerald-400' aria-hidden='true' />
                 </div>
                 <div
-                  className='rounded-xl border border-gray-200 bg-white p-6'
-                  style={{ fontFamily: previewFontFamily }}
+                  className='rounded-xl border border-gray-200 p-6'
+                  style={{ fontFamily: previewFontFamily, backgroundColor: background, color: textColor }}
                 >
                   <div className={`grid gap-6 ${layout === 'gallery-top' ? '' : 'lg:grid-cols-[1.2fr_0.8fr]'}`}>
                   {/* Media */}
@@ -1193,13 +1205,23 @@ export default function CreateFeud() {
                       FEUD Preview
                     </div>
                     <h2 className='mt-3 text-2xl font-bold' style={{ color: textColor }}>{title || 'Your FEUD Title'}</h2>
-                    <div className='mt-2 text-sm whitespace-pre-wrap'>
-                      {descriptionText ? (
-                        <span className='text-gray-600'>{description}</span>
-                      ) : (
-                        <span className='text-gray-400'>Your item description will appear here</span>
-                      )}
-                    </div>
+                    <div className='mt-2 text-sm' style={{ color: textColor, opacity: 0.8 }}>{description ? <div dangerouslySetInnerHTML={{ __html: description }} /> : <div style={{ color: textColor, opacity: 0.6 }}>Your item description will appear here</div>}</div>
+                    
+                    {/* Item specifics */}
+                    {itemSpecifics.some(item => item.label.trim()) && (
+                      <div className='mt-4 space-y-2'>
+                        {itemSpecifics.map((item) => {
+                          if (!item.label.trim()) return null;
+                          return (
+                            <div key={item.id} className='flex text-xs gap-2'>
+                              <span style={{ color: accent, fontWeight: 600 }}>{item.label}:</span>
+                              <span style={{ color: textColor, opacity: 0.7 }}>{item.value || '—'}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                    
                     <div className='mt-4'>
                       <button type='button' className='rounded-lg px-4 py-2 text-sm font-semibold text-white' style={{ backgroundColor: accent }}>
                         Buy pass
