@@ -445,7 +445,7 @@ export default function Profile() {
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total FEUDs</div>
                         <div className="mt-3 text-3xl font-bold text-gray-900">{totalFeudsDisplay}</div>
                       </div>
-                      <div style={{ fontSize: "32px", opacity: 0.1 }}>dYZr</div>
+                      <div style={{ fontSize: "32px", opacity: 0.1 }}>🎮</div>
                     </div>
                   </div>
                   <div className="rounded-xl bg-white p-6 shadow-sm hover:shadow-md transition-shadow">
@@ -454,7 +454,7 @@ export default function Profile() {
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Net Revenue</div>
                         <div className="mt-3 text-3xl font-bold text-gray-900">${totalRevenueDisplay.toLocaleString()}</div>
                       </div>
-                      <div style={{ fontSize: "32px", opacity: 0.1 }}>dY'�</div>
+                      <div style={{ fontSize: "32px", opacity: 0.1 }}>💰</div>
                     </div>
                   </div>
                   <div className="rounded-xl bg-white p-6 shadow-sm hover:shadow-md transition-shadow">
@@ -463,7 +463,7 @@ export default function Profile() {
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Players</div>
                         <div className="mt-3 text-3xl font-bold text-gray-900">{totalPlayersDisplay}</div>
                       </div>
-                      <div style={{ fontSize: "32px", opacity: 0.1 }}>dY`�</div>
+                      <div style={{ fontSize: "32px", opacity: 0.1 }}>👥</div>
                     </div>
                   </div>
                   <div className="rounded-xl bg-white p-6 shadow-sm hover:shadow-md transition-shadow">
@@ -472,7 +472,7 @@ export default function Profile() {
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Visits</div>
                         <div className="mt-3 text-3xl font-bold text-gray-900">{totalVisitsDisplay}</div>
                       </div>
-                      <div style={{ fontSize: "32px", opacity: 0.1 }}>dY`?</div>
+                      <div style={{ fontSize: "32px", opacity: 0.1 }}>👀</div>
                     </div>
                   </div>
                 </div>
@@ -596,7 +596,7 @@ export default function Profile() {
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total FEUDs</div>
                         <div className="mt-3 text-3xl font-bold text-gray-900">{totalFeudsDisplay}</div>
                       </div>
-                      <div style={{ fontSize: "32px", opacity: 0.1 }}>dYZr</div>
+                      <div style={{ fontSize: "32px", opacity: 0.1 }}>🎮</div>
                     </div>
                   </div>
                   <div className="rounded-xl bg-white p-6 shadow-sm">
@@ -605,7 +605,7 @@ export default function Profile() {
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Net Revenue</div>
                         <div className="mt-3 text-3xl font-bold text-gray-900">${totalRevenueDisplay.toLocaleString()}</div>
                       </div>
-                      <div style={{ fontSize: "32px", opacity: 0.1 }}>dY'�</div>
+                      <div style={{ fontSize: "32px", opacity: 0.1 }}>💰</div>
                     </div>
                   </div>
                   <div className="rounded-xl bg-white p-6 shadow-sm">
@@ -614,7 +614,7 @@ export default function Profile() {
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Players</div>
                         <div className="mt-3 text-3xl font-bold text-gray-900">{totalPlayersDisplay}</div>
                       </div>
-                      <div style={{ fontSize: "32px", opacity: 0.1 }}>dY`�</div>
+                      <div style={{ fontSize: "32px", opacity: 0.1 }}>👥</div>
                     </div>
                   </div>
                   <div className="rounded-xl bg-white p-6 shadow-sm">
@@ -623,7 +623,7 @@ export default function Profile() {
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Visits</div>
                         <div className="mt-3 text-3xl font-bold text-gray-900">{totalVisitsDisplay}</div>
                       </div>
-                      <div style={{ fontSize: "32px", opacity: 0.1 }}>dY`?</div>
+                      <div style={{ fontSize: "32px", opacity: 0.1 }}>👀</div>
                     </div>
                   </div>
                 </div>
@@ -682,7 +682,7 @@ export default function Profile() {
             {loadingFeuds && <Loading />}
             {!loadingFeuds && feuds.length === 0 && (
               <div className="rounded-xl bg-white px-6 py-8 text-center text-sm text-gray-600 shadow-sm">
-                <div className="mb-2 text-3xl">dY"-</div>
+                <div className="mb-2 text-3xl" aria-label="No feuds emoji">🤷‍♂️</div>
                 <p>No feuds found for this filter.</p>
               </div>
             )}
