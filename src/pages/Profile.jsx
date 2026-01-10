@@ -477,6 +477,39 @@ export default function Profile() {
                   </div>
                 </div>
 
+                <div className="rounded-lg border border-gray-200 p-4">
+                  <div className="mb-2 flex items-center justify-between">
+                    <div className="text-sm font-semibold text-gray-900">FEUD visits</div>
+                    <div className="text-xl font-semibold text-gray-900">{totalVisitsDisplay}</div>
+                  </div>
+                  <div className="text-xs text-gray-500 mb-3">Total visits recorded across all your feuds.</div>
+                  <div className="mt-2">
+                    <div className="text-xs font-semibold uppercase tracking-wide text-gray-600 mb-2">By listing</div>
+                    {visitSummary.length === 0 ? (
+                      <div className="text-sm text-gray-500">No visit data yet.</div>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="min-w-full divide-y divide-gray-200">
+                          <thead className="bg-gray-50">
+                            <tr>
+                              <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Feud</th>
+                              <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Visits</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-gray-100 bg-white">
+                            {visitSummary.map((row) => (
+                              <tr key={row.feud_id || row.title}>
+                                <td className="px-4 py-2 text-sm text-gray-900">{row.title || `Feud #${row.feud_id}`}</td>
+                                <td className="px-4 py-2 text-sm text-gray-900">{row.visits ?? row.count ?? 0}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
                 <div className="space-y-4">
                   <div className="rounded-lg border border-gray-200 p-4">
                     <div className="mb-2 flex items-center justify-between">
@@ -501,10 +534,6 @@ export default function Profile() {
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <div className="rounded-lg border border-gray-200 p-4">
-                    <div className="text-xs text-gray-500">FEUD visits</div>
-                    <div className="mt-2 text-lg font-semibold text-gray-900">{totalVisitsDisplay}</div>
-                  </div>
-                  <div className="rounded-lg border border-gray-200 p-4">
                     <div className="text-xs text-gray-500">Avg Profit per FEUD</div>
                     <div className="mt-2 text-lg font-semibold text-gray-900">${analyticsData.totalFeuds ? (analyticsData.totalRevenue / analyticsData.totalFeuds).toFixed(2) : "0.00"}</div>
                   </div>
@@ -514,31 +543,6 @@ export default function Profile() {
                   </div>
                 </div>
 
-                <div className="mt-6">
-                  <div className="text-sm font-semibold text-gray-900">FEUD visits by listing</div>
-                  {visitSummary.length === 0 ? (
-                    <div className="mt-2 text-sm text-gray-500">No visit data yet.</div>
-                  ) : (
-                    <div className="mt-3 overflow-x-auto">
-                      <table className="min-w-full divide-y divide-gray-200">
-                        <thead className="bg-gray-50">
-                          <tr>
-                            <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Feud</th>
-                            <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Visits</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100 bg-white">
-                          {visitSummary.map((row) => (
-                            <tr key={row.feud_id || row.title}>
-                              <td className="px-4 py-2 text-sm text-gray-900">{row.title || `Feud #${row.feud_id}`}</td>
-                              <td className="px-4 py-2 text-sm text-gray-900">{row.visits ?? row.count ?? 0}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
               </div>
             )}
             {!loadingAnalytics && !analyticsData && (
@@ -586,10 +590,6 @@ export default function Profile() {
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <div className="rounded-lg border border-gray-200 p-4">
-                    <div className="text-xs text-gray-500">FEUD visits</div>
-                    <div className="mt-2 text-lg font-semibold text-gray-900">{totalVisitsDisplay}</div>
-                  </div>
-                  <div className="rounded-lg border border-gray-200 p-4">
                     <div className="text-xs text-gray-500">Avg Profit per FEUD</div>
                     <div className="mt-2 text-lg font-semibold text-gray-900">$0.00</div>
                   </div>
@@ -597,32 +597,6 @@ export default function Profile() {
                     <div className="text-xs text-gray-500">Avg Players per FEUD</div>
                     <div className="mt-2 text-lg font-semibold text-gray-900">0</div>
                   </div>
-                </div>
-
-                <div className="mt-6">
-                  <div className="text-sm font-semibold text-gray-900">FEUD visits by listing</div>
-                  {visitSummary.length === 0 ? (
-                    <div className="mt-2 text-sm text-gray-500">No visit data yet.</div>
-                  ) : (
-                    <div className="mt-3 overflow-x-auto">
-                      <table className="min-w-full divide-y divide-gray-200">
-                        <thead className="bg-gray-50">
-                          <tr>
-                            <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Feud</th>
-                            <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Visits</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100 bg-white">
-                          {visitSummary.map((row) => (
-                            <tr key={row.feud_id || row.title}>
-                              <td className="px-4 py-2 text-sm text-gray-900">{row.title || `Feud #${row.feud_id}`}</td>
-                              <td className="px-4 py-2 text-sm text-gray-900">{row.visits ?? row.count ?? 0}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
                 </div>
               </div>
             )}

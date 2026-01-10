@@ -818,14 +818,14 @@
     "path": "apis/feud_gaming_platform/84_feud_feud_id_visit_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": true
+    "staged": false
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/85_feud_visit_summary_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": true
+    "staged": false
   },
   {
     "id": 13,
@@ -844,5 +844,19 @@
     "staged": false,
     "sha256": "984c8e9c0cb0948a248698f03e7a95946e4e9da2929ff36ec1c405015f861612",
     "original": "Ly8gU3VtbWFyaXplIHZpc2l0cyBwZXIgZmV1ZCBmb3IgYSBzZWxsZXIKZnVuY3Rpb24gImZldWQvdmlzaXRfc3VtbWFyeSIgewogIGlucHV0IHsKICAgIGludCBzZWxsZXJfdXNlcl9pZD8KICB9CgogIHN0YWNrIHsKICAgIHZhciAkc2VsbGVyX2lkIHsKICAgICAgdmFsdWUgPSAkaW5wdXQuc2VsbGVyX3VzZXJfaWQKICAgIH0KICAKICAgIGNvbmRpdGlvbmFsIHsKICAgICAgaWYgKCRzZWxsZXJfaWQgPT0gbnVsbCAmJiAkYXV0aC5pZCAhPSBudWxsKSB7CiAgICAgICAgdmFyLnVwZGF0ZSAkc2VsbGVyX2lkIHsKICAgICAgICAgIHZhbHVlID0gJGF1dGguaWQKICAgICAgICB9CiAgICAgIH0KICAgIH0KICAKICAgIHByZWNvbmRpdGlvbiAoJHNlbGxlcl9pZCAhPSBudWxsKSB7CiAgICAgIGVycm9yX3R5cGUgPSAiaW5wdXRlcnJvciIKICAgICAgZXJyb3IgPSAiU2VsbGVyIGlkIHJlcXVpcmVkIgogICAgfQogIAogICAgZGIucXVlcnkgZmV1ZCB7CiAgICAgIHdoZXJlID0gJGRiLmZldWQuc2VsbGVyX3VzZXJfaWQgPT0gJHNlbGxlcl9pZAogICAgICByZXR1cm4gPSB7dHlwZTogImxpc3QifQogICAgfSBhcyAkZmV1ZHMKICAKICAgIHZhciAkc3VtbWFyeSB7CiAgICAgIHZhbHVlID0gW10KICAgIH0KICAKICAgIGZvcmVhY2ggKCRmZXVkcykgewogICAgICBlYWNoIGFzICRmZXVkIHsKICAgICAgICBkYi5xdWVyeSBmZXVkX3Zpc2l0IHsKICAgICAgICAgIHdoZXJlID0gJGRiLmZldWRfdmlzaXQuZmV1ZF9pZCA9PSAkZmV1ZC5pZAogICAgICAgICAgcmV0dXJuID0ge3R5cGU6ICJsaXN0In0KICAgICAgICB9IGFzICR2aXNpdF9lbnRyaWVzCiAgICAgIAogICAgICAgIHZhciAkdmlzaXRfY291bnQgewogICAgICAgICAgdmFsdWUgPSAkdmlzaXRfZW50cmllc3xjb3VudAogICAgICAgIH0KICAgICAgCiAgICAgICAgYXJyYXkucHVzaCAkc3VtbWFyeSB7CiAgICAgICAgICB2YWx1ZSA9IHsKICAgICAgICAgICAgZmV1ZF9pZDogJGZldWQuaWQKICAgICAgICAgICAgdmlzaXRzIDogJHZpc2l0X2NvdW50CiAgICAgICAgICAgIHRpdGxlICA6ICRmZXVkLnRpdGxlCiAgICAgICAgICB9CiAgICAgICAgfQogICAgICB9CiAgICB9CiAgfQoKICByZXNwb25zZSA9ICRzdW1tYXJ5Cn0="
+  },
+  {
+    "id": 0,
+    "path": "functions/feud/15_send_message.xs",
+    "status": "new",
+    "type": "function",
+    "staged": true
+  },
+  {
+    "id": 0,
+    "path": "apis/feud_gaming_platform/86_feud_feud_id_message_POST.xs",
+    "status": "new",
+    "type": "api_endpoint",
+    "staged": true
   }
 ]

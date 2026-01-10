@@ -330,7 +330,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
     return () => {
       cancelled = true;
     };
-  }, [containerSize, controls, isKeyProduct, onComplete, onReachCenter, product]);
+  }, [containerSize, controls, isKeyProduct, onComplete, onReachCenter, product, waitForFrame]);
 
   return (
     <motion.div
@@ -1008,7 +1008,6 @@ export default function Landing() {
     </div>
   );
 }
-
 
 
 

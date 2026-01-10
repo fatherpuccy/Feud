@@ -51,6 +51,16 @@ export async function feudGetVisitSummary(params = {}) {
   return res.data;
 }
 
+export async function feudSendMessage(feudId, data) {
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: `/feud/${encodeURIComponent(feudId)}/message`,
+    method: "POST",
+    data,
+  });
+  return res.data;
+}
+
 export async function feudSubmitAttempt(feudId, data) {
   const res = await apiClient.request({
     baseURL: BASE_URL,

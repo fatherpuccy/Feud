@@ -5,7 +5,7 @@ import { Loading } from "../components/Loading";
 import FeudCheckoutModal from "../components/FeudCheckoutModal";
 import apiClient from "../api/apiClient";
 import { SERVICE_BASE_URL } from "../api/feudgamingplatformService";
-import { feudGetById, feudGetLeaderboard, feudTrackVisit, gameLibraryGetById } from "../api/feudMarketplaceService";
+import { feudGetById, feudGetLeaderboard, feudSendMessage, feudTrackVisit, gameLibraryGetById } from "../api/feudMarketplaceService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { useAuth } from "../hooks/useAuth";
 import { Footer } from "../components/ui/footer";
@@ -63,8 +63,15 @@ export default function FeudPublic() {
     address: "",
     phone: "",
     username: "",
+    referral_code: "",
   });
   const [registrationError, setRegistrationError] = useState(null);
+  const [chatMessage, setChatMessage] = useState("");
+  const [chatSubject, setChatSubject] = useState("");
+  const [chatEmail, setChatEmail] = useState("");
+  const [chatStatus, setChatStatus] = useState(null);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatSending, setChatSending] = useState(false);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -75,6 +82,12 @@ export default function FeudPublic() {
       // ignore storage issues
     }
   }, []);
+
+  useEffect(() => {
+    if (user?.email && !chatEmail) {
+      setChatEmail(user.email);
+    }
+  }, [user?.email, chatEmail]);
 
   const fetchFeud = useCallback(async () => {
     const data = await feudGetById(id);
@@ -184,8 +197,13 @@ export default function FeudPublic() {
   }, [feud?.title]);
 
   useEffect(() => {
-    if (!feud?.id) return;
+    if (!feud?.id) return undefined;
+    // Record a visit immediately and every 10s while the page is open
     feudTrackVisit(feud.id).catch(() => {});
+    const intervalId = setInterval(() => {
+      feudTrackVisit(feud.id).catch(() => {});
+    }, 10000);
+    return () => clearInterval(intervalId);
   }, [feud?.id]);
 
   const mediaItems = useMemo(() => {
@@ -253,7 +271,7 @@ export default function FeudPublic() {
       sellerObj.email ||
       "Seller";
     return { avatar, name, username, id: sellerId };
-  }, [feud]);
+  }, [feud, sellerUser]);
 
   const updateRegistration = (field, value) => {
     setRegistration((prev) => ({ ...prev, [field]: value }));
@@ -278,12 +296,112 @@ export default function FeudPublic() {
 
   return (
     <div className="w-full px-4 sm:px-6 lg:px-10 py-3 bg-white">
-      <div className="flex items-center justify-center mb-1">
-        <a href="/" target="_blank" rel="noreferrer">
-          <img src="/feud-logo.png" alt="Feud logo" className="h-24 w-auto" />
-        </a>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 relative">
+          <div className="flex items-center gap-3">
+            <img src="/feud-logo.png" alt="Feud logo" className="h-24 w-auto" />
+          </div>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setChatOpen((prev) => !prev);
+                setChatStatus(null);
+              }}
+              className="inline-flex items-center rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600"
+            >
+              Ask the seller
+            </button>
+            {chatOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-10"
+                  onClick={() => setChatOpen(false)}
+                  aria-label="Close seller chat"
+                />
+                <div className="absolute right-0 mt-2 w-80 rounded-lg bg-white p-3 shadow-lg z-20">
+                  <form
+                    className="flex flex-col gap-2"
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!chatEmail.trim() || !chatSubject.trim() || !chatMessage.trim()) {
+                        setChatStatus("Please fill email, subject, and message before sending.");
+                        return;
+                      }
+                      try {
+                        setChatSending(true);
+                        await feudSendMessage(feud.id, {
+                          from_email: chatEmail.trim(),
+                          subject: chatSubject.trim(),
+                          message: chatMessage.trim(),
+                        });
+                        setChatStatus("Message sent to seller.");
+                        setChatEmail(user?.email || "");
+                        setChatSubject("");
+                        setChatMessage("");
+                        setChatOpen(false);
+                      } catch (err) {
+                        setChatStatus("Failed to send. Please try again.");
+                      } finally {
+                        setChatSending(false);
+                      }
+                    }}
+                  >
+                    <input
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                      placeholder="Your email address"
+                      type="email"
+                      value={chatEmail}
+                      onChange={(e) => {
+                        setChatEmail(e.target.value);
+                        setChatStatus(null);
+                      }}
+                      required
+                    />
+                    <input
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                      placeholder="Subject"
+                      value={chatSubject}
+                      onChange={(e) => {
+                        setChatSubject(e.target.value);
+                        setChatStatus(null);
+                      }}
+                      required
+                    />
+                    <textarea
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                      placeholder="Message"
+                      rows={3}
+                      value={chatMessage}
+                      onChange={(e) => {
+                        setChatMessage(e.target.value);
+                        setChatStatus(null);
+                      }}
+                      required
+                    />
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="submit"
+                        disabled={
+                          chatSending ||
+                          !chatEmail.trim() ||
+                          !chatSubject.trim() ||
+                          !chatMessage.trim()
+                        }
+                        className="rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-60"
+                      >
+                        {chatSending ? "Sending..." : "Send"}
+                      </button>
+                      {chatStatus && <div className="text-xs text-gray-600">{chatStatus}</div>}
+                    </div>
+                  </form>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+        <div className="border-t border-gray-200" />
       </div>
-      <div className="border-t border-gray-200 mb-6" />
 
       {error && <div className="mt-6"><ErrorAlert error={error} /></div>}
       {loading && <Loading />}
@@ -557,6 +675,12 @@ export default function FeudPublic() {
                   onChange={(e) => updateRegistration("username", e.target.value)}
                   required
                 />
+                <input
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 md:col-span-2"
+                  placeholder="Referral code (enter exact code including numbers and capital letters)"
+                  value={registration.referral_code}
+                  onChange={(e) => updateRegistration("referral_code", e.target.value)}
+                />
                 {registrationError && (
                   <div className="md:col-span-2">
                     <ErrorAlert error={registrationError} />
@@ -623,17 +747,13 @@ export default function FeudPublic() {
 
       <div className="mt-12">
         <Footer
-          logo={
-            <a href="/" target="_blank" rel="noreferrer">
-              <img src="/favicon.ico" alt="Feud" className="h-16 w-auto" />
-            </a>
-          }
+          logo={<img src="/favicon.ico" alt="Feud" className="h-16 w-auto" />}
           brandName="FEUD"
           socialLinks={[]}
-          mainLinks={[{ href: "/", label: "Want to start a Feud ?" }]}
+          mainLinks={user ? [] : [{ href: "/", label: "Want to start a Feud ?" }]}
           legalLinks={[]}
           copyright={{
-            text: "© 2026 FEUD",
+            text: "Ac 2026 FEUD",
             license: "All rights reserved",
           }}
         />
@@ -641,3 +761,8 @@ export default function FeudPublic() {
     </div>
   );
 }
+
+
+
+
+
