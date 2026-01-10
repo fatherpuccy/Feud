@@ -6,6 +6,16 @@ query payment_checkout verb=POST {
   input {
     // Feud id to purchase an entry for
     int feud_id filters=min:1
+  
+    // Registration details
+    text full_name?
+    text email?
+    text address?
+    text phone?
+    text username?
+  
+    // Optional referral code used by the entrant
+    text referral_code?
   }
 
   stack {
@@ -66,12 +76,67 @@ query payment_checkout verb=POST {
     }
   
     var $entry_fee {
-      value = $feud.entry_fee_usd|first_notnull:6
+      value = $feud.entry_fee_usd
     }
   
-    precondition ($entry_fee > 0) {
+    precondition ($entry_fee != null && $entry_fee > 0) {
       error_type = "inputerror"
       error = "Entry fee must be greater than 0"
+    }
+  
+    var $player_referral_code {
+      value = $input.username
+    }
+  
+    precondition ($player_referral_code != null && $player_referral_code != "") {
+      error_type = "inputerror"
+      error = "Username is required"
+    }
+  
+    // Upsert player registration details tied to this feud
+    db.query feud_player {
+      where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.user_id == $auth.id
+      return = {type: "list"}
+    } as $existing_players
+  
+    var $player_record {
+      value = $existing_players|first
+    }
+  
+    conditional {
+      if ($player_record == null) {
+        db.add feud_player {
+          data = {
+            feud_id            : $input.feud_id
+            user_id            : $auth.id
+            full_name          : $input.full_name
+            email              : $input.email
+            address            : $input.address
+            phone              : $input.phone
+            username           : $input.username
+            referral_code      : $player_referral_code
+            referrer_code_used : $input.referral_code
+            status             : "pending"
+          }
+        } as $player_record
+      }
+    
+      else {
+        db.edit feud_player {
+          field_name = "id"
+          field_value = $player_record.id
+          data = {
+            full_name         : $input.full_name
+            email             : $input.email
+            address           : $input.address
+            phone             : $input.phone
+            username          : $input.username
+            referral_code     : $player_referral_code
+            referrer_code_used: $input.referral_code
+            status            : "pending"
+          }
+        } as $player_record
+      }
     }
   
     var $stripe_response {
@@ -93,6 +158,12 @@ query payment_checkout verb=POST {
             |set:"metadata[user_id]":$auth.id
             |set:"metadata[feud_id]":$feud.id
             |set:"metadata[entry_id]":$entry.id
+            |set:"metadata[full_name]":$input.full_name
+            |set:"metadata[email]":$input.email
+            |set:"metadata[address]":$input.address
+            |set:"metadata[phone]":$input.phone
+            |set:"metadata[username]":$input.username
+            |set:"metadata[referrer_code_used]":$input.referral_code
             |set:"automatic_payment_methods[enabled]":"true"
           headers = []
             |push:"Authorization: Bearer " ~ $env.STRIPE_SECRET_KEY
@@ -115,12 +186,19 @@ query payment_checkout verb=POST {
       
         db.add feud_payment {
           data = {
-            feud_id     : $feud.id
-            entry_id    : $entry.id
-            user_id     : $auth.id
-            amount_usd  : $entry_fee
-            status      : "authorized"
-            provider_ref: $stripe_response.response.result.id
+            feud_id           : $feud.id
+            entry_id          : $entry.id
+            user_id           : $auth.id
+            amount_usd        : $entry_fee
+            status            : "authorized"
+            provider_ref      : $stripe_response.response.result.id
+            full_name         : $input.full_name
+            email             : $input.email
+            address           : $input.address
+            phone             : $input.phone
+            username          : $input.username
+            referral_code     : $player_referral_code
+            referrer_code_used: $input.referral_code
           }
         } as $payment_record
       
@@ -154,5 +232,16 @@ query payment_checkout verb=POST {
     client_secret: $stripe_response.response.result.client_secret
     payment_id   : $payment_record.id
     entry_id     : $entry.id
+    player_id    : $player_record.id
+    registration : {
+      full_name         : $player_record.full_name
+      email             : $player_record.email
+      address           : $player_record.address
+      phone             : $player_record.phone
+      username          : $player_record.username
+      referral_code     : $player_record.referral_code
+      referrer_code_used: $player_record.referrer_code_used
+      status            : $player_record.status
+    }
   }
 }

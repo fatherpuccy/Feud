@@ -34,6 +34,30 @@ query stripe_webhook verb=POST {
           value = $intent.metadata.user_id|to_int
         }
       
+        var $meta_full_name {
+          value = $intent.metadata.full_name
+        }
+      
+        var $meta_email {
+          value = $intent.metadata.email
+        }
+      
+        var $meta_address {
+          value = $intent.metadata.address
+        }
+      
+        var $meta_phone {
+          value = $intent.metadata.phone
+        }
+      
+        var $meta_username {
+          value = $intent.metadata.username
+        }
+      
+        var $meta_referrer_code_used {
+          value = $intent.metadata.referrer_code_used
+        }
+      
         db.get feud_payment {
           field_name = "provider_ref"
           field_value = $intent.id
@@ -43,12 +67,19 @@ query stripe_webhook verb=POST {
           if ($payment_record == null) {
             db.add feud_payment {
               data = {
-                feud_id     : $feud_id
-                entry_id    : $entry_id
-                user_id     : $user_id
-                amount_usd  : $intent.amount / 100
-                status      : "held"
-                provider_ref: $intent.id
+                feud_id           : $feud_id
+                entry_id          : $entry_id
+                user_id           : $user_id
+                amount_usd        : $intent.amount / 100
+                status            : "held"
+                provider_ref      : $intent.id
+                full_name         : $meta_full_name
+                email             : $meta_email
+                address           : $meta_address
+                phone             : $meta_phone
+                username          : $meta_username
+                referral_code     : $meta_username
+                referrer_code_used: $meta_referrer_code_used
               }
             } as $payment_record
           }
@@ -57,7 +88,17 @@ query stripe_webhook verb=POST {
             db.edit feud_payment {
               field_name = "id"
               field_value = $payment_record.id
-              data = {status: "held"}
+              data = {
+                status            : "held"
+                amount_usd        : $intent.amount / 100
+                full_name         : $meta_full_name
+                email             : $meta_email
+                address           : $meta_address
+                phone             : $meta_phone
+                username          : $meta_username
+                referral_code     : $meta_username
+                referrer_code_used: $meta_referrer_code_used
+              }
             } as $payment_record
           }
         }
@@ -67,6 +108,52 @@ query stripe_webhook verb=POST {
           field_value = $entry_id
           data = {status: "paid", payment_id: $payment_record.id}
         } as $entry
+      
+        // Ensure feud_player is marked active with the submitted registration details
+        db.query feud_player {
+          where = $db.feud_player.feud_id == $feud_id && $db.feud_player.user_id == $user_id
+          return = {type: "list"}
+        } as $players
+      
+        var $player {
+          value = $players|first
+        }
+      
+        conditional {
+          if ($player == null) {
+            db.add feud_player {
+              data = {
+                feud_id           : $feud_id
+                user_id           : $user_id
+                full_name         : $meta_full_name
+                email             : $meta_email
+                address           : $meta_address
+                phone             : $meta_phone
+                username          : $meta_username
+                referral_code     : $meta_username
+                referrer_code_used: $meta_referrer_code_used
+                status            : "active"
+              }
+            } as $player
+          }
+        
+          else {
+            db.edit feud_player {
+              field_name = "id"
+              field_value = $player.id
+              data = {
+                full_name         : $meta_full_name
+                email             : $meta_email
+                address           : $meta_address
+                phone             : $meta_phone
+                username          : $meta_username
+                referral_code     : $meta_username
+                referrer_code_used: $meta_referrer_code_used
+                status            : "active"
+              }
+            } as $player
+          }
+        }
       
         db.query feud_payment {
           where = $db.feud_payment.user_id == $user_id && ($db.feud_payment.status == "held" || $db.feud_payment.status == "released")
