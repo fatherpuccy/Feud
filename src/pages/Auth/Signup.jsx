@@ -5,6 +5,33 @@ import { Button } from "../../components/ui/button";
 import { useAuth } from "../../hooks/useAuth";
 import { feudGamingPlatformReferralRedeemPOST } from "../../api/feudgamingplatformService";
 
+const AuroraBackground = ({ isDarkMode }) => {
+  const lightGradient = `
+    radial-gradient(ellipse 85% 65% at 8% 8%, rgba(175, 109, 255, 0.42), transparent 60%),
+    radial-gradient(ellipse 75% 60% at 75% 35%, rgba(255, 235, 170, 0.55), transparent 62%),
+    radial-gradient(ellipse 70% 60% at 15% 80%, rgba(255, 100, 180, 0.40), transparent 62%),
+    radial-gradient(ellipse 70% 60% at 92% 92%, rgba(120, 190, 255, 0.45), transparent 62%),
+    linear-gradient(180deg, #f7eaff 0%, #fde2ea 100%)
+  `;
+
+  const darkGradient = `
+    radial-gradient(ellipse 85% 65% at 8% 8%, rgba(100, 60, 180, 0.35), transparent 60%),
+    radial-gradient(ellipse 75% 60% at 75% 35%, rgba(200, 150, 80, 0.30), transparent 62%),
+    radial-gradient(ellipse 70% 60% at 15% 80%, rgba(200, 60, 120, 0.28), transparent 62%),
+    radial-gradient(ellipse 70% 60% at 92% 92%, rgba(80, 140, 200, 0.32), transparent 62%),
+    linear-gradient(180deg, #1a1a2e 0%, #16213e 100%)
+  `;
+
+  return (
+    <div
+      className="absolute inset-0 z-0"
+      style={{
+        background: isDarkMode ? darkGradient : lightGradient,
+      }}
+    />
+  );
+};
+
 const Pupil = ({ size = 12, maxDistance = 5, pupilColor = "black", forceLookX, forceLookY }) => {
   const [mouseX, setMouseX] = useState(0);
   const [mouseY, setMouseY] = useState(0);
@@ -166,10 +193,30 @@ export default function Signup() {
   const [isTyping, setIsTyping] = useState(false);
   const [isLookingAtEachOther, setIsLookingAtEachOther] = useState(false);
   const [isPurplePeeking, setIsPurplePeeking] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(() =>
+    document.documentElement.classList.contains("dark") ||
+    document.documentElement.classList.contains("dark-mode")
+  );
   const purpleRef = useRef(null);
   const blackRef = useRef(null);
   const yellowRef = useRef(null);
   const orangeRef = useRef(null);
+
+  useEffect(() => {
+    const updateDarkMode = () => {
+      const isDark =
+        document.documentElement.classList.contains("dark") ||
+        document.documentElement.classList.contains("dark-mode");
+      setIsDarkMode(isDark);
+    };
+
+    updateDarkMode();
+
+    const observer = new MutationObserver(() => updateDarkMode());
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const handleMouseMove = (e) => {
@@ -309,8 +356,10 @@ export default function Signup() {
   };
 
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden grid lg:grid-cols-2">
-      <div className="relative hidden lg:flex flex-col bg-gradient-to-br from-primary/90 via-primary to-primary/80 px-12 pt-12 pb-0 text-primary-foreground">
+    <div className="relative min-h-screen">
+      <AuroraBackground isDarkMode={isDarkMode} />
+      <div className="relative z-10 min-h-screen lg:h-screen lg:overflow-hidden grid lg:grid-cols-2">
+        <div className="relative hidden lg:flex flex-col bg-gradient-to-br from-primary/90 via-primary to-primary/80 px-12 pt-12 pb-0 text-primary-foreground">
         <div className="relative z-20">
           <div className="flex items-center gap-2 text-lg font-semibold">
             <Link to="/">
@@ -830,6 +879,7 @@ export default function Signup() {
           </div>
         </div>
       </div>
+    </div>
     </div>
   );
 }
