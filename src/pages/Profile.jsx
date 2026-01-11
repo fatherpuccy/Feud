@@ -818,7 +818,7 @@ export default function Profile() {
                       </button>
                       {menuOpenId === feud.id && (
                         <>
-                          <div className="absolute right-0 top-10 z-20 w-40 rounded-lg border border-gray-200 bg-white shadow-lg">
+                          <div className="absolute right-0 top-10 z-20 w-40 rounded-lg bg-white shadow-md">
                             {filter.id === "closed" ? (
                               <>
                                 <button

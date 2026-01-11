@@ -58,7 +58,7 @@ function AppSidebarContent() {
           <div className="relative flex items-center justify-center">
             <LogOut className="h-5 w-5 text-neutral-600 dark:text-neutral-300" />
             {!open && (
-              <span className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 hidden group-hover/sidebar:block">
+              <span className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 hidden group-hover/sidebar:block z-50">
                 <span className="inline-block whitespace-nowrap rounded-md bg-neutral-900 text-white text-xs px-2 py-1 shadow-lg">
                   Log out
                 </span>

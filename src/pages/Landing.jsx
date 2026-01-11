@@ -701,8 +701,6 @@ export default function Landing() {
       <div className="relative z-10">
         <AnimatedProductHero />
 
-        <div className="h-14 bg-gradient-to-b from-transparent via-white/70 to-white dark:via-[#0b0b0d]/60 dark:to-[#0b0b0d]" />
-
         <motion.section
           className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-20"
           variants={fadeUp}
@@ -854,12 +852,6 @@ export default function Landing() {
               <span className="text-neutral-900 font-semibold dark:text-neutral-100">Number of players</span>
               <span className="ml-2">3000</span>
             </div>
-            <Link
-              to="/login"
-              className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-[#FB5C22] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#e75420]"
-            >
-              Join the Feud - $6
-            </Link>
           </div>
         </div>
       </motion.section>
@@ -1024,13 +1016,6 @@ export default function Landing() {
                 FEUD maintains strict standards for acceptable content. Any listing that contains unlawful, abusive, hateful, sexually explicit, exploitative, or otherwise unethical material will be removed. Users who post such content may have their accounts suspended or permanently banned.
               </p>
             </div>
-
-            <Link to="/login">
-              <ButtonColorful
-                label="Get started"
-                className="px-14 py-5 text-lg font-semibold shadow-xl"
-              />erms &amp; conditions →
-            </Link>
           </div>
         </div>
       </motion.section>
@@ -1047,11 +1032,11 @@ export default function Landing() {
             Players, jump into amazing challenges. Sellers, put your best items on a Feud and let the competition begin !
           </p>
           <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}>
-            <Link
-              to="/login"
-              className="inline-flex items-center justify-center rounded-xl bg-[#FB5C22] px-14 py-5 text-lg font-semibold text-white shadow-xl transition hover:bg-[#e75420]"
-            >
-              Get started
+            <Link to="/login">
+              <ButtonColorful
+                label="Get started"
+                className="px-14 py-5 text-lg font-semibold shadow-xl"
+              />
             </Link>
           </motion.div>
         </div>
