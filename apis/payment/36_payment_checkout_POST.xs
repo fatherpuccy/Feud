@@ -1,7 +1,7 @@
 // Initiates a Stripe payment intent for a feud entry and returns the client secret.
 query payment_checkout verb=POST {
   api_group = "Payment"
-  auth = "user"
+  auth = "none"
 
   input {
     // Feud id to purchase an entry for
@@ -47,8 +47,12 @@ query payment_checkout verb=POST {
       error = "Feud has ended"
     }
   
+    var $user_id {
+      value = $auth.id
+    }
+  
     db.query feud_entry {
-      where = $db.feud_entry.feud_id == $input.feud_id && $db.feud_entry.user_id == $auth.id
+      where = $db.feud_entry.feud_id == $input.feud_id && $db.feud_entry.user_id == $user_id
       return = {type: "list"}
     } as $entries
   
@@ -61,7 +65,7 @@ query payment_checkout verb=POST {
         db.add feud_entry {
           data = {
             feud_id: $input.feud_id
-            user_id: $auth.id
+            user_id: $user_id
             status : "pending_payment"
           }
         } as $entry
@@ -95,7 +99,7 @@ query payment_checkout verb=POST {
   
     // Upsert player registration details tied to this feud
     db.query feud_player {
-      where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.user_id == $auth.id
+      where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.user_id == $user_id
       return = {type: "list"}
     } as $existing_players
   
@@ -108,7 +112,7 @@ query payment_checkout verb=POST {
         db.add feud_player {
           data = {
             feud_id            : $input.feud_id
-            user_id            : $auth.id
+            user_id            : $user_id
             full_name          : $input.full_name
             email              : $input.email
             address            : $input.address
@@ -155,7 +159,7 @@ query payment_checkout verb=POST {
           params = {}
             |set:"amount":$entry_fee * 100
             |set:"currency":"usd"
-            |set:"metadata[user_id]":$auth.id
+            |set:"metadata[user_id]":$user_id
             |set:"metadata[feud_id]":$feud.id
             |set:"metadata[entry_id]":$entry.id
             |set:"metadata[full_name]":$input.full_name
@@ -188,7 +192,7 @@ query payment_checkout verb=POST {
           data = {
             feud_id           : $feud.id
             entry_id          : $entry.id
-            user_id           : $auth.id
+            user_id           : $user_id
             amount_usd        : $entry_fee
             status            : "authorized"
             provider_ref      : $stripe_response.response.result.id

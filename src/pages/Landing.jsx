@@ -545,8 +545,6 @@ function AnimatedProductHero() {
 
   return (
     <section className="relative min-h-screen flex items-center py-12 overflow-hidden">
-      <AuroraBackground isDarkMode={isDarkMode} />
-      <div className="absolute inset-0 opacity-50 bg-[radial-gradient(circle_at_20%_20%,rgba(59,130,246,0.18),transparent_35%),radial-gradient(circle_at_80%_70%,rgba(251,92,34,0.14),transparent_38%)] dark:opacity-60" />
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center min-h-[80vh]">
           <motion.div
@@ -708,9 +706,13 @@ export default function Landing() {
           whileInView="show"
           viewport={{ once: false, amount: 0.2 }}
         >
-          <div
+          <motion.div
             className="rounded-3xl bg-white/80 p-6 shadow-xl backdrop-blur dark:bg-neutral-900/80"
             style={{ fontFamily: "'Inter', sans-serif" }}
+            variants={fadeUp}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: false, amount: 0.2 }}
           >
             <div className="space-y-8">
               <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr] items-stretch">
@@ -721,6 +723,7 @@ export default function Landing() {
                     </div>
                     <div className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">@fatherpuccy</div>
                   </div>
+                </div>
               <div className="mt-4 flex gap-4">
                 <div className="w-20 space-y-3">
                   {mockMedia.map((item, index) => {
@@ -852,9 +855,8 @@ export default function Landing() {
               <span className="text-neutral-900 font-semibold dark:text-neutral-100">Number of players</span>
               <span className="ml-2">3000</span>
             </div>
-          </div>
-        </div>
-      </motion.section>
+          </motion.div>
+        </motion.section>
 
       <motion.section
         className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-16"

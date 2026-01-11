@@ -301,10 +301,6 @@ export default function FeudPublic() {
       setRegistrationError(new Error("Please fill all required fields before continuing."));
       return;
     }
-    if (!user) {
-      navigate("/login");
-      return;
-    }
     const referralCode = registration.referral_code?.trim();
     if (!referralCode) {
       setCheckoutOpen(true);
@@ -593,13 +589,15 @@ export default function FeudPublic() {
 
             {/* Game */}
             <section className="p-6">
-              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
-                <div className="flex-1 space-y-2">
-                  <h2 className="text-2xl font-bold text-gray-900">{game?.title || "Game details"}</h2>
-                  <p className="text-gray-700">{game?.description || "Game information not available."}</p>
-                  {gameError && <div className="text-sm text-red-600">Unable to load game details.</div>}
-                  {gameLoading && <Loading />}
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 mt-3">
+              <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-stretch">
+                <div className="flex flex-col h-full gap-4 lg:gap-6">
+                  <div className="space-y-2">
+                    <h2 className="text-2xl font-bold text-gray-900">{game?.title || "Game details"}</h2>
+                    <p className="text-gray-700">{game?.description || "Game information not available."}</p>
+                    {gameError && <div className="text-sm text-red-600">Unable to load game details.</div>}
+                    {gameLoading && <Loading />}
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 mt-1 items-start">
                     <div className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2">
                       <p className="text-xs uppercase text-gray-500">Players</p>
                       <p className="text-lg font-semibold text-gray-900">{playersCount || 0}</p>
@@ -632,27 +630,27 @@ export default function FeudPublic() {
                         {game?.avg_duration_minutes || game?.average_duration_minutes || game?.avg_duration ? "min" : ""}
                       </p>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/feud/${id}/play`)}
+                      disabled={!registrationSummary}
+                      className={`col-span-2 md:col-span-3 lg:col-span-5 mt-6 inline-flex items-center justify-center rounded-lg px-8 py-4 text-lg font-semibold ${
+                        registrationSummary
+                          ? "bg-orange-500 text-white shadow-sm hover:bg-orange-600"
+                          : "text-gray-500 border border-gray-200 cursor-not-allowed"
+                      }`}
+                    >
+                      Play now
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/feud/${id}/play`)}
-                    disabled={!registrationSummary}
-                    className={`mt-4 inline-flex items-center rounded-lg px-4 py-2 text-sm font-semibold ${
-                      registrationSummary
-                        ? "bg-orange-500 text-white shadow-sm hover:bg-orange-600"
-                        : "text-gray-500 border border-gray-200 cursor-not-allowed"
-                    }`}
-                  >
-                    {registrationSummary ? "Play now" : "Play now (available after registration)"}
-                  </button>
                 </div>
 
-                <div className="w-full max-w-xl">
-                  <div className="w-full overflow-hidden rounded-xl border border-gray-200 bg-black/5">
+                <div className="w-full max-w-xl lg:justify-self-end">
+                  <div className="w-full h-full overflow-hidden rounded-xl border border-gray-200 bg-black/5">
                     {gamePreviewUrl ? (
                       <video
                         src={gamePreviewUrl}
-                        className="w-full h-auto pointer-events-none select-none"
+                        className="w-full h-full object-cover pointer-events-none select-none"
                         muted
                         autoPlay
                         loop
