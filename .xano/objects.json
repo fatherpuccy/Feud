@@ -154,13 +154,11 @@
     "staged": true
   },
   {
-    "id": 20,
+    "id": 0,
     "path": "tables/16_feud_player.xs",
-    "status": "unchanged",
+    "status": "new",
     "type": "table",
-    "staged": false,
-    "sha256": "cabaf9e55d7a0852ce0474b1e316789f34a3782ce3e1adb74fae883496be7326",
-    "original": "dGFibGUgZmV1ZF9wbGF5ZXIgewogIGF1dGggPSBmYWxzZQoKICBzY2hlbWEgewogICAgaW50IGlkCiAgICB0aW1lc3RhbXAgY3JlYXRlZF9hdD89bm93CiAgICBpbnQgZmV1ZF9pZCB7CiAgICAgIHRhYmxlID0gImZldWQiCiAgICB9CiAgCiAgICBpbnQgdXNlcl9pZCB7CiAgICAgIHRhYmxlID0gInVzZXIiCiAgICB9CiAgCiAgICB0ZXh0IGZ1bGxfbmFtZT8KICAgIHRleHQgZW1haWw/CiAgICB0ZXh0IGFkZHJlc3M/CiAgICB0ZXh0IHBob25lPwogICAgdGV4dCB1c2VybmFtZT8KICAgIHRleHQgcmVmZXJyYWxfY29kZT8KICAgIHRleHQgcmVmZXJyZXJfY29kZV91c2VkPwogICAgZW51bSBzdGF0dXMgewogICAgICB2YWx1ZXMgPSBbInBlbmRpbmciLCAiYWN0aXZlIiwgImRpc3F1YWxpZmllZCIsICJyZW1vdmVkIl0KICAgIH0KICB9CgogIGluZGV4ID0gWwogICAge3R5cGU6ICJwcmltYXJ5IiwgZmllbGQ6IFt7bmFtZTogImlkIn1dfQogICAge3R5cGU6ICJidHJlZSIsIGZpZWxkOiBbe25hbWU6ICJmZXVkX2lkIiwgb3A6ICJhc2MifV19CiAgICB7dHlwZTogImJ0cmVlIiwgZmllbGQ6IFt7bmFtZTogInVzZXJfaWQiLCBvcDogImFzYyJ9XX0KICAgIHsKICAgICAgdHlwZSA6ICJidHJlZXx1bmlxdWUiCiAgICAgIGZpZWxkOiBbe25hbWU6ICJmZXVkX2lkIiwgb3A6ICJhc2MifSwge25hbWU6ICJ1c2VyX2lkIiwgb3A6ICJhc2MifV0KICAgIH0KICBdCn0="
+    "staged": true
   },
   {
     "id": 0,
