@@ -873,5 +873,26 @@
     "status": "new",
     "type": "api_endpoint",
     "staged": false
+  },
+  {
+    "id": 0,
+    "path": "tables/20_feud_player.xs",
+    "status": "new",
+    "type": "table",
+    "staged": true
+  },
+  {
+    "id": 0,
+    "path": "apis/feud_gaming_platform/86_feud_visit_summary_GET.xs",
+    "status": "new",
+    "type": "api_endpoint",
+    "staged": true
+  },
+  {
+    "id": 0,
+    "path": "apis/feud_gaming_platform/87_feud_feud_id_visit_POST.xs",
+    "status": "new",
+    "type": "api_endpoint",
+    "staged": true
   }
 ]
