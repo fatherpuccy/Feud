@@ -93,7 +93,7 @@ export default function BuyAccessModal({ open, onClose, gameId, onPurchased }) {
     setLoading(true);
     setError(null);
     try {
-      const res = await paymentPaymentCheckoutPOST({ data: { game_id: Number(gameId) } });
+      const res = await paymentPaymentCheckoutPOST({ data: { feud_id: Number(gameId) } });
       const clientSecretValue =
         res?.client_secret ||
         res?.clientSecret ||
