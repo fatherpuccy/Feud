@@ -136,6 +136,9 @@ export async function uploadFile(file) {
     url: "/upload",
     method: "POST",
     data: payload,
+    params: {
+      path: "uploads",
+    },
   });
   return res.data;
 }

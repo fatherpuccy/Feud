@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useRef, useCallback, memo } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useAnimation } from "framer-motion";
-import { DollarSign } from "lucide-react";
+import { ArrowUpRight, DollarSign } from "lucide-react";
 import { gameLibraryGetById } from "../api/feudMarketplaceService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { Footer } from "../components/ui/footer";
@@ -13,10 +13,63 @@ const fadeUp = {
   show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
 };
 
+const ButtonColorful = ({ className, label = "Explore Components", ...props }) => (
+  <Button
+    className={cn(
+      "relative h-10 px-4 overflow-hidden",
+      "bg-zinc-900 dark:bg-zinc-100",
+      "transition-all duration-200",
+      "group",
+      className
+    )}
+    {...props}
+  >
+    <span
+      className={cn(
+        "absolute inset-0",
+        "bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500",
+        "opacity-40 group-hover:opacity-80",
+        "blur transition-opacity duration-500"
+      )}
+    />
+    <span className="relative flex items-center justify-center gap-2">
+      <span className="text-white dark:text-zinc-900">{label}</span>
+      <ArrowUpRight className="w-3.5 h-3.5 text-white/90 dark:text-zinc-900/90" />
+    </span>
+  </Button>
+);
+
 const resolveVideoUrl = (video) => {
   if (!video) return null;
   if (typeof video === "string") return resolveImageUrl(video);
   return resolveImageUrl(video?.url || video?.path || video?.src);
+};
+
+const AuroraBackground = ({ isDarkMode }) => {
+  const lightGradient = `
+    radial-gradient(ellipse 85% 65% at 8% 8%, rgba(175, 109, 255, 0.42), transparent 60%),
+    radial-gradient(ellipse 75% 60% at 75% 35%, rgba(255, 235, 170, 0.55), transparent 62%),
+    radial-gradient(ellipse 70% 60% at 15% 80%, rgba(255, 100, 180, 0.40), transparent 62%),
+    radial-gradient(ellipse 70% 60% at 92% 92%, rgba(120, 190, 255, 0.45), transparent 62%),
+    linear-gradient(180deg, #f7eaff 0%, #fde2ea 100%)
+  `;
+
+  const darkGradient = `
+    radial-gradient(ellipse 85% 65% at 8% 8%, rgba(100, 60, 180, 0.35), transparent 60%),
+    radial-gradient(ellipse 75% 60% at 75% 35%, rgba(200, 150, 80, 0.30), transparent 62%),
+    radial-gradient(ellipse 70% 60% at 15% 80%, rgba(200, 60, 120, 0.28), transparent 62%),
+    radial-gradient(ellipse 70% 60% at 92% 92%, rgba(80, 140, 200, 0.32), transparent 62%),
+    linear-gradient(180deg, #1a1a2e 0%, #16213e 100%)
+  `;
+
+  return (
+    <div
+      className="absolute inset-0 z-0"
+      style={{
+        background: isDarkMode ? darkGradient : lightGradient,
+      }}
+    />
+  );
 };
 
 const sampleProducts = [
@@ -440,9 +493,6 @@ function AnimatedProductHero() {
     typeof document !== "undefined" &&
     (document.documentElement.classList.contains("dark-mode") ||
       document.documentElement.classList.contains("dark"));
-  const heroBackground = isDarkMode
-    ? "linear-gradient(135deg, #0b0b0d, #0f1116)"
-    : "linear-gradient(135deg, #f9f5ed, #f6f1e7)";
   const containerBackground = isDarkMode
     ? `
         radial-gradient(circle at 30% 20%, rgba(59, 130, 246, 0.12), transparent 55%),
@@ -495,7 +545,7 @@ function AnimatedProductHero() {
 
   return (
     <section className="relative min-h-screen flex items-center py-12 overflow-hidden">
-      <div className="absolute inset-0" style={{ background: heroBackground }} />
+      <AuroraBackground isDarkMode={isDarkMode} />
       <div className="absolute inset-0 opacity-50 bg-[radial-gradient(circle_at_20%_20%,rgba(59,130,246,0.18),transparent_35%),radial-gradient(circle_at_80%_70%,rgba(251,92,34,0.14),transparent_38%)] dark:opacity-60" />
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center min-h-[80vh]">
@@ -513,12 +563,10 @@ function AnimatedProductHero() {
             >
               <span className="bg-gradient-to-r from-neutral-900 to-neutral-700 bg-clip-text text-transparent">
                 List an item,
-              </span>
-              <br />
+              </span>{" "}
               <span className="bg-gradient-to-r from-orange-600 to-orange-400 bg-clip-text text-transparent">
                 Run a skill-based competition,
-              </span>
-              <br />
+              </span>{" "}
               <span className="bg-gradient-to-r from-orange-600 to-orange-400 bg-clip-text text-transparent">
                 Crown a winner
               </span>
@@ -538,13 +586,9 @@ function AnimatedProductHero() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.6 }}
             >
-              <Button
-                asChild
-                size="md"
-                className="text-lg px-8 py-3 h-auto font-semibold shadow-lg hover:shadow-xl transition-all duration-300 bg-orange-500 hover:bg-orange-600"
-              >
-                <Link to="/login">Try It Free</Link>
-              </Button>
+              <Link to="/login">
+                <ButtonColorful label="Try It Free" className="text-lg h-auto px-8 py-3 font-semibold shadow-lg hover:shadow-xl" />
+              </Link>
             </motion.div>
           </motion.div>
 
@@ -597,6 +641,7 @@ function AnimatedProductHero() {
 export default function Landing() {
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [mockGame, setMockGame] = useState(null);
+  const [isDarkMode, setIsDarkMode] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -612,6 +657,26 @@ export default function Landing() {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  useEffect(() => {
+    const checkDark = () =>
+      typeof document !== "undefined" &&
+      (document.documentElement.classList.contains("dark-mode") ||
+        document.documentElement.classList.contains("dark"));
+
+    setIsDarkMode(checkDark());
+
+    const observer =
+      typeof MutationObserver !== "undefined"
+        ? new MutationObserver(() => setIsDarkMode(checkDark()))
+        : null;
+
+    if (observer && typeof document !== "undefined") {
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    }
+
+    return () => observer?.disconnect();
   }, []);
 
   const mockMedia = useMemo(
@@ -630,35 +695,34 @@ export default function Landing() {
   );
 
   return (
-    <div className="relative overflow-hidden bg-[#f7f1e8] dark:bg-[#0b0b0b]">
-      <div className="absolute -top-24 right-0 h-72 w-72 rounded-full bg-orange-200/60 blur-3xl" />
-      <div className="absolute left-12 top-40 h-64 w-64 rounded-full bg-emerald-200/40 blur-3xl" />
-      <div className="absolute bottom-0 right-1/4 h-72 w-72 rounded-full bg-amber-200/50 blur-3xl" />
+    <div className="relative overflow-hidden min-h-screen">
+      <AuroraBackground isDarkMode={isDarkMode} />
 
-      <AnimatedProductHero />
+      <div className="relative z-10">
+        <AnimatedProductHero />
 
-      <div className="h-14 bg-gradient-to-b from-transparent via-white/70 to-white dark:via-[#0b0b0d]/60 dark:to-[#0b0b0d]" />
+        <div className="h-14 bg-gradient-to-b from-transparent via-white/70 to-white dark:via-[#0b0b0d]/60 dark:to-[#0b0b0d]" />
 
-      <motion.section
-        className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-20"
-        variants={fadeUp}
-        initial="hidden"
-        whileInView="show"
-        viewport={{ once: false, amount: 0.2 }}
-      >
-        <div
-          className="rounded-3xl bg-white/80 p-6 shadow-xl backdrop-blur dark:bg-neutral-900/80"
-          style={{ fontFamily: "'Inter', sans-serif" }}
+        <motion.section
+          className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-20"
+          variants={fadeUp}
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: false, amount: 0.2 }}
         >
-          <div className="space-y-8">
-            <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr] items-stretch">
-              <div>
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-700">
-                  <img src="/images/avatar.jpeg" alt="@trackvault" className="h-full w-full object-cover" />
-                </div>
-                <div className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">@fatherpuccy</div>
-              </div>
+          <div
+            className="rounded-3xl bg-white/80 p-6 shadow-xl backdrop-blur dark:bg-neutral-900/80"
+            style={{ fontFamily: "'Inter', sans-serif" }}
+          >
+            <div className="space-y-8">
+              <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr] items-stretch">
+                <div>
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-700">
+                      <img src="/images/avatar.jpeg" alt="@trackvault" className="h-full w-full object-cover" />
+                    </div>
+                    <div className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">@fatherpuccy</div>
+                  </div>
               <div className="mt-4 flex gap-4">
                 <div className="w-20 space-y-3">
                   {mockMedia.map((item, index) => {
@@ -767,10 +831,12 @@ export default function Landing() {
                   <div className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
                     {mockGame?.title || "ASTRAY"}
                   </div>
-                  <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">
-                    {mockGame?.description ||
-                      "Drift through neon skylines and hit the cleanest lines. Fastest completion time wins."}
-                  </p>
+                  <Link to="/login" className="mt-6 inline-block w-full">
+                    <ButtonColorful
+                      label="Join the Feud - $6"
+                      className="w-full h-auto px-6 py-3 text-sm font-semibold shadow-md"
+                    />
+                  </Link>
                   <div className="mt-4 flex flex-wrap gap-4 text-sm text-neutral-600 dark:text-neutral-300">
                     <div className="flex items-center gap-2">
                       <span className="text-neutral-900 font-semibold dark:text-neutral-100">Levels</span>
@@ -959,11 +1025,11 @@ export default function Landing() {
               </p>
             </div>
 
-            <Link
-              to="/disclaimer"
-              className="inline-block text-sm font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300 mt-4"
-            >
-              View full terms &amp; conditions →
+            <Link to="/login">
+              <ButtonColorful
+                label="Get started"
+                className="px-14 py-5 text-lg font-semibold shadow-xl"
+              />erms &amp; conditions →
             </Link>
           </div>
         </div>
@@ -1005,6 +1071,7 @@ export default function Landing() {
           license: "All rights reserved",
         }}
       />
+    </div>
     </div>
   );
 }

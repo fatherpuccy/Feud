@@ -4,6 +4,33 @@ import { Eye, EyeOff, Mail } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { useAuth } from "../../hooks/useAuth";
 
+const AuroraBackground = ({ isDarkMode }) => {
+  const lightGradient = `
+    radial-gradient(ellipse 85% 65% at 8% 8%, rgba(175, 109, 255, 0.42), transparent 60%),
+    radial-gradient(ellipse 75% 60% at 75% 35%, rgba(255, 235, 170, 0.55), transparent 62%),
+    radial-gradient(ellipse 70% 60% at 15% 80%, rgba(255, 100, 180, 0.40), transparent 62%),
+    radial-gradient(ellipse 70% 60% at 92% 92%, rgba(120, 190, 255, 0.45), transparent 62%),
+    linear-gradient(180deg, #f7eaff 0%, #fde2ea 100%)
+  `;
+
+  const darkGradient = `
+    radial-gradient(ellipse 85% 65% at 8% 8%, rgba(100, 60, 180, 0.35), transparent 60%),
+    radial-gradient(ellipse 75% 60% at 75% 35%, rgba(200, 150, 80, 0.30), transparent 62%),
+    radial-gradient(ellipse 70% 60% at 15% 80%, rgba(200, 60, 120, 0.28), transparent 62%),
+    radial-gradient(ellipse 70% 60% at 92% 92%, rgba(80, 140, 200, 0.32), transparent 62%),
+    linear-gradient(180deg, #1a1a2e 0%, #16213e 100%)
+  `;
+
+  return (
+    <div
+      className="absolute inset-0 z-0"
+      style={{
+        background: isDarkMode ? darkGradient : lightGradient,
+      }}
+    />
+  );
+};
+
 const Pupil = ({ size = 12, maxDistance = 5, pupilColor = "black", forceLookX, forceLookY }) => {
   const [mouseX, setMouseX] = useState(0);
   const [mouseY, setMouseY] = useState(0);
@@ -160,6 +187,7 @@ export default function Login() {
   const [isTyping, setIsTyping] = useState(false);
   const [isLookingAtEachOther, setIsLookingAtEachOther] = useState(false);
   const [isPurplePeeking, setIsPurplePeeking] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(false);
   const purpleRef = useRef(null);
   const blackRef = useRef(null);
   const yellowRef = useRef(null);
@@ -173,6 +201,26 @@ export default function Login() {
 
     window.addEventListener("mousemove", handleMouseMove);
     return () => window.removeEventListener("mousemove", handleMouseMove);
+  }, []);
+
+  useEffect(() => {
+    const checkDark = () =>
+      typeof document !== "undefined" &&
+      (document.documentElement.classList.contains("dark-mode") ||
+        document.documentElement.classList.contains("dark"));
+
+    setIsDarkMode(checkDark());
+
+    const observer =
+      typeof MutationObserver !== "undefined"
+        ? new MutationObserver(() => setIsDarkMode(checkDark()))
+        : null;
+
+    if (observer && typeof document !== "undefined") {
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    }
+
+    return () => observer?.disconnect();
   }, []);
 
   useEffect(() => {
@@ -281,15 +329,18 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden grid lg:grid-cols-2">
-      <div className="relative hidden lg:flex flex-col bg-gradient-to-br from-primary/90 via-primary to-primary/80 px-12 pt-12 pb-0 text-primary-foreground">
-        <div className="relative z-20">
-          <div className="flex items-center gap-2 text-lg font-semibold">
-            <Link to="/">
-              <img
-                src={`${process.env.PUBLIC_URL || ""}/feud-logo.png`}
-                alt="FEUD"
-                className="h-20 object-contain"
+    <div className="relative min-h-screen overflow-hidden">
+      <AuroraBackground isDarkMode={isDarkMode} />
+
+      <div className="relative z-10 min-h-screen lg:h-screen lg:overflow-hidden grid lg:grid-cols-2">
+        <div className="relative hidden lg:flex flex-col bg-gradient-to-br from-primary/90 via-primary to-primary/80 px-12 pt-12 pb-0 text-primary-foreground">
+          <div className="relative z-20">
+            <div className="flex items-center gap-2 text-lg font-semibold">
+              <Link to="/">
+                <img
+                  src={`${process.env.PUBLIC_URL || ""}/feud-logo.png`}
+                  alt="FEUD"
+                  className="h-20 object-contain"
                 onError={(e) => {
                   e.currentTarget.onerror = null;
                   e.currentTarget.src = `${process.env.PUBLIC_URL || ""}/logo192.png`;
@@ -297,9 +348,9 @@ export default function Login() {
               />
             </Link>
           </div>
-        </div>
+          </div>
 
-        <div className="relative z-20 mt-auto flex items-end justify-center h-[500px]">
+          <div className="relative z-20 mt-auto flex items-end justify-center h-[500px]">
           <div className="relative" style={{ width: "550px", height: "400px" }}>
             <div
               ref={purpleRef}
@@ -512,15 +563,15 @@ export default function Login() {
               />
             </div>
           </div>
+          </div>
+
+          <div className="absolute inset-0 bg-grid-white/[0.05] bg-[size:20px_20px]" />
+          <div className="absolute top-1/4 right-1/4 size-64 bg-primary-foreground/10 rounded-full blur-3xl" />
+          <div className="absolute bottom-1/4 left-1/4 size-96 bg-primary-foreground/5 rounded-full blur-3xl" />
         </div>
 
-        <div className="absolute inset-0 bg-grid-white/[0.05] bg-[size:20px_20px]" />
-        <div className="absolute top-1/4 right-1/4 size-64 bg-primary-foreground/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 left-1/4 size-96 bg-primary-foreground/5 rounded-full blur-3xl" />
-      </div>
-
-      <div className="flex items-center justify-center p-8 bg-background">
-        <div className="w-full max-w-[420px]">
+        <div className="flex items-center justify-center p-8 bg-background">
+          <div className="w-full max-w-[420px]">
           <div className="lg:hidden flex items-center justify-center gap-2 text-lg font-semibold mb-12">
             <Link to="/">
               <img
@@ -609,13 +660,14 @@ export default function Login() {
           </Button>
         </form>
 
-          <div className="text-center text-sm text-muted-foreground dark:text-gray-300 mt-8">
-            Don't have an account?{" "}
-            <Link to="/signup" className="text-foreground font-medium hover:underline">
-              Sign Up
-            </Link>
-          </div>
+        <div className="text-center text-sm text-muted-foreground dark:text-gray-300 mt-8">
+          Don't have an account?{" "}
+          <Link to="/signup" className="text-foreground font-medium hover:underline">
+            Sign Up
+          </Link>
         </div>
+        </div>
+      </div>
       </div>
     </div>
   );
