@@ -129,16 +129,12 @@
     "/payment_checkout": {
       "post": {
         "operationId": "Payment/payment_checkout|POST",
-        "summary": "Initiates a Stripe payment intent for a game pass purchase. Validates game existence and entry fee, creates pending database records, and returns the Stripe client secret.",
-        "description": "Initiates a Stripe payment intent for a game pass purchase. Validates game existence and entry fee, creates pending database records, and returns the Stripe client secret.\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E required",
+        "summary": "Initiates a Stripe payment intent for a feud entry and returns the client secret.",
+        "description": "Initiates a Stripe payment intent for a feud entry and returns the client secret.\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E not required",
         "tags": [
           "payment_checkout"
         ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
+        "security": [],
         "parameters": [],
         "responses": {
           "200": {
@@ -152,6 +148,15 @@
                       "type": "string"
                     },
                     "payment_id": {
+                      "type": "string"
+                    },
+                    "entry_id": {
+                      "type": "string"
+                    },
+                    "player_id": {
+                      "type": "string"
+                    },
+                    "registration": {
                       "type": "string"
                     }
                   }
@@ -184,14 +189,38 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "game_id": {
+                  "feud_id": {
                     "type": "integer",
                     "format": "int64",
-                    "description": "The ID of the game to purchase a pass for"
+                    "description": "Feud id to purchase an entry for"
+                  },
+                  "full_name": {
+                    "type": "string",
+                    "description": "Registration details"
+                  },
+                  "email": {
+                    "type": "string",
+                    "description": ""
+                  },
+                  "address": {
+                    "type": "string",
+                    "description": ""
+                  },
+                  "phone": {
+                    "type": "string",
+                    "description": ""
+                  },
+                  "username": {
+                    "type": "string",
+                    "description": ""
+                  },
+                  "referral_code": {
+                    "type": "string",
+                    "description": "Optional referral code used by the entrant"
                   }
                 },
                 "required": [
-                  "game_id"
+                  "feud_id"
                 ]
               }
             },
@@ -199,14 +228,38 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "game_id": {
+                  "feud_id": {
                     "type": "integer",
                     "format": "int64",
-                    "description": "The ID of the game to purchase a pass for"
+                    "description": "Feud id to purchase an entry for"
+                  },
+                  "full_name": {
+                    "type": "string",
+                    "description": "Registration details"
+                  },
+                  "email": {
+                    "type": "string",
+                    "description": ""
+                  },
+                  "address": {
+                    "type": "string",
+                    "description": ""
+                  },
+                  "phone": {
+                    "type": "string",
+                    "description": ""
+                  },
+                  "username": {
+                    "type": "string",
+                    "description": ""
+                  },
+                  "referral_code": {
+                    "type": "string",
+                    "description": "Optional referral code used by the entrant"
                   }
                 },
                 "required": [
-                  "game_id"
+                  "feud_id"
                 ]
               }
             }
@@ -464,6 +517,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "user_id": {
                     "type": "integer",
                     "format": "int64",
@@ -509,6 +568,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "user_id": {
                     "type": "integer",
                     "format": "int64",
@@ -731,6 +796,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "user_id": {
                     "type": "integer",
                     "format": "int64",
@@ -776,6 +847,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "user_id": {
                     "type": "integer",
                     "format": "int64",
@@ -880,11 +957,179 @@
         }
       }
     },
+    "/stripe_connect_onboarding": {
+      "post": {
+        "operationId": "Payment/stripe_connect_onboarding|POST",
+        "summary": "Create or refresh a Stripe Connect onboarding link for the seller",
+        "description": "Create or refresh a Stripe Connect onboarding link for the seller\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E required",
+        "tags": [
+          "stripe_connect_onboarding"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "account_link": {
+                      "type": "string"
+                    },
+                    "account_id": {
+                      "type": "string"
+                    },
+                    "charges_enabled": {
+                      "type": "string"
+                    },
+                    "payouts_enabled": {
+                      "type": "string"
+                    },
+                    "details_submitted": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "return_url": {
+                    "type": "string",
+                    "description": "URL to return after onboarding"
+                  },
+                  "refresh_url": {
+                    "type": "string",
+                    "description": "URL to refresh onboarding if the user abandons"
+                  }
+                },
+                "required": [
+                  "return_url",
+                  "refresh_url"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "return_url": {
+                    "type": "string",
+                    "description": "URL to return after onboarding"
+                  },
+                  "refresh_url": {
+                    "type": "string",
+                    "description": "URL to refresh onboarding if the user abandons"
+                  }
+                },
+                "required": [
+                  "return_url",
+                  "refresh_url"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stripe_connect_status": {
+      "get": {
+        "operationId": "Payment/stripe_connect_status|GET",
+        "summary": "Fetch Stripe Connect account status for the seller",
+        "description": "Fetch Stripe Connect account status for the seller\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E required",
+        "tags": [
+          "stripe_connect_status"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "connected": {
+                      "type": "string"
+                    },
+                    "account_id": {
+                      "type": "string"
+                    },
+                    "charges_enabled": {
+                      "type": "string"
+                    },
+                    "payouts_enabled": {
+                      "type": "string"
+                    },
+                    "details_submitted": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        }
+      }
+    },
     "/stripe_webhook": {
       "post": {
         "operationId": "Payment/stripe_webhook|POST",
-        "summary": "Handles Stripe webhook events to update payment statuses, issue game passes, and manage referral bonuses.",
-        "description": "Handles Stripe webhook events to update payment statuses, issue game passes, and manage referral bonuses.\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E not required",
+        "summary": "Handles Stripe webhook events for feud payments and referral retries.",
+        "description": "Handles Stripe webhook events for feud payments and referral retries.\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E not required",
         "tags": [
           "stripe_webhook"
         ],
@@ -923,107 +1168,6 @@
           },
           "500": {
             "description": "Unexpected error"
-          }
-        }
-      }
-    },
-    "/webhook_receiver": {
-      "post": {
-        "operationId": "Payment/webhook_receiver|POST",
-        "summary": "Final response for the webhook.\nInput for the webhook ID (e.g., from Stripe) and the signature header.",
-        "description": "Final response for the webhook.\nInput for the webhook ID (e.g., from Stripe) and the signature header.\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E not required",
-        "tags": [
-          "webhook_receiver"
-        ],
-        "security": [],
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Success!",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "webhook_id": {
-                      "type": "string"
-                    },
-                    "event_type": {
-                      "type": "string"
-                    },
-                    "processing_status": {
-                      "type": "string"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "related_id": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Input Error. Check the request payload for issues."
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Access denied. Additional privileges are needed access the requested resource."
-          },
-          "404": {
-            "description": "Not Found. The requested resource does not exist."
-          },
-          "429": {
-            "description": "Rate Limited. Too many requests."
-          },
-          "500": {
-            "description": "Unexpected error"
-          }
-        },
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "webhook_id": {
-                    "type": "string",
-                    "description": "Identifier for the webhook event, if provided by the sender."
-                  },
-                  "stripe_signature_header": {
-                    "type": "string",
-                    "description": "The 'Stripe-Signature' header for webhook authenticity verification."
-                  }
-                },
-                "required": [
-                  "webhook_id",
-                  "stripe_signature_header"
-                ]
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "webhook_id": {
-                    "type": "string",
-                    "description": "Identifier for the webhook event, if provided by the sender."
-                  },
-                  "stripe_signature_header": {
-                    "type": "string",
-                    "description": "The 'Stripe-Signature' header for webhook authenticity verification."
-                  }
-                },
-                "required": [
-                  "webhook_id",
-                  "stripe_signature_header"
-                ]
-              }
-            }
           }
         }
       }

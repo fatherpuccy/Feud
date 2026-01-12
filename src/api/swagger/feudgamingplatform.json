@@ -339,15 +339,15 @@
                           "type": "string",
                           "description": "game status"
                         },
+                        "entry_fee": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "the game entry fee"
+                        },
                         "total_players": {
                           "type": "integer",
                           "format": "int64",
                           "description": ""
-                        },
-                        "winner_prize": {
-                          "type": "integer",
-                          "format": "int64",
-                          "description": "winner prize"
                         },
                         "total_revenue": {
                           "type": "number",
@@ -357,15 +357,15 @@
                           "type": "number",
                           "description": ""
                         },
+                        "winner_prize": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "winner prize"
+                        },
                         "total_winners": {
                           "type": "integer",
                           "format": "int64",
                           "description": ""
-                        },
-                        "entry_fee": {
-                          "type": "integer",
-                          "format": "int64",
-                          "description": "the game entry fee"
                         },
                         "relation_to_gamepass": {
                           "type": "array",
@@ -374,12 +374,6 @@
                             "format": "int64",
                             "description": "relationship between games and the game passes"
                           }
-                        },
-                        "max_attempts": {
-                          "type": "integer",
-                          "format": "int64",
-                          "description": "How many attempts a player can make without bonus.",
-                          "default": "1"
                         },
                         "attempt_bonus_enabled": {
                           "type": "boolean",
@@ -508,6 +502,1922 @@
         }
       }
     },
+    "/current_rank": {
+      "get": {
+        "operationId": "Feud Gaming Platform/current_rank|GET",
+        "summary": "Returns the current rank for a user in a specific game without requiring a new score submission.",
+        "description": "Returns the current rank for a user in a specific game without requiring a new score submission.\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E required",
+        "tags": [
+          "current_rank"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "game_id",
+            "in": "query",
+            "description": "Game to evaluate.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "query",
+            "description": "Optional override; defaults to the authenticated user.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": "0"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "game_id": {
+                      "type": "string"
+                    },
+                    "user_id": {
+                      "type": "string"
+                    },
+                    "rank": {
+                      "type": "string"
+                    },
+                    "best_time_ms": {
+                      "type": "string"
+                    },
+                    "attempts": {
+                      "type": "string"
+                    },
+                    "total_players": {
+                      "type": "string"
+                    },
+                    "game_status": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        }
+      }
+    },
+    "/feud/visit_summary": {
+      "get": {
+        "operationId": "Feud Gaming Platform/feud/visit_summary|GET",
+        "summary": "Get visit counts per feud for a seller",
+        "description": "Get visit counts per feud for a seller\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E required",
+        "tags": [
+          "feud"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "seller_user_id",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": "0"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": ""
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        }
+      }
+    },
+    "/feud/{feud_id}/attempt": {
+      "post": {
+        "operationId": "Feud Gaming Platform/feud/{feud_id}/attempt|POST",
+        "summary": "Submit a feud attempt time",
+        "description": "Submit a feud attempt time\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E required",
+        "tags": [
+          "feud"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "feud_id",
+            "in": "path",
+            "description": "Feud id for the attempt",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": ""
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "time_ms": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "Completion time in milliseconds"
+                  }
+                },
+                "required": [
+                  "time_ms"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "time_ms": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "Completion time in milliseconds"
+                  }
+                },
+                "required": [
+                  "time_ms"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/feud/{feud_id}/cancel": {
+      "post": {
+        "operationId": "Feud Gaming Platform/feud/{feud_id}/cancel|POST",
+        "summary": "Cancel a feud before it starts",
+        "description": "Cancel a feud before it starts\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E required",
+        "tags": [
+          "feud"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "feud_id",
+            "in": "path",
+            "description": "Feud id to cancel",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": ""
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        }
+      }
+    },
+    "/feud/{feud_id}/confirm_receipt": {
+      "post": {
+        "operationId": "Feud Gaming Platform/feud/{feud_id}/confirm_receipt|POST",
+        "summary": "Confirm receipt of the item (winner only)",
+        "description": "Confirm receipt of the item (winner only)\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E required",
+        "tags": [
+          "feud"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "feud_id",
+            "in": "path",
+            "description": "Feud id to confirm",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": ""
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        }
+      }
+    },
+    "/feud/{feud_id}/dispute/refund": {
+      "post": {
+        "operationId": "Feud Gaming Platform/feud/{feud_id}/dispute/refund|POST",
+        "summary": "Resolve a dispute with refunds",
+        "description": "Resolve a dispute with refunds\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E required",
+        "tags": [
+          "feud"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "feud_id",
+            "in": "path",
+            "description": "Feud id to refund",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": ""
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "resolution_notes": {
+                    "type": "string",
+                    "description": "Optional resolution notes"
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "resolution_notes": {
+                    "type": "string",
+                    "description": "Optional resolution notes"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/feud/{feud_id}/dispute/release": {
+      "post": {
+        "operationId": "Feud Gaming Platform/feud/{feud_id}/dispute/release|POST",
+        "summary": "Resolve a dispute by releasing payout",
+        "description": "Resolve a dispute by releasing payout\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E required",
+        "tags": [
+          "feud"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "feud_id",
+            "in": "path",
+            "description": "Feud id to release",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": ""
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "resolution_notes": {
+                    "type": "string",
+                    "description": "Optional resolution notes"
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "resolution_notes": {
+                    "type": "string",
+                    "description": "Optional resolution notes"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/feud/{feud_id}/dispute": {
+      "post": {
+        "operationId": "Feud Gaming Platform/feud/{feud_id}/dispute|POST",
+        "summary": "Open a dispute for a feud",
+        "description": "Open a dispute for a feud\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E required",
+        "tags": [
+          "feud"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "feud_id",
+            "in": "path",
+            "description": "Feud id to dispute",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": ""
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "description": "Reason for the dispute"
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "description": "Reason for the dispute"
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/feud/{feud_id}/join": {
+      "post": {
+        "operationId": "Feud Gaming Platform/feud/{feud_id}/join|POST",
+        "summary": "Join a feud (creates pending entry)",
+        "description": "Join a feud (creates pending entry)\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E required",
+        "tags": [
+          "feud"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "feud_id",
+            "in": "path",
+            "description": "Feud id to join",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": ""
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        }
+      }
+    },
+    "/feud/{feud_id}/leaderboard": {
+      "get": {
+        "operationId": "Feud Gaming Platform/feud/{feud_id}/leaderboard|GET",
+        "summary": "List best times for a feud",
+        "description": "List best times for a feud\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E not required",
+        "tags": [
+          "feud"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "feud_id",
+            "in": "path",
+            "description": "Feud id for leaderboard",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": "1"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Items per page",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": "50"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "itemsReceived": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "curPage": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "nextPage": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "",
+                      "nullable": true
+                    },
+                    "prevPage": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "",
+                      "nullable": true
+                    },
+                    "offset": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "perPage": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "itemsTotal": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "pageTotal": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": ""
+                          },
+                          "created_at": {
+                            "type": "number",
+                            "format": "timestamptz",
+                            "description": "",
+                            "default": "now"
+                          },
+                          "feud_id": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": ""
+                          },
+                          "user_id": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": ""
+                          },
+                          "payment_id": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": ""
+                          },
+                          "status": {
+                            "type": "string",
+                            "description": "",
+                            "enum": [
+                              "pending_payment",
+                              "paid",
+                              "refunded",
+                              "cancelled"
+                            ]
+                          },
+                          "best_time_ms": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": ""
+                          },
+                          "best_attempt_id": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": ""
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        }
+      }
+    },
+    "/feud/{feud_id}/resolve_winner": {
+      "post": {
+        "operationId": "Feud Gaming Platform/feud/{feud_id}/resolve_winner|POST",
+        "summary": "Resolve feud winner after end time",
+        "description": "Resolve feud winner after end time\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E required",
+        "tags": [
+          "feud"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "feud_id",
+            "in": "path",
+            "description": "Feud id to resolve",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": ""
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        }
+      }
+    },
+    "/feud/{feud_id}/visit": {
+      "post": {
+        "operationId": "Feud Gaming Platform/feud/{feud_id}/visit|POST",
+        "summary": "Record a visit to a feud",
+        "description": "Record a visit to a feud\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E not required",
+        "tags": [
+          "feud"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "feud_id",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": ""
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        }
+      }
+    },
+    "/feud/{feud_id}": {
+      "get": {
+        "operationId": "Feud Gaming Platform/feud/{feud_id}|GET",
+        "summary": "Get feud by id",
+        "description": "Get feud by id\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E not required",
+        "tags": [
+          "feud"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "feud_id",
+            "in": "path",
+            "description": "Feud id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "created_at": {
+                      "type": "number",
+                      "format": "timestamptz",
+                      "description": "",
+                      "default": "now"
+                    },
+                    "seller_user_id": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "description": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "item_specifics": {
+                      "type": "object",
+                      "description": "Item specifics captured at listing time (label/value pairs).",
+                      "nullable": true
+                    },
+                    "game_id": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "start_time": {
+                      "type": "number",
+                      "format": "timestamptz",
+                      "description": ""
+                    },
+                    "end_time": {
+                      "type": "number",
+                      "format": "timestamptz",
+                      "description": ""
+                    },
+                    "entry_fee_usd": {
+                      "type": "number",
+                      "description": ""
+                    },
+                    "platform_fee_percent": {
+                      "type": "number",
+                      "description": "",
+                      "default": "6"
+                    },
+                    "players_count": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "revenue_usd": {
+                      "type": "number",
+                      "description": ""
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "",
+                      "enum": [
+                        "draft",
+                        "active",
+                        "ended",
+                        "pending_confirmation",
+                        "completed",
+                        "cancelled",
+                        "disputed",
+                        "refunded"
+                      ]
+                    },
+                    "winner_user_id": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "winner_time_ms": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "item_media": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "access": {
+                            "type": "string",
+                            "description": "",
+                            "enum": [
+                              "public",
+                              "private"
+                            ],
+                            "default": "public"
+                          },
+                          "path": {
+                            "type": "string",
+                            "description": ""
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": ""
+                          },
+                          "type": {
+                            "type": "string",
+                            "description": ""
+                          },
+                          "size": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": ""
+                          },
+                          "mime": {
+                            "type": "string",
+                            "description": ""
+                          },
+                          "meta": {
+                            "type": "object",
+                            "description": ""
+                          },
+                          "url": {
+                            "type": "string",
+                            "description": "",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "Feud Gaming Platform/feud/{feud_id}|PATCH",
+        "summary": "Update feud listing",
+        "description": "Update feud listing\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E required",
+        "tags": [
+          "feud"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "feud_id",
+            "in": "path",
+            "description": "Feud id to update",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": ""
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "Item title for the feud listing"
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "Item description for the feud listing"
+                  },
+                  "item_specifics": {
+                    "type": "object",
+                    "description": "Optional item specifics as JSON (label/value pairs)",
+                    "nullable": true
+                  },
+                  "game_id": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "Game id from the game library"
+                  },
+                  "end_time": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "Feud end time"
+                  },
+                  "entry_fee_usd": {
+                    "type": "number",
+                    "description": "Entry fee in USD (max $20)"
+                  },
+                  "item_media": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "access": {
+                          "type": "string",
+                          "description": "",
+                          "enum": [
+                            "public",
+                            "private"
+                          ],
+                          "default": "public"
+                        },
+                        "path": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "type": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "size": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": ""
+                        },
+                        "mime": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "meta": {
+                          "type": "object",
+                          "description": ""
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "name",
+                        "type",
+                        "size",
+                        "mime",
+                        "meta"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "title",
+                  "description",
+                  "game_id",
+                  "end_time",
+                  "entry_fee_usd"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "Item title for the feud listing"
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "Item description for the feud listing"
+                  },
+                  "item_specifics": {
+                    "type": "object",
+                    "description": "Optional item specifics as JSON (label/value pairs)",
+                    "nullable": true
+                  },
+                  "game_id": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "Game id from the game library"
+                  },
+                  "end_time": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "Feud end time"
+                  },
+                  "entry_fee_usd": {
+                    "type": "number",
+                    "description": "Entry fee in USD (max $20)"
+                  },
+                  "item_media": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "access": {
+                          "type": "string",
+                          "description": "",
+                          "enum": [
+                            "public",
+                            "private"
+                          ],
+                          "default": "public"
+                        },
+                        "path": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "type": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "size": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": ""
+                        },
+                        "mime": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "meta": {
+                          "type": "object",
+                          "description": ""
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "name",
+                        "type",
+                        "size",
+                        "mime",
+                        "meta"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "title",
+                  "description",
+                  "game_id",
+                  "end_time",
+                  "entry_fee_usd"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/feud": {
+      "get": {
+        "operationId": "Feud Gaming Platform/feud|GET",
+        "summary": "List feuds with optional filters",
+        "description": "List feuds with optional filters\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E not required",
+        "tags": [
+          "feud"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Optional feud status filter",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "scheduled",
+                "active",
+                "ended",
+                "pending_confirmation",
+                "completed",
+                "cancelled",
+                "disputed",
+                "refunded"
+              ],
+              "default": ""
+            }
+          },
+          {
+            "name": "seller_user_id",
+            "in": "query",
+            "description": "Optional seller user id filter",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": "0"
+            }
+          },
+          {
+            "name": "game_id",
+            "in": "query",
+            "description": "Optional game id filter",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": "0"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": "1"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Items per page",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": "25"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "itemsReceived": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "curPage": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "nextPage": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "",
+                      "nullable": true
+                    },
+                    "prevPage": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "",
+                      "nullable": true
+                    },
+                    "offset": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "perPage": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "itemsTotal": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "pageTotal": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": ""
+                          },
+                          "created_at": {
+                            "type": "number",
+                            "format": "timestamptz",
+                            "description": "",
+                            "default": "now"
+                          },
+                          "seller_user_id": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": ""
+                          },
+                          "title": {
+                            "type": "string",
+                            "description": ""
+                          },
+                          "description": {
+                            "type": "string",
+                            "description": ""
+                          },
+                          "item_specifics": {
+                            "type": "object",
+                            "description": "Item specifics captured at listing time (label/value pairs).",
+                            "nullable": true
+                          },
+                          "game_id": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": ""
+                          },
+                          "start_time": {
+                            "type": "number",
+                            "format": "timestamptz",
+                            "description": ""
+                          },
+                          "end_time": {
+                            "type": "number",
+                            "format": "timestamptz",
+                            "description": ""
+                          },
+                          "entry_fee_usd": {
+                            "type": "number",
+                            "description": ""
+                          },
+                          "platform_fee_percent": {
+                            "type": "number",
+                            "description": "",
+                            "default": "6"
+                          },
+                          "players_count": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": ""
+                          },
+                          "revenue_usd": {
+                            "type": "number",
+                            "description": ""
+                          },
+                          "status": {
+                            "type": "string",
+                            "description": "",
+                            "enum": [
+                              "draft",
+                              "active",
+                              "ended",
+                              "pending_confirmation",
+                              "completed",
+                              "cancelled",
+                              "disputed",
+                              "refunded"
+                            ]
+                          },
+                          "winner_user_id": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": ""
+                          },
+                          "winner_time_ms": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": ""
+                          },
+                          "item_media": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "access": {
+                                  "type": "string",
+                                  "description": "",
+                                  "enum": [
+                                    "public",
+                                    "private"
+                                  ],
+                                  "default": "public"
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "description": ""
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "description": ""
+                                },
+                                "type": {
+                                  "type": "string",
+                                  "description": ""
+                                },
+                                "size": {
+                                  "type": "integer",
+                                  "format": "int64",
+                                  "description": ""
+                                },
+                                "mime": {
+                                  "type": "string",
+                                  "description": ""
+                                },
+                                "meta": {
+                                  "type": "object",
+                                  "description": ""
+                                },
+                                "url": {
+                                  "type": "string",
+                                  "description": "",
+                                  "nullable": true
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "Feud Gaming Platform/feud|POST",
+        "summary": "Create feud listing",
+        "description": "Create feud listing\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E required",
+        "tags": [
+          "feud"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": ""
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "Item title for the feud listing"
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "Item description for the feud listing"
+                  },
+                  "item_specifics": {
+                    "type": "object",
+                    "description": "Optional item specifics as JSON (label/value pairs)",
+                    "nullable": true
+                  },
+                  "game_id": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "Game id from the game library"
+                  },
+                  "end_time": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "Feud end time"
+                  },
+                  "entry_fee_usd": {
+                    "type": "number",
+                    "description": "Entry fee in USD (max $20)"
+                  },
+                  "item_media": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "access": {
+                          "type": "string",
+                          "description": "",
+                          "enum": [
+                            "public",
+                            "private"
+                          ],
+                          "default": "public"
+                        },
+                        "path": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "type": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "size": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": ""
+                        },
+                        "mime": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "meta": {
+                          "type": "object",
+                          "description": ""
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "name",
+                        "type",
+                        "size",
+                        "mime",
+                        "meta"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "title",
+                  "description",
+                  "game_id",
+                  "end_time",
+                  "entry_fee_usd"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "Item title for the feud listing"
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "Item description for the feud listing"
+                  },
+                  "item_specifics": {
+                    "type": "object",
+                    "description": "Optional item specifics as JSON (label/value pairs)",
+                    "nullable": true
+                  },
+                  "game_id": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "Game id from the game library"
+                  },
+                  "end_time": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "Feud end time"
+                  },
+                  "entry_fee_usd": {
+                    "type": "number",
+                    "description": "Entry fee in USD (max $20)"
+                  },
+                  "item_media": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "access": {
+                          "type": "string",
+                          "description": "",
+                          "enum": [
+                            "public",
+                            "private"
+                          ],
+                          "default": "public"
+                        },
+                        "path": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "type": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "size": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": ""
+                        },
+                        "mime": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "meta": {
+                          "type": "object",
+                          "description": ""
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "name",
+                        "type",
+                        "size",
+                        "mime",
+                        "meta"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "title",
+                  "description",
+                  "game_id",
+                  "end_time",
+                  "entry_fee_usd"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/game/{game_id}": {
       "delete": {
         "operationId": "Feud Gaming Platform/game/{game_id}|DELETE",
@@ -626,15 +2536,15 @@
                       "type": "string",
                       "description": "game status"
                     },
+                    "entry_fee": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "the game entry fee"
+                    },
                     "total_players": {
                       "type": "integer",
                       "format": "int64",
                       "description": ""
-                    },
-                    "winner_prize": {
-                      "type": "integer",
-                      "format": "int64",
-                      "description": "winner prize"
                     },
                     "total_revenue": {
                       "type": "number",
@@ -644,15 +2554,15 @@
                       "type": "number",
                       "description": ""
                     },
+                    "winner_prize": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "winner prize"
+                    },
                     "total_winners": {
                       "type": "integer",
                       "format": "int64",
                       "description": ""
-                    },
-                    "entry_fee": {
-                      "type": "integer",
-                      "format": "int64",
-                      "description": "the game entry fee"
                     },
                     "relation_to_gamepass": {
                       "type": "array",
@@ -661,12 +2571,6 @@
                         "format": "int64",
                         "description": "relationship between games and the game passes"
                       }
-                    },
-                    "max_attempts": {
-                      "type": "integer",
-                      "format": "int64",
-                      "description": "How many attempts a player can make without bonus.",
-                      "default": "1"
                     },
                     "attempt_bonus_enabled": {
                       "type": "boolean",
@@ -849,15 +2753,15 @@
                       "type": "string",
                       "description": "game status"
                     },
+                    "entry_fee": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "the game entry fee"
+                    },
                     "total_players": {
                       "type": "integer",
                       "format": "int64",
                       "description": ""
-                    },
-                    "winner_prize": {
-                      "type": "integer",
-                      "format": "int64",
-                      "description": "winner prize"
                     },
                     "total_revenue": {
                       "type": "number",
@@ -867,15 +2771,15 @@
                       "type": "number",
                       "description": ""
                     },
+                    "winner_prize": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "winner prize"
+                    },
                     "total_winners": {
                       "type": "integer",
                       "format": "int64",
                       "description": ""
-                    },
-                    "entry_fee": {
-                      "type": "integer",
-                      "format": "int64",
-                      "description": "the game entry fee"
                     },
                     "relation_to_gamepass": {
                       "type": "array",
@@ -884,12 +2788,6 @@
                         "format": "int64",
                         "description": "relationship between games and the game passes"
                       }
-                    },
-                    "max_attempts": {
-                      "type": "integer",
-                      "format": "int64",
-                      "description": "How many attempts a player can make without bonus.",
-                      "default": "1"
                     },
                     "attempt_bonus_enabled": {
                       "type": "boolean",
@@ -1014,6 +2912,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "title": {
                     "type": "string",
                     "description": ""
@@ -1038,15 +2942,15 @@
                     "type": "string",
                     "description": "game status"
                   },
+                  "entry_fee": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "the game entry fee"
+                  },
                   "total_players": {
                     "type": "integer",
                     "format": "int64",
                     "description": ""
-                  },
-                  "winner_prize": {
-                    "type": "integer",
-                    "format": "int64",
-                    "description": "winner prize"
                   },
                   "total_revenue": {
                     "type": "number",
@@ -1056,15 +2960,15 @@
                     "type": "number",
                     "description": ""
                   },
+                  "winner_prize": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "winner prize"
+                  },
                   "total_winners": {
                     "type": "integer",
                     "format": "int64",
                     "description": ""
-                  },
-                  "entry_fee": {
-                    "type": "integer",
-                    "format": "int64",
-                    "description": "the game entry fee"
                   },
                   "relation_to_gamepass": {
                     "type": "array",
@@ -1073,6 +2977,11 @@
                       "format": "int64",
                       "description": "relationship between games and the game passes"
                     }
+                  },
+                  "attempt_bonus_enabled": {
+                    "type": "boolean",
+                    "description": "If true, referrals can grant extra attempts.",
+                    "default": "1"
                   },
                   "video": {
                     "type": "object",
@@ -1175,6 +3084,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "title": {
                     "type": "string",
                     "description": ""
@@ -1199,15 +3114,15 @@
                     "type": "string",
                     "description": "game status"
                   },
+                  "entry_fee": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "the game entry fee"
+                  },
                   "total_players": {
                     "type": "integer",
                     "format": "int64",
                     "description": ""
-                  },
-                  "winner_prize": {
-                    "type": "integer",
-                    "format": "int64",
-                    "description": "winner prize"
                   },
                   "total_revenue": {
                     "type": "number",
@@ -1217,15 +3132,15 @@
                     "type": "number",
                     "description": ""
                   },
+                  "winner_prize": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "winner prize"
+                  },
                   "total_winners": {
                     "type": "integer",
                     "format": "int64",
                     "description": ""
-                  },
-                  "entry_fee": {
-                    "type": "integer",
-                    "format": "int64",
-                    "description": "the game entry fee"
                   },
                   "relation_to_gamepass": {
                     "type": "array",
@@ -1234,6 +3149,11 @@
                       "format": "int64",
                       "description": "relationship between games and the game passes"
                     }
+                  },
+                  "attempt_bonus_enabled": {
+                    "type": "boolean",
+                    "description": "If true, referrals can grant extra attempts.",
+                    "default": "1"
                   },
                   "video": {
                     "type": "object",
@@ -1332,6 +3252,362 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/game_library/{game_id}": {
+      "get": {
+        "operationId": "Feud Gaming Platform/game_library/{game_id}|GET",
+        "summary": "Get a game library record",
+        "description": "Get a game library record\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E not required",
+        "tags": [
+          "game_library"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "game_id",
+            "in": "path",
+            "description": "Game library id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "created_at": {
+                      "type": "number",
+                      "format": "timestamptz",
+                      "description": "",
+                      "default": "now"
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "description": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "levels_count": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "avg_duration_minutes": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "play_url": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "",
+                      "enum": [
+                        "active",
+                        "inactive"
+                      ]
+                    },
+                    "preview_video": {
+                      "type": "object",
+                      "properties": {
+                        "access": {
+                          "type": "string",
+                          "description": "",
+                          "enum": [
+                            "public",
+                            "private"
+                          ],
+                          "default": "public"
+                        },
+                        "path": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "type": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "size": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": ""
+                        },
+                        "mime": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "meta": {
+                          "type": "object",
+                          "description": ""
+                        },
+                        "url": {
+                          "type": "string",
+                          "description": "",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        }
+      }
+    },
+    "/game_library": {
+      "get": {
+        "operationId": "Feud Gaming Platform/game_library|GET",
+        "summary": "List games in the game library",
+        "description": "List games in the game library\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E not required",
+        "tags": [
+          "game_library"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Optional status filter (defaults to active)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive"
+              ],
+              "default": "active"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": "1"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Items per page",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": "25"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "itemsReceived": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "curPage": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "nextPage": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "",
+                      "nullable": true
+                    },
+                    "prevPage": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "",
+                      "nullable": true
+                    },
+                    "offset": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "perPage": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "itemsTotal": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "pageTotal": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": ""
+                          },
+                          "created_at": {
+                            "type": "number",
+                            "format": "timestamptz",
+                            "description": "",
+                            "default": "now"
+                          },
+                          "title": {
+                            "type": "string",
+                            "description": ""
+                          },
+                          "description": {
+                            "type": "string",
+                            "description": ""
+                          },
+                          "levels_count": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": ""
+                          },
+                          "avg_duration_minutes": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": ""
+                          },
+                          "play_url": {
+                            "type": "string",
+                            "description": ""
+                          },
+                          "status": {
+                            "type": "string",
+                            "description": "",
+                            "enum": [
+                              "active",
+                              "inactive"
+                            ]
+                          },
+                          "preview_video": {
+                            "type": "object",
+                            "properties": {
+                              "access": {
+                                "type": "string",
+                                "description": "",
+                                "enum": [
+                                  "public",
+                                  "private"
+                                ],
+                                "default": "public"
+                              },
+                              "path": {
+                                "type": "string",
+                                "description": ""
+                              },
+                              "name": {
+                                "type": "string",
+                                "description": ""
+                              },
+                              "type": {
+                                "type": "string",
+                                "description": ""
+                              },
+                              "size": {
+                                "type": "integer",
+                                "format": "int64",
+                                "description": ""
+                              },
+                              "mime": {
+                                "type": "string",
+                                "description": ""
+                              },
+                              "meta": {
+                                "type": "object",
+                                "description": ""
+                              },
+                              "url": {
+                                "type": "string",
+                                "description": "",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
           }
         }
       }
@@ -1562,6 +3838,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "purchase_date": {
                     "type": "number",
                     "format": "timestamptz",
@@ -1588,6 +3870,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "purchase_date": {
                     "type": "number",
                     "format": "timestamptz",
@@ -1839,6 +4127,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "purchase_date": {
                     "type": "number",
                     "format": "timestamptz",
@@ -1865,6 +4159,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "purchase_date": {
                     "type": "number",
                     "format": "timestamptz",
@@ -2378,6 +4678,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "game_id": {
                     "type": "integer",
                     "format": "int64",
@@ -2403,6 +4709,10 @@
                     "format": "int64",
                     "description": "Useful for displaying leaderboard positions later"
                   },
+                  "is_winner": {
+                    "type": "boolean",
+                    "description": "is the user a winner or not"
+                  },
                   "completion_time": {
                     "type": "integer",
                     "format": "int64",
@@ -2413,6 +4723,21 @@
                     "format": "int64",
                     "description": "\"Tracks the number of attempts by the user for this game.\"",
                     "default": "1"
+                  },
+                  "is_retry": {
+                    "type": "boolean",
+                    "description": "Marks whether this is a retry attempt.",
+                    "default": "false"
+                  },
+                  "bonus_used": {
+                    "type": "boolean",
+                    "description": "\"Marks if the retry was granted via referral bonus.\"",
+                    "default": "false"
+                  },
+                  "retry_granted": {
+                    "type": "boolean",
+                    "description": "Marks whether this player has been granted a retry opportunity.",
+                    "default": "false"
                   },
                   "retries_used": {
                     "type": "integer",
@@ -2425,7 +4750,8 @@
                   "user_id",
                   "joined_at",
                   "status",
-                  "rank"
+                  "rank",
+                  "is_winner"
                 ]
               }
             },
@@ -2433,6 +4759,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "game_id": {
                     "type": "integer",
                     "format": "int64",
@@ -2458,6 +4790,10 @@
                     "format": "int64",
                     "description": "Useful for displaying leaderboard positions later"
                   },
+                  "is_winner": {
+                    "type": "boolean",
+                    "description": "is the user a winner or not"
+                  },
                   "completion_time": {
                     "type": "integer",
                     "format": "int64",
@@ -2468,6 +4804,21 @@
                     "format": "int64",
                     "description": "\"Tracks the number of attempts by the user for this game.\"",
                     "default": "1"
+                  },
+                  "is_retry": {
+                    "type": "boolean",
+                    "description": "Marks whether this is a retry attempt.",
+                    "default": "false"
+                  },
+                  "bonus_used": {
+                    "type": "boolean",
+                    "description": "\"Marks if the retry was granted via referral bonus.\"",
+                    "default": "false"
+                  },
+                  "retry_granted": {
+                    "type": "boolean",
+                    "description": "Marks whether this player has been granted a retry opportunity.",
+                    "default": "false"
                   },
                   "retries_used": {
                     "type": "integer",
@@ -2480,7 +4831,8 @@
                   "user_id",
                   "joined_at",
                   "status",
-                  "rank"
+                  "rank",
+                  "is_winner"
                 ]
               }
             }
@@ -2723,6 +5075,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "game_id": {
                     "type": "integer",
                     "format": "int64",
@@ -2748,6 +5106,10 @@
                     "format": "int64",
                     "description": "Useful for displaying leaderboard positions later"
                   },
+                  "is_winner": {
+                    "type": "boolean",
+                    "description": "is the user a winner or not"
+                  },
                   "completion_time": {
                     "type": "integer",
                     "format": "int64",
@@ -2758,6 +5120,21 @@
                     "format": "int64",
                     "description": "\"Tracks the number of attempts by the user for this game.\"",
                     "default": "1"
+                  },
+                  "is_retry": {
+                    "type": "boolean",
+                    "description": "Marks whether this is a retry attempt.",
+                    "default": "false"
+                  },
+                  "bonus_used": {
+                    "type": "boolean",
+                    "description": "\"Marks if the retry was granted via referral bonus.\"",
+                    "default": "false"
+                  },
+                  "retry_granted": {
+                    "type": "boolean",
+                    "description": "Marks whether this player has been granted a retry opportunity.",
+                    "default": "false"
                   },
                   "retries_used": {
                     "type": "integer",
@@ -2770,7 +5147,8 @@
                   "user_id",
                   "joined_at",
                   "status",
-                  "rank"
+                  "rank",
+                  "is_winner"
                 ]
               }
             },
@@ -2778,6 +5156,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "game_id": {
                     "type": "integer",
                     "format": "int64",
@@ -2803,6 +5187,10 @@
                     "format": "int64",
                     "description": "Useful for displaying leaderboard positions later"
                   },
+                  "is_winner": {
+                    "type": "boolean",
+                    "description": "is the user a winner or not"
+                  },
                   "completion_time": {
                     "type": "integer",
                     "format": "int64",
@@ -2813,6 +5201,21 @@
                     "format": "int64",
                     "description": "\"Tracks the number of attempts by the user for this game.\"",
                     "default": "1"
+                  },
+                  "is_retry": {
+                    "type": "boolean",
+                    "description": "Marks whether this is a retry attempt.",
+                    "default": "false"
+                  },
+                  "bonus_used": {
+                    "type": "boolean",
+                    "description": "\"Marks if the retry was granted via referral bonus.\"",
+                    "default": "false"
+                  },
+                  "retry_granted": {
+                    "type": "boolean",
+                    "description": "Marks whether this player has been granted a retry opportunity.",
+                    "default": "false"
                   },
                   "retries_used": {
                     "type": "integer",
@@ -2825,7 +5228,8 @@
                   "user_id",
                   "joined_at",
                   "status",
-                  "rank"
+                  "rank",
+                  "is_winner"
                 ]
               }
             }
@@ -2888,15 +5292,15 @@
                         "type": "string",
                         "description": "game status"
                       },
+                      "entry_fee": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "the game entry fee"
+                      },
                       "total_players": {
                         "type": "integer",
                         "format": "int64",
                         "description": ""
-                      },
-                      "winner_prize": {
-                        "type": "integer",
-                        "format": "int64",
-                        "description": "winner prize"
                       },
                       "total_revenue": {
                         "type": "number",
@@ -2906,15 +5310,15 @@
                         "type": "number",
                         "description": ""
                       },
+                      "winner_prize": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "winner prize"
+                      },
                       "total_winners": {
                         "type": "integer",
                         "format": "int64",
                         "description": ""
-                      },
-                      "entry_fee": {
-                        "type": "integer",
-                        "format": "int64",
-                        "description": "the game entry fee"
                       },
                       "relation_to_gamepass": {
                         "type": "array",
@@ -2923,12 +5327,6 @@
                           "format": "int64",
                           "description": "relationship between games and the game passes"
                         }
-                      },
-                      "max_attempts": {
-                        "type": "integer",
-                        "format": "int64",
-                        "description": "How many attempts a player can make without bonus.",
-                        "default": "1"
                       },
                       "attempt_bonus_enabled": {
                         "type": "boolean",
@@ -3101,15 +5499,15 @@
                       "type": "string",
                       "description": "game status"
                     },
+                    "entry_fee": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "the game entry fee"
+                    },
                     "total_players": {
                       "type": "integer",
                       "format": "int64",
                       "description": ""
-                    },
-                    "winner_prize": {
-                      "type": "integer",
-                      "format": "int64",
-                      "description": "winner prize"
                     },
                     "total_revenue": {
                       "type": "number",
@@ -3119,15 +5517,15 @@
                       "type": "number",
                       "description": ""
                     },
+                    "winner_prize": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "winner prize"
+                    },
                     "total_winners": {
                       "type": "integer",
                       "format": "int64",
                       "description": ""
-                    },
-                    "entry_fee": {
-                      "type": "integer",
-                      "format": "int64",
-                      "description": "the game entry fee"
                     },
                     "relation_to_gamepass": {
                       "type": "array",
@@ -3136,12 +5534,6 @@
                         "format": "int64",
                         "description": "relationship between games and the game passes"
                       }
-                    },
-                    "max_attempts": {
-                      "type": "integer",
-                      "format": "int64",
-                      "description": "How many attempts a player can make without bonus.",
-                      "default": "1"
                     },
                     "attempt_bonus_enabled": {
                       "type": "boolean",
@@ -3266,6 +5658,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "title": {
                     "type": "string",
                     "description": ""
@@ -3290,15 +5688,15 @@
                     "type": "string",
                     "description": "game status"
                   },
+                  "entry_fee": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "the game entry fee"
+                  },
                   "total_players": {
                     "type": "integer",
                     "format": "int64",
                     "description": ""
-                  },
-                  "winner_prize": {
-                    "type": "integer",
-                    "format": "int64",
-                    "description": "winner prize"
                   },
                   "total_revenue": {
                     "type": "number",
@@ -3308,15 +5706,15 @@
                     "type": "number",
                     "description": ""
                   },
+                  "winner_prize": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "winner prize"
+                  },
                   "total_winners": {
                     "type": "integer",
                     "format": "int64",
                     "description": ""
-                  },
-                  "entry_fee": {
-                    "type": "integer",
-                    "format": "int64",
-                    "description": "the game entry fee"
                   },
                   "relation_to_gamepass": {
                     "type": "array",
@@ -3325,6 +5723,11 @@
                       "format": "int64",
                       "description": "relationship between games and the game passes"
                     }
+                  },
+                  "attempt_bonus_enabled": {
+                    "type": "boolean",
+                    "description": "If true, referrals can grant extra attempts.",
+                    "default": "1"
                   },
                   "video": {
                     "type": "object",
@@ -3427,6 +5830,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "title": {
                     "type": "string",
                     "description": ""
@@ -3451,15 +5860,15 @@
                     "type": "string",
                     "description": "game status"
                   },
+                  "entry_fee": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "the game entry fee"
+                  },
                   "total_players": {
                     "type": "integer",
                     "format": "int64",
                     "description": ""
-                  },
-                  "winner_prize": {
-                    "type": "integer",
-                    "format": "int64",
-                    "description": "winner prize"
                   },
                   "total_revenue": {
                     "type": "number",
@@ -3469,15 +5878,15 @@
                     "type": "number",
                     "description": ""
                   },
+                  "winner_prize": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "winner prize"
+                  },
                   "total_winners": {
                     "type": "integer",
                     "format": "int64",
                     "description": ""
-                  },
-                  "entry_fee": {
-                    "type": "integer",
-                    "format": "int64",
-                    "description": "the game entry fee"
                   },
                   "relation_to_gamepass": {
                     "type": "array",
@@ -3486,6 +5895,11 @@
                       "format": "int64",
                       "description": "relationship between games and the game passes"
                     }
+                  },
+                  "attempt_bonus_enabled": {
+                    "type": "boolean",
+                    "description": "If true, referrals can grant extra attempts.",
+                    "default": "1"
                   },
                   "video": {
                     "type": "object",
@@ -3647,16 +6061,15 @@
                         "description": "",
                         "nullable": true
                       },
+                      "entry_fee": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "the game entry fee"
+                      },
                       "total_players": {
                         "type": "integer",
                         "format": "int64",
                         "description": ""
-                      },
-                      "winner_prize": {
-                        "type": "integer",
-                        "format": "int64",
-                        "description": "",
-                        "nullable": true
                       },
                       "total_revenue": {
                         "type": "number",
@@ -3666,16 +6079,17 @@
                         "type": "number",
                         "description": ""
                       },
-                      "total_winners": {
+                      "winner_prize": {
                         "type": "integer",
                         "format": "int64",
                         "description": "",
                         "nullable": true
                       },
-                      "entry_fee": {
+                      "total_winners": {
                         "type": "integer",
                         "format": "int64",
-                        "description": "the game entry fee"
+                        "description": "",
+                        "nullable": true
                       },
                       "relation_to_gamepass": {
                         "type": "array",
@@ -3684,12 +6098,6 @@
                           "format": "int64",
                           "description": "relationship between games and the game passes"
                         }
-                      },
-                      "max_attempts": {
-                        "type": "integer",
-                        "format": "int64",
-                        "description": "How many attempts a player can make without bonus.",
-                        "default": "1"
                       },
                       "attempt_bonus_enabled": {
                         "type": "boolean",
@@ -3851,25 +6259,60 @@
                     "email": {
                       "type": "string",
                       "description": "",
-                      "format": "email",
-                      "nullable": true
+                      "format": "email"
                     },
                     "password": {
                       "type": "string",
                       "description": "",
-                      "format": "password",
-                      "nullable": true
+                      "format": "password"
                     },
-                    "name": {
+                    "first_name": {
                       "type": "string",
                       "description": ""
                     },
-                    "bio": {
+                    "last_name": {
                       "type": "string",
-                      "description": "user bio"
+                      "description": ""
+                    },
+                    "phone": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "country_of_residence": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "address_line1": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "address_line2": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "city": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "state_region": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "postal_code": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "stripe_account_id": {
+                      "type": "string",
+                      "description": ""
                     },
                     "referral_code": {
                       "type": "string",
+                      "description": ""
+                    },
+                    "referred_by": {
+                      "type": "integer",
+                      "format": "int64",
                       "description": ""
                     },
                     "total_games_played": {
@@ -3884,11 +6327,6 @@
                     },
                     "total_earnings": {
                       "type": "number",
-                      "description": ""
-                    },
-                    "referred_by": {
-                      "type": "integer",
-                      "format": "int64",
                       "description": ""
                     },
                     "relation_to_gamepass": {
@@ -3951,8 +6389,7 @@
                           "description": "",
                           "nullable": true
                         }
-                      },
-                      "nullable": true
+                      }
                     }
                   }
                 }
@@ -4167,16 +6604,15 @@
                         "description": "",
                         "nullable": true
                       },
+                      "entry_fee": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "the game entry fee"
+                      },
                       "total_players": {
                         "type": "integer",
                         "format": "int64",
                         "description": ""
-                      },
-                      "winner_prize": {
-                        "type": "integer",
-                        "format": "int64",
-                        "description": "",
-                        "nullable": true
                       },
                       "total_revenue": {
                         "type": "number",
@@ -4186,16 +6622,17 @@
                         "type": "number",
                         "description": ""
                       },
-                      "total_winners": {
+                      "winner_prize": {
                         "type": "integer",
                         "format": "int64",
                         "description": "",
                         "nullable": true
                       },
-                      "entry_fee": {
+                      "total_winners": {
                         "type": "integer",
                         "format": "int64",
-                        "description": "the game entry fee"
+                        "description": "",
+                        "nullable": true
                       },
                       "relation_to_gamepass": {
                         "type": "array",
@@ -4204,12 +6641,6 @@
                           "format": "int64",
                           "description": "relationship between games and the game passes"
                         }
-                      },
-                      "max_attempts": {
-                        "type": "integer",
-                        "format": "int64",
-                        "description": "How many attempts a player can make without bonus.",
-                        "default": "1"
                       },
                       "attempt_bonus_enabled": {
                         "type": "boolean",
@@ -4809,6 +7240,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "game_id": {
                     "type": "integer",
                     "format": "int64",
@@ -4817,6 +7254,10 @@
                   "amount": {
                     "type": "number",
                     "description": "the amount earned by the platform"
+                  },
+                  "source": {
+                    "type": "string",
+                    "description": "type of revenue"
                   }
                 }
               }
@@ -4825,6 +7266,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "game_id": {
                     "type": "integer",
                     "format": "int64",
@@ -4833,6 +7280,10 @@
                   "amount": {
                     "type": "number",
                     "description": "the amount earned by the platform"
+                  },
+                  "source": {
+                    "type": "string",
+                    "description": "type of revenue"
                   }
                 }
               }
@@ -4982,6 +7433,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "game_id": {
                     "type": "integer",
                     "format": "int64",
@@ -4990,6 +7447,10 @@
                   "amount": {
                     "type": "number",
                     "description": "the amount earned by the platform"
+                  },
+                  "source": {
+                    "type": "string",
+                    "description": "type of revenue"
                   }
                 }
               }
@@ -4998,6 +7459,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "game_id": {
                     "type": "integer",
                     "format": "int64",
@@ -5006,6 +7473,10 @@
                   "amount": {
                     "type": "number",
                     "description": "the amount earned by the platform"
+                  },
+                  "source": {
+                    "type": "string",
+                    "description": "type of revenue"
                   }
                 }
               }
@@ -5360,6 +7831,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "approved": {
                     "type": "boolean",
                     "description": "",
@@ -5374,6 +7851,22 @@
                     "type": "integer",
                     "format": "int64",
                     "description": ""
+                  },
+                  "retry_granted": {
+                    "type": "boolean",
+                    "description": "Indicates if the referred user’s participation granted the referrer a retry.",
+                    "default": "false"
+                  },
+                  "retry_used": {
+                    "type": "boolean",
+                    "description": "Indicates if the referrer already used this retry opportunity.",
+                    "default": "false"
+                  },
+                  "retry_date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "The date/time when the retry was granted.",
+                    "nullable": true
                   }
                 }
               }
@@ -5382,6 +7875,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "approved": {
                     "type": "boolean",
                     "description": "",
@@ -5396,6 +7895,22 @@
                     "type": "integer",
                     "format": "int64",
                     "description": ""
+                  },
+                  "retry_granted": {
+                    "type": "boolean",
+                    "description": "Indicates if the referred user’s participation granted the referrer a retry.",
+                    "default": "false"
+                  },
+                  "retry_used": {
+                    "type": "boolean",
+                    "description": "Indicates if the referrer already used this retry opportunity.",
+                    "default": "false"
+                  },
+                  "retry_date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "The date/time when the retry was granted.",
+                    "nullable": true
                   }
                 }
               }
@@ -5662,6 +8177,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "approved": {
                     "type": "boolean",
                     "description": "",
@@ -5676,6 +8197,22 @@
                     "type": "integer",
                     "format": "int64",
                     "description": ""
+                  },
+                  "retry_granted": {
+                    "type": "boolean",
+                    "description": "Indicates if the referred user’s participation granted the referrer a retry.",
+                    "default": "false"
+                  },
+                  "retry_used": {
+                    "type": "boolean",
+                    "description": "Indicates if the referrer already used this retry opportunity.",
+                    "default": "false"
+                  },
+                  "retry_date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "The date/time when the retry was granted.",
+                    "nullable": true
                   }
                 }
               }
@@ -5684,6 +8221,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "approved": {
                     "type": "boolean",
                     "description": "",
@@ -5698,6 +8241,22 @@
                     "type": "integer",
                     "format": "int64",
                     "description": ""
+                  },
+                  "retry_granted": {
+                    "type": "boolean",
+                    "description": "Indicates if the referred user’s participation granted the referrer a retry.",
+                    "default": "false"
+                  },
+                  "retry_used": {
+                    "type": "boolean",
+                    "description": "Indicates if the referrer already used this retry opportunity.",
+                    "default": "false"
+                  },
+                  "retry_date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "The date/time when the retry was granted.",
+                    "nullable": true
                   }
                 }
               }
@@ -5934,6 +8493,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "user_id": {
                     "type": "integer",
                     "format": "int64",
@@ -5961,6 +8526,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "user_id": {
                     "type": "integer",
                     "format": "int64",
@@ -6143,6 +8714,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "user_id": {
                     "type": "integer",
                     "format": "int64",
@@ -6170,6 +8747,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "user_id": {
                     "type": "integer",
                     "format": "int64",
@@ -6366,6 +8949,425 @@
                   "game_id",
                   "completion_time"
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/upload": {
+      "post": {
+        "operationId": "Feud Gaming Platform/upload|POST",
+        "summary": "Upload a file and return attachment metadata for item media.",
+        "description": "Upload a file and return attachment metadata for item media.\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E required",
+        "tags": [
+          "upload"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "access": {
+                      "type": "string",
+                      "description": "",
+                      "enum": [
+                        "public",
+                        "private"
+                      ],
+                      "default": "public"
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "type": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "size": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "mime": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "meta": {
+                      "type": "object",
+                      "description": ""
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": ""
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user/update_profile": {
+      "patch": {
+        "operationId": "Feud Gaming Platform/user/update_profile|PATCH",
+        "summary": "",
+        "description": "\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E required",
+        "tags": [
+          "user"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "created_at": {
+                      "type": "number",
+                      "format": "timestamptz",
+                      "description": "",
+                      "default": "now"
+                    },
+                    "username": {
+                      "type": "string",
+                      "description": "username"
+                    },
+                    "email": {
+                      "type": "string",
+                      "description": "",
+                      "format": "email"
+                    },
+                    "password": {
+                      "type": "string",
+                      "description": "",
+                      "format": "password"
+                    },
+                    "first_name": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "last_name": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "phone": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "country_of_residence": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "address_line1": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "address_line2": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "city": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "state_region": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "postal_code": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "stripe_account_id": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "referral_code": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "referred_by": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "total_games_played": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "total_games_won": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": ""
+                    },
+                    "total_earnings": {
+                      "type": "number",
+                      "description": ""
+                    },
+                    "relation_to_gamepass": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "number of game passes per user"
+                      }
+                    },
+                    "total_retries_earned": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "Total number of retries a user has accumulated from all approved referrals. Defaults to 0."
+                    },
+                    "retries_available": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "Number of retries currently available for the user to use. Defaults to 0."
+                    },
+                    "profile_picture": {
+                      "type": "object",
+                      "properties": {
+                        "access": {
+                          "type": "string",
+                          "description": "",
+                          "enum": [
+                            "public",
+                            "private"
+                          ],
+                          "default": "public"
+                        },
+                        "path": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "type": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "size": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": ""
+                        },
+                        "mime": {
+                          "type": "string",
+                          "description": ""
+                        },
+                        "meta": {
+                          "type": "object",
+                          "description": ""
+                        },
+                        "url": {
+                          "type": "string",
+                          "description": "",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "bio": {
+                    "type": "string",
+                    "description": "The user's biography"
+                  },
+                  "profile_picture": {
+                    "type": "object",
+                    "properties": {
+                      "access": {
+                        "type": "string",
+                        "description": "",
+                        "enum": [
+                          "public",
+                          "private"
+                        ],
+                        "default": "public"
+                      },
+                      "path": {
+                        "type": "string",
+                        "description": ""
+                      },
+                      "name": {
+                        "type": "string",
+                        "description": ""
+                      },
+                      "type": {
+                        "type": "string",
+                        "description": ""
+                      },
+                      "size": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": ""
+                      },
+                      "mime": {
+                        "type": "string",
+                        "description": ""
+                      },
+                      "meta": {
+                        "type": "object",
+                        "description": ""
+                      }
+                    },
+                    "required": [
+                      "path",
+                      "name",
+                      "type",
+                      "size",
+                      "mime",
+                      "meta"
+                    ]
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "bio": {
+                    "type": "string",
+                    "description": "The user's biography"
+                  },
+                  "profile_picture": {
+                    "type": "object",
+                    "properties": {
+                      "access": {
+                        "type": "string",
+                        "description": "",
+                        "enum": [
+                          "public",
+                          "private"
+                        ],
+                        "default": "public"
+                      },
+                      "path": {
+                        "type": "string",
+                        "description": ""
+                      },
+                      "name": {
+                        "type": "string",
+                        "description": ""
+                      },
+                      "type": {
+                        "type": "string",
+                        "description": ""
+                      },
+                      "size": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": ""
+                      },
+                      "mime": {
+                        "type": "string",
+                        "description": ""
+                      },
+                      "meta": {
+                        "type": "object",
+                        "description": ""
+                      }
+                    },
+                    "required": [
+                      "path",
+                      "name",
+                      "type",
+                      "size",
+                      "mime",
+                      "meta"
+                    ]
+                  }
+                }
               }
             }
           }
@@ -6598,6 +9600,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "rank": {
                     "type": "integer",
                     "format": "int64",
@@ -6624,6 +9632,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "rank": {
                     "type": "integer",
                     "format": "int64",
@@ -6803,6 +9817,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "rank": {
                     "type": "integer",
                     "format": "int64",
@@ -6829,6 +9849,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "created_at": {
+                    "type": "number",
+                    "format": "timestamptz",
+                    "description": "",
+                    "default": "now"
+                  },
                   "rank": {
                     "type": "integer",
                     "format": "int64",

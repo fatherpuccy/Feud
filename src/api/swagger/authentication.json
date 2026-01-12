@@ -146,8 +146,7 @@
                     "email": {
                       "type": "string",
                       "description": "",
-                      "format": "email",
-                      "nullable": true
+                      "format": "email"
                     }
                   }
                 }
