@@ -208,7 +208,7 @@ export default function FeudPublic() {
     if (!feud || feud.status !== "active") return undefined;
     const intervalId = setInterval(() => {
       fetchLeaderboard();
-    }, 30000);
+    }, 15000);
     return () => clearInterval(intervalId);
   }, [feud, fetchLeaderboard]);
 
@@ -902,6 +902,20 @@ export default function FeudPublic() {
                 </div>
                 <div className="text-sm text-gray-500">Showing latest {leaderboard.length} of {playersCount} players</div>
               </div>
+              {bestEntry && (
+                <div className="mt-3 rounded-lg border border-gray-200 bg-orange-50 px-4 py-3 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.2em] text-orange-600">Live best score</p>
+                    <p className="text-lg font-semibold text-gray-900">
+                      {bestEntry.username || `User #${bestEntry.user_id}`}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-gray-600">Best time</p>
+                    <p className="text-2xl font-bold text-gray-900">{formatTimeMs(bestEntry.best_time_ms)}</p>
+                  </div>
+                </div>
+              )}
               {leaderboardLoading && <div className="mt-4"><Loading /></div>}
               {!leaderboardLoading && (
                 <div className="mt-4">

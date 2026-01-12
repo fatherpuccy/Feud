@@ -15,257 +15,14 @@ export async function feudGamingPlatformUploadPOST(options = {}) {
   }
 }
 
-export async function feudGamingPlatformAutoCloseGamesPATCH(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/auto_close_games";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "PATCH", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
 
-export async function feudGamingPlatformAutoSelectWinnersGET(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/auto_select_winners";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
 
-export async function feudGamingPlatformCheckGameStatusGET(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/check_game_status";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
 
-export async function feudGamingPlatformGameGameIdDELETE(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/game/{game_id}";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "DELETE", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
 
-export async function feudGamingPlatformGameGameIdGET(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/game/{game_id}";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
 
-export async function feudGamingPlatformGameGameIdPATCH(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/game/{game_id}";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "PATCH", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
 
-export async function feudGamingPlatformGamePassGamePassIdDELETE(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/game_pass/{game_pass_id}";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "DELETE", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
 
-export async function feudGamingPlatformGamePassGamePassIdGET(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/game_pass/{game_pass_id}";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
 
-export async function feudGamingPlatformGamePassGamePassIdPATCH(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/game_pass/{game_pass_id}";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "PATCH", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
-export async function feudGamingPlatformGamePassAccessGET(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/game_pass_access";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
-export async function feudGamingPlatformGamePassGET(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/game_pass";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
-export async function feudGamingPlatformGamePassPOST(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/game_pass";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
-export async function feudGamingPlatformGameRoomGameRoomIdDELETE(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/game_room/{game_room_id}";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "DELETE", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
-export async function feudGamingPlatformGameRoomGameRoomIdGET(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/game_room/{game_room_id}";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
-export async function feudGamingPlatformGameRoomGameRoomIdPATCH(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/game_room/{game_room_id}";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "PATCH", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
-export async function feudGamingPlatformGameRoomGET(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/game_room";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
-export async function feudGamingPlatformGameRoomPOST(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/game_room";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
-export async function feudGamingPlatformGameGET(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/game";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
-export async function feudGamingPlatformGamePOST(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/game";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
-export async function feudGamingPlatformGameResultGET(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/game_result";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
-export async function feudGamingPlatformGetActiveGamesGET(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/get_active_games";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
 
 export async function feudGamingPlatformGetReferralGET(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
@@ -291,17 +48,6 @@ export async function feudGamingPlatformGetLoggedInUserGET(options = {}) {
   }
 }
 
-export async function feudGamingPlatformGetUpcomingGamesGET(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/get_upcoming_games";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
 
 export async function feudGamingPlatformGetWinnerResultsGET(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
@@ -315,29 +61,6 @@ export async function feudGamingPlatformGetWinnerResultsGET(options = {}) {
   }
 }
 
-export async function feudGamingPlatformGrantRetryAccessPOST(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/grant_retry_access";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
-export async function feudGamingPlatformJoinGamePOST(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/join_game";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
 
 export async function feudGamingPlatformPlatformRevenuePlatformRevenueIdDELETE(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
@@ -509,78 +232,6 @@ export async function feudGamingPlatformReferralPOST(options = {}) {
   }
 }
 
-export async function feudGamingPlatformRetryGrantsRetryGrantsIdDELETE(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/retry_grants/{retry_grants_id}";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "DELETE", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
-export async function feudGamingPlatformRetryGrantsRetryGrantsIdGET(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/retry_grants/{retry_grants_id}";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
-export async function feudGamingPlatformRetryGrantsRetryGrantsIdPATCH(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/retry_grants/{retry_grants_id}";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "PATCH", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
-export async function feudGamingPlatformRetryGrantsGET(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/retry_grants";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
-export async function feudGamingPlatformRetryGrantsPOST(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/retry_grants";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
-export async function feudGamingPlatformSubmitGameScorePOST(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/submit_game_score";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
 export async function feudGamingPlatformWinnerWinnerIdDELETE(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
   let url = "/winner/{winner_id}";
@@ -642,33 +293,10 @@ export async function feudGamingPlatformWinnerPOST(options = {}) {
 }
 
 const feudGamingPlatformService = {
-  feudGamingPlatformAutoCloseGamesPATCH,
-  feudGamingPlatformAutoSelectWinnersGET,
-  feudGamingPlatformCheckGameStatusGET,
-  feudGamingPlatformGameGameIdDELETE,
-  feudGamingPlatformGameGameIdGET,
-  feudGamingPlatformGameGameIdPATCH,
-  feudGamingPlatformGamePassGamePassIdDELETE,
-  feudGamingPlatformGamePassGamePassIdGET,
-  feudGamingPlatformGamePassGamePassIdPATCH,
-  feudGamingPlatformGamePassAccessGET,
-  feudGamingPlatformGamePassGET,
-  feudGamingPlatformGamePassPOST,
-  feudGamingPlatformGameRoomGameRoomIdDELETE,
-  feudGamingPlatformGameRoomGameRoomIdGET,
-  feudGamingPlatformGameRoomGameRoomIdPATCH,
-  feudGamingPlatformGameRoomGET,
-  feudGamingPlatformGameRoomPOST,
-  feudGamingPlatformGameGET,
-  feudGamingPlatformGamePOST,
-  feudGamingPlatformGameResultGET,
-  feudGamingPlatformGetActiveGamesGET,
+  feudGamingPlatformUploadPOST,
   feudGamingPlatformGetLoggedInUserGET,
   feudGamingPlatformGetReferralGET,
-  feudGamingPlatformGetUpcomingGamesGET,
   feudGamingPlatformGetWinnerResultsGET,
-  feudGamingPlatformGrantRetryAccessPOST,
-  feudGamingPlatformJoinGamePOST,
   feudGamingPlatformPlatformRevenuePlatformRevenueIdDELETE,
   feudGamingPlatformPlatformRevenuePlatformRevenueIdGET,
   feudGamingPlatformPlatformRevenuePlatformRevenueIdPATCH,
@@ -682,12 +310,6 @@ const feudGamingPlatformService = {
   feudGamingPlatformReferralRedeemPOST,
   feudGamingPlatformReferralGET,
   feudGamingPlatformReferralPOST,
-  feudGamingPlatformRetryGrantsRetryGrantsIdDELETE,
-  feudGamingPlatformRetryGrantsRetryGrantsIdGET,
-  feudGamingPlatformRetryGrantsRetryGrantsIdPATCH,
-  feudGamingPlatformRetryGrantsGET,
-  feudGamingPlatformRetryGrantsPOST,
-  feudGamingPlatformSubmitGameScorePOST,
   feudGamingPlatformWinnerWinnerIdDELETE,
   feudGamingPlatformWinnerWinnerIdGET,
   feudGamingPlatformWinnerWinnerIdPATCH,

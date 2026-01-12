@@ -33,11 +33,6 @@ table user {
     int total_games_won?
     decimal total_earnings?
   
-    // number of game passes per user
-    int[] relation_to_gamepass? {
-      table = "game_pass"
-    }
-  
     // Total number of retries a user has accumulated from all approved referrals. Defaults to 0.
     int total_retries_earned?
   
