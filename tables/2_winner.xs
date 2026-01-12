@@ -9,10 +9,12 @@ table winner {
     int user_id? {
       table = "user"
     }
-  
-    int game_id? {
-      table = "game"
+    // Feud this win belongs to
+    int feud_id? {
+      table = "feud"
     }
+    // Best time in milliseconds for this win
+    int best_time_ms?
   }
 
   index = [

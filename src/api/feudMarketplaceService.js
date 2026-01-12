@@ -32,6 +32,16 @@ export async function feudGetLeaderboard(feudId, params = {}) {
   return res.data;
 }
 
+export async function feudGetWinnerResults(feudId) {
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: "/get_winner_results",
+    method: "GET",
+    params: { feud_id: feudId },
+  });
+  return res.data;
+}
+
 export async function feudTrackVisit(feudId) {
   const res = await apiClient.request({
     baseURL: BASE_URL,

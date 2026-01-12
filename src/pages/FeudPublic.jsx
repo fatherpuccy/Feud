@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
@@ -110,6 +110,8 @@ export default function FeudPublic() {
   const [chatOpen, setChatOpen] = useState(false);
   const [chatSending, setChatSending] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const registrationSectionRef = useRef(null);
+  const [playNotice, setPlayNotice] = useState("");
 
   useEffect(() => {
     const checkDark = () =>
@@ -150,7 +152,14 @@ export default function FeudPublic() {
   useEffect(() => {
     // Reset summary when navigating to a different feud
     setRegistrationSummary(null);
+    setPlayNotice("");
   }, [id]);
+
+  useEffect(() => {
+    if (registrationSummary) {
+      setPlayNotice("");
+    }
+  }, [registrationSummary]);
 
   const fetchFeud = useCallback(async () => {
     const data = await feudGetById(id);
@@ -199,7 +208,7 @@ export default function FeudPublic() {
     if (!feud || feud.status !== "active") return undefined;
     const intervalId = setInterval(() => {
       fetchLeaderboard();
-    }, 30000);
+    }, 15000);
     return () => clearInterval(intervalId);
   }, [feud, fetchLeaderboard]);
 
@@ -340,9 +349,19 @@ export default function FeudPublic() {
     setRegistration((prev) => ({ ...prev, [field]: value }));
   };
 
+  const handlePlayNowClick = () => {
+    if (registrationSummary) {
+      navigate(`/feud/${id}/play`);
+      return;
+    }
+    setPlayNotice("Please register below to take part in this Feud before playing.");
+    registrationSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const handleRegistrationSubmit = async (event) => {
     event.preventDefault();
     setRegistrationError(null);
+    setPlayNotice("");
     const missing = ["name", "email", "address", "phone", "username"].filter(
       (field) => !registration[field]?.trim()
     );
@@ -730,13 +749,8 @@ export default function FeudPublic() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => navigate(`/feud/${id}/play`)}
-                      disabled={!registrationSummary}
-                      className={`col-span-2 md:col-span-3 lg:col-span-5 mt-6 inline-flex items-center justify-center rounded-lg px-8 py-4 text-lg font-semibold ${
-                        registrationSummary
-                          ? "bg-orange-500 text-white shadow-sm hover:bg-orange-600"
-                          : "text-gray-500 border border-gray-200 cursor-not-allowed"
-                      }`}
+                      onClick={handlePlayNowClick}
+                      className="col-span-2 md:col-span-3 lg:col-span-5 mt-6 inline-flex items-center justify-center rounded-lg px-8 py-4 text-lg font-semibold bg-orange-500 text-white shadow-sm hover:bg-orange-600"
                     >
                       Play now
                     </button>
@@ -768,7 +782,7 @@ export default function FeudPublic() {
             </div>
 
             {/* Registration */}
-            <section className="p-6">
+            <section className="p-6" ref={registrationSectionRef}>
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-2xl font-bold text-gray-900">
@@ -787,6 +801,16 @@ export default function FeudPublic() {
                   </p>
                 </div>
               </div>
+
+              {!registrationSummary && playNotice && (
+                <div
+                  className="mt-3 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-sm text-orange-800"
+                  role="status"
+                  aria-live="polite"
+                >
+                  {playNotice}
+                </div>
+              )}
 
               {!registrationSummary && (
                 <form className="mt-4 grid gap-4 md:grid-cols-2" onSubmit={handleRegistrationSubmit}>
@@ -901,7 +925,7 @@ export default function FeudPublic() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => navigate(`/feud/${id}/play`)}
+                      onClick={handlePlayNowClick}
                       className="w-full inline-flex items-center justify-center rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600"
                     >
                       Play now
@@ -924,6 +948,20 @@ export default function FeudPublic() {
                 </div>
                 <div className="text-sm text-gray-500">Showing latest {leaderboard.length} of {playersCount} players</div>
               </div>
+              {bestEntry && (
+                <div className="mt-3 rounded-lg border border-gray-200 bg-orange-50 px-4 py-3 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.2em] text-orange-600">Live best score</p>
+                    <p className="text-lg font-semibold text-gray-900">
+                      {bestEntry.username || `User #${bestEntry.user_id}`}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-gray-600">Best time</p>
+                    <p className="text-2xl font-bold text-gray-900">{formatTimeMs(bestEntry.best_time_ms)}</p>
+                  </div>
+                </div>
+              )}
               {leaderboardLoading && <div className="mt-4"><Loading /></div>}
               {!leaderboardLoading && (
                 <div className="mt-4">

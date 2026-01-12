@@ -6,9 +6,9 @@ table platform_revenue {
     int id
     timestamp created_at?=now
   
-    // Links revenue entry to a specific game
-    int game_id? {
-      table = "game"
+    // Links revenue entry to a specific feud
+    int feud_id? {
+      table = "feud"
     }
   
     // the amount earned by the platform
