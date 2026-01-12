@@ -1,7 +1,6 @@
 // Initiates a Stripe payment intent for a feud entry and returns the client secret.
 query payment_checkout verb=POST {
   api_group = "Payment"
-  auth = "none"
 
   input {
     // Feud id to purchase an entry for
@@ -9,6 +8,7 @@ query payment_checkout verb=POST {
   
     // Registration details
     text full_name?
+  
     text email?
     text address?
     text phone?
@@ -111,16 +111,16 @@ query payment_checkout verb=POST {
       if ($player_record == null) {
         db.add feud_player {
           data = {
-            feud_id            : $input.feud_id
-            user_id            : $user_id
-            full_name          : $input.full_name
-            email              : $input.email
-            address            : $input.address
-            phone              : $input.phone
-            username           : $input.username
-            referral_code      : $player_referral_code
-            referrer_code_used : $input.referral_code
-            status             : "pending"
+            feud_id           : $input.feud_id
+            user_id           : $user_id
+            full_name         : $input.full_name
+            email             : $input.email
+            address           : $input.address
+            phone             : $input.phone
+            username          : $input.username
+            referral_code     : $player_referral_code
+            referrer_code_used: $input.referral_code
+            status            : "pending"
           }
         } as $player_record
       }
@@ -237,15 +237,17 @@ query payment_checkout verb=POST {
     payment_id   : $payment_record.id
     entry_id     : $entry.id
     player_id    : $player_record.id
-    registration : {
-      full_name         : $player_record.full_name
-      email             : $player_record.email
-      address           : $player_record.address
-      phone             : $player_record.phone
-      username          : $player_record.username
-      referral_code     : $player_record.referral_code
-      referrer_code_used: $player_record.referrer_code_used
-      status            : $player_record.status
-    }
+    registration : ```
+      {
+        full_name         : $player_record.full_name
+        email             : $player_record.email
+        address           : $player_record.address
+        phone             : $player_record.phone
+        username          : $player_record.username
+        referral_code     : $player_record.referral_code
+        referrer_code_used: $player_record.referrer_code_used
+        status            : $player_record.status
+      }
+      ```
   }
 }
