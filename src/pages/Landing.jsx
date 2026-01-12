@@ -832,7 +832,18 @@ export default function Landing() {
                   <div className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
                     {mockGame?.title || "ASTRAY"}
                   </div>
-                  <Link to="/login" className="mt-6 inline-block w-full">
+                  {/* Game description directly under the title */}
+                  {mockGame?.description ? (
+                    <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
+                      {mockGame.description}
+                    </p>
+                  ) : (
+                    <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
+                      A minimalist puzzle platformer with short, replayable levels.
+                    </p>
+                  )}
+                  {/* Join button beneath description */}
+                  <Link to="/login" className="mt-4 inline-block w-full">
                     <ButtonColorful
                       label="Join the Feud - $6"
                       className="w-full h-auto px-6 py-3 text-sm font-semibold shadow-md"
