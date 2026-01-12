@@ -16,6 +16,7 @@ import {
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { useAuth } from "../hooks/useAuth";
 import { Footer } from "../components/ui/footer";
+import ThemeToggle from "../components/ThemeToggle";
 
 const formatTimeMs = (value) => {
   const n = Number(value);
@@ -46,6 +47,33 @@ const resolveVideoUrl = (video) => {
   if (!video) return null;
   if (typeof video === "string") return resolveImageUrl(video);
   return resolveImageUrl(video?.url || video?.path);
+};
+
+const AuroraBackground = ({ isDarkMode }) => {
+  const lightGradient = `
+    radial-gradient(ellipse 85% 65% at 8% 8%, rgba(175, 109, 255, 0.42), transparent 60%),
+    radial-gradient(ellipse 75% 60% at 75% 35%, rgba(255, 235, 170, 0.55), transparent 62%),
+    radial-gradient(ellipse 70% 60% at 15% 80%, rgba(255, 100, 180, 0.40), transparent 62%),
+    radial-gradient(ellipse 70% 60% at 92% 92%, rgba(120, 190, 255, 0.45), transparent 62%),
+    linear-gradient(180deg, #f7eaff 0%, #fde2ea 100%)
+  `;
+
+  const darkGradient = `
+    radial-gradient(ellipse 85% 65% at 8% 8%, rgba(100, 60, 180, 0.35), transparent 60%),
+    radial-gradient(ellipse 75% 60% at 75% 35%, rgba(200, 150, 80, 0.30), transparent 62%),
+    radial-gradient(ellipse 70% 60% at 15% 80%, rgba(200, 60, 120, 0.28), transparent 62%),
+    radial-gradient(ellipse 70% 60% at 92% 92%, rgba(80, 140, 200, 0.32), transparent 62%),
+    linear-gradient(180deg, #1a1a2e 0%, #16213e 100%)
+  `;
+
+  return (
+    <div
+      className="absolute inset-0 z-0"
+      style={{
+        background: isDarkMode ? darkGradient : lightGradient,
+      }}
+    />
+  );
 };
 
 export default function FeudPublic() {
@@ -81,6 +109,27 @@ export default function FeudPublic() {
   const [chatStatus, setChatStatus] = useState(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatSending, setChatSending] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(false);
+
+  useEffect(() => {
+    const checkDark = () =>
+      typeof document !== 'undefined' &&
+      (document.documentElement.classList.contains('dark-mode') ||
+        document.documentElement.classList.contains('dark'));
+
+    setIsDarkMode(checkDark());
+
+    const observer =
+      typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(() => setIsDarkMode(checkDark()))
+        : null;
+
+    if (observer && typeof document !== 'undefined') {
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    return () => observer?.disconnect();
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -334,7 +383,10 @@ export default function FeudPublic() {
   };
 
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-10 py-3 bg-white">
+    <div className="relative overflow-hidden min-h-screen">
+      <AuroraBackground isDarkMode={isDarkMode} />
+      <ThemeToggle />
+      <div className="relative z-10 w-full px-4 sm:px-6 lg:px-10 py-3">
       <div className="flex flex-col gap-3">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 relative">
           <div className="flex items-center gap-3">
@@ -873,6 +925,7 @@ export default function FeudPublic() {
             license: "All rights reserved",
           }}
         />
+      </div>
       </div>
     </div>
   );

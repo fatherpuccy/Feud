@@ -143,8 +143,6 @@ export default function AuthModal({ open, onClose, onSuccess }) {
                   <>
                     {mode === "pre-signup" && (
                       <div className="space-y-3">
-                        <div className="text-gray-700 font-medium">Do you have a referral link?</div>
-                        <input className="w-full border rounded-md px-3 py-2" placeholder="Paste referral (optional)" value={referral} onChange={(e) => setReferral(e.target.value)} />
                         <div className="flex gap-2">
                           <button onClick={() => setMode("signup")} className="flex-1 border border-gray-300 px-3 py-2 rounded-md hover:bg-gray-50">Skip</button>
                           <button onClick={() => setMode("signup")} className="flex-1 bg-primary-600 text-white px-3 py-2 rounded-md hover:bg-primary-700">Continue</button>

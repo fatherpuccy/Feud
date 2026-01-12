@@ -723,86 +723,86 @@ export default function Landing() {
                     </div>
                     <div className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">@fatherpuccy</div>
                   </div>
+                  <div className="mt-4 flex gap-4">
+                    <div className="w-20 space-y-3">
+                      {mockMedia.map((item, index) => {
+                        const isActive = index === activeMediaIndex;
+                        return (
+                          <button
+                            key={`${item.type}-${item.label}-${index}`}
+                            type="button"
+                            onClick={() => setActiveMediaIndex(index)}
+                            className={`h-16 w-20 overflow-hidden rounded-xl border transition ${
+                              isActive
+                                ? "border-orange-500 bg-orange-50 dark:bg-orange-500/20"
+                                : "border-neutral-200 bg-neutral-100 hover:border-neutral-300 dark:border-neutral-700 dark:bg-neutral-800 dark:hover:border-neutral-500"
+                            }`}
+                          >
+                            {item.src ? (
+                              <img src={item.src} alt={item.label} className="h-full w-full object-cover" />
+                            ) : (
+                              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-500 dark:text-neutral-400">
+                                {item.type === "video" ? "Video" : "Image"}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="flex-1 overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800">
+                      {activeMedia?.type === "video" && activeMedia?.src ? (
+                        <video
+                          src={activeMedia.src}
+                          className="h-72 w-full object-cover"
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                        />
+                      ) : activeMedia?.src ? (
+                        <img src={activeMedia.src} alt={activeMedia.label} className="h-72 w-full object-cover" />
+                      ) : (
+                        <div className="h-72 bg-gradient-to-br from-neutral-200 via-neutral-300 to-neutral-100" />
+                      )}
+                    </div>
+                  </div>
                 </div>
-              <div className="mt-4 flex gap-4">
-                <div className="w-20 space-y-3">
-                  {mockMedia.map((item, index) => {
-                    const isActive = index === activeMediaIndex;
-                    return (
-                      <button
-                        key={`${item.type}-${item.label}-${index}`}
-                        type="button"
-                        onClick={() => setActiveMediaIndex(index)}
-                        className={`h-16 w-20 overflow-hidden rounded-xl border transition ${
-                          isActive
-                            ? "border-orange-500 bg-orange-50 dark:bg-orange-500/20"
-                            : "border-neutral-200 bg-neutral-100 hover:border-neutral-300 dark:border-neutral-700 dark:bg-neutral-800 dark:hover:border-neutral-500"
-                        }`}
-                      >
-                        {item.src ? (
-                          <img src={item.src} alt={item.label} className="h-full w-full object-cover" />
-                        ) : (
-                          <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-500 dark:text-neutral-400">
-                            {item.type === "video" ? "Video" : "Image"}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="flex-1 overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800">
-                  {activeMedia?.type === "video" && activeMedia?.src ? (
-                    <video
-                      src={activeMedia.src}
-                      className="h-72 w-full object-cover"
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                    />
-                  ) : activeMedia?.src ? (
-                    <img src={activeMedia.src} alt={activeMedia.label} className="h-72 w-full object-cover" />
-                  ) : (
-                    <div className="h-72 bg-gradient-to-br from-neutral-200 via-neutral-300 to-neutral-100" />
-                  )}
-                </div>
-              </div>
-            </div>
 
-              <div className="pt-14 flex flex-col">
-                <h2 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100" style={{ fontFamily: "'Vollkorn', serif" }}>
-                  Carbon Frame Electric Bike
-                </h2>
-                <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
-                  Lightweight commuter e-bike with 80 mile range, hydraulic brakes, and a fast charger included.
-                  This preview shows how a real Feud listing will appear for players.
-                </p>
-              <div className="mt-5">
-                <div className="text-xs uppercase tracking-[0.25em] text-neutral-500 dark:text-neutral-400">Item specifics</div>
-                <ul className="mt-3 grid gap-2 text-sm text-neutral-600 dark:text-neutral-300">
-                  <li className="flex items-center justify-between border-b border-neutral-200 pb-2 dark:border-neutral-700">
-                    <span className="font-semibold text-neutral-900 dark:text-neutral-100">Condition</span>
-                    <span>Excellent</span>
-                  </li>
-                  <li className="flex items-center justify-between border-b border-neutral-200 pb-2 dark:border-neutral-700">
-                    <span className="font-semibold text-neutral-900 dark:text-neutral-100">Range</span>
-                    <span>Up to 80 miles</span>
-                  </li>
-                  <li className="flex items-center justify-between border-b border-neutral-200 pb-2 dark:border-neutral-700">
-                    <span className="font-semibold text-neutral-900 dark:text-neutral-100">Motor</span>
-                    <span>750W hub</span>
-                  </li>
-                  <li className="flex items-center justify-between border-b border-neutral-200 pb-2 dark:border-neutral-700">
-                    <span className="font-semibold text-neutral-900 dark:text-neutral-100">Battery</span>
-                    <span>48V 14Ah</span>
-                  </li>
-                  <li className="flex items-center justify-between">
-                    <span className="font-semibold text-neutral-900 dark:text-neutral-100">Delivery</span>
-                    <span>Seller arranged</span>
-                  </li>
-                </ul>
-              </div>
-                <div className="flex-1" />
+                <div className="pt-14 flex flex-col">
+                  <h2 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100" style={{ fontFamily: "'Vollkorn', serif" }}>
+                    Carbon Frame Electric Bike
+                  </h2>
+                  <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
+                    Lightweight commuter e-bike with 80 mile range, hydraulic brakes, and a fast charger included.
+                    This preview shows how a real Feud listing will appear for players.
+                  </p>
+                  <div className="mt-5">
+                    <div className="text-xs uppercase tracking-[0.25em] text-neutral-500 dark:text-neutral-400">Item specifics</div>
+                    <ul className="mt-3 grid gap-2 text-sm text-neutral-600 dark:text-neutral-300">
+                      <li className="flex items-center justify-between border-b border-neutral-200 pb-2 dark:border-neutral-700">
+                        <span className="font-semibold text-neutral-900 dark:text-neutral-100">Condition</span>
+                        <span>Excellent</span>
+                      </li>
+                      <li className="flex items-center justify-between border-b border-neutral-200 pb-2 dark:border-neutral-700">
+                        <span className="font-semibold text-neutral-900 dark:text-neutral-100">Range</span>
+                        <span>Up to 80 miles</span>
+                      </li>
+                      <li className="flex items-center justify-between border-b border-neutral-200 pb-2 dark:border-neutral-700">
+                        <span className="font-semibold text-neutral-900 dark:text-neutral-100">Motor</span>
+                        <span>750W hub</span>
+                      </li>
+                      <li className="flex items-center justify-between border-b border-neutral-200 pb-2 dark:border-neutral-700">
+                        <span className="font-semibold text-neutral-900 dark:text-neutral-100">Battery</span>
+                        <span>48V 14Ah</span>
+                      </li>
+                      <li className="flex items-center justify-between">
+                        <span className="font-semibold text-neutral-900 dark:text-neutral-100">Delivery</span>
+                        <span>Seller arranged</span>
+                      </li>
+                    </ul>
+                  </div>
+                  <div className="flex-1" />
+                </div>
               </div>
             </div>
 

@@ -1245,22 +1245,32 @@ export default function CreateFeud() {
             Back
           </button>
 
-              {step < steps.length - 1 ? (
-                <button
-                  type='button'
-                  onClick={(event) => {
-                    event.preventDefault();
-                    goNext();
-                  }}
-                  disabled={
-                    (step === 0 && !canProceedListing) ||
-                    (step === 1 && !canProceedGame) ||
-                    (step === 2 && !canProceedSchedule)
-                  }
-                  className='inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50'
-                >
-                  Next
-                </button>
+              <div className='flex items-center gap-3'>
+                {isEditing && (
+                  <button
+                    type='button'
+                    onClick={() => navigate('/profile')}
+                    className='rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50'
+                  >
+                    Cancel changes
+                  </button>
+                )}
+                {step < steps.length - 1 ? (
+                  <button
+                    type='button'
+                    onClick={(event) => {
+                      event.preventDefault();
+                      goNext();
+                    }}
+                    disabled={
+                      (step === 0 && !canProceedListing) ||
+                      (step === 1 && !canProceedGame) ||
+                      (step === 2 && !canProceedSchedule)
+                    }
+                    className='inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50'
+                  >
+                    Next
+                  </button>
               ) : (
                 // If editing keep submit behavior; otherwise create new feud
                 isEditing ? (
@@ -1281,6 +1291,7 @@ export default function CreateFeud() {
                   </button>
                 )
               )}
+              </div>
             </div>
           </form>
         </div>

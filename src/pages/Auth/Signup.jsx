@@ -842,24 +842,6 @@ export default function Signup() {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <label htmlFor="referral" className="text-sm font-medium dark:text-white">
-                Referral link or code (optional)
-              </label>
-              <div className="relative">
-                <input
-                  id="referral"
-                  type="text"
-                  placeholder="Paste referral link or code"
-                  value={referral}
-                  onChange={(e) => setReferral(e.target.value)}
-                  onFocus={() => setIsTyping(true)}
-                  onBlur={() => setIsTyping(false)}
-                  className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
-                />
-              </div>
-            </div>
-
             {error && (
               <div className="p-3 text-sm text-red-400 bg-red-950/20 border border-red-900/30 rounded-lg">
                 {error}
