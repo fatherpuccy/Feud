@@ -24,9 +24,10 @@ function "feud/cancel_feud" {
       error = "Only the seller can cancel this feud"
     }
   
-    precondition ($feud.status == "draft" || $feud.status == "scheduled") {
+    // Allow cancellation if feud is in draft, scheduled, or active status
+    precondition ($feud.status == "draft" || $feud.status == "scheduled" || $feud.status == "active") {
       error_type = "inputerror"
-      error = "Feud cannot be cancelled at this stage"
+      error = "Feud cannot be cancelled at this stage (status: " ~ $feud.status ~ ")"
     }
   
     var $now_ms {
@@ -37,10 +38,11 @@ function "feud/cancel_feud" {
       value = $feud.start_time|to_ms
     }
   
-    precondition ($start_ms != null && $now_ms < $start_ms) {
-      error_type = "inputerror"
-      error = "Feud has already started"
-    }
+    // Remove the check for start time - allow cancellation even after start
+    // precondition ($start_ms != null && $now_ms < $start_ms) {
+    //   error_type = "inputerror"
+    //   error = "Feud has already started"
+    // }
   
     function.run "payment/refund_feud_payments" {
       input = {feud_id: $feud.id}
