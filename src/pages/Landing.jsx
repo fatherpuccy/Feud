@@ -7,6 +7,7 @@ import resolveImageUrl from "../lib/resolveImageUrl";
 import { Footer } from "../components/ui/footer";
 import { Button } from "../components/ui/button";
 import { cn } from "../lib/utils";
+import GetStartedButton from "../components/GetStartedButton";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 16 },
@@ -1050,10 +1051,7 @@ export default function Landing() {
           </p>
           <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}>
             <Link to="/login">
-              <ButtonColorful
-                label="Get started"
-                className="px-8 sm:px-12 lg:px-14 py-3 sm:py-4 lg:py-5 text-base sm:text-lg font-semibold shadow-lg sm:shadow-xl"
-              />
+              <GetStartedButton label="Get started" />
             </Link>
           </motion.div>
         </div>
