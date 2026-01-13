@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { motion } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import FeudCheckoutModal from "../components/FeudCheckoutModal";
@@ -15,6 +16,7 @@ import {
   gameLibraryGetById,
 } from "../api/feudMarketplaceService";
 import resolveImageUrl from "../lib/resolveImageUrl";
+import { cn } from "../lib/utils";
 import { useAuth } from "../hooks/useAuth";
 import { Footer } from "../components/ui/footer";
 
@@ -48,6 +50,87 @@ const resolveVideoUrl = (video) => {
   if (typeof video === "string") return resolveImageUrl(video);
   return resolveImageUrl(video?.url || video?.path);
 };
+
+const BASE_TRANSITION = {
+  repeat: Infinity,
+  ease: "linear",
+};
+
+const BASE_ITEM_VARIANTS = {
+  hidden: {
+    opacity: 1,
+  },
+  visible: {
+    opacity: 1,
+  },
+};
+
+function SpinningText({
+  children = "",
+  duration = 10,
+  style,
+  className,
+  reverse = false,
+  fontSize = 1,
+  radius = 5,
+  transition,
+  variants,
+}) {
+  const letters = children.split("");
+  const totalLetters = letters.length || 1;
+
+  const finalTransition = {
+    ...BASE_TRANSITION,
+    ...transition,
+    duration: transition?.duration ?? duration,
+  };
+
+  const containerVariants = {
+    visible: { rotate: reverse ? -360 : 360 },
+    ...(variants?.container || {}),
+  };
+
+  const itemVariants = {
+    ...BASE_ITEM_VARIANTS,
+    ...(variants?.item || {}),
+  };
+
+  return (
+    <motion.div
+      className={cn("relative", className)}
+      style={{ ...style }}
+      initial="hidden"
+      animate="visible"
+      variants={containerVariants}
+      transition={finalTransition}
+    >
+      {letters.map((letter, index) => (
+        <motion.span
+          aria-hidden="true"
+          key={`${index}-${letter}`}
+          variants={itemVariants}
+          className="absolute left-1/2 top-1/2 inline-block"
+          style={{
+            "--index": index,
+            "--total": totalLetters,
+            "--font-size": fontSize,
+            "--radius": radius,
+            fontSize: `calc(var(--font-size, 2) * 1rem)`,
+            transform: `
+                translate(-50%, -50%)
+                rotate(calc(360deg / var(--total) * var(--index)))
+                translateY(calc(var(--radius, 5) * -1ch))
+              `,
+            transformOrigin: "center",
+          }}
+        >
+          {letter}
+        </motion.span>
+      ))}
+      <span className="sr-only">{children}</span>
+    </motion.div>
+  );
+}
 
 const AuroraBackground = ({ isDarkMode }) => {
   const lightGradient = `
@@ -236,17 +319,42 @@ export default function FeudPublic() {
     };
   }, [feud?.game_id]);
 
+  const sellerUserId = useMemo(() => {
+    const raw = feud?.seller_user_id;
+    if (!raw) return null;
+    if (typeof raw === "object") {
+      return raw.id ?? raw.user_id ?? raw.uid ?? raw.value ?? null;
+    }
+    return raw;
+  }, [feud?.seller_user_id]);
+
   useEffect(() => {
-    if (!feud?.seller_user_id) {
+    const embedded =
+      feud?.seller_user?.user ||
+      feud?.seller?.user ||
+      feud?.user?.user ||
+      feud?.seller_user ||
+      feud?.seller ||
+      feud?.user;
+    if (embedded) {
+      setSellerUser(embedded);
+    }
+  }, [feud?.seller_user, feud?.seller, feud?.user]);
+
+  useEffect(() => {
+    if (!sellerUserId) {
       setSellerUser(null);
       return;
     }
     let cancelled = false;
+    const hasProfileData =
+      Boolean(sellerUser?.profile_picture) || Boolean(sellerUser?.username);
+    if (hasProfileData) return undefined;
     async function loadSeller() {
       try {
         const res = await apiClient.request({
           baseURL: SERVICE_BASE_URL,
-          url: `/user/${encodeURIComponent(feud.seller_user_id)}`,
+          url: `/user/${encodeURIComponent(sellerUserId)}`,
           method: "GET",
         });
         if (!cancelled) setSellerUser(res?.data || res);
@@ -258,7 +366,7 @@ export default function FeudPublic() {
     return () => {
       cancelled = true;
     };
-  }, [feud?.seller_user_id]);
+  }, [sellerUserId, sellerUser?.profile_picture, sellerUser?.username]);
 
   useEffect(() => {
     if (feud?.title) {
@@ -318,32 +426,15 @@ export default function FeudPublic() {
   const gamePreviewUrl = useMemo(() => resolveVideoUrl(game?.preview_video), [game?.preview_video]);
   const sellerProfile = useMemo(() => {
     const sellerId = feud?.seller_user_id;
-    const sellerObj =
-      feud?.seller ||
-      sellerUser ||
-      feud?.seller_user ||
-      feud?.owner ||
-      feud?.user ||
-      {};
-    const avatarRaw = sellerObj.profile_picture || sellerObj.avatar || feud?.seller_avatar;
-    const avatar = resolveImageUrl(avatarRaw) || "/favicon.ico";
-    const baseUsername =
-      sellerObj.username ||
-      feud?.seller_username ||
-      feud?.seller_user_username ||
-      (sellerObj.email ? sellerObj.email.split("@")[0] : "") ||
-      (sellerId != null ? `user${sellerId}` : "");
-    const username = baseUsername ? `@${baseUsername.replace(/^@/, "")}` : "";
-    const name =
-      sellerObj.name ||
-      sellerObj.full_name ||
-      sellerObj.display_name ||
-      feud?.seller_name ||
-      username ||
-      sellerObj.email ||
-      "Seller";
+    const sellerObj = sellerUser?.user || sellerUser || {};
+    const avatarRaw = sellerObj.profile_picture;
+    const normalizedAvatar =
+      Array.isArray(avatarRaw) && avatarRaw.length > 0 ? avatarRaw[0] : avatarRaw;
+    const avatar = (normalizedAvatar ? resolveImageUrl(normalizedAvatar) : "") || "/default-avatar.png";
+    const username = sellerObj.username ? `@${String(sellerObj.username).replace(/^@/, "")}` : "";
+    const name = sellerObj.username || "";
     return { avatar, name, username, id: sellerId };
-  }, [feud, sellerUser]);
+  }, [feud?.seller_user_id, sellerUser]);
 
   const updateRegistration = (field, value) => {
     setRegistration((prev) => ({ ...prev, [field]: value }));
@@ -419,110 +510,10 @@ export default function FeudPublic() {
   return (
     <div className="relative overflow-hidden min-h-screen">
       <AuroraBackground isDarkMode={isDarkMode} />
-      <div className="relative z-10 w-full px-4 sm:px-6 lg:px-10 py-3">
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 relative">
-          <div className="flex items-center gap-3">
-            <img src="/feud-logo.png" alt="Feud logo" className="h-24 w-auto" />
-          </div>
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setChatOpen((prev) => !prev);
-                setChatStatus(null);
-              }}
-              className="inline-flex items-center rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600"
-            >
-              Ask the seller
-            </button>
-            {chatOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => setChatOpen(false)}
-                  aria-label="Close seller chat"
-                />
-                <div className="absolute right-0 mt-2 w-80 rounded-lg bg-white p-3 shadow-lg z-20">
-                  <form
-                    className="flex flex-col gap-2"
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      if (!chatEmail.trim() || !chatSubject.trim() || !chatMessage.trim()) {
-                        setChatStatus("Please fill email, subject, and message before sending.");
-                        return;
-                      }
-                      try {
-                        setChatSending(true);
-                        await feudSendMessage(feud.id, {
-                          from_email: chatEmail.trim(),
-                          subject: chatSubject.trim(),
-                          message: chatMessage.trim(),
-                        });
-                        setChatStatus("Message sent to seller.");
-                        setChatEmail(user?.email || "");
-                        setChatSubject("");
-                        setChatMessage("");
-                        setChatOpen(false);
-                      } catch (err) {
-                        setChatStatus("Failed to send. Please try again.");
-                      } finally {
-                        setChatSending(false);
-                      }
-                    }}
-                  >
-                    <input
-                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
-                      placeholder="Your email address"
-                      type="email"
-                      value={chatEmail}
-                      onChange={(e) => {
-                        setChatEmail(e.target.value);
-                        setChatStatus(null);
-                      }}
-                      required
-                    />
-                    <input
-                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
-                      placeholder="Subject"
-                      value={chatSubject}
-                      onChange={(e) => {
-                        setChatSubject(e.target.value);
-                        setChatStatus(null);
-                      }}
-                      required
-                    />
-                    <textarea
-                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
-                      placeholder="Message"
-                      rows={3}
-                      value={chatMessage}
-                      onChange={(e) => {
-                        setChatMessage(e.target.value);
-                        setChatStatus(null);
-                      }}
-                      required
-                    />
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="submit"
-                        disabled={
-                          chatSending ||
-                          !chatEmail.trim() ||
-                          !chatSubject.trim() ||
-                          !chatMessage.trim()
-                        }
-                        className="rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-60"
-                      >
-                        {chatSending ? "Sending..." : "Send"}
-                      </button>
-                      {chatStatus && <div className="text-xs text-gray-600">{chatStatus}</div>}
-                    </div>
-                  </form>
-                </div>
-              </>
-            )}
-          </div>
+      <div className="relative z-10 w-full px-4 sm:px-6 lg:px-10 py-2">
+      <div className="flex flex-col gap-2">
+        <div className="flex justify-center relative">
+          <img src="/feud-logo.png" alt="Feud logo" className="h-16 w-auto" />
         </div>
         <div className="border-t border-gray-200" />
       </div>
@@ -536,13 +527,18 @@ export default function FeudPublic() {
             {/* Item listing */}
             <section className="p-6">
               <div className="flex flex-col gap-8">
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex items-start justify-between gap-4">
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center gap-3">
                       <div className="h-14 w-14 overflow-hidden rounded-full border border-gray-200 bg-gray-100">
                         <img
-                          src={sellerProfile.avatar}
+                          src={sellerProfile.avatar || "/default-avatar.png"}
                           alt={sellerProfile.name}
+                          onError={(e) => {
+                            if (e.currentTarget.src !== "/default-avatar.png") {
+                              e.currentTarget.src = "/default-avatar.png";
+                            }
+                          }}
                           className="h-full w-full object-cover"
                         />
                       </div>
@@ -557,14 +553,24 @@ export default function FeudPublic() {
                       <span>End: {formatDateTime(feud.end_time)}</span>
                     </div>
                   </div>
-                  {canConfirm && (
-                    <Link
-                      to={`/feud/${feud.id}/confirm`}
-                      className="inline-flex items-center rounded-lg border border-emerald-200 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50"
+                  <div className="flex items-start gap-4">
+                    <SpinningText
+                      className="h-16 w-16 text-orange-500"
+                      fontSize={0.85}
+                      radius={4.5}
+                      duration={12}
                     >
-                      Confirm receipt
-                    </Link>
-                  )}
+                      BEST SCORE WINS IT.
+                    </SpinningText>
+                    {canConfirm && (
+                      <Link
+                        to={`/feud/${feud.id}/confirm`}
+                        className="inline-flex items-center rounded-lg border border-emerald-200 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50"
+                      >
+                        Confirm receipt
+                      </Link>
+                    )}
+                  </div>
                 </div>
 
                 <div className="grid gap-10 lg:grid-cols-[1.1fr_0.9fr]">
@@ -693,6 +699,110 @@ export default function FeudPublic() {
                       ) : (
                         <p className="text-sm text-gray-500">No item specifics provided.</p>
                       )}
+                    </div>
+
+                    <div className="pt-2">
+                    <div className="relative w-full max-w-[640px]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setChatOpen((prev) => !prev);
+                          setChatStatus(null);
+                          }}
+                          className="inline-flex items-center rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600"
+                        >
+                          Ask the seller
+                        </button>
+                        {chatOpen && (
+                          <>
+                            <div
+                              className="fixed inset-0 z-10"
+                              onClick={() => setChatOpen(false)}
+                              aria-label="Close seller chat"
+                            />
+                            <div
+                              className="absolute left-0 right-0 mt-2 w-full max-w-[620px] rounded-lg bg-white p-3 shadow-lg z-20"
+                              style={{ minWidth: "24rem" }}
+                            >
+                              <form
+                                className="flex flex-col gap-2"
+                                onSubmit={async (e) => {
+                                  e.preventDefault();
+                                  if (!chatEmail.trim() || !chatSubject.trim() || !chatMessage.trim()) {
+                                    setChatStatus("Please fill email, subject, and message before sending.");
+                                    return;
+                                  }
+                                  try {
+                                    setChatSending(true);
+                                    await feudSendMessage(feud.id, {
+                                      from_email: chatEmail.trim(),
+                                      subject: chatSubject.trim(),
+                                      message: chatMessage.trim(),
+                                    });
+                                    setChatStatus("Message sent to seller.");
+                                    setChatEmail(user?.email || "");
+                                    setChatSubject("");
+                                    setChatMessage("");
+                                    setChatOpen(false);
+                                  } catch (err) {
+                                    setChatStatus("Failed to send. Please try again.");
+                                  } finally {
+                                    setChatSending(false);
+                                  }
+                                }}
+                              >
+                                <input
+                                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                                  placeholder="Your email address"
+                                  type="email"
+                                  value={chatEmail}
+                                  onChange={(e) => {
+                                    setChatEmail(e.target.value);
+                                    setChatStatus(null);
+                                  }}
+                                  required
+                                />
+                                <input
+                                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                                  placeholder="Subject"
+                                  value={chatSubject}
+                                  onChange={(e) => {
+                                    setChatSubject(e.target.value);
+                                    setChatStatus(null);
+                                  }}
+                                  required
+                                />
+                                <textarea
+                                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                                  placeholder="Message"
+                                  rows={3}
+                                  value={chatMessage}
+                                  onChange={(e) => {
+                                    setChatMessage(e.target.value);
+                                    setChatStatus(null);
+                                  }}
+                                  required
+                                />
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="submit"
+                                    disabled={
+                                      chatSending ||
+                                      !chatEmail.trim() ||
+                                      !chatSubject.trim() ||
+                                      !chatMessage.trim()
+                                    }
+                                    className="rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-60"
+                                  >
+                                    {chatSending ? "Sending..." : "Send"}
+                                  </button>
+                                  {chatStatus && <div className="text-xs text-gray-600">{chatStatus}</div>}
+                                </div>
+                              </form>
+                            </div>
+                          </>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
