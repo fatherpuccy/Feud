@@ -1,4 +1,4 @@
-// Cancel a feud before it starts
+// Cancel an active feud
 query "feud/{feud_id}/cancel" verb=POST {
   api_group = "Feud Gaming Platform"
   auth = "user"

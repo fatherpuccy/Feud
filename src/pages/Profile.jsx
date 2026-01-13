@@ -14,6 +14,16 @@ const STATUS_FILTERS = [
   { id: "analytics", label: "Analytics", statuses: [] },
 ];
 
+const getEndTimeMs = (feud) => {
+  if (!feud?.end_time) return null;
+  const numeric = Number(feud.end_time);
+  if (!Number.isNaN(numeric) && numeric > 0) {
+    return numeric > 1e12 ? numeric : numeric * 1000;
+  }
+  const parsed = new Date(feud.end_time).getTime();
+  return Number.isNaN(parsed) ? null : parsed;
+};
+
 export default function Profile() {
   const navigate = useNavigate();
   const { user, loading, refresh } = useAuth();
@@ -70,19 +80,34 @@ export default function Profile() {
       const formData = new FormData();
       formData.append("file", file);
       const uploaded = await feudGamingPlatformUploadPOST({ data: formData });
-      
-      console.log("Upload response:", uploaded);
-      
-      // Xano storage.create_attachment returns the attachment object directly
-      // which should be passed as-is to the profile_picture field (type: image)
-      try {
-        await feudGamingPlatformUserUpdateProfilePATCH({ data: { profile_picture: uploaded } });
-      } catch (patchErr) {
-        // Fallback: if backend expects a string, try sending the file path/url instead
-        const fallbackUrl = resolveImageUrl(uploaded) || uploaded?.path || uploaded?.url || uploaded?.Location;
-        if (!fallbackUrl) throw patchErr;
-        await feudGamingPlatformUserUpdateProfilePATCH({ data: { profile_picture: fallbackUrl } });
+
+      // Xano image fields expect a full attachment object
+      const rawUpload =
+        uploaded?.uploaded ||
+        uploaded?.data?.uploaded ||
+        uploaded?.data ||
+        uploaded?.response?.result ||
+        uploaded?.result ||
+        uploaded;
+      const raw = Array.isArray(rawUpload) ? rawUpload[0] : rawUpload;
+
+      const path = raw?.path || raw?.url || raw?.Location || raw?.Key;
+      const attachment = {
+        access: raw?.access || "public",
+        path,
+        name: raw?.name || raw?.filename || file.name,
+        type: raw?.type || (file.type?.startsWith("image/") ? "image" : "file"),
+        size: raw?.size ?? raw?.fileSize ?? raw?.filesize ?? raw?.length ?? file.size,
+        mime: raw?.mime || raw?.mimetype || file.type || "image/jpeg",
+        meta: typeof raw?.meta === "object" && raw?.meta !== null ? raw.meta : {},
+        url: raw?.url || raw?.path || raw?.Location,
+      };
+
+      if (!attachment.path) {
+        throw new Error("Upload response missing path");
       }
+
+      await feudGamingPlatformUserUpdateProfilePATCH({ data: { profile_picture: attachment } });
       await refresh();
     } catch (e) {
       console.error(e);
@@ -142,9 +167,35 @@ export default function Profile() {
             const res = r.value;
             return Array.isArray(res) ? res : res?.items ?? [];
           });
+        let nextFeuds = merged;
+
+        if (filter.id === "active") {
+          const now = Date.now();
+          const expired = merged.filter((f) => {
+            const endMs = getEndTimeMs(f);
+            const status = (f.status || "").toLowerCase();
+            return endMs && endMs <= now && (status === "" || status === "active");
+          });
+          if (expired.length) {
+            const resultsClose = await Promise.allSettled(
+              expired.map((f) => feudUpdate(f.id, { status: "ended" }))
+            );
+            const successfullyClosedIds = expired
+              .map((f, idx) => (resultsClose[idx]?.status === "fulfilled" ? f.id : null))
+              .filter(Boolean);
+            const hadFailures = resultsClose.some((r) => r.status === "rejected");
+            if (hadFailures && !cancelled) {
+              setError((prev) => prev || new Error("Some feuds could not be closed automatically."));
+            }
+            if (successfullyClosedIds.length) {
+              const closedSet = new Set(successfullyClosedIds);
+              nextFeuds = merged.filter((f) => !closedSet.has(f.id));
+            }
+          }
+        }
+
         if (!cancelled) {
-          setFeuds(merged);
-          setError(null);
+          setFeuds(nextFeuds);
         }
       } catch (err) {
         if (!cancelled) setError(err);
@@ -752,7 +803,7 @@ export default function Profile() {
                   "Game title unavailable";
                 return (
                   <div key={feud.id} className="rounded-xl bg-white p-4 shadow-sm hover:shadow-md transition-shadow relative group">
-                    <div className="flex gap-3 items-start justify-between">
+                    <div className="flex gap-3 items-start">
                       <div className="flex gap-3 items-start flex-1 min-w-0">
                         <div className="h-20 w-24 flex-shrink-0 overflow-hidden rounded-lg bg-gray-100">
                           {mediaUrl ? (
@@ -794,15 +845,10 @@ export default function Profile() {
                               <span className="font-semibold text-gray-700">Entry:</span> ${feud.entry_fee_usd ?? "0"}
                             </span>
                           </div>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col gap-2 text-right text-xs flex-shrink-0 mt-8">
-                        <div className="text-blue-700 font-medium">
-                          {feud.players_count ?? 0} players
-                        </div>
-                        <div className="text-green-700 font-medium">
-                          ${feud.revenue_usd ?? "0"} revenue
+                          <div className="mt-1 flex flex-wrap gap-4 text-xs font-medium">
+                            <span className="text-blue-700">Players: {feud.players_count ?? 0}</span>
+                            <span className="text-green-700">Revenue: ${feud.revenue_usd ?? "0"}</span>
+                          </div>
                         </div>
                       </div>
                     </div>
