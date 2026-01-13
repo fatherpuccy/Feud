@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import FeudCheckoutModal from "../components/FeudCheckoutModal";
@@ -16,7 +17,6 @@ import {
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { useAuth } from "../hooks/useAuth";
 import { Footer } from "../components/ui/footer";
-import ThemeToggle from "../components/ThemeToggle";
 
 const formatTimeMs = (value) => {
   const n = Number(value);
@@ -401,10 +401,24 @@ export default function FeudPublic() {
     }
   };
 
+  // Handle closed FEUD display
+  if (feud?.status === "closed") {
+    return (
+      <div className="relative overflow-hidden min-h-screen">
+        <AuroraBackground isDarkMode={isDarkMode} />
+        <div className="relative z-10 flex flex-col items-center justify-center min-h-screen w-full px-4">
+          <img src="/feud-logo.png" alt="Feud logo" className="h-32 w-auto mb-8" />
+          <h1 className="text-4xl font-bold text-center text-gray-800 dark:text-gray-100">
+            This FEUD is Closed
+          </h1>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="relative overflow-hidden min-h-screen">
       <AuroraBackground isDarkMode={isDarkMode} />
-      <ThemeToggle />
       <div className="relative z-10 w-full px-4 sm:px-6 lg:px-10 py-3">
       <div className="flex flex-col gap-3">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 relative">
@@ -576,6 +590,38 @@ export default function FeudPublic() {
                               alt="Item media"
                               className="w-full h-auto object-contain"
                             />
+                          )}
+                          {mediaItems.length > 1 && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setActiveMediaIndex(
+                                    activeMediaIndex === 0
+                                      ? mediaItems.length - 1
+                                      : activeMediaIndex - 1
+                                  )
+                                }
+                                className="absolute left-2 top-1/2 -translate-y-1/2 z-10 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full transition"
+                                aria-label="Previous media"
+                              >
+                                <ChevronLeft size={24} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setActiveMediaIndex(
+                                    activeMediaIndex === mediaItems.length - 1
+                                      ? 0
+                                      : activeMediaIndex + 1
+                                  )
+                                }
+                                className="absolute right-2 top-1/2 -translate-y-1/2 z-10 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full transition"
+                                aria-label="Next media"
+                              >
+                                <ChevronRight size={24} />
+                              </button>
+                            </>
                           )}
                         </div>
                         {mediaItems.length > 1 && (

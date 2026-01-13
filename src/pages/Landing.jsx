@@ -836,7 +836,18 @@ export default function Landing() {
                   <div className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
                     {mockGame?.title || "ASTRAY"}
                   </div>
-                  <Link to="/login" className="mt-6 inline-block w-full">
+                  {/* Game description directly under the title */}
+                  {mockGame?.description ? (
+                    <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
+                      {mockGame.description}
+                    </p>
+                  ) : (
+                    <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
+                      A minimalist puzzle platformer with short, replayable levels.
+                    </p>
+                  )}
+                  {/* Join button beneath description */}
+                  <Link to="/login" className="mt-4 inline-block w-full">
                     <ButtonColorful
                       label="Join the Feud - $6"
                       className="w-full h-auto px-6 py-3 text-sm font-semibold shadow-md"
@@ -906,17 +917,17 @@ export default function Landing() {
                   text: "Successful referrals grant a free retry so players can keep pushing after paid attempts.",
                 },
               ].map((item) => (
-                <div key={item.step} className="rounded-2xl border border-neutral-200 bg-neutral-50 p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-900/60">
+                <div key={item.step} className="rounded-xl sm:rounded-2xl border border-neutral-200 bg-neutral-50 p-3 sm:p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-900/60">
                   <div className="text-xs font-semibold tracking-[0.3em] text-neutral-500 dark:text-neutral-400">{item.step}</div>
-                  <div className="mt-3 text-base font-semibold text-neutral-900 dark:text-neutral-100">{item.title}</div>
-                  <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">{item.text}</p>
+                  <div className="mt-2 sm:mt-3 text-sm sm:text-base font-semibold text-neutral-900 dark:text-neutral-100">{item.title}</div>
+                  <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-neutral-600 dark:text-neutral-300">{item.text}</p>
                 </div>
               ))}
             </div>
           </div>
-          <div className="mt-12 lg:mt-16 border-l border-neutral-300/70 pl-6 text-neutral-900 dark:border-neutral-700 dark:text-neutral-100">
-            <div className="text-sm uppercase tracking-[0.3em] text-neutral-500 dark:text-neutral-400">How it works</div>
-            <ul className="mt-4 space-y-7 text-sm text-neutral-700 dark:text-neutral-300">
+          <div className="mt-8 sm:mt-10 lg:mt-16 border-l border-neutral-300/70 pl-4 sm:pl-6 text-neutral-900 dark:border-neutral-700 dark:text-neutral-100">
+            <div className="text-xs sm:text-sm uppercase tracking-[0.3em] text-neutral-500 dark:text-neutral-400">How it works</div>
+            <ul className="mt-3 sm:mt-4 space-y-4 sm:space-y-5 lg:space-y-7 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300">
                 <li className="flex gap-3">
                   <span className="mt-1 h-2 w-2 rounded-full bg-orange-400" />
                   <span>Track every referral in your dashboard with a live status timeline.</span>
@@ -934,7 +945,7 @@ export default function Landing() {
                   <span>FEUDs are live immediately upon creation, and players can compete anytime until the end date set by the Feud creator.</span>
                 </li>
               </ul>
-              <div className="mt-6 rounded-xl border border-neutral-200 bg-white/80 p-4 text-sm text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900/70 dark:text-neutral-200">
+              <div className="mt-4 sm:mt-5 lg:mt-6 rounded-lg sm:rounded-xl border border-neutral-200 bg-white/80 p-3 sm:p-4 text-xs sm:text-sm text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900/70 dark:text-neutral-200">
                 Share responsibly: referrals should be personal invites to players who will actually compete.
               </div>
           </div>
@@ -942,25 +953,25 @@ export default function Landing() {
       </motion.section>
 
       <motion.section
-        className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-20"
+        className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-12 sm:pb-16 lg:pb-20"
         variants={fadeUp}
         initial="hidden"
         whileInView="show"
         viewport={{ once: false, amount: 0.2 }}
         style={{ fontFamily: "'Inter', sans-serif" }}
       >
-        <div className="flex items-center gap-4 mb-8">
-          <div className="text-xs uppercase tracking-[0.25em] text-neutral-500 dark:text-neutral-400">Terms &amp; Conditions</div>
+        <div className="flex items-center gap-3 sm:gap-4 mb-6 sm:mb-8">
+          <div className="text-[0.65rem] sm:text-xs uppercase tracking-[0.25em] text-neutral-500 dark:text-neutral-400">Terms &amp; Conditions</div>
           <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-700" />
         </div>
-        <div className="rounded-3xl bg-white/80 p-8 shadow-xl backdrop-blur dark:bg-neutral-900/80">
-          <div className="space-y-6">
-            <div className="flex items-center gap-3">
-              <img src="/feud-logo.png" alt="FEUD" className="h-12 w-auto" />
-              <h3 className="text-2xl font-bold text-neutral-900 dark:text-neutral-100">Platform Rules &amp; Guidelines</h3>
+        <div className="rounded-2xl sm:rounded-3xl bg-white/80 p-4 sm:p-6 lg:p-8 shadow-lg sm:shadow-xl backdrop-blur dark:bg-neutral-900/80">
+          <div className="space-y-4 sm:space-y-5 lg:space-y-6">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <img src="/feud-logo.png" alt="FEUD" className="h-8 sm:h-10 lg:h-12 w-auto" />
+              <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-neutral-900 dark:text-neutral-100">Platform Rules &amp; Guidelines</h3>
             </div>
             
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid gap-3 sm:gap-4 md:gap-6 md:grid-cols-2">
               {[
                 {
                   title: "Skill-based games only",
@@ -1007,18 +1018,18 @@ export default function Landing() {
                   body: "A 6% commission is taken from all feuds to cover platform services and operations.",
                 },
               ].map((section) => (
-                <div key={section.title} className="space-y-2 rounded-xl border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-700 dark:bg-neutral-900/60">
-                  <div className="font-semibold text-neutral-900 dark:text-neutral-100">{section.title}</div>
-                  <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">{section.body}</p>
+                <div key={section.title} className="space-y-1.5 sm:space-y-2 rounded-lg sm:rounded-xl border border-neutral-200 bg-neutral-50 p-3 sm:p-4 dark:border-neutral-700 dark:bg-neutral-900/60">
+                  <div className="text-sm sm:text-base font-semibold text-neutral-900 dark:text-neutral-100">{section.title}</div>
+                  <p className="text-xs sm:text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">{section.body}</p>
                 </div>
               ))}
             </div>
 
-            <div className="mt-8 rounded-xl border border-neutral-200 bg-red-50/50 p-6 dark:border-neutral-700 dark:bg-red-500/5">
-              <p className="text-sm font-semibold text-red-900 dark:text-red-200">
+            <div className="mt-6 sm:mt-8 rounded-lg sm:rounded-xl border border-neutral-200 bg-red-50/50 p-4 sm:p-5 lg:p-6 dark:border-neutral-700 dark:bg-red-500/5">
+              <p className="text-xs sm:text-sm font-semibold text-red-900 dark:text-red-200">
                 All FEUD games are 100% skill-based; outcomes do not depend on randomness, chance, or gambling.
               </p>
-              <p className="mt-3 text-sm text-red-800 dark:text-red-300">
+              <p className="mt-2 sm:mt-3 text-xs sm:text-sm text-red-800 dark:text-red-300">
                 FEUD maintains strict standards for acceptable content. Any listing that contains unlawful, abusive, hateful, sexually explicit, exploitative, or otherwise unethical material will be removed. Users who post such content may have their accounts suspended or permanently banned.
               </p>
             </div>
@@ -1027,21 +1038,21 @@ export default function Landing() {
       </motion.section>
 
       <motion.section
-        className="relative mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8 pb-32"
+        className="relative mx-auto mt-4 sm:mt-6 max-w-7xl px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24 lg:pb-32"
         variants={fadeUp}
         initial="hidden"
         whileInView="show"
         viewport={{ once: false, amount: 0.2 }}
       >
-        <div className="mt-8 flex flex-col items-center text-center">
-          <p className="mb-6 max-w-2xl text-xl sm:text-2xl text-neutral-700 dark:text-neutral-200">
+        <div className="mt-6 sm:mt-8 flex flex-col items-center text-center">
+          <p className="mb-5 sm:mb-6 max-w-2xl text-lg sm:text-xl lg:text-2xl text-neutral-700 dark:text-neutral-200">
             Players, jump into amazing challenges. Sellers, put your best items on a Feud and let the competition begin !
           </p>
           <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}>
             <Link to="/login">
               <ButtonColorful
                 label="Get started"
-                className="px-14 py-5 text-lg font-semibold shadow-xl"
+                className="px-8 sm:px-12 lg:px-14 py-3 sm:py-4 lg:py-5 text-base sm:text-lg font-semibold shadow-lg sm:shadow-xl"
               />
             </Link>
           </motion.div>
