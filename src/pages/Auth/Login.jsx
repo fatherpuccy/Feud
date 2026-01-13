@@ -332,7 +332,7 @@ export default function Login() {
     <div className="relative min-h-screen overflow-hidden">
       <AuroraBackground isDarkMode={isDarkMode} />
 
-      <div className="relative z-10 min-h-screen lg:h-screen lg:overflow-hidden grid lg:grid-cols-2">
+      <div className="relative z-10 min-h-screen grid lg:grid-cols-2">
         <div className="relative hidden lg:flex flex-col bg-gradient-to-br from-primary/90 via-primary to-primary/80 px-12 pt-12 pb-0 text-primary-foreground">
           <div className="relative z-20">
             <div className="flex items-center gap-2 text-lg font-semibold">
@@ -570,9 +570,9 @@ export default function Login() {
           <div className="absolute bottom-1/4 left-1/4 size-96 bg-primary-foreground/5 rounded-full blur-3xl" />
         </div>
 
-        <div className="flex items-center justify-center p-8 bg-background">
-          <div className="w-full max-w-[420px]">
-          <div className="lg:hidden flex items-center justify-center gap-2 text-lg font-semibold mb-12">
+        <div className="flex items-center justify-center p-4 sm:p-6 lg:p-8 bg-background">
+          <div className="w-full max-w-[420px] px-2 sm:px-0">
+          <div className="lg:hidden flex items-center justify-center gap-2 text-lg font-semibold mb-8 sm:mb-10 lg:mb-12">
             <Link to="/">
               <img
                 src={`${process.env.PUBLIC_URL || ""}/feud-logo.png`}
@@ -586,14 +586,14 @@ export default function Login() {
             </Link>
           </div>
 
-          <div className="text-center mb-10">
-            <h1 className="text-3xl font-bold tracking-tight mb-2 dark:text-white">Welcome back!</h1>
-            <p className="text-muted-foreground text-sm dark:text-gray-300">Please enter your details</p>
+          <div className="text-center mb-6 sm:mb-8 lg:mb-10">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mb-1.5 sm:mb-2 dark:text-white">Welcome back!</h1>
+            <p className="text-muted-foreground text-xs sm:text-sm dark:text-gray-300">Please enter your details</p>
           </div>
 
-          <form onSubmit={onSubmit} className="space-y-5">
-            <div className="space-y-2">
-              <label htmlFor="email" className="text-sm font-medium dark:text-white">
+          <form onSubmit={onSubmit} className="space-y-4 sm:space-y-5">
+            <div className="space-y-1.5 sm:space-y-2">
+              <label htmlFor="email" className="text-xs sm:text-sm font-medium dark:text-white">
                 Email
               </label>
               <div className="relative">
@@ -607,15 +607,15 @@ export default function Login() {
                   onFocus={() => setIsTyping(true)}
                   onBlur={() => setIsTyping(false)}
                   required
-                    className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
+                    className="h-11 sm:h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
                     style={{ color: '#000000' }}
                 />
-                <Mail className="size-4 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground dark:text-gray-300" />
+                <Mail className="size-4 sm:size-4 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground dark:text-gray-300" />
               </div>
             </div>
 
-            <div className="space-y-2">
-              <label htmlFor="password" className="text-sm font-medium dark:text-white">
+            <div className="space-y-1.5 sm:space-y-2">
+              <label htmlFor="password" className="text-xs sm:text-sm font-medium dark:text-white">
                 Password
               </label>
               <div className="relative">
@@ -626,7 +626,7 @@ export default function Login() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="h-12 w-full rounded-md border border-border/60 bg-background px-3 pr-10 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
+                  className="h-11 sm:h-12 w-full rounded-md border border-border/60 bg-background px-3 pr-10 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
                   style={{ color: '#000000' }}
                 />
                 <button
@@ -634,17 +634,17 @@ export default function Login() {
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground dark:text-gray-300 hover:text-foreground transition-colors"
                 >
-                  {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+                  {showPassword ? <EyeOff className="size-4 sm:size-5" /> : <Eye className="size-4 sm:size-5" />}
                 </button>
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-sm">
+            <div className="flex items-center justify-between text-xs sm:text-sm">
               <label className="flex items-center space-x-2 cursor-pointer select-none">
                 <input type="checkbox" className="h-4 w-4 rounded border border-border/60 text-primary focus:ring-primary" />
-                <span className="font-normal dark:text-white">Remember for 30 days</span>
+                <span className="font-normal text-xs sm:text-sm dark:text-white">Remember for 30 days</span>
               </label>
-              <button type="button" className="text-primary hover:underline font-medium dark:text-white">
+              <button type="button" className="text-primary hover:underline font-medium text-xs sm:text-sm dark:text-white">
                 Forgot password?
               </button>
             </div>
@@ -655,12 +655,12 @@ export default function Login() {
             </div>
           )}
 
-          <Button type="submit" className="w-full h-12 text-base font-medium" size="md" disabled={isLoading}>
+          <Button type="submit" className="w-full h-11 sm:h-12 text-sm sm:text-base font-medium" size="md" disabled={isLoading}>
             {isLoading ? "Signing in..." : "Log in"}
           </Button>
         </form>
 
-        <div className="text-center text-sm text-muted-foreground dark:text-gray-300 mt-8">
+        <div className="text-center text-xs sm:text-sm text-muted-foreground dark:text-gray-300 mt-6 sm:mt-8">
           Don't have an account?{" "}
           <Link to="/signup" className="text-foreground font-medium hover:underline">
             Sign Up

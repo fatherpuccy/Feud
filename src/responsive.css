@@ -1,0 +1,236 @@
+/* Mobile and Tablet Responsive Styles for Feud Platform */
+
+/* ===== LANDING PAGE RESPONSIVE STYLES ===== */
+
+/* Mobile First - Base styles for small screens */
+@media (max-width: 640px) {
+  /* Hero Section */
+  .animated-product-hero {
+    height: 300px !important;
+  }
+
+  /* Headings */
+  h1 {
+    font-size: 1.875rem !important; /* 30px */
+    line-height: 2.25rem !important;
+  }
+
+  h2 {
+    font-size: 1.5rem !important; /* 24px */
+    line-height: 2rem !important;
+  }
+
+  h3 {
+    font-size: 1.125rem !important; /* 18px */
+    line-height: 1.75rem !important;
+  }
+
+  /* Text */
+  p, .text-lg {
+    font-size: 0.875rem !important; /* 14px */
+    line-height: 1.25rem !important;
+  }
+
+  /* Buttons */
+  button, .button {
+    min-height: 44px !important; /* Touch-friendly */
+    padding: 0.625rem 1rem !important;
+    font-size: 0.875rem !important;
+  }
+
+  /* Cards and containers */
+  .card, .rounded-3xl {
+    border-radius: 1rem !important; /* 16px */
+    padding: 1rem !important;
+  }
+
+  /* Grid layouts - stack on mobile */
+  .grid.lg\\:grid-cols-2,
+  .grid.lg\\:grid-cols-3,
+  .grid.md\\:grid-cols-2,
+  .grid.md\\:grid-cols-3 {
+    grid-template-columns: 1fr !important;
+    gap: 1rem !important;
+  }
+
+  /* Game section - make video preview fixed height on mobile */
+  .game-video-preview {
+    height: 12rem !important; /* 192px */
+    width: 100% !important;
+  }
+
+  /* Media thumbnails - smaller on mobile */
+  .media-thumbnail {
+    width: 3.5rem !important; /* 56px */
+    height: 3.5rem !important;
+  }
+
+  /* Spacing adjustments */
+  .py-20 {
+    padding-top: 3rem !important; /* 48px */
+    padding-bottom: 3rem !important;
+  }
+
+  .py-16 {
+    padding-top: 2.5rem !important; /* 40px */
+    padding-bottom: 2.5rem !important;
+  }
+
+  .gap-8 {
+    gap: 1rem !important; /* 16px */
+  }
+
+  .gap-6 {
+    gap: 0.75rem !important; /* 12px */
+  }
+
+  /* Terms section - smaller text */
+  .terms-section .text-2xl {
+    font-size: 1.25rem !important; /* 20px */
+  }
+
+  .terms-section .text-sm {
+    font-size: 0.75rem !important; /* 12px */
+  }
+}
+
+/* Tablet styles */
+@media (min-width: 641px) and (max-width: 1023px) {
+  /* Hero Section */
+  .animated-product-hero {
+    height: 350px !important;
+  }
+
+  /* Adjusted spacing for tablets */
+  .py-20 {
+    padding-top: 4rem !important; /* 64px */
+    padding-bottom: 4rem !important;
+  }
+
+  /* Grids - 2 columns on tablets */
+  .grid.lg\\:grid-cols-3 {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+/* ===== LOGIN/SIGNUP PAGE RESPONSIVE STYLES ===== */
+
+@media (max-width: 640px) {
+  /* Form containers */
+  .auth-form-container {
+    padding: 1rem !important;
+  }
+
+  /* Inputs - touch-friendly */
+  input, select, textarea {
+    min-height: 44px !important;
+    font-size: 1rem !important; /* 16px to prevent zoom on iOS */
+  }
+
+  /* Labels */
+  label {
+    font-size: 0.75rem !important; /* 12px */
+  }
+
+  /* Auth page headings */
+  .auth-heading {
+    font-size: 1.5rem !important; /* 24px */
+  }
+
+  .auth-subheading {
+    font-size: 0.75rem !important; /* 12px */
+  }
+
+  /* Logo on mobile */
+  .auth-logo {
+    height: 4rem !important; /* 64px */
+  }
+
+  /* Eyeball animation - hide on very small screens to save space */
+  @media (max-width: 375px) {
+    .eyeball-container {
+      display: none !important;
+    }
+  }
+
+  /* Remember me checkbox area */
+  .remember-section {
+    font-size: 0.75rem !important;
+  }
+
+  /* Form spacing */
+  .space-y-5 {
+    gap: 1rem !important;
+  }
+
+  .space-y-2 {
+    gap: 0.5rem !important;
+  }
+}
+
+/* Tablet - auth pages */
+@media (min-width: 641px) and (max-width: 1023px) {
+  .auth-form-container {
+    padding: 1.5rem !important;
+  }
+}
+
+/* ===== GENERAL TOUCH IMPROVEMENTS ===== */
+
+/* Ensure all interactive elements are touch-friendly */
+@media (max-width: 1023px) {
+  a, button, input[type="button"], input[type="submit"], .clickable {
+    min-height: 44px !important;
+    min-width: 44px !important;
+  }
+
+  /* Increase tap target size for small icons */
+  .icon-button {
+    padding: 0.5rem !important;
+  }
+}
+
+/* ===== RESPONSIVE NAVIGATION ===== */
+
+@media (max-width: 640px) {
+  /* Mobile navigation adjustments */
+  nav {
+    padding: 0.75rem 1rem !important;
+  }
+
+  /* Logo in nav */
+  nav img {
+    max-height: 3rem !important; /* 48px */
+  }
+}
+
+/* ===== UTILITY OVERRIDES ===== */
+
+/* Force full width on mobile for certain elements */
+@media (max-width: 640px) {
+  .mobile-full-width {
+    width: 100% !important;
+  }
+
+  .mobile-text-center {
+    text-align: center !important;
+  }
+
+  .mobile-hidden {
+    display: none !important;
+  }
+}
+
+/* Tablet specific utilities */
+@media (min-width: 641px) and (max-width: 1023px) {
+  .tablet-hidden {
+    display: none !important;
+  }
+}
+
+/* Desktop only */
+@media (min-width: 1024px) {
+  .desktop-hidden {
+    display: none !important;
+  }
+}
