@@ -273,11 +273,13 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
   );
 
   useEffect(() => {
+    if (!containerSize?.width || !containerSize?.height) return undefined;
     let cancelled = false;
+    let mounted = true;
 
     const animateProduct = async () => {
       await waitForFrame();
-      if (cancelled) return;
+      if (cancelled || !mounted) return;
 
       if (isKeyProduct) {
         const edges = ["top", "bottom", "left", "right"];
@@ -293,7 +295,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
           filter: "blur(4px)",
           opacity: 0.8,
         });
-        if (cancelled) return;
+        if (cancelled || !mounted) return;
 
         await controls.start({
           x: centerPoint.x,
@@ -307,7 +309,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
             type: "tween",
           },
         });
-        if (cancelled) return;
+        if (cancelled || !mounted) return;
 
         onReachCenter?.({
           name: product.name,
@@ -316,7 +318,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
         });
 
         await new Promise((resolve) => setTimeout(resolve, 3000));
-        if (cancelled) return;
+        if (cancelled || !mounted) return;
 
         const exitEdges = ["top", "bottom", "left", "right"];
         const randomExitEdge = exitEdges[Math.floor(Math.random() * exitEdges.length)];
@@ -352,7 +354,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
               filter: "blur(2px)",
               opacity: 0.6 + Math.random() * 0.4,
             });
-            if (cancelled) return;
+            if (cancelled || !mounted) return;
 
             for (let i = 1; i < path.length; i++) {
               await controls.start({
@@ -364,7 +366,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
                   type: "tween",
                 },
               });
-              if (cancelled) return;
+              if (cancelled || !mounted) return;
             }
 
             await new Promise((resolve) => setTimeout(resolve, 100));
@@ -383,6 +385,8 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
 
     return () => {
       cancelled = true;
+      mounted = false;
+      controls.stop();
     };
   }, [containerSize, controls, isKeyProduct, onComplete, onReachCenter, product, waitForFrame]);
 
