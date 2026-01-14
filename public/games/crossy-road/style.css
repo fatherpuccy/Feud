@@ -1,0 +1,201 @@
+@import url("https://fonts.googleapis.com/css?family=Press+Start+2P");
+
+html {
+  touch-action: manipulation;
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  font-family: "Press Start 2P", cursive;
+  font-size: 2em;
+  color: white;
+  overflow: hidden;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+  position: fixed;
+  width: 100%;
+  height: 100%;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+canvas {
+  touch-action: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+
+button {
+  outline: none;
+  cursor: pointer;
+  border: none;
+  box-shadow: 3px 5px 0px 0px rgba(0, 0, 0, 0.75);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#counter {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  text-shadow: 3px 5px 0px rgba(0, 0, 0, 0.7);
+  z-index: 10;
+}
+
+/* Timer (top-left) */
+#timer {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  color: white;
+  font-size: 0.8em;
+  text-shadow: 3px 5px 0px rgba(0, 0, 0, 0.7);
+  z-index: 10;
+}
+
+#end {
+  position: absolute;
+  min-width: 100%;
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  visibility: hidden;
+  text-align: center;
+  padding: 20px;
+  z-index: 100;
+}
+
+/* Controls overlay */
+#controlls {
+  position: absolute;
+  min-width: 100%;
+  min-height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 50;
+  touch-action: manipulation;
+}
+
+#controlls div {
+  display: grid;
+  grid-template-columns: 50px 50px 50px;
+  grid-template-rows: auto auto;
+  grid-column-gap: 10px;
+  grid-row-gap: 10px;
+  margin-bottom: 20px;
+  touch-action: manipulation;
+}
+
+#controlls button {
+  width: 100%;
+  background-color: white;
+  border: 1px solid lightgray;
+}
+
+#controlls button:first-of-type {
+  grid-column: 1/-1;
+}
+
+/* Mobile responsiveness */
+@media (max-width: 768px) {
+  body {
+    font-size: 1.5em;
+  }
+
+  #counter {
+    top: 10px;
+    right: 10px;
+    font-size: 0.8em;
+  }
+
+  #timer {
+    top: 10px;
+    left: 10px;
+    font-size: 0.6em;
+  }
+
+  #controlls div {
+    grid-template-columns: 60px 60px 60px;
+    grid-template-rows: auto auto;
+    grid-column-gap: 12px;
+    grid-row-gap: 12px;
+    margin-bottom: 15px;
+  }
+
+  #controlls button {
+    height: 60px;
+  }
+
+  #end {
+    font-size: 0.7em;
+    padding: 15px;
+  }
+}
+
+@media (max-width: 480px) {
+  body {
+    font-size: 1.2em;
+  }
+
+  #counter {
+    top: 8px;
+    right: 8px;
+    font-size: 0.7em;
+  }
+
+  #timer {
+    top: 8px;
+    left: 8px;
+    font-size: 0.55em;
+  }
+
+  #controlls div {
+    grid-template-columns: 55px 55px 55px;
+    grid-column-gap: 10px;
+    grid-row-gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  #controlls button {
+    height: 55px;
+  }
+
+  #end {
+    font-size: 0.6em;
+    padding: 10px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  #controlls div {
+    grid-template-columns: 45px 45px 45px;
+    grid-column-gap: 8px;
+    grid-row-gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  #controlls button {
+    height: 45px;
+  }
+
+  #timer {
+    font-size: 0.5em;
+  }
+
+  #counter {
+    font-size: 0.6em;
+  }
+}

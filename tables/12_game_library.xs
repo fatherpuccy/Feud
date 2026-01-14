@@ -5,6 +5,7 @@ table game_library {
     int id
     timestamp created_at?=now
     text title filters=trim
+    text slug? filters=trim
     text description? filters=trim
   
     // A video preview of the game.
@@ -22,5 +23,6 @@ table game_library {
     {type: "primary", field: [{name: "id"}]}
     {type: "btree", field: [{name: "status", op: "asc"}]}
     {type: "btree|unique", field: [{name: "title", op: "asc"}]}
+    {type: "btree|unique", field: [{name: "slug", op: "asc"}]}
   ]
 }

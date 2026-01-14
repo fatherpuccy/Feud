@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { feudGetById, feudSubmitAttempt, gameLibraryGetById } from "../api/feudMarketplaceService";
-import { useAuth } from "../hooks/useAuth";
 
 const formatTimeMs = (value) => {
   const n = Number(value);
@@ -35,10 +34,24 @@ const parseCompletionTime = (data) => {
   return null;
 };
 
+const getGameSlug = (game) => {
+  if (!game) return "";
+  const explicitSlug = game.slug || game.game_slug || game.id || game.uid;
+  if (explicitSlug) return String(explicitSlug).toLowerCase().replace(/[^a-z0-9-_]+/g, "-");
+  if (game.title) return String(game.title).toLowerCase().replace(/[^a-z0-9-_]+/g, "-");
+  return "";
+};
+
+const getPlayUrl = (game) => {
+  if (!game) return "";
+  if (game.play_url) return game.play_url;
+  const slug = getGameSlug(game);
+  if (!slug) return "";
+  return `/games/${slug}/index.html`;
+};
+
 export default function FeudPlay() {
   const { id } = useParams();
-  const navigate = useNavigate();
-  const { user } = useAuth();
   const iframeRef = useRef(null);
   const startRef = useRef(null);
   const [feud, setFeud] = useState(null);
@@ -48,6 +61,10 @@ export default function FeudPlay() {
   const [lastTime, setLastTime] = useState(null);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState("");
+  const [localRegistration, setLocalRegistration] = useState(null);
+  const gameSlug = useMemo(() => getGameSlug(game), [game]);
+  const playUrl = useMemo(() => getPlayUrl(game), [game]);
+  const expectedLocalPath = useMemo(() => (gameSlug ? `/games/${gameSlug}/index.html` : ""), [gameSlug]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -71,8 +88,42 @@ export default function FeudPlay() {
   }, [load]);
 
   useEffect(() => {
-    if (!user) return;
-    if (!game?.play_url) return;
+    // Clear any cached registration to require a fresh registration each visit.
+    try {
+      localStorage.removeItem(`feudRegistration:${id}`);
+    } catch (_) {
+      // ignore storage errors
+    }
+    setLocalRegistration(null);
+  }, [id]);
+
+  const canPlay = useMemo(() => {
+    if (!feud) return false;
+    const hasRegistration = Boolean(localRegistration);
+    return feud.status === "active" && hasRegistration;
+  }, [feud, localRegistration]);
+
+  const submitAttempt = useCallback(
+    async (timeMs) => {
+      if (!Number.isFinite(timeMs) || timeMs <= 0) return;
+      setSubmitting(true);
+      setError(null);
+      setSuccess("");
+      try {
+        const entry = await feudSubmitAttempt(id, { time_ms: Math.round(timeMs) });
+        setLastTime(entry?.best_time_ms ?? timeMs);
+        setSuccess("Attempt submitted. Your best time has been updated.");
+      } catch (err) {
+        setError(err);
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [id]
+  );
+
+  useEffect(() => {
+    if (!playUrl) return;
     const handler = async (event) => {
       const iframeWin = iframeRef.current?.contentWindow;
       if (iframeWin && event.source !== iframeWin) return;
@@ -82,29 +133,7 @@ export default function FeudPlay() {
     };
     window.addEventListener("message", handler);
     return () => window.removeEventListener("message", handler);
-  }, [game?.play_url, user]);
-
-  const canPlay = useMemo(() => {
-    if (!user) return false;
-    if (!feud) return false;
-    return feud.status === "active";
-  }, [user, feud]);
-
-  const submitAttempt = async (timeMs) => {
-    if (!Number.isFinite(timeMs) || timeMs <= 0) return;
-    setSubmitting(true);
-    setError(null);
-    setSuccess("");
-    try {
-      const entry = await feudSubmitAttempt(id, { time_ms: Math.round(timeMs) });
-      setLastTime(entry?.best_time_ms ?? timeMs);
-      setSuccess("Attempt submitted. Your best time has been updated.");
-    } catch (err) {
-      setError(err);
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  }, [playUrl, submitAttempt]);
 
   const handleStart = () => {
     startRef.current = Date.now();
@@ -145,24 +174,24 @@ export default function FeudPlay() {
             </div>
 
             <div className="p-4">
-              {!user && (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                  Please log in to play this feud.
-                </div>
-              )}
-              {user && feud.status !== "active" && (
+              {feud.status !== "active" && (
                 <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
                   This feud is not active yet. You can only play during the live 24 hour window.
                 </div>
               )}
-              {user && canPlay && (
+              {feud.status === "active" && !canPlay && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                  Please register for this feud to play. Go back and complete the registration form.
+                </div>
+              )}
+              {canPlay && (
                 <>
-                  {game?.play_url ? (
+                  {playUrl ? (
                     <div className="relative mt-4 overflow-hidden rounded-xl border border-gray-200">
                       <iframe
                         ref={iframeRef}
                         title="feud-play"
-                        src={game.play_url}
+                        src={playUrl}
                         className="h-[520px] w-full"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                         onLoad={handleStart}
@@ -170,14 +199,25 @@ export default function FeudPlay() {
                     </div>
                   ) : (
                     <div className="mt-4 rounded-lg border border-gray-200 bg-white px-4 py-6 text-center text-sm text-gray-600">
-                      No playable URL is configured for this game.
+                      <div className="font-semibold text-gray-900">No playable URL is configured for this game.</div>
+                      {expectedLocalPath ? (
+                        <div className="mt-1 text-xs text-gray-600">
+                          Upload the built game bundle to <code>{expectedLocalPath}</code> (e.g. place the game&apos;s
+                          <code>index.html</code> and assets in <code>public/games/{gameSlug}/</code>) or set
+                          <code>play_url</code> in the game record.
+                        </div>
+                      ) : (
+                        <div className="mt-1 text-xs text-gray-600">
+                          Set a <code>play_url</code> for this game or provide a slug to build the fallback path.
+                        </div>
+                      )}
                     </div>
                   )}
                   <div className="mt-4 flex flex-wrap items-center gap-3">
                     <button
                       type="button"
                       onClick={handleManualSubmit}
-                      disabled={submitting}
+                      disabled={submitting || !localRegistration}
                       className="inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-white disabled:opacity-50"
                     >
                       Submit best time

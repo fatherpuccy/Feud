@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import NavBar from './components/NavBar';
 import CreateFeud from './pages/CreateFeud';
 import FeudPublic from './pages/FeudPublic';
+import FeudPlay from './pages/FeudPlay';
 import Landing from './pages/Landing';
 import Profile from './pages/Profile';
 import FeudDesign from './pages/FeudDesign';
@@ -113,6 +114,7 @@ function AppShell() {
     <Routes>
       <Route path="/" element={isAuthenticated ? <Navigate to="/profile" replace /> : <Landing />} />
       <Route path="/feud/:id" element={<FeudPublic />} />
+      <Route path="/feud/:id/play" element={<FeudPlay />} />
       <Route path="/disclaimer" element={<Disclaimer />} />
       <Route
         path="/contact"
