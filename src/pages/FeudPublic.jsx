@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil } from "lucide-react";
 import { motion } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
@@ -195,6 +195,9 @@ export default function FeudPublic() {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const registrationSectionRef = useRef(null);
   const [playNotice, setPlayNotice] = useState("");
+  const registrationInputRefs = useRef({});
+  const [editingField, setEditingField] = useState(null);
+  const editFieldRef = useRef(null);
 
   useEffect(() => {
     const checkDark = () =>
@@ -243,6 +246,13 @@ export default function FeudPublic() {
       setPlayNotice("");
     }
   }, [registrationSummary]);
+
+  useEffect(() => {
+    if (editingField && editFieldRef.current) {
+      editFieldRef.current.focus();
+      editFieldRef.current.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    }
+  }, [editingField]);
 
   const fetchFeud = useCallback(async () => {
     const data = await feudGetById(id);
@@ -449,15 +459,22 @@ export default function FeudPublic() {
     registrationSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const handleRegistrationSubmit = async (event) => {
-    event.preventDefault();
-    setRegistrationError(null);
-    setPlayNotice("");
+  const validateRegistrationFields = () => {
     const missing = ["name", "email", "address", "phone", "username"].filter(
       (field) => !registration[field]?.trim()
     );
     if (missing.length > 0) {
       setRegistrationError(new Error("Please fill all required fields before continuing."));
+      return false;
+    }
+    return true;
+  };
+
+  const handleRegistrationSubmit = async (event) => {
+    event.preventDefault();
+    setRegistrationError(null);
+    setPlayNotice("");
+    if (!validateRegistrationFields()) {
       return;
     }
     const referralCode = registration.referral_code?.trim();
@@ -490,6 +507,53 @@ export default function FeudPublic() {
     } catch (_) {
       // ignore refresh errors; UI will fall back to existing user state
     }
+  };
+
+  const handleTestRegistration = async () => {
+    setRegistrationError(null);
+    setPlayNotice("");
+    if (!validateRegistrationFields()) {
+      return;
+    }
+    setRegistrationSubmitting(true);
+    try {
+      await handlePurchaseSuccess();
+    } finally {
+      setRegistrationSubmitting(false);
+    }
+  };
+
+  const handleEditField = (field) => {
+    setRegistrationError(null);
+    setCheckoutOpen(false);
+    setPlayNotice("");
+    if (registrationSummary) {
+      setRegistration((prev) => ({ ...prev, ...registrationSummary }));
+    }
+    setEditingField(field);
+  };
+
+  const handleSaveEditedField = () => {
+    if (!editingField) return;
+    const rawValue = registration[editingField];
+    const trimmedValue = typeof rawValue === "string" ? rawValue.trim() : rawValue ?? "";
+    const required = ["name", "email", "address", "phone", "username"];
+    if (required.includes(editingField) && !trimmedValue) {
+      setRegistrationError(new Error("Please fill all required fields before continuing."));
+      return;
+    }
+    setRegistration((prev) => ({ ...prev, [editingField]: trimmedValue }));
+    setRegistrationSummary((prev) => (prev ? { ...prev, [editingField]: trimmedValue } : prev));
+    setEditingField(null);
+    setRegistrationError(null);
+  };
+
+  const handleCancelEdit = () => {
+    if (editingField && registrationSummary) {
+      setRegistration((prev) => ({ ...prev, [editingField]: registrationSummary[editingField] || "" }));
+    }
+    setEditingField(null);
+    setRegistrationError(null);
   };
 
   // Handle closed FEUD display
@@ -560,7 +624,7 @@ export default function FeudPublic() {
                       radius={4.5}
                       duration={12}
                     >
-                      BEST SCORE WINS IT.
+                      BEST SCORE WINS IT!
                     </SpinningText>
                     {canConfirm && (
                       <Link
@@ -895,21 +959,23 @@ export default function FeudPublic() {
             <section className="p-6" ref={registrationSectionRef}>
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-2xl font-bold text-gray-900">
+                  <h3 className="text-2xl font-bold text-emerald-600">
                     {registrationSummary ? "Registration summary" : "Join this Feud"}
                   </h3>
                   <p className="text-gray-600">
                     {registrationSummary
-                      ? "You’re all set. Review your details below."
+                      ? "You're all set. Review your details below."
                       : "Provide your details and complete a secure payment to enter."}
                   </p>
                 </div>
-                <div className="text-right">
-                  <p className="text-sm text-gray-500">Entry fee</p>
-                  <p className="text-3xl font-semibold text-emerald-600">
-                    {feud?.entry_fee_usd != null ? `$${Number(feud.entry_fee_usd).toLocaleString()}` : "--"}
-                  </p>
-                </div>
+                {!registrationSummary && (
+                  <div className="text-right">
+                    <p className="text-sm text-gray-500">Entry fee</p>
+                    <p className="text-3xl font-semibold text-emerald-600">
+                      {feud?.entry_fee_usd != null ? `$${Number(feud.entry_fee_usd).toLocaleString()}` : "--"}
+                    </p>
+                  </div>
+                )}
               </div>
 
               {!registrationSummary && playNotice && (
@@ -925,6 +991,7 @@ export default function FeudPublic() {
               {!registrationSummary && (
                 <form className="mt-4 grid gap-4 md:grid-cols-2" onSubmit={handleRegistrationSubmit}>
                   <input
+                    ref={(el) => (registrationInputRefs.current.name = el)}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
                     placeholder="Full name"
                     value={registration.name}
@@ -932,6 +999,7 @@ export default function FeudPublic() {
                     required
                   />
                   <input
+                    ref={(el) => (registrationInputRefs.current.email = el)}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
                     placeholder="Email address"
                     type="email"
@@ -940,6 +1008,7 @@ export default function FeudPublic() {
                     required
                   />
                   <input
+                    ref={(el) => (registrationInputRefs.current.address = el)}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 md:col-span-2"
                     placeholder="Address"
                     value={registration.address}
@@ -947,6 +1016,7 @@ export default function FeudPublic() {
                     required
                   />
                   <input
+                    ref={(el) => (registrationInputRefs.current.phone = el)}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
                     placeholder="Phone number"
                     value={registration.phone}
@@ -954,6 +1024,7 @@ export default function FeudPublic() {
                     required
                   />
                   <input
+                    ref={(el) => (registrationInputRefs.current.username = el)}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
                     placeholder="Username"
                     value={registration.username}
@@ -961,6 +1032,7 @@ export default function FeudPublic() {
                     required
                   />
                   <input
+                    ref={(el) => (registrationInputRefs.current.referral_code = el)}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 md:col-span-2"
                     placeholder="Referral code (optional; enter exact code including numbers and capital letters)"
                     value={registration.referral_code}
@@ -979,69 +1051,315 @@ export default function FeudPublic() {
                     >
                       {registrationSubmitting ? "Validating..." : "Continue to payment"}
                     </button>
+                    <button
+                      type="button"
+                      onClick={handleTestRegistration}
+                      disabled={registrationSubmitting}
+                      className="inline-flex items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 disabled:opacity-60"
+                    >
+                      {registrationSubmitting ? "Applying..." : "Register (test - bypass payment)"}
+                    </button>
                   </div>
                 </form>
               )}
 
               {registrationSummary && (
-                <div className="mt-4 grid gap-6 lg:grid-cols-[1.3fr_0.7fr]">
-                  <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm space-y-2">
-                    <div className="text-sm text-gray-500 uppercase tracking-[0.18em]">Details</div>
+                <>
+                  {registrationError && (
+                    <div className="mt-3">
+                      <ErrorAlert error={registrationError} />
+                    </div>
+                  )}
+                  <div className="mt-4 grid gap-6 lg:grid-cols-[1.3fr_0.7fr]">
+                    <div className="rounded-lg p-4 shadow-sm space-y-2">
+                      <div className="text-sm text-gray-500 uppercase tracking-[0.18em]">Details</div>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <div>
-                        <div className="text-xs text-gray-500">Full name</div>
-                        <div className="text-sm font-semibold text-gray-900">{registrationSummary.name}</div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-gray-500">Email</div>
-                        <div className="text-sm font-semibold text-gray-900">{registrationSummary.email}</div>
-                      </div>
-                      <div className="sm:col-span-2">
-                        <div className="text-xs text-gray-500">Address</div>
-                        <div className="text-sm font-semibold text-gray-900">{registrationSummary.address}</div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-gray-500">Phone</div>
-                        <div className="text-sm font-semibold text-gray-900">{registrationSummary.phone}</div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-gray-500">Username</div>
-                        <div className="text-sm font-semibold text-gray-900">{registrationSummary.username}</div>
-                      </div>
-                      <div className="sm:col-span-2">
-                        <div className="text-xs text-gray-500">Referral code used</div>
-                        <div className="text-sm font-semibold text-gray-900">
-                          {registrationSummary.referral_code ? registrationSummary.referral_code : "None"}
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="text-xs text-gray-500">Full name</div>
+                          {editingField === "name" ? (
+                            <div className="flex flex-col gap-2">
+                              <input
+                                ref={editingField === "name" ? editFieldRef : null}
+                                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                                value={registration.name}
+                                onChange={(e) => updateRegistration("name", e.target.value)}
+                              />
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={handleSaveEditedField}
+                                  className="rounded-md bg-orange-500 px-3 py-1 text-xs font-semibold text-white hover:bg-orange-600"
+                                >
+                                  Save
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={handleCancelEdit}
+                                  className="rounded-md border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="text-sm font-semibold text-gray-900">{registrationSummary.name}</div>
+                          )}
                         </div>
+                        {editingField !== "name" && (
+                          <button
+                            type="button"
+                            onClick={() => handleEditField("name")}
+                            className="p-1 text-gray-500 hover:text-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-1"
+                          >
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
+                            <span className="sr-only">Edit full name</span>
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="text-xs text-gray-500">Email</div>
+                          {editingField === "email" ? (
+                            <div className="flex flex-col gap-2">
+                              <input
+                                ref={editingField === "email" ? editFieldRef : null}
+                                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                                type="email"
+                                value={registration.email}
+                                onChange={(e) => updateRegistration("email", e.target.value)}
+                              />
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={handleSaveEditedField}
+                                  className="rounded-md bg-orange-500 px-3 py-1 text-xs font-semibold text-white hover:bg-orange-600"
+                                >
+                                  Save
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={handleCancelEdit}
+                                  className="rounded-md border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="text-sm font-semibold text-gray-900">{registrationSummary.email}</div>
+                          )}
+                        </div>
+                        {editingField !== "email" && (
+                          <button
+                            type="button"
+                            onClick={() => handleEditField("email")}
+                            className="p-1 text-gray-500 hover:text-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-1"
+                          >
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
+                            <span className="sr-only">Edit email</span>
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex items-start justify-between gap-2 sm:col-span-2">
+                        <div>
+                          <div className="text-xs text-gray-500">Address</div>
+                          {editingField === "address" ? (
+                            <div className="flex flex-col gap-2">
+                              <input
+                                ref={editingField === "address" ? editFieldRef : null}
+                                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                                value={registration.address}
+                                onChange={(e) => updateRegistration("address", e.target.value)}
+                              />
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={handleSaveEditedField}
+                                  className="rounded-md bg-orange-500 px-3 py-1 text-xs font-semibold text-white hover:bg-orange-600"
+                                >
+                                  Save
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={handleCancelEdit}
+                                  className="rounded-md border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="text-sm font-semibold text-gray-900">{registrationSummary.address}</div>
+                          )}
+                        </div>
+                        {editingField !== "address" && (
+                          <button
+                            type="button"
+                            onClick={() => handleEditField("address")}
+                            className="p-1 text-gray-500 hover:text-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-1"
+                          >
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
+                            <span className="sr-only">Edit address</span>
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="text-xs text-gray-500">Phone</div>
+                          {editingField === "phone" ? (
+                            <div className="flex flex-col gap-2">
+                              <input
+                                ref={editingField === "phone" ? editFieldRef : null}
+                                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                                value={registration.phone}
+                                onChange={(e) => updateRegistration("phone", e.target.value)}
+                              />
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={handleSaveEditedField}
+                                  className="rounded-md bg-orange-500 px-3 py-1 text-xs font-semibold text-white hover:bg-orange-600"
+                                >
+                                  Save
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={handleCancelEdit}
+                                  className="rounded-md border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="text-sm font-semibold text-gray-900">{registrationSummary.phone}</div>
+                          )}
+                        </div>
+                        {editingField !== "phone" && (
+                          <button
+                            type="button"
+                            onClick={() => handleEditField("phone")}
+                            className="p-1 text-gray-500 hover:text-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-1"
+                          >
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
+                            <span className="sr-only">Edit phone</span>
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="text-xs text-gray-500">Username</div>
+                          {editingField === "username" ? (
+                            <div className="flex flex-col gap-2">
+                              <input
+                                ref={editingField === "username" ? editFieldRef : null}
+                                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                                value={registration.username}
+                                onChange={(e) => updateRegistration("username", e.target.value)}
+                              />
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={handleSaveEditedField}
+                                  className="rounded-md bg-orange-500 px-3 py-1 text-xs font-semibold text-white hover:bg-orange-600"
+                                >
+                                  Save
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={handleCancelEdit}
+                                  className="rounded-md border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="text-sm font-semibold text-gray-900">{registrationSummary.username}</div>
+                          )}
+                        </div>
+                        {editingField !== "username" && (
+                          <button
+                            type="button"
+                            onClick={() => handleEditField("username")}
+                            className="p-1 text-gray-500 hover:text-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-1"
+                          >
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
+                            <span className="sr-only">Edit username</span>
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex items-start justify-between gap-2 sm:col-span-2">
+                        <div>
+                          <div className="text-xs text-gray-500">Referral code used</div>
+                          {editingField === "referral_code" ? (
+                            <div className="flex flex-col gap-2">
+                              <input
+                                ref={editingField === "referral_code" ? editFieldRef : null}
+                                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                                value={registration.referral_code}
+                                onChange={(e) => updateRegistration("referral_code", e.target.value)}
+                              />
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={handleSaveEditedField}
+                                  className="rounded-md bg-orange-500 px-3 py-1 text-xs font-semibold text-white hover:bg-orange-600"
+                                >
+                                  Save
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={handleCancelEdit}
+                                  className="rounded-md border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="text-sm font-semibold text-gray-900">
+                              {registrationSummary.referral_code ? registrationSummary.referral_code : "None"}
+                            </div>
+                          )}
+                        </div>
+                        {editingField !== "referral_code" && (
+                          <button
+                            type="button"
+                            onClick={() => handleEditField("referral_code")}
+                            className="p-1 text-gray-500 hover:text-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-1"
+                          >
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
+                            <span className="sr-only">Edit referral code</span>
+                          </button>
+                        )}
                       </div>
                     </div>
+                    <p className="text-sm text-gray-600 mt-2">
+                      You can go ahead and start your attempt in the section above !
+                    </p>
                   </div>
                   <div className="space-y-3">
-                    <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+                    <div className="rounded-lg p-4 shadow-sm">
+                      <div className="text-xs text-gray-500 uppercase tracking-[0.2em]">Your referral code</div>
+                      <div className="mt-2 text-xl font-bold text-emerald-600">
+                        {registrationSummary.username || "Not set"}
+                      </div>
+                      <div className="text-xs text-gray-500 mt-1">
+                        Share this code with friends, when someone uses it for their first purchased feud, you earn a free retry to play again without another entry fee. You can retry as many times as you want during the active time window of the Feud and only the best score among all attempts is considered.
+                      </div>
+                    </div>
+                    <div className="rounded-lg p-4 shadow-sm">
                       <div className="text-xs text-gray-500 uppercase tracking-[0.2em]">Retries available</div>
                       <div className="mt-2 text-3xl font-bold text-gray-900">{user?.retries_available ?? 0}</div>
                       <div className="text-xs text-gray-500 mt-1">
                         Earned when someone pays their first feud using your code.
                       </div>
                     </div>
-                    <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-                      <div className="text-xs text-gray-500 uppercase tracking-[0.2em]">Your referral code</div>
-                      <div className="mt-2 text-xl font-bold text-gray-900">
-                        {registrationSummary.username || "Not set"}
-                      </div>
-                      <div className="text-xs text-gray-500 mt-1">
-                        Share this code; each paid first-time referral grants you a retry.
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handlePlayNowClick}
-                      className="w-full inline-flex items-center justify-center rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600"
-                    >
-                      Play now
-                    </button>
                   </div>
                 </div>
+              </>
               )}
             </section>
 
@@ -1115,7 +1433,7 @@ export default function FeudPublic() {
           mainLinks={user ? [] : [{ href: "/", label: "Want to start a Feud ?" }]}
           legalLinks={[]}
           copyright={{
-            text: "Ac 2026 FEUD",
+            text: "© 2026 FEUD",
             license: "All rights reserved",
           }}
         />
