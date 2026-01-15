@@ -18,6 +18,7 @@ import {
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { cn } from "../lib/utils";
 import { useAuth } from "../hooks/useAuth";
+import { getPlayUrl } from "../lib/gamePlayUrl";
 import { Footer } from "../components/ui/footer";
 
 const formatTimeMs = (value) => {
@@ -159,22 +160,6 @@ const AuroraBackground = ({ isDarkMode }) => {
   );
 };
 
-const getGameSlug = (game) => {
-  if (!game) return "";
-  const explicitSlug = game.slug || game.game_slug || game.id || game.uid;
-  if (explicitSlug) return String(explicitSlug).toLowerCase().replace(/[^a-z0-9-_]+/g, "-");
-  if (game.title) return String(game.title).toLowerCase().replace(/[^a-z0-9-_]+/g, "-");
-  return "";
-};
-
-const getPlayUrl = (game) => {
-  if (!game) return "";
-  if (game.play_url) return game.play_url;
-  const slug = getGameSlug(game);
-  if (!slug) return "";
-  return `/games/${slug}/index.html`;
-};
-
 export default function FeudPublic() {
   const { id } = useParams();
   const { user, refresh } = useAuth();
@@ -213,11 +198,18 @@ export default function FeudPublic() {
   const registrationInputRefs = useRef({});
   const [editingField, setEditingField] = useState(null);
   const editFieldRef = useRef(null);
-  const [gameOverlayOpen, setGameOverlayOpen] = useState(false);
-  const [playReady, setPlayReady] = useState(false);
+  const [playVisible, setPlayVisible] = useState(false);
   const [playError, setPlayError] = useState(false);
   const playUrl = useMemo(() => getPlayUrl(game), [game]);
   const canPlayGame = Boolean(registrationSummary);
+
+  useEffect(() => {
+    console.log("game:", game);
+  }, [game]);
+
+  useEffect(() => {
+    console.log("game.slug:", game?.slug, "playUrl:", playUrl);
+  }, [game?.slug, playUrl]);
 
   useEffect(() => {
     const checkDark = () =>
@@ -264,39 +256,8 @@ export default function FeudPublic() {
   useEffect(() => {
     if (registrationSummary) {
       setPlayNotice("");
-      setGameOverlayOpen(false);
     }
   }, [registrationSummary]);
-
-  useEffect(() => {
-    const body = document.body;
-    if (!body) return;
-    const previousOverflow = body.style.overflow;
-    if (gameOverlayOpen) {
-      body.style.overflow = "hidden";
-      window.scrollTo({ top: 0, behavior: "instant" });
-    } else {
-      body.style.overflow = previousOverflow || "";
-    }
-    return () => {
-      body.style.overflow = previousOverflow || "";
-    };
-  }, [gameOverlayOpen]);
-
-  useEffect(() => {
-    if (!gameOverlayOpen) {
-      setPlayReady(false);
-      setPlayError(false);
-      return;
-    }
-    if (playUrl) {
-      setPlayReady(true);
-      setPlayError(false);
-    } else {
-      setPlayError(true);
-      setPlayReady(false);
-    }
-  }, [gameOverlayOpen, playUrl]);
 
   useEffect(() => {
     if (editingField && editFieldRef.current) {
@@ -502,14 +463,20 @@ export default function FeudPublic() {
   };
 
   const handlePlayNowClick = () => {
-    if (registrationSummary) {
-      setPlayReady(Boolean(playUrl));
-      setPlayError(!playUrl);
-      setGameOverlayOpen(true);
+    if (!registrationSummary) {
+      setPlayNotice("Please register below to take part in this Feud before playing.");
+      registrationSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
-    setPlayNotice("Please register below to take part in this Feud before playing.");
-    registrationSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    if (!playUrl) {
+      setPlayError(true);
+      setPlayNotice("Game is missing a playable URL. Please contact support.");
+      return;
+    }
+
+    setPlayError(false);
+    setPlayVisible(true);
   };
 
   const validateRegistrationFields = () => {
@@ -995,6 +962,25 @@ export default function FeudPublic() {
                       <p className="col-span-2 md:col-span-3 lg:col-span-5 text-center text-sm text-gray-600">
                         Complete the registration below to unlock the game.
                       </p>
+                    )}
+                    {playVisible && (
+                      <div className="col-span-2 md:col-span-3 lg:col-span-5 mt-6">
+                        {playUrl && !playError ? (
+                          <div className="w-full overflow-hidden rounded-xl border border-gray-200 bg-black aspect-video">
+                            <iframe
+                              title="feud-game-inline"
+                              src={playUrl}
+                              className="h-full w-full border-0"
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                              allowFullScreen
+                            />
+                          </div>
+                        ) : (
+                          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                            Game URL is missing or invalid. Please contact support.
+                          </div>
+                        )}
+                      </div>
                     )}
                   </div>
                 </div>
@@ -1492,34 +1478,6 @@ export default function FeudPublic() {
         registrationDetails={registration}
         onPurchased={handlePurchaseSuccess}
       />
-
-      {gameOverlayOpen && (
-        <div className="fixed inset-0 z-50 bg-black/95 flex flex-col relative">
-          <button
-            type="button"
-            onClick={() => setGameOverlayOpen(false)}
-            aria-label="Close game overlay"
-            className="absolute right-4 top-4 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-black/60 text-2xl font-bold text-white transition hover:bg-white/10"
-          >
-            &times;
-          </button>
-          <div className="flex-1">
-            {playReady && !playError && playUrl ? (
-              <iframe
-                title="feud-game"
-                src={playUrl}
-                className="w-full h-full border-0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center text-lg font-semibold text-white text-center px-4">
-                Game not found. Ensure the game has a slug and the build is at /games/&lt;slug&gt;/index.html or set play_url.
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
       <div className="mt-12">
         <Footer

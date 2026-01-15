@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { feudGetById, feudSubmitAttempt, gameLibraryGetById } from "../api/feudMarketplaceService";
+import { getGameSlug, getPlayUrl } from "../lib/gamePlayUrl";
 
 const formatTimeMs = (value) => {
   const n = Number(value);
@@ -34,22 +35,6 @@ const parseCompletionTime = (data) => {
   return null;
 };
 
-const getGameSlug = (game) => {
-  if (!game) return "";
-  const explicitSlug = game.slug || game.game_slug || game.id || game.uid;
-  if (explicitSlug) return String(explicitSlug).toLowerCase().replace(/[^a-z0-9-_]+/g, "-");
-  if (game.title) return String(game.title).toLowerCase().replace(/[^a-z0-9-_]+/g, "-");
-  return "";
-};
-
-const getPlayUrl = (game) => {
-  if (!game) return "";
-  if (game.play_url) return game.play_url;
-  const slug = getGameSlug(game);
-  if (!slug) return "";
-  return `/games/${slug}/index.html`;
-};
-
 export default function FeudPlay() {
   const { id } = useParams();
   const iframeRef = useRef(null);
@@ -65,6 +50,14 @@ export default function FeudPlay() {
   const gameSlug = useMemo(() => getGameSlug(game), [game]);
   const playUrl = useMemo(() => getPlayUrl(game), [game]);
   const expectedLocalPath = useMemo(() => (gameSlug ? `/games/${gameSlug}/index.html` : ""), [gameSlug]);
+
+  useEffect(() => {
+    console.log("game:", game);
+  }, [game]);
+
+  useEffect(() => {
+    console.log("game.slug:", game?.slug, "playUrl:", playUrl);
+  }, [game?.slug, playUrl]);
 
   const load = useCallback(async () => {
     setLoading(true);
