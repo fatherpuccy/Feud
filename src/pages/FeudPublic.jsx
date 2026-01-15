@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Pencil } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, X } from "lucide-react";
 import { motion } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
@@ -963,25 +963,6 @@ export default function FeudPublic() {
                         Complete the registration below to unlock the game.
                       </p>
                     )}
-                    {playVisible && (
-                      <div className="col-span-2 md:col-span-3 lg:col-span-5 mt-6">
-                        {playUrl && !playError ? (
-                          <div className="w-full overflow-hidden rounded-xl border border-gray-200 bg-black aspect-video">
-                            <iframe
-                              title="feud-game-inline"
-                              src={playUrl}
-                              className="h-full w-full border-0"
-                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                              allowFullScreen
-                            />
-                          </div>
-                        ) : (
-                          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                            Game URL is missing or invalid. Please contact support.
-                          </div>
-                        )}
-                      </div>
-                    )}
                   </div>
                 </div>
 
@@ -1478,6 +1459,36 @@ export default function FeudPublic() {
         registrationDetails={registration}
         onPurchased={handlePurchaseSuccess}
       />
+
+      {playVisible && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="relative w-full h-full max-w-6xl max-h-screen flex flex-col">
+            <button
+              type="button"
+              onClick={() => setPlayVisible(false)}
+              className="absolute top-4 right-4 z-10 bg-white hover:bg-gray-100 text-gray-900 rounded-full p-2 shadow-lg transition"
+              aria-label="Close game"
+            >
+              <X size={24} />
+            </button>
+            {playUrl && !playError ? (
+              <iframe
+                title="feud-game-fullscreen"
+                src={playUrl}
+                className="w-full h-full border-0 rounded-lg"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center bg-white rounded-lg">
+                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  Game URL is missing or invalid. Please contact support.
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="mt-12">
         <Footer

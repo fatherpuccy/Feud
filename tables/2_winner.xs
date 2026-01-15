@@ -4,21 +4,24 @@ table winner {
   schema {
     int id
     timestamp created_at?=now
-    int rank?
-    decimal prize_amount?
-    int user_id? {
-      table = "user"
-    }
-    // Feud this win belongs to
-    int feud_id? {
+    int feud_id {
       table = "feud"
     }
-    // Best time in milliseconds for this win
+    int player_id {
+      table = "feud_player"
+    }
+    text full_name?
+    text email?
+    text address?
+    text phone?
+    text username?
     int best_time_ms?
   }
 
   index = [
     {type: "primary", field: [{name: "id"}]}
+    {type: "btree", field: [{name: "feud_id", op: "asc"}]}
+    {type: "btree", field: [{name: "player_id", op: "asc"}]}
     {type: "btree", field: [{name: "created_at", op: "desc"}]}
   ]
 }

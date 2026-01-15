@@ -8,7 +8,7 @@ table feud_player {
       table = "feud"
     }
   
-    int user_id {
+    int player_id {
       table = "user"
     }
   
@@ -27,10 +27,10 @@ table feud_player {
   index = [
     {type: "primary", field: [{name: "id"}]}
     {type: "btree", field: [{name: "feud_id", op: "asc"}]}
-    {type: "btree", field: [{name: "user_id", op: "asc"}]}
+    {type: "btree", field: [{name: "player_id", op: "asc"}]}
     {
       type : "btree|unique"
-      field: [{name: "feud_id", op: "asc"}, {name: "user_id", op: "asc"}]
+      field: [{name: "feud_id", op: "asc"}, {name: "player_id", op: "asc"}]
     }
   ]
 }
