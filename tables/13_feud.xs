@@ -4,7 +4,7 @@ table feud {
   schema {
     int id
     timestamp created_at?=now
-    int seller_user_id {
+    int user_id {
       table = "user"
     }
   
@@ -47,7 +47,7 @@ table feud {
 
   index = [
     {type: "primary", field: [{name: "id"}]}
-    {type: "btree", field: [{name: "seller_user_id", op: "asc"}]}
+    {type: "btree", field: [{name: "user_id", op: "asc"}]}
     {type: "btree", field: [{name: "status", op: "asc"}]}
     {type: "btree", field: [{name: "start_time", op: "asc"}]}
     {type: "btree", field: [{name: "end_time", op: "asc"}]}

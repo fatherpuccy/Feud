@@ -15,14 +15,14 @@ query "feud/{feud_id}" verb=GET {
           table: "game"
           where: $db.feud.game_id == $db.game.id
         }
-        seller: {
+        user: {
           table: "user"
-          where: $db.feud.seller_user_id == $db.user.id
+          where: $db.feud.user_id == $db.user.id
         }
       }
       eval = {
         game: $db.game
-        seller_user: {
+        user_id: {
           id: $db.user.id
           username: $db.user.username
           email: $db.user.email
@@ -31,9 +31,6 @@ query "feud/{feud_id}" verb=GET {
           profile_picture: $db.user.profile_picture
           name: (($db.user.first_name|first_notempty:"" ) ~ " " ~ ($db.user.last_name|first_notempty:""))|trim|first_notempty:$db.user.username:$db.user.email
         }
-        seller_username: $db.user.username
-        seller_name: (($db.user.first_name|first_notempty:"" ) ~ " " ~ ($db.user.last_name|first_notempty:""))|trim|first_notempty:$db.user.username:$db.user.email
-        seller_avatar: $db.user.profile_picture
       }
       return = {
         type: "single"
