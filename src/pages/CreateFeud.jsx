@@ -44,6 +44,29 @@ const normalizeDescription = (value = '') =>
     .replace(/&nbsp;/g, ' ')
     .trim();
 
+const templates = [
+  {
+    id: 'classic',
+    name: 'Classic',
+    description: 'Balanced gallery layout with item details. Perfect for most listings.',
+  },
+  {
+    id: 'showcase',
+    name: 'Showcase',
+    description: 'Bold hero media layout that puts your item front and center.',
+  },
+  {
+    id: 'minimal',
+    name: 'Minimal',
+    description: 'Clean, text-forward design for a sophisticated look.',
+  },
+  {
+    id: 'premium',
+    name: 'Premium',
+    description: 'Luxury layout with elegant spacing and premium feel.',
+  }
+];
+
 export default function CreateFeud() {
   const { user } = useAuth();
   const { feudId } = useParams();
@@ -81,13 +104,8 @@ export default function CreateFeud() {
   const [entryFee, setEntryFee] = useState('');
   const [entryFeeTooHigh, setEntryFeeTooHigh] = useState(false);
 
-  // Step 3: Customize (appearance)
-  const [template, setTemplate] = useState('classic');
-  const [layout, setLayout] = useState('gallery-left');
-  const [accent, setAccent] = useState('#FF6B35');
-  const [background, setBackground] = useState('#FFFFFF');
-  const [textColor, setTextColor] = useState('#333333');
-  const [typography, setTypography] = useState('inter');
+  // Step 3: Template selection
+  const [selectedTemplate, setSelectedTemplate] = useState('classic');
 
   const [connectStatus, setConnectStatus] = useState(null);
   const [connectLoading, setConnectLoading] = useState(false);
@@ -152,12 +170,7 @@ export default function CreateFeud() {
     endDate,
     entryFee,
     existingMedia,
-    template,
-    layout,
-    accent,
-    background,
-    textColor,
-    typography,
+    selectedTemplate,
     ...overrides,
   });
 
@@ -192,6 +205,10 @@ export default function CreateFeud() {
     setExistingMedia(media);
     setImageFiles([]);
     setVideoFiles([]);
+    
+    const template = data?.appearance?.template || data?.appearance_config?.template || 'classic';
+    setSelectedTemplate(template);
+    
     setStep(0);
   }, [cloneFrom, isEditing]);
 
@@ -211,12 +228,7 @@ export default function CreateFeud() {
           setEndDate(draft.endDate || '');
           setEntryFee(draft.entryFee || '');
           setExistingMedia(Array.isArray(draft.existingMedia) ? draft.existingMedia : []);
-          setTemplate(draft.template || 'classic');
-          setLayout(draft.layout || 'gallery-left');
-          setAccent(draft.accent || '#f97316');
-          setBackground(draft.background || '#ffffff');
-          setTextColor(draft.textColor || '#111827');
-          setTypography(draft.typography || 'inter');
+          setSelectedTemplate(draft.selectedTemplate || 'classic');
           setStep(Number.isInteger(draft.step) ? draft.step : 0);
         }
       } catch (e) {
@@ -275,15 +287,9 @@ export default function CreateFeud() {
         const media = Array.isArray(data?.item_media) ? data.item_media : [];
         setExistingMedia(media);
 
-        // Hydrate appearance so edits don't overwrite saved settings with defaults
         const ap = data?.appearance || data?.appearance_config || null;
-        if (ap) {
-          setTemplate(ap.template || 'classic');
-          setLayout(ap.layout || 'gallery-left');
-          setAccent(ap.accent || '#f97316');
-          setBackground(ap.background || '#ffffff');
-          setTextColor(ap.textColor || '#111827');
-          setTypography(ap.typography || 'inter');
+        if (ap?.template) {
+          setSelectedTemplate(ap.template);
         }
 
         setStep(0);
@@ -303,7 +309,7 @@ export default function CreateFeud() {
     { id: 1, label: 'Listing', description: 'Item details + media' },
     { id: 2, label: 'Game selection', description: 'Choose a game' },
     { id: 3, label: 'Schedule & entry fee', description: 'Set timing + fee' },
-    { id: 4, label: 'Customize', description: 'Design your appearance' },
+    { id: 4, label: 'Template', description: 'Choose your design' },
   ];
 
   const descriptionText = useMemo(() => normalizeDescription(description), [description]);
@@ -345,9 +351,8 @@ export default function CreateFeud() {
   const payoutDisplayComplete = requiresPayout ? connectCompleted : true;
 
   const canProceedSchedule = useMemo(() => {
-    const payoutOk = requiresPayout ? payoutReady : true;
-    return Boolean(endDate) && isEntryFeeValid && payoutOk && acceptedTerms;
-  }, [acceptedTerms, endDate, isEntryFeeValid, payoutReady, requiresPayout]);
+    return Boolean(endDate) && isEntryFeeValid && acceptedTerms;
+  }, [acceptedTerms, endDate, isEntryFeeValid]);
 
   const maxStepAllowed = useMemo(() => {
     if (canProceedListing && canProceedGame && canProceedSchedule) return 4;
@@ -369,9 +374,8 @@ export default function CreateFeud() {
   };
 
   const canSubmit = useMemo(() => {
-    const payoutOk = requiresPayout ? payoutReady : true;
-    return Boolean(endDate) && isEntryFeeValid && payoutOk && acceptedTerms && !saving;
-  }, [acceptedTerms, endDate, isEntryFeeValid, payoutReady, requiresPayout, saving]);
+    return Boolean(endDate) && isEntryFeeValid && acceptedTerms && !saving;
+  }, [acceptedTerms, endDate, isEntryFeeValid, saving]);
 
   const handleImageFiles = (event) => {
     const next = Array.from(event.target.files || []);
@@ -512,11 +516,6 @@ export default function CreateFeud() {
       setStep(2);
       return;
     }
-    if (requiresPayout && !payoutReady) {
-      setError(new Error('Please connect your payout account to continue.'));
-      setStep(2);
-      return;
-    }
     if (!acceptedTerms) {
       setError(new Error('Please accept the Terms & Conditions to continue.'));
       setStep(2);
@@ -558,20 +557,10 @@ export default function CreateFeud() {
         item_specifics: itemSpecifics,
         item_media: [...existingMedia, ...uploadedMedia],
         appearance: {
-          template,
-          layout,
-          accent,
-          background,
-          textColor,
-          typography,
+          template: selectedTemplate
         },
         appearance_config: {
-          template,
-          layout,
-          accent,
-          background,
-          textColor,
-          typography,
+          template: selectedTemplate
         },
       };
 
@@ -589,13 +578,6 @@ export default function CreateFeud() {
       setSaving(false);
     }
   };
-
-  // Computed font family for preview
-  const previewFontFamily = typography === 'inter' 
-    ? 'Inter, sans-serif' 
-    : typography === 'georgia' 
-    ? 'Georgia, serif' 
-    : 'Vollkorn, serif';
 
   return (
     <div className='max-w-7xl mx-0 px-4 sm:px-6 lg:px-8 py-10 bg-white'>
@@ -1034,11 +1016,8 @@ export default function CreateFeud() {
                   </div>
                   <div className='mt-1 text-sm text-gray-600'>
                     We use Stripe Connect as an escrow. Funds are released to you after the winner confirms receipt.
-                    Click the button to connect your Stripe account and start onboarding.
+                    You can connect your payout account now or later.
                   </div>
-                  {!payoutReady && (
-                    <div className='mt-1 text-xs text-red-500'>Connect a payout account to continue.</div>
-                  )}
                 </div>
                 <button
                   type='button'
@@ -1078,162 +1057,75 @@ export default function CreateFeud() {
           </div>
         )}
 
-            {step === 3 && (<div className='space-y-6'>
-              <div>
-                <h2 className='text-lg font-semibold text-gray-900'>Customize your FEUD</h2>
-                <p className='text-sm text-gray-600'>Design how your FEUD looks to players.</p>
+            {step === 3 && (
+              <div className='space-y-6'>
+                <div>
+                  <h2 className='text-lg font-semibold text-gray-900'>Choose your template</h2>
+                  <p className='text-sm text-gray-600'>Select how your FEUD will look to players. All templates feature the signature neon aurora background.</p>
                 </div>
 
-              <div className='space-y-8'>
-              {/* Controls */}
-              <div className='space-y-4'>
-                <div className='flex flex-col gap-4 lg:flex-row lg:items-end lg:gap-6'>
-                  <div className='flex-1'>
-                    <label className='text-sm font-semibold text-gray-800'>Template</label>
-                    <select
-                      value={template}
-                      onChange={(e) => setTemplate(e.target.value)}
-                      className='mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-200'
+                <div className='grid gap-6 sm:grid-cols-2'>
+                  {templates.map((template) => (
+                    <button
+                      key={template.id}
+                      type='button'
+                      onClick={() => setSelectedTemplate(template.id)}
+                      className={`relative overflow-hidden rounded-2xl border-2 transition-all duration-200 ${
+                        selectedTemplate === template.id
+                          ? 'border-orange-500 ring-4 ring-orange-100 shadow-lg'
+                          : 'border-gray-200 hover:border-orange-300 hover:shadow-md'
+                      }`}
                     >
-                      <option value='classic'>Classic (balanced gallery)</option>
-                      <option value='showcase'>Showcase (hero media)</option>
-                      <option value='minimal'>Minimal (text forward)</option>
-                    </select>
-                  </div>
-
-                  <div className='flex-1'>
-                    <label className='text-sm font-semibold text-gray-800'>Layout</label>
-                    <select
-                      value={layout}
-                      onChange={(e) => setLayout(e.target.value)}
-                      className='mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-200'
-                    >
-                      <option value='gallery-left'>Gallery left</option>
-                      <option value='gallery-right'>Gallery right</option>
-                      <option value='gallery-top'>Gallery top</option>
-                    </select>
-                  </div>
-
-                  <div className='flex-1'>
-                    <label className='text-sm font-semibold text-gray-800'>Typography</label>
-                    <select
-                      value={typography}
-                      onChange={(e) => setTypography(e.target.value)}
-                      className='mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-200'
-                    >
-                      <option value='inter'>Inter (modern)</option>
-                      <option value='georgia'>Georgia (serif)</option>
-                      <option value='vollkorn'>Vollkorn (serif display)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className='flex flex-col gap-4 lg:flex-row lg:items-end lg:gap-6'>
-                  <div className='flex-1'>
-                    <label className='text-sm font-semibold text-gray-800'>Accent color</label>
-                    <input
-                      type='color'
-                      value={accent}
-                      onChange={(e) => setAccent(e.target.value)}
-                      className='mt-1 h-10 w-full rounded-lg border border-gray-200 cursor-pointer'
-                    />
-                  </div>
-                  <div className='flex-1'>
-                    <label className='text-sm font-semibold text-gray-800'>Background color</label>
-                    <input
-                      type='color'
-                      value={background}
-                      onChange={(e) => setBackground(e.target.value)}
-                      className='mt-1 h-10 w-full rounded-lg border border-gray-200 cursor-pointer'
-                    />
-                  </div>
-                  <div className='flex-1'>
-                    <label className='text-sm font-semibold text-gray-800'>Text color</label>
-                    <input
-                      type='color'
-                      value={textColor}
-                      onChange={(e) => setTextColor(e.target.value)}
-                      className='mt-1 h-10 w-full rounded-lg border border-gray-200 cursor-pointer'
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Live preview */}
-              <div className='rounded-2xl border border-gray-200 bg-[#f7f7f9] p-4 shadow-sm'>
-                <div className='mb-3 flex items-center gap-2'>
-                  <span className='h-3 w-3 rounded-full bg-red-400' aria-hidden='true' />
-                  <span className='h-3 w-3 rounded-full bg-amber-300' aria-hidden='true' />
-                  <span className='h-3 w-3 rounded-full bg-emerald-400' aria-hidden='true' />
-                </div>
-                <div
-                  className='rounded-xl border border-gray-200 p-6'
-                  style={{ fontFamily: previewFontFamily, backgroundColor: background, color: textColor }}
-                >
-                  <div className={`grid gap-6 ${layout === 'gallery-top' ? '' : 'lg:grid-cols-[1.2fr_0.8fr]'}`}>
-                  {/* Media */}
-                  <div className={`${layout === 'gallery-right' ? 'lg:order-2' : ''}`}>
-                    <div className='grid grid-cols-2 gap-3'>
-                      {existingImageEntries.slice(0, 4).map(({ item, index }) => {
-                        const url = resolveImageUrl(item);
-                        return (
-                          <div key={item.path || item.url || index} className='overflow-hidden rounded-lg border border-gray-200'>
-                            {url ? (
-                              <img src={url} alt={`Media ${index + 1}`} className='h-32 w-full object-cover' />
-                            ) : (
-                              <div className='h-32 w-full flex items-center justify-center text-xs text-gray-400 bg-gray-50'>Media</div>
-                            )}
+                      <div className='relative h-64 bg-gradient-to-br from-purple-100 via-pink-100 to-orange-100 flex items-center justify-center'>
+                        <div className='absolute inset-0 bg-gradient-to-br from-purple-500/20 via-pink-500/20 to-orange-500/20' />
+                        <div className='relative text-center p-6'>
+                          <div className='inline-flex items-center justify-center w-16 h-16 rounded-full bg-white/90 mb-3'>
+                            <span className='text-2xl font-bold text-orange-500'>{template.name.charAt(0)}</span>
                           </div>
-                        );
-                      })}
-                      {imagePreviews.slice(0, 4).map((preview, index) => (
-                        <div key={preview.url} className='overflow-hidden rounded-lg border border-gray-200'>
-                          <img src={preview.url} alt={`New media ${index + 1}`} className='h-32 w-full object-cover' />
+                          <div className='text-sm text-gray-700 font-medium'>Template Preview</div>
                         </div>
-                      ))}
-                      {(existingImageEntries.length + imagePreviews.length) === 0 && (
-                        <div className='col-span-2 h-40 rounded-lg border border-dashed border-gray-300 flex items-center justify-center text-xs text-gray-500'>
-                          No media yet
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Details */}
-                  <div>
-                    <div className='inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold' style={{ backgroundColor: `${accent}1A`, color: accent, border: `1px solid ${accent}55` }}>
-                      FEUD Preview
-                    </div>
-                    <h2 className='mt-3 text-2xl font-bold' style={{ color: textColor }}>{title || 'Your FEUD Title'}</h2>
-                    <div className='mt-2 text-sm' style={{ color: textColor, opacity: 0.8 }}>{description ? <div dangerouslySetInnerHTML={{ __html: description }} /> : <div style={{ color: textColor, opacity: 0.6 }}>Your item description will appear here</div>}</div>
-                    
-                    {/* Item specifics */}
-                    {itemSpecifics.some(item => item.label.trim()) && (
-                      <div className='mt-4 space-y-2'>
-                        {itemSpecifics.map((item) => {
-                          if (!item.label.trim()) return null;
-                          return (
-                            <div key={item.id} className='flex text-xs gap-2'>
-                              <span style={{ color: accent, fontWeight: 600 }}>{item.label}:</span>
-                              <span style={{ color: textColor, opacity: 0.7 }}>{item.value || '—'}</span>
-                            </div>
-                          );
-                        })}
                       </div>
-                    )}
-                    
-                    <div className='mt-4'>
-                      <button type='button' className='rounded-lg px-4 py-2 text-sm font-semibold text-white' style={{ backgroundColor: accent }}>
-                        Buy pass
-                      </button>
+
+                      <div className='p-5 bg-white'>
+                        <div className='flex items-start justify-between gap-3'>
+                          <div className='text-left flex-1'>
+                            <h3 className='text-lg font-bold text-gray-900'>{template.name}</h3>
+                            <p className='mt-1 text-sm text-gray-600'>{template.description}</p>
+                          </div>
+                          {selectedTemplate === template.id && (
+                            <div className='flex-shrink-0 w-6 h-6 rounded-full bg-orange-500 flex items-center justify-center'>
+                              <svg className='w-4 h-4 text-white' fill='none' viewBox='0 0 24 24' stroke='currentColor'>
+                                <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 13l4 4L19 7' />
+                              </svg>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+
+                {selectedTemplate && (
+                  <div className='rounded-lg border border-emerald-200 bg-emerald-50 p-4'>
+                    <div className='flex items-start gap-3'>
+                      <div className='flex-shrink-0 w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center mt-0.5'>
+                        <svg className='w-3 h-3 text-white' fill='none' viewBox='0 0 24 24' stroke='currentColor'>
+                          <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 13l4 4L19 7' />
+                        </svg>
+                      </div>
+                      <div>
+                        <div className='text-sm font-semibold text-emerald-900'>
+                          {templates.find(t => t.id === selectedTemplate)?.name} template selected
+                        </div>
+                        <div className='text-xs text-emerald-700 mt-0.5'>
+                          Your FEUD will use this design when players visit your page
+                        </div>
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
               </div>
-            </div>
-          </div>
-        </div>
-      )}
+            )}
 
             <div className='flex items-center justify-between'>
           <button

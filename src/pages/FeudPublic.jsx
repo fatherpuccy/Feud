@@ -20,6 +20,10 @@ import { cn } from "../lib/utils";
 import { useAuth } from "../hooks/useAuth";
 import { getPlayUrl } from "../lib/gamePlayUrl";
 import { Footer } from "../components/ui/footer";
+import ClassicTemplate from '../components/ClassicTemplate';
+import ShowcaseTemplate from '../components/ShowcaseTemplate';
+import MinimalTemplate from '../components/MinimalTemplate';
+import PremiumTemplate from '../components/PremiumTemplate';
 
 const formatTimeMs = (value) => {
   const n = Number(value);
@@ -458,6 +462,21 @@ export default function FeudPublic() {
     return { avatar, name, username, id: sellerId };
   }, [feud?.seller_user_id, sellerUser]);
 
+  const selectedTemplate = useMemo(() => {
+    const template = feud?.appearance?.template || feud?.appearance_config?.template || 'classic';
+    return template;
+  }, [feud?.appearance, feud?.appearance_config]);
+
+  const templateProps = {
+    feud,
+    sellerProfile,
+    mediaItems,
+    activeMediaIndex,
+    setActiveMediaIndex,
+    formatDateTime,
+    canConfirm,
+  };
+
   const updateRegistration = (field, value) => {
     setRegistration((prev) => ({ ...prev, [field]: value }));
   };
@@ -610,303 +629,22 @@ export default function FeudPublic() {
 
       {!loading && feud && (
         <>
-          <div className="mt-6 space-y-10">
-            {/* Item listing */}
-            <section className="p-6">
-              <div className="flex flex-col gap-8">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center gap-3">
-                      <div className="h-14 w-14 overflow-hidden rounded-full border border-gray-200 bg-gray-100">
-                        <img
-                          src={sellerProfile.avatar || "/default-avatar.png"}
-                          alt={sellerProfile.name}
-                          onError={(e) => {
-                            if (e.currentTarget.src !== "/default-avatar.png") {
-                              e.currentTarget.src = "/default-avatar.png";
-                            }
-                          }}
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                      {sellerProfile.username && (
-                        <div className="text-sm font-semibold text-gray-700">{sellerProfile.username}</div>
-                      )}
-                    </div>
-                    <h1 className="text-3xl sm:text-4xl font-bold text-gray-900">{feud.title}</h1>
-                    <div className="flex flex-wrap gap-3 text-xs text-gray-500">
-                      <span>Status: {feud.status || "unknown"}</span>
-                      <span>Start: {formatDateTime(feud.start_time)}</span>
-                      <span>End: {formatDateTime(feud.end_time)}</span>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-4">
-                    <SpinningText
-                      className="h-16 w-16 text-orange-500"
-                      fontSize={0.85}
-                      radius={4.5}
-                      duration={12}
-                    >
-                      BEST SCORE WINS IT!
-                    </SpinningText>
-                    {canConfirm && (
-                      <Link
-                        to={`/feud/${feud.id}/confirm`}
-                        className="inline-flex items-center rounded-lg border border-emerald-200 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50"
-                      >
-                        Confirm receipt
-                      </Link>
-                    )}
-                  </div>
-                </div>
+          {selectedTemplate === 'showcase' && <ShowcaseTemplate {...templateProps} />}
+          {selectedTemplate === 'minimal' && <MinimalTemplate {...templateProps} />}
+          {selectedTemplate === 'premium' && <PremiumTemplate {...templateProps} />}
+          {(selectedTemplate === 'classic' || !selectedTemplate) && <ClassicTemplate {...templateProps} />}
 
-                <div className="grid gap-10 lg:grid-cols-[1.1fr_0.9fr]">
-                  <div className="space-y-4">
-                    {mediaItems.length > 0 ? (
-                      <>
-                        <div className="relative overflow-hidden">
-                          {mediaItems[activeMediaIndex]?.isVideo ? (
-                            <video
-                              key={mediaItems[activeMediaIndex].key}
-                              src={mediaItems[activeMediaIndex].url}
-                              className="w-full h-auto"
-                              muted
-                              loop
-                              autoPlay
-                              playsInline
-                              controls
-                            />
-                          ) : (
-                            <img
-                              key={mediaItems[activeMediaIndex].key}
-                              src={mediaItems[activeMediaIndex].url}
-                              alt="Item media"
-                              className="w-full h-auto object-contain"
-                            />
-                          )}
-                          {mediaItems.length > 1 && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setActiveMediaIndex(
-                                    activeMediaIndex === 0
-                                      ? mediaItems.length - 1
-                                      : activeMediaIndex - 1
-                                  )
-                                }
-                                className="absolute left-2 top-1/2 -translate-y-1/2 z-10 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full transition"
-                                aria-label="Previous media"
-                              >
-                                <ChevronLeft size={24} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setActiveMediaIndex(
-                                    activeMediaIndex === mediaItems.length - 1
-                                      ? 0
-                                      : activeMediaIndex + 1
-                                  )
-                                }
-                                className="absolute right-2 top-1/2 -translate-y-1/2 z-10 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full transition"
-                                aria-label="Next media"
-                              >
-                                <ChevronRight size={24} />
-                              </button>
-                            </>
-                          )}
-                        </div>
-                        {mediaItems.length > 1 && (
-                          <div className="grid grid-cols-4 gap-3">
-                            {mediaItems.map((media, idx) => (
-                              <button
-                                type="button"
-                                key={media.key || idx}
-                                onClick={() => setActiveMediaIndex(idx)}
-                                className={`relative overflow-hidden rounded-xl border transition ${
-                                  idx === activeMediaIndex
-                                    ? "border-orange-400 ring-2 ring-orange-200"
-                                    : "border-gray-200 hover:border-orange-300"
-                                }`}
-                              >
-                                {media.isVideo ? (
-                                  <video
-                                    src={media.url}
-                                    className="w-full h-full object-cover"
-                                    muted
-                                    loop
-                                    playsInline
-                                  />
-                                ) : (
-                                  <img src={media.url} alt="Thumbnail" className="w-full h-full object-cover" />
-                                )}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      <div className="h-60 rounded-xl border border-dashed border-gray-300 flex items-center justify-center text-sm text-gray-500">
-                        No media uploaded yet.
-                      </div>
-                    )}
-                  </div>
+          <div className="flex items-center gap-3 text-gray-500 uppercase text-xs tracking-[0.28em] px-1 mt-10">
+            <span className="text-gray-500">Game</span>
+            <div className="flex-1 border-t border-gray-200" />
+          </div>
 
-                  <div className="space-y-4">
-                    <div>
-                      <h2 className="text-xl font-bold text-gray-900">{feud.title}</h2>
-                      <p className="mt-3 text-gray-700 whitespace-pre-wrap leading-relaxed">
-                        {feud.description || "No description provided."}
-                      </p>
-                      <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                        <div>
-                          <div className="text-xs uppercase tracking-wide text-gray-500">Status</div>
-                          <div className="text-sm font-semibold text-gray-900">{feud.status || "unknown"}</div>
-                        </div>
-                        <div>
-                          <div className="text-xs uppercase tracking-wide text-gray-500">Ends</div>
-                          <div className="text-sm font-semibold text-gray-900">{formatDateTime(feud.end_time)}</div>
-                        </div>
-                      </div>
-                      <div className="mt-8" />
-                    </div>
-
-                    <div>
-                      <h3 className="text-sm font-semibold text-gray-900 mb-2">Item specifics</h3>
-                      {Array.isArray(feud.item_specifics) && feud.item_specifics.length > 0 ? (
-                        <dl className="grid gap-2 sm:grid-cols-2">
-                          {feud.item_specifics.map((item, idx) => (
-                            <div key={item.id || idx}>
-                              <dt className="text-xs uppercase tracking-wide text-gray-500">{item.label || "Label"}</dt>
-                              <dd className="text-sm font-medium text-gray-900">{item.value || "--"}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      ) : (
-                        <p className="text-sm text-gray-500">No item specifics provided.</p>
-                      )}
-                    </div>
-
-                    <div className="pt-2">
-                    <div className="relative w-full max-w-[640px]">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setChatOpen((prev) => !prev);
-                          setChatStatus(null);
-                          }}
-                          className="inline-flex items-center rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600"
-                        >
-                          Ask the seller
-                        </button>
-                        {chatOpen && (
-                          <>
-                            <div
-                              className="fixed inset-0 z-10"
-                              onClick={() => setChatOpen(false)}
-                              aria-label="Close seller chat"
-                            />
-                            <div
-                              className="absolute left-0 right-0 mt-2 w-full max-w-[620px] rounded-lg bg-white p-3 shadow-lg z-20"
-                              style={{ minWidth: "24rem" }}
-                            >
-                              <form
-                                className="flex flex-col gap-2"
-                                onSubmit={async (e) => {
-                                  e.preventDefault();
-                                  if (!chatEmail.trim() || !chatSubject.trim() || !chatMessage.trim()) {
-                                    setChatStatus("Please fill email, subject, and message before sending.");
-                                    return;
-                                  }
-                                  try {
-                                    setChatSending(true);
-                                    await feudSendMessage(feud.id, {
-                                      from_email: chatEmail.trim(),
-                                      subject: chatSubject.trim(),
-                                      message: chatMessage.trim(),
-                                    });
-                                    setChatStatus("Message sent to seller.");
-                                    setChatEmail(user?.email || "");
-                                    setChatSubject("");
-                                    setChatMessage("");
-                                    setChatOpen(false);
-                                  } catch (err) {
-                                    setChatStatus("Failed to send. Please try again.");
-                                  } finally {
-                                    setChatSending(false);
-                                  }
-                                }}
-                              >
-                                <input
-                                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
-                                  placeholder="Your email address"
-                                  type="email"
-                                  value={chatEmail}
-                                  onChange={(e) => {
-                                    setChatEmail(e.target.value);
-                                    setChatStatus(null);
-                                  }}
-                                  required
-                                />
-                                <input
-                                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
-                                  placeholder="Subject"
-                                  value={chatSubject}
-                                  onChange={(e) => {
-                                    setChatSubject(e.target.value);
-                                    setChatStatus(null);
-                                  }}
-                                  required
-                                />
-                                <textarea
-                                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
-                                  placeholder="Message"
-                                  rows={3}
-                                  value={chatMessage}
-                                  onChange={(e) => {
-                                    setChatMessage(e.target.value);
-                                    setChatStatus(null);
-                                  }}
-                                  required
-                                />
-                                <div className="flex items-center gap-2">
-                                  <button
-                                    type="submit"
-                                    disabled={
-                                      chatSending ||
-                                      !chatEmail.trim() ||
-                                      !chatSubject.trim() ||
-                                      !chatMessage.trim()
-                                    }
-                                    className="rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-60"
-                                  >
-                                    {chatSending ? "Sending..." : "Send"}
-                                  </button>
-                                  {chatStatus && <div className="text-xs text-gray-600">{chatStatus}</div>}
-                                </div>
-                              </form>
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <div className="flex items-center gap-3 text-gray-500 uppercase text-xs tracking-[0.28em] px-1">
-              <span className="text-gray-500">Game</span>
-              <div className="flex-1 border-t border-gray-200" />
-            </div>
-
-            {/* Game */}
-            <section className="p-6">
-              <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-stretch">
-                <div className="flex flex-col h-full gap-4 lg:gap-6">
-                  <div className="space-y-2">
-                    <h2 className="text-2xl font-bold text-gray-900">{game?.title || "Game details"}</h2>
+          {/* Game */}
+          <section className="p-6">
+            <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-stretch">
+              <div className="flex flex-col h-full gap-4 lg:gap-6">
+                <div className="space-y-2">
+                  <h2 className="text-2xl font-bold text-gray-900">{game?.title || "Game details"}</h2>
                     <p className="text-gray-700">{game?.description || "Game information not available."}</p>
                     {gameError && <div className="text-sm text-red-600">Unable to load game details.</div>}
                     {gameLoading && <Loading />}
@@ -1447,7 +1185,6 @@ export default function FeudPublic() {
                 </div>
               )}
             </section>
-          </div>
         </>
       )}
 
