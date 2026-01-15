@@ -79,7 +79,7 @@ export default function SellerDashboard({ embedded = false }) {
       setLoading(true);
       setError(null);
       try {
-        const res = await feudGetList({ seller_user_id: user.id, page: 1, per_page: 100 });
+        const res = await feudGetList({ user_id: user.id, page: 1, per_page: 100 });
         const list = Array.isArray(res) ? res : res?.items ?? [];
         if (!cancelled) setItems(list);
       } catch (e) {

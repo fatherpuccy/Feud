@@ -1,12 +1,12 @@
 // Summarize visits per feud for a seller
 function "feud/visit_summary" {
   input {
-    int seller_user_id?
+    int user_id?
   }
 
   stack {
     var $seller_id {
-      value = $input.seller_user_id
+      value = $input.user_id
     }
   
     conditional {
@@ -23,7 +23,7 @@ function "feud/visit_summary" {
     }
   
     db.query feud {
-      where = $db.feud.seller_user_id == $seller_id
+      where = $db.feud.user_id == $seller_id
       return = {type: "list"}
     } as $feuds
   

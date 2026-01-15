@@ -29,7 +29,7 @@ query feud verb=POST {
   stack {
     function.run "feud/create_feud" {
       input = {
-        seller_user_id: $auth.id
+        user_id       : $auth.id
         title         : $input.title
         description   : $input.description
         item_specifics: $input.item_specifics

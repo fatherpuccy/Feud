@@ -7,9 +7,11 @@ table winner {
     int feud_id {
       table = "feud"
     }
+  
     int player_id {
       table = "feud_player"
     }
+  
     text full_name?
     text email?
     text address?

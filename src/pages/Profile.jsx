@@ -159,7 +159,7 @@ export default function Profile() {
       setError(null);
       try {
         const results = await Promise.allSettled(
-          filter.statuses.map((status) => feudGetList({ seller_user_id: user.id, status, page: 1, per_page: 50 }))
+          filter.statuses.map((status) => feudGetList({ user_id: user.id, status, page: 1, per_page: 50 }))
         );
         const merged = results
           .filter((r) => r.status === "fulfilled")
@@ -210,7 +210,7 @@ export default function Profile() {
       try {
         const allStatuses = ["active", "ended", "completed", "cancelled", "disputed", "refunded"];
         const results = await Promise.all(
-          allStatuses.map((status) => feudGetList({ seller_user_id: user.id, status, page: 1, per_page: 100 }))
+          allStatuses.map((status) => feudGetList({ user_id: user.id, status, page: 1, per_page: 100 }))
         );
         const merged = results.flatMap((res) => (Array.isArray(res) ? res : res?.items ?? []));
 
@@ -275,7 +275,7 @@ export default function Profile() {
 
         let visits = [];
         try {
-          const resVisits = await feudGetVisitSummary({ seller_user_id: user.id });
+          const resVisits = await feudGetVisitSummary({ user_id: user.id });
           const rows = Array.isArray(resVisits) ? resVisits : resVisits?.items ?? [];
           visits = rows.map((row) => {
             const feudId = row.feud_id || row.id;

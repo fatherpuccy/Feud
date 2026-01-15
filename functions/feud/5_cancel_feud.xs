@@ -1,11 +1,11 @@
-// Cancel an active feud
+// Cancel a feud before it starts
 function "feud/cancel_feud" {
   input {
     // Feud id to cancel
     int feud_id
   
-    // Seller user id requesting cancellation
-    int seller_user_id
+    // User id requesting cancellation
+    int user_id
   }
 
   stack {
@@ -19,14 +19,27 @@ function "feud/cancel_feud" {
       error = "Feud not found"
     }
   
-    precondition ($feud.seller_user_id == $input.seller_user_id) {
+    precondition ($feud.user_id == $input.user_id) {
       error_type = "accessdenied"
       error = "Only the seller can cancel this feud"
     }
   
-    precondition ($feud.status == "active") {
+    precondition ($feud.status == "draft" || $feud.status == "scheduled") {
       error_type = "inputerror"
-      error = "Feud cannot be cancelled at this stage (status: " ~ $feud.status ~ ")"
+      error = "Feud cannot be cancelled at this stage"
+    }
+  
+    var $now_ms {
+      value = "now"|to_ms
+    }
+  
+    var $start_ms {
+      value = $feud.start_time|to_ms
+    }
+  
+    precondition ($start_ms != null && $now_ms < $start_ms) {
+      error_type = "inputerror"
+      error = "Feud has already started"
     }
   
     function.run "payment/refund_feud_payments" {

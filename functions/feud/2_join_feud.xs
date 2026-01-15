@@ -34,7 +34,7 @@ function "feud/join_feud" {
       error = "Feud is not active"
     }
   
-    precondition ($feud.seller_user_id != $input.user_id) {
+    precondition ($feud.user_id != $input.user_id) {
       error_type = "inputerror"
       error = "Seller cannot join their own feud"
     }

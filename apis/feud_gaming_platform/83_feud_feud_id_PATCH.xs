@@ -33,7 +33,7 @@ query "feud/{feud_id}" verb=PATCH {
     function.run "feud/update_feud" {
       input = {
         feud_id       : $input.feud_id
-        seller_user_id: $auth.id
+        user_id       : $auth.id
         title         : $input.title
         description   : $input.description
         item_specifics: $input.item_specifics

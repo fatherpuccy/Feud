@@ -9,32 +9,17 @@ query "feud/{feud_id}" verb=GET {
 
   stack {
     db.query feud {
-      where = $db.feud.id == $input.feud_id
       join = {
-        game: {
-          table: "game"
-          where: $db.feud.game_id == $db.game.id
+        game_library: {
+          table: "game_library"
+          where: $db.feud.game_id == $db.game_library.id
         }
-        user: {
-          table: "user"
-          where: $db.feud.user_id == $db.user.id
-        }
+        user        : {table: "user", where: $db.feud.user_id == $db.user.id}
       }
-      eval = {
-        game: $db.game
-        user_id: {
-          id: $db.user.id
-          username: $db.user.username
-          email: $db.user.email
-          first_name: $db.user.first_name
-          last_name: $db.user.last_name
-          profile_picture: $db.user.profile_picture
-          name: (($db.user.first_name|first_notempty:"" ) ~ " " ~ ($db.user.last_name|first_notempty:""))|trim|first_notempty:$db.user.username:$db.user.email
-        }
-      }
-      return = {
-        type: "single"
-      }
+    
+      where = $db.feud.id == $input.feud_id
+      eval = {game_library: $db.game_library, user_id: $db.{}}
+      return = {type: "single"}
     } as $feud
   
     precondition ($feud != null) {
