@@ -896,7 +896,7 @@ export default function CreateFeud() {
 
             {step === 1 && (<div className='space-y-4'>
             <div className='flex items-center justify-between'>
-              <div>
+          <div>
                 <h2 className='text-lg font-semibold text-gray-900'>Choose a game</h2>
                 <p className='text-sm text-gray-600'>Pick a game from your active library.</p>
               </div>
@@ -984,14 +984,14 @@ export default function CreateFeud() {
             </div>
 
             <div className='grid gap-4 sm:grid-cols-2'>
-              <div>
+          <div>
                 <label className='block text-sm font-medium text-gray-700'>Start</label>
                 <div className='mt-1 w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700'>
                   Starts now
                 </div>
                 <p className='mt-1 text-xs text-gray-500'>Feuds go live immediately.</p>
               </div>
-              <div>
+          <div>
                 <label className='block text-sm font-medium text-gray-700'>End time</label>
                 <input
                   type='datetime-local'
@@ -1079,7 +1079,7 @@ export default function CreateFeud() {
         )}
 
             {step === 3 && (<div className='space-y-6'>
-              <div>
+          <div>
                 <h2 className='text-lg font-semibold text-gray-900'>Customize your FEUD</h2>
                 <p className='text-sm text-gray-600'>Design how your FEUD looks to players.</p>
                 </div>
