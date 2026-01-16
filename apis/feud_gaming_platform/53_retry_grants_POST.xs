@@ -4,12 +4,12 @@ query retry_grants verb=POST {
 
   input {
     dblink {
-      table = "retry_grants"
+      table = ""
     }
   }
 
   stack {
-    db.add retry_grants {
+    db.add "" {
       data = {created_at: "now"}
     } as $retry_grants
   }

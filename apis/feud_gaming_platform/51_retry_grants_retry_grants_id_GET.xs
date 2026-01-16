@@ -7,7 +7,7 @@ query "retry_grants/{retry_grants_id}" verb=GET {
   }
 
   stack {
-    db.get retry_grants {
+    db.get "" {
       field_name = "id"
       field_value = $input.retry_grants_id
     } as $retry_grants

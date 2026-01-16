@@ -5,7 +5,7 @@ query "retry_grants/{retry_grants_id}" verb=PATCH {
   input {
     int retry_grants_id? filters=min:1
     dblink {
-      table = "retry_grants"
+      table = ""
     }
   }
 
@@ -15,7 +15,7 @@ query "retry_grants/{retry_grants_id}" verb=PATCH {
       exclude_middleware = false
     } as $raw_input
   
-    db.patch retry_grants {
+    db.patch "" {
       field_name = "id"
       field_value = $input.retry_grants_id
       data = `$input|pick:($raw_input|keys)`|filter_null|filter_empty_text

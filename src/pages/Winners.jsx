@@ -18,10 +18,6 @@ const formatTime = (ms) => {
 
 export default function Winners() {
   const { user } = useAuth();
-<<<<<<< HEAD
-=======
-  const [, setFeuds] = useState([]);
->>>>>>> 14f33dcdec29743033efbacd6b1fb2616712ed46
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [winners, setWinners] = useState([]);

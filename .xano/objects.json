@@ -174,10 +174,10 @@
     "id": 69,
     "type": "api_endpoint",
     "path": "apis/feud_gaming_platform/69_feud_feud_id_GET.xs",
-    "status": "changed",
+    "status": "unchanged",
     "staged": false,
-    "sha256": "e685fbd27fe2de73db84c1ef6437f2274ff2d4435896bc1e1eebf56081a85b94",
-    "original": "Ly8gR2V0IGZldWQgYnkgaWQKcXVlcnkgImZldWQve2ZldWRfaWR9IiB2ZXJiPUdFVCB7CiAgYXBpX2dyb3VwID0gIkZldWQgR2FtaW5nIFBsYXRmb3JtIgoKICBpbnB1dCB7CiAgICAvLyBGZXVkIGlkCiAgICBpbnQgZmV1ZF9pZD8gZmlsdGVycz1taW46MQogIH0KCiAgc3RhY2sgewogICAgZGIucXVlcnkgZmV1ZCB7CiAgICAgIGpvaW4gPSB7CiAgICAgICAgZ2FtZV9saWJyYXJ5OiB7CiAgICAgICAgICB0YWJsZTogImdhbWVfbGlicmFyeSIKICAgICAgICAgIHdoZXJlOiAkZGIuZmV1ZC5nYW1lX2lkID09ICRkYi5nYW1lX2xpYnJhcnkuaWQKICAgICAgICB9CiAgICAgICAgdXNlciAgICAgICAgOiB7dGFibGU6ICJ1c2VyIiwgd2hlcmU6ICRkYi5mZXVkLnVzZXJfaWQgPT0gJGRiLnVzZXIuaWR9CiAgICAgIH0KICAgIAogICAgICB3aGVyZSA9ICRkYi5mZXVkLmlkID09ICRpbnB1dC5mZXVkX2lkCiAgICAgIGV2YWwgPSB7Z2FtZV9saWJyYXJ5OiAkZGIuZ2FtZV9saWJyYXJ5LCB1c2VyX2lkOiAkZGIue319CiAgICAgIHJldHVybiA9IHt0eXBlOiAic2luZ2xlIn0KICAgIH0gYXMgJGZldWQKICAKICAgIHByZWNvbmRpdGlvbiAoJGZldWQgIT0gbnVsbCkgewogICAgICBlcnJvcl90eXBlID0gIm5vdGZvdW5kIgogICAgICBlcnJvciA9ICJOb3QgRm91bmQuIgogICAgfQogIH0KCiAgcmVzcG9uc2UgPSAkZmV1ZAp9"
+    "sha256": "46b4f1f395072972b060c2ca8a95a783672bb0d9861e9faff5ef38350ff33e31",
+    "original": "Ly8gR2V0IGZldWQgYnkgaWQKcXVlcnkgImZldWQve2ZldWRfaWR9IiB2ZXJiPUdFVCB7CiAgYXBpX2dyb3VwID0gIkZldWQgR2FtaW5nIFBsYXRmb3JtIgoKICBpbnB1dCB7CiAgICBpbnQgZmV1ZF9pZCBmaWx0ZXJzPW1pbjoxCiAgfQoKICBzdGFjayB7CiAgICBkYi5xdWVyeSBmZXVkIHsKICAgICAgam9pbiA9IHsKICAgICAgICBnYW1lX2xpYnJhcnk6IHsKICAgICAgICAgIHRhYmxlOiAiZ2FtZV9saWJyYXJ5IgogICAgICAgICAgd2hlcmU6ICRkYi5mZXVkLmdhbWVfaWQgPT0gJGRiLmdhbWVfbGlicmFyeS5pZAogICAgICAgIH0KICAgICAgICB1c2VyICAgICAgICA6IHt0YWJsZTogInVzZXIiLCB3aGVyZTogJGRiLmZldWQudXNlcl9pZCA9PSAkZGIudXNlci5pZH0KICAgICAgfQogICAgCiAgICAgIHdoZXJlID0gJGRiLmZldWQuaWQgPT0gJGlucHV0LmZldWRfaWQKICAgICAgcmV0dXJuID0ge3R5cGU6ICJzaW5nbGUifQogICAgfSBhcyAkZmV1ZAogIAogICAgcHJlY29uZGl0aW9uICgkZmV1ZCAhPSBudWxsKSB7CiAgICAgIGVycm9yX3R5cGUgPSAibm90Zm91bmQiCiAgICAgIGVycm9yID0gIk5vdCBGb3VuZC4iCiAgICB9CiAgfQoKICByZXNwb25zZSA9ICRmZXVkCn0="
   },
   {
     "id": 68,
@@ -219,10 +219,10 @@
     "id": 52,
     "type": "api_endpoint",
     "path": "apis/feud_gaming_platform/52_retry_grants_GET.xs",
-    "status": "changed",
+    "status": "unchanged",
     "staged": false,
-    "sha256": "a4d96996cd5ab4a835aa34cdeea30673db422e4dce9daaa520cfcb4c9819b777",
-    "original": "Ly8gUXVlcnkgYWxsIHJldHJ5X2dyYW50cyByZWNvcmRzCnF1ZXJ5IHJldHJ5X2dyYW50cyB2ZXJiPUdFVCB7CiAgYXBpX2dyb3VwID0gIkZldWQgR2FtaW5nIFBsYXRmb3JtIgoKICBpbnB1dCB7CiAgfQoKICBzdGFjayB7CiAgICBkYi5xdWVyeSByZXRyeV9ncmFudHMgewogICAgICByZXR1cm4gPSB7dHlwZTogImxpc3QifQogICAgfSBhcyAkcmV0cnlfZ3JhbnRzCiAgfQoKICByZXNwb25zZSA9ICRyZXRyeV9ncmFudHMKfQ=="
+    "sha256": "d54f1ce079a0d25248705ce0f875693a1fefd1e18af478e7373460f0f67cbd3b",
+    "original": "Ly8gUXVlcnkgYWxsIHJldHJ5X2dyYW50cyByZWNvcmRzCnF1ZXJ5IHJldHJ5X2dyYW50cyB2ZXJiPUdFVCB7CiAgYXBpX2dyb3VwID0gIkZldWQgR2FtaW5nIFBsYXRmb3JtIgoKICBpbnB1dCB7CiAgfQoKICBzdGFjayB7CiAgICBkYi5xdWVyeSAiIiB7CiAgICAgIHJldHVybiA9IHt0eXBlOiAibGlzdCJ9CiAgICB9IGFzICRyZXRyeV9ncmFudHMKICB9CgogIHJlc3BvbnNlID0gJHJldHJ5X2dyYW50cwp9"
   },
   {
     "id": 63,
@@ -237,10 +237,10 @@
     "id": 54,
     "type": "api_endpoint",
     "path": "apis/feud_gaming_platform/54_retry_grants_retry_grants_id_PATCH.xs",
-    "status": "changed",
+    "status": "unchanged",
     "staged": false,
-    "sha256": "bde31b53e5c28c945dd529fa11ff54f1f2fb52b6ab25660585916e50ab685460",
-    "original": "Ly8gRWRpdCByZXRyeV9ncmFudHMgcmVjb3JkCnF1ZXJ5ICJyZXRyeV9ncmFudHMve3JldHJ5X2dyYW50c19pZH0iIHZlcmI9UEFUQ0ggewogIGFwaV9ncm91cCA9ICJGZXVkIEdhbWluZyBQbGF0Zm9ybSIKCiAgaW5wdXQgewogICAgaW50IHJldHJ5X2dyYW50c19pZD8gZmlsdGVycz1taW46MQogICAgZGJsaW5rIHsKICAgICAgdGFibGUgPSAicmV0cnlfZ3JhbnRzIgogICAgfQogIH0KCiAgc3RhY2sgewogICAgdXRpbC5nZXRfcmF3X2lucHV0IHsKICAgICAgZW5jb2RpbmcgPSAianNvbiIKICAgICAgZXhjbHVkZV9taWRkbGV3YXJlID0gZmFsc2UKICAgIH0gYXMgJHJhd19pbnB1dAogIAogICAgZGIucGF0Y2ggcmV0cnlfZ3JhbnRzIHsKICAgICAgZmllbGRfbmFtZSA9ICJpZCIKICAgICAgZmllbGRfdmFsdWUgPSAkaW5wdXQucmV0cnlfZ3JhbnRzX2lkCiAgICAgIGRhdGEgPSBgJGlucHV0fHBpY2s6KCRyYXdfaW5wdXR8a2V5cylgfGZpbHRlcl9udWxsfGZpbHRlcl9lbXB0eV90ZXh0CiAgICB9IGFzICRyZXRyeV9ncmFudHMKICB9CgogIHJlc3BvbnNlID0gJHJldHJ5X2dyYW50cwp9"
+    "sha256": "1cffabf1250a7e0c32eaac36ad6ec634a496ce001562fb2b1952f578ab123c9a",
+    "original": "Ly8gRWRpdCByZXRyeV9ncmFudHMgcmVjb3JkCnF1ZXJ5ICJyZXRyeV9ncmFudHMve3JldHJ5X2dyYW50c19pZH0iIHZlcmI9UEFUQ0ggewogIGFwaV9ncm91cCA9ICJGZXVkIEdhbWluZyBQbGF0Zm9ybSIKCiAgaW5wdXQgewogICAgaW50IHJldHJ5X2dyYW50c19pZD8gZmlsdGVycz1taW46MQogICAgZGJsaW5rIHsKICAgICAgdGFibGUgPSAiIgogICAgfQogIH0KCiAgc3RhY2sgewogICAgdXRpbC5nZXRfcmF3X2lucHV0IHsKICAgICAgZW5jb2RpbmcgPSAianNvbiIKICAgICAgZXhjbHVkZV9taWRkbGV3YXJlID0gZmFsc2UKICAgIH0gYXMgJHJhd19pbnB1dAogIAogICAgZGIucGF0Y2ggIiIgewogICAgICBmaWVsZF9uYW1lID0gImlkIgogICAgICBmaWVsZF92YWx1ZSA9ICRpbnB1dC5yZXRyeV9ncmFudHNfaWQKICAgICAgZGF0YSA9IGAkaW5wdXR8cGljazooJHJhd19pbnB1dHxrZXlzKWB8ZmlsdGVyX251bGx8ZmlsdGVyX2VtcHR5X3RleHQKICAgIH0gYXMgJHJldHJ5X2dyYW50cwogIH0KCiAgcmVzcG9uc2UgPSAkcmV0cnlfZ3JhbnRzCn0="
   },
   {
     "id": 57,
@@ -255,28 +255,28 @@
     "id": 50,
     "type": "api_endpoint",
     "path": "apis/feud_gaming_platform/50_retry_grants_retry_grants_id_DELETE.xs",
-    "status": "changed",
+    "status": "unchanged",
     "staged": false,
-    "sha256": "6299efd453844bcc613e56fd9af387f2e14c3de76649cff1f3662646fd2389a4",
-    "original": "Ly8gRGVsZXRlIHJldHJ5X2dyYW50cyByZWNvcmQuCnF1ZXJ5ICJyZXRyeV9ncmFudHMve3JldHJ5X2dyYW50c19pZH0iIHZlcmI9REVMRVRFIHsKICBhcGlfZ3JvdXAgPSAiRmV1ZCBHYW1pbmcgUGxhdGZvcm0iCgogIGlucHV0IHsKICAgIGludCByZXRyeV9ncmFudHNfaWQ/IGZpbHRlcnM9bWluOjEKICB9CgogIHN0YWNrIHsKICAgIGRiLmRlbCByZXRyeV9ncmFudHMgewogICAgICBmaWVsZF9uYW1lID0gImlkIgogICAgICBmaWVsZF92YWx1ZSA9ICRpbnB1dC5yZXRyeV9ncmFudHNfaWQKICAgIH0KICB9CgogIHJlc3BvbnNlID0gbnVsbAp9"
+    "sha256": "9d476fa2d5374d68e15c3812c7a0df91bea621a1a7842586409ab8078a7f8404",
+    "original": "Ly8gRGVsZXRlIHJldHJ5X2dyYW50cyByZWNvcmQuCnF1ZXJ5ICJyZXRyeV9ncmFudHMve3JldHJ5X2dyYW50c19pZH0iIHZlcmI9REVMRVRFIHsKICBhcGlfZ3JvdXAgPSAiRmV1ZCBHYW1pbmcgUGxhdGZvcm0iCgogIGlucHV0IHsKICAgIGludCByZXRyeV9ncmFudHNfaWQ/IGZpbHRlcnM9bWluOjEKICB9CgogIHN0YWNrIHsKICAgIGRiLmRlbCAiIiB7CiAgICAgIGZpZWxkX25hbWUgPSAiaWQiCiAgICAgIGZpZWxkX3ZhbHVlID0gJGlucHV0LnJldHJ5X2dyYW50c19pZAogICAgfQogIH0KCiAgcmVzcG9uc2UgPSBudWxsCn0="
   },
   {
     "id": 51,
     "type": "api_endpoint",
     "path": "apis/feud_gaming_platform/51_retry_grants_retry_grants_id_GET.xs",
-    "status": "changed",
+    "status": "unchanged",
     "staged": false,
-    "sha256": "3383b6129f7fe680d5cda54af0c0bc9aa2c5a1588b743aa612880d11c1af3d8a",
-    "original": "Ly8gR2V0IHJldHJ5X2dyYW50cyByZWNvcmQKcXVlcnkgInJldHJ5X2dyYW50cy97cmV0cnlfZ3JhbnRzX2lkfSIgdmVyYj1HRVQgewogIGFwaV9ncm91cCA9ICJGZXVkIEdhbWluZyBQbGF0Zm9ybSIKCiAgaW5wdXQgewogICAgaW50IHJldHJ5X2dyYW50c19pZD8gZmlsdGVycz1taW46MQogIH0KCiAgc3RhY2sgewogICAgZGIuZ2V0IHJldHJ5X2dyYW50cyB7CiAgICAgIGZpZWxkX25hbWUgPSAiaWQiCiAgICAgIGZpZWxkX3ZhbHVlID0gJGlucHV0LnJldHJ5X2dyYW50c19pZAogICAgfSBhcyAkcmV0cnlfZ3JhbnRzCiAgCiAgICBwcmVjb25kaXRpb24gKCRyZXRyeV9ncmFudHMgIT0gbnVsbCkgewogICAgICBlcnJvcl90eXBlID0gIm5vdGZvdW5kIgogICAgICBlcnJvciA9ICJOb3QgRm91bmQuIgogICAgfQogIH0KCiAgcmVzcG9uc2UgPSAkcmV0cnlfZ3JhbnRzCn0="
+    "sha256": "8317c3a28f8e5363687df394f47258a2fb5a044edfe32bddfcaed7e6113fe7c0",
+    "original": "Ly8gR2V0IHJldHJ5X2dyYW50cyByZWNvcmQKcXVlcnkgInJldHJ5X2dyYW50cy97cmV0cnlfZ3JhbnRzX2lkfSIgdmVyYj1HRVQgewogIGFwaV9ncm91cCA9ICJGZXVkIEdhbWluZyBQbGF0Zm9ybSIKCiAgaW5wdXQgewogICAgaW50IHJldHJ5X2dyYW50c19pZD8gZmlsdGVycz1taW46MQogIH0KCiAgc3RhY2sgewogICAgZGIuZ2V0ICIiIHsKICAgICAgZmllbGRfbmFtZSA9ICJpZCIKICAgICAgZmllbGRfdmFsdWUgPSAkaW5wdXQucmV0cnlfZ3JhbnRzX2lkCiAgICB9IGFzICRyZXRyeV9ncmFudHMKICAKICAgIHByZWNvbmRpdGlvbiAoJHJldHJ5X2dyYW50cyAhPSBudWxsKSB7CiAgICAgIGVycm9yX3R5cGUgPSAibm90Zm91bmQiCiAgICAgIGVycm9yID0gIk5vdCBGb3VuZC4iCiAgICB9CiAgfQoKICByZXNwb25zZSA9ICRyZXRyeV9ncmFudHMKfQ=="
   },
   {
     "id": 53,
     "type": "api_endpoint",
     "path": "apis/feud_gaming_platform/53_retry_grants_POST.xs",
-    "status": "changed",
+    "status": "unchanged",
     "staged": false,
-    "sha256": "9f322330010f2c509be551245b0e7dc2db439718211a9e3b0b45f889692848f0",
-    "original": "Ly8gQWRkIHJldHJ5X2dyYW50cyByZWNvcmQKcXVlcnkgcmV0cnlfZ3JhbnRzIHZlcmI9UE9TVCB7CiAgYXBpX2dyb3VwID0gIkZldWQgR2FtaW5nIFBsYXRmb3JtIgoKICBpbnB1dCB7CiAgICBkYmxpbmsgewogICAgICB0YWJsZSA9ICJyZXRyeV9ncmFudHMiCiAgICB9CiAgfQoKICBzdGFjayB7CiAgICBkYi5hZGQgcmV0cnlfZ3JhbnRzIHsKICAgICAgZGF0YSA9IHtjcmVhdGVkX2F0OiAibm93In0KICAgIH0gYXMgJHJldHJ5X2dyYW50cwogIH0KCiAgcmVzcG9uc2UgPSAkcmV0cnlfZ3JhbnRzCn0="
+    "sha256": "6f14c1d8be8f508b1f4ad229a6104e56d558cd362d09c99a2e4578451ff02512",
+    "original": "Ly8gQWRkIHJldHJ5X2dyYW50cyByZWNvcmQKcXVlcnkgcmV0cnlfZ3JhbnRzIHZlcmI9UE9TVCB7CiAgYXBpX2dyb3VwID0gIkZldWQgR2FtaW5nIFBsYXRmb3JtIgoKICBpbnB1dCB7CiAgICBkYmxpbmsgewogICAgICB0YWJsZSA9ICIiCiAgICB9CiAgfQoKICBzdGFjayB7CiAgICBkYi5hZGQgIiIgewogICAgICBkYXRhID0ge2NyZWF0ZWRfYXQ6ICJub3cifQogICAgfSBhcyAkcmV0cnlfZ3JhbnRzCiAgfQoKICByZXNwb25zZSA9ICRyZXRyeV9ncmFudHMKfQ=="
   },
   {
     "id": 55,

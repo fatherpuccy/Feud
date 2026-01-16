@@ -7,7 +7,7 @@ query "retry_grants/{retry_grants_id}" verb=DELETE {
   }
 
   stack {
-    db.del retry_grants {
+    db.del "" {
       field_name = "id"
       field_value = $input.retry_grants_id
     }

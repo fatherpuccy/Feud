@@ -6,7 +6,7 @@ query retry_grants verb=GET {
   }
 
   stack {
-    db.query retry_grants {
+    db.query "" {
       return = {type: "list"}
     } as $retry_grants
   }
