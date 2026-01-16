@@ -5,8 +5,6 @@ import { motion } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import FeudCheckoutModal from "../components/FeudCheckoutModal";
-import apiClient from "../api/apiClient";
-import { SERVICE_BASE_URL } from "../api/feudgamingplatformService";
 import {
   feudGetById,
   feudGetLeaderboard,
@@ -173,7 +171,6 @@ export default function FeudPublic() {
   const [game, setGame] = useState(null);
   const [gameLoading, setGameLoading] = useState(false);
   const [gameError, setGameError] = useState(null);
-  const [sellerUser, setSellerUser] = useState(null);
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [registration, setRegistration] = useState({
     name: "",
@@ -340,28 +337,6 @@ export default function FeudPublic() {
       cancelled = true;
     };
   }, [feud?.game_id]);
-
-  const sellerUserId = useMemo(() => {
-    const raw = feud?.seller_user_id;
-    if (!raw) return null;
-    if (typeof raw === "object") {
-      return raw.id ?? raw.user_id ?? raw.uid ?? raw.value ?? null;
-    }
-    return raw;
-  }, [feud?.seller_user_id]);
-
-  useEffect(() => {
-    const embedded =
-      feud?.seller_user?.user ||
-      feud?.seller?.user ||
-      feud?.user?.user ||
-      feud?.seller_user ||
-      feud?.seller ||
-      feud?.user;
-    if (embedded) {
-      setSellerUser(embedded);
-    }
-  }, [feud?.seller_user, feud?.seller, feud?.user]);
 
   useEffect(() => {
     if (feud?.title) {

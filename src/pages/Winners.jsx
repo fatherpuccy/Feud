@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { feudGetList, feudGetWinnerResults } from "../api/feudMarketplaceService";
@@ -19,7 +18,7 @@ const formatTime = (ms) => {
 
 export default function Winners() {
   const { user } = useAuth();
-  const [feuds, setFeuds] = useState([]);
+  const [, setFeuds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [winners, setWinners] = useState([]);
