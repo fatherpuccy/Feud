@@ -3,8 +3,7 @@ query "feud/{feud_id}" verb=GET {
   api_group = "Feud Gaming Platform"
 
   input {
-    // Feud id
-    int feud_id? filters=min:1
+    int feud_id filters=min:1
   }
 
   stack {
@@ -18,7 +17,6 @@ query "feud/{feud_id}" verb=GET {
       }
     
       where = $db.feud.id == $input.feud_id
-      eval = {game_library: $db.game_library, user_id: $db.{}}
       return = {type: "single"}
     } as $feud
   

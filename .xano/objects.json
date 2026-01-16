@@ -176,8 +176,8 @@
     "path": "apis/feud_gaming_platform/69_feud_feud_id_GET.xs",
     "status": "unchanged",
     "staged": false,
-    "sha256": "e685fbd27fe2de73db84c1ef6437f2274ff2d4435896bc1e1eebf56081a85b94",
-    "original": "Ly8gR2V0IGZldWQgYnkgaWQKcXVlcnkgImZldWQve2ZldWRfaWR9IiB2ZXJiPUdFVCB7CiAgYXBpX2dyb3VwID0gIkZldWQgR2FtaW5nIFBsYXRmb3JtIgoKICBpbnB1dCB7CiAgICAvLyBGZXVkIGlkCiAgICBpbnQgZmV1ZF9pZD8gZmlsdGVycz1taW46MQogIH0KCiAgc3RhY2sgewogICAgZGIucXVlcnkgZmV1ZCB7CiAgICAgIGpvaW4gPSB7CiAgICAgICAgZ2FtZV9saWJyYXJ5OiB7CiAgICAgICAgICB0YWJsZTogImdhbWVfbGlicmFyeSIKICAgICAgICAgIHdoZXJlOiAkZGIuZmV1ZC5nYW1lX2lkID09ICRkYi5nYW1lX2xpYnJhcnkuaWQKICAgICAgICB9CiAgICAgICAgdXNlciAgICAgICAgOiB7dGFibGU6ICJ1c2VyIiwgd2hlcmU6ICRkYi5mZXVkLnVzZXJfaWQgPT0gJGRiLnVzZXIuaWR9CiAgICAgIH0KICAgIAogICAgICB3aGVyZSA9ICRkYi5mZXVkLmlkID09ICRpbnB1dC5mZXVkX2lkCiAgICAgIGV2YWwgPSB7Z2FtZV9saWJyYXJ5OiAkZGIuZ2FtZV9saWJyYXJ5LCB1c2VyX2lkOiAkZGIue319CiAgICAgIHJldHVybiA9IHt0eXBlOiAic2luZ2xlIn0KICAgIH0gYXMgJGZldWQKICAKICAgIHByZWNvbmRpdGlvbiAoJGZldWQgIT0gbnVsbCkgewogICAgICBlcnJvcl90eXBlID0gIm5vdGZvdW5kIgogICAgICBlcnJvciA9ICJOb3QgRm91bmQuIgogICAgfQogIH0KCiAgcmVzcG9uc2UgPSAkZmV1ZAp9"
+    "sha256": "46b4f1f395072972b060c2ca8a95a783672bb0d9861e9faff5ef38350ff33e31",
+    "original": "Ly8gR2V0IGZldWQgYnkgaWQKcXVlcnkgImZldWQve2ZldWRfaWR9IiB2ZXJiPUdFVCB7CiAgYXBpX2dyb3VwID0gIkZldWQgR2FtaW5nIFBsYXRmb3JtIgoKICBpbnB1dCB7CiAgICBpbnQgZmV1ZF9pZCBmaWx0ZXJzPW1pbjoxCiAgfQoKICBzdGFjayB7CiAgICBkYi5xdWVyeSBmZXVkIHsKICAgICAgam9pbiA9IHsKICAgICAgICBnYW1lX2xpYnJhcnk6IHsKICAgICAgICAgIHRhYmxlOiAiZ2FtZV9saWJyYXJ5IgogICAgICAgICAgd2hlcmU6ICRkYi5mZXVkLmdhbWVfaWQgPT0gJGRiLmdhbWVfbGlicmFyeS5pZAogICAgICAgIH0KICAgICAgICB1c2VyICAgICAgICA6IHt0YWJsZTogInVzZXIiLCB3aGVyZTogJGRiLmZldWQudXNlcl9pZCA9PSAkZGIudXNlci5pZH0KICAgICAgfQogICAgCiAgICAgIHdoZXJlID0gJGRiLmZldWQuaWQgPT0gJGlucHV0LmZldWRfaWQKICAgICAgcmV0dXJuID0ge3R5cGU6ICJzaW5nbGUifQogICAgfSBhcyAkZmV1ZAogIAogICAgcHJlY29uZGl0aW9uICgkZmV1ZCAhPSBudWxsKSB7CiAgICAgIGVycm9yX3R5cGUgPSAibm90Zm91bmQiCiAgICAgIGVycm9yID0gIk5vdCBGb3VuZC4iCiAgICB9CiAgfQoKICByZXNwb25zZSA9ICRmZXVkCn0="
   },
   {
     "id": 68,
@@ -346,7 +346,7 @@
     "type": "api_endpoint",
     "path": "apis/feud_gaming_platform/25_get_winner_results_GET.xs",
     "status": "changed",
-    "staged": true,
+    "staged": false,
     "sha256": "53562a5af178c77305053473549f2c1f71b1f07bf5c143fe78cea7983ab80841",
     "original": "Ly8gUmV0cmlldmUgYWxsIHdpbm5lcnMgYW5kIHRoZWlyIGFzc29jaWF0ZWQgZ2FtZSByZXN1bHRzIGFmdGVyIGEgZmV1ZCBlbmRzLgpxdWVyeSBnZXRfd2lubmVyX3Jlc3VsdHMgdmVyYj1HRVQgewogIGFwaV9ncm91cCA9ICJGZXVkIEdhbWluZyBQbGF0Zm9ybSIKICBhdXRoID0gInVzZXIiCgogIGlucHV0IHsKICAgIC8vIEZpbHRlciB3aW5uZXJzIGJ5IGEgc3BlY2lmaWMgZ2FtZQogICAgaW50IGdhbWVfaWQKICB9CgogIHN0YWNrIHsKICAgIGRiLnF1ZXJ5IHdpbm5lciB7CiAgICAgIHdoZXJlID0gJGlucHV0LmdhbWVfaWQgPT0gJGlucHV0LmdhbWVfaWQKICAgICAgcmV0dXJuID0ge3R5cGU6ICJsaXN0In0KICAgICAgb3V0cHV0ID0gWyJyYW5rIiwgInByaXplX2Ftb3VudCIsICJ1c2VyX2lkIiwgImdhbWVfaWQiXQogICAgfSBhcyAkbW9kZWwKICB9CgogIHJlc3BvbnNlID0ge3Jlc3VsdDE6ICRtb2RlbH0KICB0YWdzID0gWyJ3aW5uZXIiXQp9"
   },
@@ -751,34 +751,34 @@
     "path": "apis/feud_gaming_platform/84_feud_feud_id_visit_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": true
+    "staged": false
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/85_feud_visit_summary_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": true
+    "staged": false
   },
   {
     "id": 0,
     "path": "functions/feud/15_send_message.xs",
     "status": "new",
     "type": "function",
-    "staged": true
+    "staged": false
   },
   {
     "id": 0,
     "path": "tables/16_feud_player.xs",
     "status": "new",
     "type": "table",
-    "staged": true
+    "staged": false
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/86_feud_feud_id_message_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": true
+    "staged": false
   }
 ]
