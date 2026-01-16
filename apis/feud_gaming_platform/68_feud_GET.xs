@@ -19,8 +19,8 @@ query feud verb=GET {
     
     }
   
-    // Optional seller user id filter
-    int seller_user_id?
+    // Optional user id filter
+    int user_id?
   
     // Optional game id filter
     int game_id?
@@ -34,7 +34,7 @@ query feud verb=GET {
 
   stack {
     db.query feud {
-      where = $db.feud.status ==? $input.status && $db.feud.seller_user_id ==? $input.seller_user_id && $db.feud.game_id ==? $input.game_id
+      where = $db.feud.status ==? $input.status && $db.feud.user_id ==? $input.user_id && $db.feud.game_id ==? $input.game_id
       sort = {feud.start_time: "asc"}
       return = {
         type  : "list"

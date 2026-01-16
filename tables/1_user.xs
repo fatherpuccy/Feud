@@ -25,10 +25,10 @@ table user {
     int referred_by? {
       table = "user"
     }
-    int total_feuds?=0 filters=min:0
-    decimal total_revenue_usd?=0 filters=min:0
-    int total_players?=0 filters=min:0
-
+  
+    int total_feuds? filters=min:0
+    decimal total_revenue_usd? filters=min:0
+    int total_players? filters=min:0
     int total_games_played?
     int total_games_won?
     decimal total_earnings?

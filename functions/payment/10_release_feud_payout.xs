@@ -18,7 +18,7 @@ function "payment/release_feud_payout" {
   
     db.get user {
       field_name = "id"
-      field_value = $feud.seller_user_id
+      field_value = $feud.user_id
     } as $seller
   
     precondition ($seller != null) {

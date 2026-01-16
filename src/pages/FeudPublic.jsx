@@ -368,33 +368,6 @@ export default function FeudPublic() {
   }, [feud?.seller_user, feud?.seller, feud?.user]);
 
   useEffect(() => {
-    if (!sellerUserId) {
-      setSellerUser(null);
-      return;
-    }
-    let cancelled = false;
-    const hasProfileData =
-      Boolean(sellerUser?.profile_picture) || Boolean(sellerUser?.username);
-    if (hasProfileData) return undefined;
-    async function loadSeller() {
-      try {
-        const res = await apiClient.request({
-          baseURL: SERVICE_BASE_URL,
-          url: `/user/${encodeURIComponent(sellerUserId)}`,
-          method: "GET",
-        });
-        if (!cancelled) setSellerUser(res?.data || res);
-      } catch (e) {
-        if (!cancelled) setSellerUser(null);
-      }
-    }
-    loadSeller();
-    return () => {
-      cancelled = true;
-    };
-  }, [sellerUserId, sellerUser?.profile_picture, sellerUser?.username]);
-
-  useEffect(() => {
     if (feud?.title) {
       document.title = `${feud.title} | Feud`;
     } else {
@@ -450,17 +423,21 @@ export default function FeudPublic() {
   const isWinner = user && feud && String(user.id) === String(feud.winner_user_id);
   const canConfirm = isWinner && ["pending_confirmation", "disputed"].includes(feud?.status);
   const gamePreviewUrl = useMemo(() => resolveVideoUrl(game?.preview_video), [game?.preview_video]);
+  const sellerProfileImage = useMemo(() => {
+    return resolveImageUrl(feud?.user_id?.profile_picture);
+  }, [feud?.user_id?.profile_picture]);
+
+  const sellerUsername = useMemo(() => {
+    return feud?.user_id?.username || `user${feud?.user_id?.id || ""}`;
+  }, [feud?.user_id?.username, feud?.user_id?.id]);
+
   const sellerProfile = useMemo(() => {
-    const sellerId = feud?.seller_user_id;
-    const sellerObj = sellerUser?.user || sellerUser || {};
-    const avatarRaw = sellerObj.profile_picture;
-    const normalizedAvatar =
-      Array.isArray(avatarRaw) && avatarRaw.length > 0 ? avatarRaw[0] : avatarRaw;
-    const avatar = (normalizedAvatar ? resolveImageUrl(normalizedAvatar) : "") || "/default-avatar.png";
-    const username = sellerObj.username ? `@${String(sellerObj.username).replace(/^@/, "")}` : "";
-    const name = sellerObj.username || "";
-    return { avatar, name, username, id: sellerId };
-  }, [feud?.seller_user_id, sellerUser]);
+    return {
+      avatar: sellerProfileImage || "/default-avatar.png",
+      displayUsername: sellerUsername ? `@${String(sellerUsername).replace(/^@/, "")}` : "",
+      id: feud?.user_id?.id,
+    };
+  }, [sellerProfileImage, sellerUsername, feud?.user_id?.id]);
 
   const selectedTemplate = useMemo(() => {
     const template = feud?.appearance?.template || feud?.appearance_config?.template || 'classic';

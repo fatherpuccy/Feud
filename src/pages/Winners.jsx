@@ -32,7 +32,7 @@ export default function Winners() {
       setLoading(true);
       setError(null);
       try {
-        const res = await feudGetList({ seller_user_id: user?.id, per_page: 100 });
+        const res = await feudGetList({ user_id: user?.id, per_page: 100 });
         const list = Array.isArray(res?.items) ? res.items : Array.isArray(res) ? res : [];
         if (!cancelled) {
           setFeuds(list);
