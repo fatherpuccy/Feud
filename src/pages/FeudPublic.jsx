@@ -1,16 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Pencil, X } from "lucide-react";
+import { useParams } from "react-router-dom";
+import { Pencil, X } from "lucide-react";
 import { motion } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import FeudCheckoutModal from "../components/FeudCheckoutModal";
-import apiClient from "../api/apiClient";
-import { SERVICE_BASE_URL } from "../api/feudgamingplatformService";
 import {
   feudGetById,
   feudGetLeaderboard,
-  feudSendMessage,
   feudTrackVisit,
   feudValidateReferral,
   gameLibraryGetById,
@@ -56,87 +53,6 @@ const resolveVideoUrl = (video) => {
   return resolveImageUrl(video?.url || video?.path);
 };
 
-const BASE_TRANSITION = {
-  repeat: Infinity,
-  ease: "linear",
-};
-
-const BASE_ITEM_VARIANTS = {
-  hidden: {
-    opacity: 1,
-  },
-  visible: {
-    opacity: 1,
-  },
-};
-
-function SpinningText({
-  children = "",
-  duration = 10,
-  style,
-  className,
-  reverse = false,
-  fontSize = 1,
-  radius = 5,
-  transition,
-  variants,
-}) {
-  const letters = children.split("");
-  const totalLetters = letters.length || 1;
-
-  const finalTransition = {
-    ...BASE_TRANSITION,
-    ...transition,
-    duration: transition?.duration ?? duration,
-  };
-
-  const containerVariants = {
-    visible: { rotate: reverse ? -360 : 360 },
-    ...(variants?.container || {}),
-  };
-
-  const itemVariants = {
-    ...BASE_ITEM_VARIANTS,
-    ...(variants?.item || {}),
-  };
-
-  return (
-    <motion.div
-      className={cn("relative", className)}
-      style={{ ...style }}
-      initial="hidden"
-      animate="visible"
-      variants={containerVariants}
-      transition={finalTransition}
-    >
-      {letters.map((letter, index) => (
-        <motion.span
-          aria-hidden="true"
-          key={`${index}-${letter}`}
-          variants={itemVariants}
-          className="absolute left-1/2 top-1/2 inline-block"
-          style={{
-            "--index": index,
-            "--total": totalLetters,
-            "--font-size": fontSize,
-            "--radius": radius,
-            fontSize: `calc(var(--font-size, 2) * 1rem)`,
-            transform: `
-                translate(-50%, -50%)
-                rotate(calc(360deg / var(--total) * var(--index)))
-                translateY(calc(var(--radius, 5) * -1ch))
-              `,
-            transformOrigin: "center",
-          }}
-        >
-          {letter}
-        </motion.span>
-      ))}
-      <span className="sr-only">{children}</span>
-    </motion.div>
-  );
-}
-
 const AuroraBackground = ({ isDarkMode }) => {
   const lightGradient = `
     radial-gradient(ellipse 85% 65% at 8% 8%, rgba(175, 109, 255, 0.42), transparent 60%),
@@ -177,7 +93,6 @@ export default function FeudPublic() {
   const [game, setGame] = useState(null);
   const [gameLoading, setGameLoading] = useState(false);
   const [gameError, setGameError] = useState(null);
-  const [sellerUser, setSellerUser] = useState(null);
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [registration, setRegistration] = useState({
     name: "",
@@ -190,12 +105,7 @@ export default function FeudPublic() {
   const [registrationError, setRegistrationError] = useState(null);
   const [registrationSubmitting, setRegistrationSubmitting] = useState(false);
   const [registrationSummary, setRegistrationSummary] = useState(null);
-  const [chatMessage, setChatMessage] = useState("");
-  const [chatSubject, setChatSubject] = useState("");
   const [chatEmail, setChatEmail] = useState("");
-  const [chatStatus, setChatStatus] = useState(null);
-  const [chatOpen, setChatOpen] = useState(false);
-  const [chatSending, setChatSending] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const registrationSectionRef = useRef(null);
   const [playNotice, setPlayNotice] = useState("");
@@ -345,27 +255,7 @@ export default function FeudPublic() {
     };
   }, [feud?.game_id]);
 
-  const sellerUserId = useMemo(() => {
-    const raw = feud?.seller_user_id;
-    if (!raw) return null;
-    if (typeof raw === "object") {
-      return raw.id ?? raw.user_id ?? raw.uid ?? raw.value ?? null;
-    }
-    return raw;
-  }, [feud?.seller_user_id]);
 
-  useEffect(() => {
-    const embedded =
-      feud?.seller_user?.user ||
-      feud?.seller?.user ||
-      feud?.user?.user ||
-      feud?.seller_user ||
-      feud?.seller ||
-      feud?.user;
-    if (embedded) {
-      setSellerUser(embedded);
-    }
-  }, [feud?.seller_user, feud?.seller, feud?.user]);
 
   useEffect(() => {
     if (feud?.title) {
@@ -423,21 +313,18 @@ export default function FeudPublic() {
   const isWinner = user && feud && String(user.id) === String(feud.winner_user_id);
   const canConfirm = isWinner && ["pending_confirmation", "disputed"].includes(feud?.status);
   const gamePreviewUrl = useMemo(() => resolveVideoUrl(game?.preview_video), [game?.preview_video]);
-  const sellerProfileImage = useMemo(() => {
-    return resolveImageUrl(feud?.user_id?.profile_picture);
-  }, [feud?.user_id?.profile_picture]);
-
-  const sellerUsername = useMemo(() => {
-    return feud?.user_id?.username || `user${feud?.user_id?.id || ""}`;
-  }, [feud?.user_id?.username, feud?.user_id?.id]);
 
   const sellerProfile = useMemo(() => {
-    return {
-      avatar: sellerProfileImage || "/default-avatar.png",
-      displayUsername: sellerUsername ? `@${String(sellerUsername).replace(/^@/, "")}` : "",
-      id: feud?.user_id?.id,
-    };
-  }, [sellerProfileImage, sellerUsername, feud?.user_id?.id]);
+    const sellerId = feud?.seller_user_id;
+    const sellerObj = feud?.seller_user?.user || feud?.seller_user || feud?.user_id || {};
+    const avatarRaw = sellerObj.profile_picture;
+    const normalizedAvatar =
+      Array.isArray(avatarRaw) && avatarRaw.length > 0 ? avatarRaw[0] : avatarRaw;
+    const avatar = (normalizedAvatar ? resolveImageUrl(normalizedAvatar) : "") || "/default-avatar.png";
+    const username = sellerObj.username ? `@${String(sellerObj.username).replace(/^@/, "")}` : "";
+    const name = sellerObj.username || "";
+    return { avatar, name, username, id: sellerId };
+  }, [feud?.seller_user_id, feud?.seller_user, feud?.user_id]);
 
   const selectedTemplate = useMemo(() => {
     const template = feud?.appearance?.template || feud?.appearance_config?.template || 'classic';

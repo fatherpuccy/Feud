@@ -49,21 +49,96 @@ const templates = [
     id: 'classic',
     name: 'Classic',
     description: 'Balanced gallery layout with item details. Perfect for most listings.',
+    renderPreview: () => (
+      <div className="w-full h-full p-4 flex gap-2">
+        <div className="flex-1 flex flex-col gap-2">
+          <div className="flex items-center gap-2 mb-1">
+            <div className="w-6 h-6 rounded-full bg-orange-200"></div>
+            <div className="h-2 w-20 bg-gray-200 rounded"></div>
+          </div>
+          <div className="h-4 w-3/4 bg-gray-300 rounded mb-2"></div>
+          <div className="flex-1 bg-gray-100 rounded-lg border border-gray-200 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-full bg-gray-300"></div>
+          </div>
+          <div className="grid grid-cols-4 gap-1 h-8 mt-1">
+            {[1, 2, 3, 4].map(i => <div key={i} className="bg-gray-100 rounded border border-gray-200"></div>)}
+          </div>
+        </div>
+        <div className="w-1/3 flex flex-col gap-2 pt-8">
+          <div className="h-2 w-full bg-gray-200 rounded"></div>
+          <div className="h-2 w-full bg-gray-200 rounded"></div>
+          <div className="h-2 w-2/3 bg-gray-200 rounded"></div>
+          <div className="mt-auto h-8 w-full bg-orange-400 rounded-md opacity-50"></div>
+        </div>
+      </div>
+    )
   },
   {
     id: 'showcase',
     name: 'Showcase',
     description: 'Bold hero media layout that puts your item front and center.',
+    renderPreview: () => (
+      <div className="w-full h-full p-4 flex flex-col gap-2">
+        <div className="flex items-center justify-between mb-1">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-orange-200"></div>
+            <div className="flex flex-col gap-1">
+              <div className="h-2 w-16 bg-gray-200 rounded"></div>
+              <div className="h-3 w-32 bg-gray-300 rounded"></div>
+            </div>
+          </div>
+        </div>
+        <div className="flex-1 bg-gray-100 rounded-lg border border-gray-200 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-full bg-gray-300"></div>
+        </div>
+        <div className="grid grid-cols-6 gap-1 h-8">
+          {[1, 2, 3, 4, 5, 6].map(i => <div key={i} className="bg-gray-100 rounded border border-gray-200"></div>)}
+        </div>
+      </div>
+    )
   },
   {
     id: 'minimal',
     name: 'Minimal',
     description: 'Clean, text-forward design for a sophisticated look.',
+    renderPreview: () => (
+      <div className="w-full h-full p-6 flex flex-col items-center gap-3">
+        <div className="w-10 h-10 rounded-full bg-gray-100 border border-gray-200 mb-1"></div>
+        <div className="h-4 w-48 bg-gray-300 rounded"></div>
+        <div className="h-2 w-24 bg-gray-200 rounded mb-2"></div>
+        <div className="h-2 w-full bg-gray-100 rounded"></div>
+        <div className="h-2 w-5/6 bg-gray-100 rounded mb-2"></div>
+        <div className="w-full flex-1 bg-gray-50 rounded border border-gray-100 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-full bg-gray-200 opacity-50"></div>
+        </div>
+      </div>
+    )
   },
   {
     id: 'premium',
     name: 'Premium',
     description: 'Luxury layout with elegant spacing and premium feel.',
+    renderPreview: () => (
+      <div className="w-full h-full p-4 flex flex-col gap-3">
+        <div className="flex items-center justify-between border-b border-gray-100 pb-2 mb-1">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-orange-100 border border-orange-200"></div>
+            <div className="h-5 w-32 bg-gray-800 rounded opacity-80"></div>
+          </div>
+          <div className="h-3 w-16 bg-gray-200 rounded"></div>
+        </div>
+        <div className="flex-1 flex gap-3">
+          <div className="flex-1 bg-gray-100 rounded-xl border border-gray-200"></div>
+          <div className="w-1/3 flex flex-col gap-2">
+            <div className="flex-1 bg-gray-50 rounded-lg border border-gray-100 p-2 flex flex-col gap-1">
+              <div className="h-2 w-full bg-gray-200 rounded"></div>
+              <div className="h-2 w-full bg-gray-200 rounded"></div>
+            </div>
+            <div className="h-12 bg-orange-50 rounded-lg border border-orange-100"></div>
+          </div>
+        </div>
+      </div>
+    )
   }
 ];
 
@@ -557,9 +632,6 @@ export default function CreateFeud() {
         item_specifics: itemSpecifics,
         item_media: [...existingMedia, ...uploadedMedia],
         appearance: {
-          template: selectedTemplate
-        },
-        appearance_config: {
           template: selectedTemplate
         },
       };
@@ -1076,14 +1148,18 @@ export default function CreateFeud() {
                           : 'border-gray-200 hover:border-orange-300 hover:shadow-md'
                       }`}
                     >
-                      <div className='relative h-64 bg-gradient-to-br from-purple-100 via-pink-100 to-orange-100 flex items-center justify-center'>
-                        <div className='absolute inset-0 bg-gradient-to-br from-purple-500/20 via-pink-500/20 to-orange-500/20' />
-                        <div className='relative text-center p-6'>
-                          <div className='inline-flex items-center justify-center w-16 h-16 rounded-full bg-white/90 mb-3'>
-                            <span className='text-2xl font-bold text-orange-500'>{template.name.charAt(0)}</span>
+                      <div className='relative h-64 bg-gradient-to-br from-purple-100 via-pink-100 to-orange-100 flex items-center justify-center overflow-hidden'>
+                        <div className='absolute inset-0 bg-gradient-to-br from-purple-500/10 via-pink-500/10 to-orange-500/10' />
+                        {template.renderPreview ? (
+                          template.renderPreview()
+                        ) : (
+                          <div className='relative text-center p-6'>
+                            <div className='inline-flex items-center justify-center w-16 h-16 rounded-full bg-white/90 mb-3'>
+                              <span className='text-2xl font-bold text-orange-500'>{template.name.charAt(0)}</span>
+                            </div>
+                            <div className='text-sm text-gray-700 font-medium'>Template Preview</div>
                           </div>
-                          <div className='text-sm text-gray-700 font-medium'>Template Preview</div>
-                        </div>
+                        )}
                       </div>
 
                       <div className='p-5 bg-white'>

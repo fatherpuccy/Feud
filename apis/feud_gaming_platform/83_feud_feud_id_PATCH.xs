@@ -18,6 +18,7 @@ query "feud/{feud_id}" verb=PATCH {
   
     // Optional item specifics as JSON (label/value pairs)
     json item_specifics?
+    json appearance?
   
     // Game id from the game library
     int game_id filters=min:1
@@ -37,6 +38,7 @@ query "feud/{feud_id}" verb=PATCH {
         title         : $input.title
         description   : $input.description
         item_specifics: $input.item_specifics
+        appearance    : $input.appearance
         item_media    : $input.item_media
         game_id       : $input.game_id
         end_time      : $input.end_time
