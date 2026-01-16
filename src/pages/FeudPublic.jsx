@@ -255,8 +255,6 @@ export default function FeudPublic() {
     };
   }, [feud?.game_id]);
 
-
-
   useEffect(() => {
     if (feud?.title) {
       document.title = `${feud.title} | Feud`;
