@@ -24,7 +24,7 @@ function "feud/get_by_ref" {
       error_type = "notfound"
       error = "Not Found."
     }
-
+  
     conditional {
       if ($feud.slug == null || $feud.slug == "") {
         var $slug_base {
