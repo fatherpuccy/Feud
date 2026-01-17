@@ -13,7 +13,6 @@ table feud {
   
     // Item specifics captured at listing time (label/value pairs).
     json item_specifics?
-    json appearance?
   
     attachment[] item_media?
     int game_id {

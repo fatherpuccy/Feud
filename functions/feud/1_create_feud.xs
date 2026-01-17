@@ -15,7 +15,6 @@ function "feud/create_feud" {
   
     // Optional item specifics as JSON (label/value pairs)
     json item_specifics?
-    json appearance?
   
     // Selected game id from the game library
     int game_id
@@ -76,7 +75,6 @@ function "feud/create_feud" {
         title         : $input.title
         description   : $input.description
         item_specifics: $input.item_specifics
-        appearance    : $input.appearance
         item_media    : $input.item_media
         game_id       : $input.game_id
         start_time    : $now_ts
