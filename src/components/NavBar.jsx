@@ -1,6 +1,7 @@
 import { Link, NavLink } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "../hooks/useAuth";
+import Button from "./ui/button";
 
 export default function NavBar() {
   const { user } = useAuth();
@@ -34,16 +35,18 @@ export default function NavBar() {
             />
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-4">
             {user && (
               <NavLink to="/feuds" className={navItem}>
                 Discover
               </NavLink>
             )}
             {!user && (
-              <NavLink to="/login" className={navItem}>
-                Log In
-              </NavLink>
+              <Link to="/login">
+                <Button variant="primary" size="sm" className="shadow-lg hover:shadow-orange-500/20">
+                  Log In
+                </Button>
+              </Link>
             )}
             {user && (
               <NavLink to="/profile" className={navItem}>
