@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Pencil, X } from "lucide-react";
-import { motion } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import FeudCheckoutModal from "../components/FeudCheckoutModal";

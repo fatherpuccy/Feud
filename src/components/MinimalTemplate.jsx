@@ -1,5 +1,4 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import SpinningText from "./SpinningText";
 
 // Minimal Template - Text-forward, clean and sophisticated
 export default function MinimalTemplate({

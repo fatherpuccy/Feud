@@ -422,7 +422,6 @@ export default function CreateFeud() {
   const isEntryFeeValid = !Number.isNaN(entryFeeValue) && entryFeeValue > 0 && entryFeeValue <= 20;
 
   const requiresPayout = !isEditing && !cloneFrom;
-  const payoutReady = connectCompleted;
   const payoutDisplayComplete = requiresPayout ? connectCompleted : true;
 
   const canProceedSchedule = useMemo(() => {
