@@ -13,11 +13,6 @@ query "feud/{feud_ref}/cancel" verb=POST {
       input = {ref: $input.feud_ref}
     } as $feud
   
-<<<<<<<
-    function.run "feud/cancel_feud" {
-      input = {feud_id: $feud.id, seller_user_id: $auth.id}
-    } as $feud
-=======
     // Ensure the feud exists
     precondition ($feud != null) {
       error_type = "notfound"
@@ -49,19 +44,13 @@ query "feud/{feud_ref}/cancel" verb=POST {
     // Validation for 'active' status: cancellation allowed even if start time passed
     // No specific time check needed for active status as per requirements
   
-    // Process refunds for any existing payments
-    function.run "payment/refund_feud_payments" {
-      input = {feud_id: $feud.id}
-    }
-  
     // Update the feud status to 'cancelled'
     db.edit feud {
       field_name = "id"
       field_value = $feud.id
       data = {status: "cancelled"}
     } as $cancelled_feud
->>>>>>>
   }
 
-  response = $feud
+  response = $cancelled_feud
 }
