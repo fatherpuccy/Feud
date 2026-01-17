@@ -1,12 +1,16 @@
-// Get feud by id
-query "feud/{feud_id}" verb=GET {
+// Get feud by slug or id
+query "feud/{feud_ref}" verb=GET {
   api_group = "Feud Gaming Platform"
 
   input {
-    int feud_id filters=min:1
+    text feud_ref filters=trim|min:1
   }
 
   stack {
+    function.run "feud/get_by_ref" {
+      input = {ref: $input.feud_ref}
+    } as $feud_base
+  
     db.query feud {
       join = {
         game_library: {
@@ -16,14 +20,9 @@ query "feud/{feud_id}" verb=GET {
         user        : {table: "user", where: $db.feud.user_id == $db.user.id}
       }
     
-      where = $db.feud.id == $input.feud_id
+      where = $db.feud.id == $feud_base.id
       return = {type: "single"}
     } as $feud
-  
-    precondition ($feud != null) {
-      error_type = "notfound"
-      error = "Not Found."
-    }
   }
 
   response = $feud

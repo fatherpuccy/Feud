@@ -64,6 +64,23 @@ function "feud/create_feud" {
       value = $input.end_time|to_ms
     }
   
+    var $slug_base {
+      value = $input.title
+    }
+  
+    db.query feud {
+      where = $db.feud.slug == $slug_base
+      return = {type: "single"}
+    } as $slug_conflict
+  
+    conditional {
+      if ($slug_conflict != null) {
+        var.update $slug_base {
+          value = $slug_base + "-" + $now_ms
+        }
+      }
+    }
+  
     precondition ($end_ms != null && $end_ms > $now_ms) {
       error_type = "inputerror"
       error = "Invalid end time"
@@ -81,6 +98,7 @@ function "feud/create_feud" {
         end_time      : $input.end_time
         status        : "active"
         entry_fee_usd : $input.entry_fee_usd
+        slug          : $slug_base
       }
     } as $feud
   }

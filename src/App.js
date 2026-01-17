@@ -113,8 +113,8 @@ function AppShell() {
   const routes = (
     <Routes>
       <Route path="/" element={isAuthenticated ? <Navigate to="/profile" replace /> : <Landing />} />
-      <Route path="/feud/:id" element={<FeudPublic />} />
-      <Route path="/feud/:id/play" element={<FeudPlay />} />
+      <Route path="/feud/:slug" element={<FeudPublic />} />
+      <Route path="/feud/:slug/play" element={<FeudPlay />} />
       <Route path="/disclaimer" element={<Disclaimer />} />
       <Route
         path="/contact"

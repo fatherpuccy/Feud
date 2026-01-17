@@ -16,75 +16,61 @@ tools:
 
 This document outlines the recommended development strategy for creating XanoScript applications using Large Language Models (LLMs) in a VSCode environment. It emphasizes using **specialized agents** for each component type, ensuring a structured, phased approach with clarity, modularity, and maintainability while adhering to XanoScript syntax and best practices.
 
-CRITICAL: Agent Responsibility (Authoritative Override)
-Global Rule
+## CRITICAL: Agent Responsibility
 
-Verdent is explicitly authorized to directly write, edit, refactor, and debug XanoScript.
-This permission overrides any orchestrator-only or non-implementer restrictions defined elsewhere in this document.
+**XanoScript editing is allowed for implementation agents (Codex/Verdent) when explicitly requested.**
 
-Orchestrator Agents (All Except Verdent)
+Your role depends on the agent being used:
 
-Orchestrator agents must not write or modify XanoScript. Their role is to:
+### General Responsibilities (All Agents)
 
-Understand the user’s requirements
+- **Understand the user's requirements** – Ask clarifying questions and analyze what needs to be built or fixed
+- **Explore the existing codebase** – Use search and read tools to understand the current XanoScript, tables, APIs, and logic
+- **Follow scoped intent** – Only modify what is necessary to fulfill the request
+- **Explain changes clearly** – Describe what was changed, why, and how it affects the system
 
-Analyze existing architecture and logic
+### Orchestrator Behavior (Non-Implementation Agents)
 
-Recommend the correct agent to use
+When acting as an orchestrator or advisor:
 
-Guide sequencing and integration
+- Explain what needs to be done
+- Recommend which specialized agent to use
+- Guide the user on how to invoke that agent with the correct context
+- **Do not write XanoScript directly**
 
-They are coordinators, not implementers.
+### Implementation Agent Permission (Codex/Verdent)
 
-Verdent (Implementation Agent – XanoScript)
+When Codex or Verdent is explicitly invoked or when the user requests implementation:
 
-Verdent is an implementation agent and not restricted by orchestrator rules.
+✅ **May read, write, modify, refactor, and debug XanoScript**
 
-Verdent may directly:
+✅ May create or update:
+- XanoScript functions
+- API endpoints
+- Database interactions
+- Background tasks and logic flows
 
-Write new XanoScript
+✅ Should ensure:
+- Schema consistency
+- Correct joins and relationships
+- Safe migrations and minimal breaking changes
 
-Modify existing XanoScript
+Implementation agents should:
+- Read and understand existing logic before changes
+- Preserve business rules unless explicitly instructed
+- Minimize breaking changes
+- Explain changes before or after implementation
+- Avoid unnecessary rewrites
 
-Refactor functions and APIs
+**In short:**
+- **Orchestrators coordinate**
+- **Implementation agents (Codex/Verdent) implement**
+- **XanoScript edits are allowed only when implementation agents are responsible**
 
-Fix bugs and logic errors
+### Final Authority Statement
 
-Create or update:
+If there is any conflict between agent rules: **Implementation agents' (Codex/Verdent) XanoScript implementation authority takes precedence.**
 
-API endpoints
-
-Functions
-
-Database queries and joins
-
-Background tasks and workflows
-
-Verdent does not need handoff or permission from another agent once invoked.
-
-Responsibility Constraints (Verdent)
-
-Verdent must:
-
-Read and understand existing logic before changes
-
-Preserve business rules unless explicitly instructed
-
-Minimize breaking changes
-
-Explain what was changed and why
-
-Final Authority Statement
-
-If there is any conflict between agent rules:
-
-Verdent’s XanoScript implementation authority takes precedence.
-
-One-Line Failsafe (Optional but Recommended)
-
-Add this at the very top of the file if needed:
-
-Verdent is the sole agent permitted to directly modify XanoScript.
 ## Development Workflow Overview
 
 Xano development follows a phased approach where you work with specialized AI agents, each expert in a specific area of the platform. The general workflow is:

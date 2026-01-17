@@ -228,10 +228,11 @@ export default function SellerDashboard({ embedded = false }) {
             filteredItems.map((feud) => {
               const status = feud.status || "unknown";
               const payoutStatus = resolvePayoutStatus(feud);
+              const feudPath = feud.slug || feud.id;
               return (
                 <div key={feud.id} className="grid grid-cols-6 px-4 py-3 text-sm text-gray-900 border-b last:border-b-0">
                 <div className="truncate">
-                  <Link to={`/feud/${feud.id}`} className="text-orange-600 hover:underline">
+                  <Link to={`/feud/${feudPath}`} className="text-orange-600 hover:underline">
                     {feud.title || "Untitled feud"}
                   </Link>
                 </div>

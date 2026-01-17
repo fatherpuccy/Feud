@@ -13,19 +13,19 @@ export async function feudGetList(params = {}) {
   return res.data;
 }
 
-export async function feudGetById(feudId) {
+export async function feudGetById(feudRef) {
   const res = await apiClient.request({
     baseURL: BASE_URL,
-    url: `/feud/${encodeURIComponent(feudId)}`,
+    url: `/feud/${encodeURIComponent(feudRef)}`,
     method: "GET",
   });
   return res.data;
 }
 
-export async function feudGetLeaderboard(feudId, params = {}) {
+export async function feudGetLeaderboard(feudRef, params = {}) {
   const res = await apiClient.request({
     baseURL: BASE_URL,
-    url: `/feud/${encodeURIComponent(feudId)}/leaderboard`,
+    url: `/feud/${encodeURIComponent(feudRef)}/leaderboard`,
     method: "GET",
     params,
   });
@@ -42,10 +42,10 @@ export async function feudGetWinnerResults(feudId) {
   return res.data;
 }
 
-export async function feudTrackVisit(feudId) {
+export async function feudTrackVisit(feudRef) {
   const res = await apiClient.request({
     baseURL: BASE_URL,
-    url: `/feud/${encodeURIComponent(feudId)}/visit`,
+    url: `/feud/${encodeURIComponent(feudRef)}/visit`,
     method: "POST",
   });
   return res.data;
@@ -61,58 +61,58 @@ export async function feudGetVisitSummary(params = {}) {
   return res.data;
 }
 
-export async function feudSendMessage(feudId, data) {
+export async function feudSendMessage(feudRef, data) {
   const res = await apiClient.request({
     baseURL: BASE_URL,
-    url: `/feud/${encodeURIComponent(feudId)}/message`,
+    url: `/feud/${encodeURIComponent(feudRef)}/message`,
     method: "POST",
     data,
   });
   return res.data;
 }
 
-export async function feudSubmitAttempt(feudId, data) {
+export async function feudSubmitAttempt(feudRef, data) {
   const res = await apiClient.request({
     baseURL: BASE_URL,
-    url: `/feud/${encodeURIComponent(feudId)}/attempt`,
+    url: `/feud/${encodeURIComponent(feudRef)}/attempt`,
     method: "POST",
     data,
   });
   return res.data;
 }
 
-export async function feudValidateReferral(feudId, data) {
+export async function feudValidateReferral(feudRef, data) {
   const res = await apiClient.request({
     baseURL: BASE_URL,
-    url: `/feud/${encodeURIComponent(feudId)}/validate_referral`,
+    url: `/feud/${encodeURIComponent(feudRef)}/validate_referral`,
     method: "POST",
     data,
   });
   return res.data;
 }
 
-export async function feudJoin(feudId) {
+export async function feudJoin(feudRef) {
   const res = await apiClient.request({
     baseURL: BASE_URL,
-    url: `/feud/${encodeURIComponent(feudId)}/join`,
+    url: `/feud/${encodeURIComponent(feudRef)}/join`,
     method: "POST",
   });
   return res.data;
 }
 
-export async function feudConfirmReceipt(feudId) {
+export async function feudConfirmReceipt(feudRef) {
   const res = await apiClient.request({
     baseURL: BASE_URL,
-    url: `/feud/${encodeURIComponent(feudId)}/confirm_receipt`,
+    url: `/feud/${encodeURIComponent(feudRef)}/confirm_receipt`,
     method: "POST",
   });
   return res.data;
 }
 
-export async function feudOpenDispute(feudId, data) {
+export async function feudOpenDispute(feudRef, data) {
   const res = await apiClient.request({
     baseURL: BASE_URL,
-    url: `/feud/${encodeURIComponent(feudId)}/dispute`,
+    url: `/feud/${encodeURIComponent(feudRef)}/dispute`,
     method: "POST",
     data,
   });
@@ -163,19 +163,19 @@ export async function feudCreate(data) {
   return res.data;
 }
 
-export async function feudCancel(feudId) {
+export async function feudCancel(feudRef) {
   const res = await apiClient.request({
     baseURL: BASE_URL,
-    url: `/feud/${encodeURIComponent(feudId)}/cancel`,
+    url: `/feud/${encodeURIComponent(feudRef)}/cancel`,
     method: "POST",
   });
   return res.data;
 }
 
-export async function feudUpdate(feudId, data) {
+export async function feudUpdate(feudRef, data) {
   const res = await apiClient.request({
     baseURL: BASE_URL,
-    url: `/feud/${encodeURIComponent(feudId)}`,
+    url: `/feud/${encodeURIComponent(feudRef)}`,
     method: "PATCH",
     data,
   });

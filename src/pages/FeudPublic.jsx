@@ -80,7 +80,7 @@ const AuroraBackground = ({ isDarkMode }) => {
 };
 
 export default function FeudPublic() {
-  const { id } = useParams();
+  const { slug } = useParams();
   const { user, refresh } = useAuth();
   const [feud, setFeud] = useState(null);
   const [leaderboard, setLeaderboard] = useState([]);
@@ -164,7 +164,7 @@ export default function FeudPublic() {
     // Reset summary when navigating to a different feud
     setRegistrationSummary(null);
     setPlayNotice("");
-  }, [id]);
+  }, [slug]);
 
   useEffect(() => {
     if (registrationSummary) {
@@ -180,14 +180,14 @@ export default function FeudPublic() {
   }, [editingField]);
 
   const fetchFeud = useCallback(async () => {
-    const data = await feudGetById(id);
+    const data = await feudGetById(slug);
     setFeud(data);
-  }, [id]);
+  }, [slug]);
 
   const fetchLeaderboard = useCallback(async () => {
     setLeaderboardLoading(true);
     try {
-      const res = await feudGetLeaderboard(id, { page: 1, per_page: 25 });
+      const res = await feudGetLeaderboard(slug, { page: 1, per_page: 25 });
       const list = Array.isArray(res) ? res : res?.items ?? [];
       setLeaderboard(list);
       const total =
@@ -200,7 +200,7 @@ export default function FeudPublic() {
     } finally {
       setLeaderboardLoading(false);
     }
-  }, [id]);
+  }, [slug]);
 
   useEffect(() => {
     let cancelled = false;
@@ -384,7 +384,7 @@ export default function FeudPublic() {
     }
     setRegistrationSubmitting(true);
     try {
-      await feudValidateReferral(id, { referral_code: referralCode });
+      await feudValidateReferral(slug, { referral_code: referralCode });
       setCheckoutOpen(true);
     } catch (err) {
       const message = err?.message || err?.response?.data?.error || "Code not found";

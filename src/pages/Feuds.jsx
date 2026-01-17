@@ -165,10 +165,11 @@ export default function Feuds() {
           {filteredItems.map((feud) => {
             const thumb = getMediaThumb(feud?.item_media);
             const status = feud?.status || "unknown";
+            const feudPath = feud?.slug || feud?.id;
             return (
               <Link
                 key={feud?.id}
-                to={`/feud/${feud?.id}`}
+                to={`/feud/${feudPath}`}
                 className="group rounded-2xl overflow-hidden border border-gray-200 bg-white shadow-sm hover:shadow-md transition"
               >
                 <div className="relative h-44 bg-white">
