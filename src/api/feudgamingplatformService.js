@@ -1,11 +1,23 @@
 import apiClient from "./apiClient";
 import { handleApiError } from "./errors";
 
-export const SERVICE_BASE_URL = (process.env.REACT_APP_FEUD_API_BASE_URL || "").replace(/\/$/, "") + "/api:8plt-Tpu";
+export const SERVICE_BASE_URL = "https://xjis-hj9i-gafl.n7e.xano.io/api:8plt-Tpu";
 
-export async function feudGamingPlatformUploadPOST(options = {}) {
+export async function feudGamingPlatformFeudVisitSummaryGET(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
-  let url = "/upload";
+  let url = "/feud/visit_summary";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function feudGamingPlatformFeudFeudIdAttemptPOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/feud/{feud_id}/attempt";
   url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
   try {
     const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
@@ -15,18 +27,177 @@ export async function feudGamingPlatformUploadPOST(options = {}) {
   }
 }
 
-
-
-
-
-
-
-
-
-
-export async function feudGamingPlatformGetReferralGET(options = {}) {
+export async function feudGamingPlatformFeudFeudIdCancelPOST(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
-  let url = "/get_referral";
+  let url = "/feud/{feud_id}/cancel";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function feudGamingPlatformFeudFeudIdConfirmReceiptPOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/feud/{feud_id}/confirm_receipt";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function feudGamingPlatformFeudFeudIdDisputeRefundPOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/feud/{feud_id}/dispute/refund";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function feudGamingPlatformFeudFeudIdDisputeReleasePOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/feud/{feud_id}/dispute/release";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function feudGamingPlatformFeudFeudIdDisputePOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/feud/{feud_id}/dispute";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function feudGamingPlatformFeudFeudIdJoinPOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/feud/{feud_id}/join";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function feudGamingPlatformFeudFeudIdLeaderboardGET(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/feud/{feud_id}/leaderboard";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function feudGamingPlatformFeudFeudIdResolveWinnerPOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/feud/{feud_id}/resolve_winner";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function feudGamingPlatformFeudFeudIdVisitPOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/feud/{feud_id}/visit";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function feudGamingPlatformFeudFeudIdGET(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/feud/{feud_id}";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function feudGamingPlatformFeudFeudIdPATCH(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/feud/{feud_id}";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "PATCH", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function feudGamingPlatformFeudGET(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/feud";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function feudGamingPlatformFeudPOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/feud";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function feudGamingPlatformGameLibraryGameIdGET(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/game_library/{game_id}";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function feudGamingPlatformGameLibraryGET(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/game_library";
   url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
   try {
     const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
@@ -48,6 +219,17 @@ export async function feudGamingPlatformGetLoggedInUserGET(options = {}) {
   }
 }
 
+export async function feudGamingPlatformGetReferralGET(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/get_referral";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
 
 export async function feudGamingPlatformGetWinnerResultsGET(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
@@ -60,7 +242,6 @@ export async function feudGamingPlatformGetWinnerResultsGET(options = {}) {
     return handleApiError(e);
   }
 }
-
 
 export async function feudGamingPlatformPlatformRevenuePlatformRevenueIdDELETE(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
@@ -122,6 +303,18 @@ export async function feudGamingPlatformPlatformRevenuePOST(options = {}) {
   }
 }
 
+export async function feudGamingPlatformPostPurchaseLogicPOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/post_purchase_logic";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
 export async function feudGamingPlatformReferralReferralIdDELETE(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
   let url = "/referral/{referral_id}";
@@ -170,44 +363,6 @@ export async function feudGamingPlatformReferralRedeemPOST(options = {}) {
   }
 }
 
-export async function feudGamingPlatformUserPATCH(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/user";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({
-      baseURL: SERVICE_BASE_URL,
-      url,
-      method: "PATCH",
-      params: query,
-      data,
-      headers
-    });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
-export async function feudGamingPlatformUserUpdateProfilePATCH(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/user/update_profile";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({
-      baseURL: SERVICE_BASE_URL,
-      url,
-      method: "PATCH",
-      params: query,
-      data,
-      headers
-    });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
 export async function feudGamingPlatformReferralGET(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
   let url = "/referral";
@@ -226,6 +381,30 @@ export async function feudGamingPlatformReferralPOST(options = {}) {
   url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
   try {
     const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function feudGamingPlatformUploadPOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/upload";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function feudGamingPlatformUserUpdateProfilePATCH(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/user/update_profile";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "PATCH", params: query, data, headers });
     return res.data;
   } catch (e) {
     return handleApiError(e);
@@ -292,30 +471,4 @@ export async function feudGamingPlatformWinnerPOST(options = {}) {
   }
 }
 
-const feudGamingPlatformService = {
-  feudGamingPlatformUploadPOST,
-  feudGamingPlatformGetLoggedInUserGET,
-  feudGamingPlatformGetReferralGET,
-  feudGamingPlatformGetWinnerResultsGET,
-  feudGamingPlatformPlatformRevenuePlatformRevenueIdDELETE,
-  feudGamingPlatformPlatformRevenuePlatformRevenueIdGET,
-  feudGamingPlatformPlatformRevenuePlatformRevenueIdPATCH,
-  feudGamingPlatformPlatformRevenueGET,
-  feudGamingPlatformPlatformRevenuePOST,
-  feudGamingPlatformReferralReferralIdDELETE,
-  feudGamingPlatformReferralReferralIdGET,
-  feudGamingPlatformReferralReferralIdPATCH,
-  feudGamingPlatformUserPATCH,
-  feudGamingPlatformUserUpdateProfilePATCH,
-  feudGamingPlatformReferralRedeemPOST,
-  feudGamingPlatformReferralGET,
-  feudGamingPlatformReferralPOST,
-  feudGamingPlatformWinnerWinnerIdDELETE,
-  feudGamingPlatformWinnerWinnerIdGET,
-  feudGamingPlatformWinnerWinnerIdPATCH,
-  feudGamingPlatformWinnerGET,
-  feudGamingPlatformWinnerPOST
-};
-
-export default feudGamingPlatformService;
-
+export default { feudGamingPlatformFeudVisitSummaryGET, feudGamingPlatformFeudFeudIdAttemptPOST, feudGamingPlatformFeudFeudIdCancelPOST, feudGamingPlatformFeudFeudIdConfirmReceiptPOST, feudGamingPlatformFeudFeudIdDisputeRefundPOST, feudGamingPlatformFeudFeudIdDisputeReleasePOST, feudGamingPlatformFeudFeudIdDisputePOST, feudGamingPlatformFeudFeudIdJoinPOST, feudGamingPlatformFeudFeudIdLeaderboardGET, feudGamingPlatformFeudFeudIdResolveWinnerPOST, feudGamingPlatformFeudFeudIdVisitPOST, feudGamingPlatformFeudFeudIdGET, feudGamingPlatformFeudFeudIdPATCH, feudGamingPlatformFeudGET, feudGamingPlatformFeudPOST, feudGamingPlatformGameLibraryGameIdGET, feudGamingPlatformGameLibraryGET, feudGamingPlatformGetLoggedInUserGET, feudGamingPlatformGetReferralGET, feudGamingPlatformGetWinnerResultsGET, feudGamingPlatformPlatformRevenuePlatformRevenueIdDELETE, feudGamingPlatformPlatformRevenuePlatformRevenueIdGET, feudGamingPlatformPlatformRevenuePlatformRevenueIdPATCH, feudGamingPlatformPlatformRevenueGET, feudGamingPlatformPlatformRevenuePOST, feudGamingPlatformPostPurchaseLogicPOST, feudGamingPlatformReferralReferralIdDELETE, feudGamingPlatformReferralReferralIdGET, feudGamingPlatformReferralReferralIdPATCH, feudGamingPlatformReferralRedeemPOST, feudGamingPlatformReferralGET, feudGamingPlatformReferralPOST, feudGamingPlatformUploadPOST, feudGamingPlatformUserUpdateProfilePATCH, feudGamingPlatformWinnerWinnerIdDELETE, feudGamingPlatformWinnerWinnerIdGET, feudGamingPlatformWinnerWinnerIdPATCH, feudGamingPlatformWinnerGET, feudGamingPlatformWinnerPOST };

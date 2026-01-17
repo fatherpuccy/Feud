@@ -1,10 +1,10 @@
 // List best times for a feud
-query "feud/{feud_ref}/leaderboard" verb=GET {
+query "feud/{feud_id}/leaderboard" verb=GET {
   api_group = "Feud Gaming Platform"
 
   input {
-    // Feud slug or id for leaderboard
-    text feud_ref filters=trim|min:1
+    // Feud id for leaderboard
+    int feud_id? filters=min:1
   
     // Page number
     int page?=1 filters=min:1
@@ -14,12 +14,8 @@ query "feud/{feud_ref}/leaderboard" verb=GET {
   }
 
   stack {
-    function.run "feud/get_by_ref" {
-      input = {ref: $input.feud_ref}
-    } as $feud
-  
     db.query feud_entry {
-      where = $db.feud_entry.feud_id == $feud.id && $db.feud_entry.best_time_ms != null
+      where = $db.feud_entry.feud_id == $input.feud_id && $db.feud_entry.best_time_ms != null
       sort = {feud_entry.best_time_ms: "asc"}
       return = {
         type  : "list"

@@ -25,24 +25,11 @@ query "feud/{feud_ref}/cancel" verb=POST {
       error = "You are not authorized to cancel this feud."
     }
   
-    // Verify the feud is in a cancellable status ('scheduled' or 'active')
-    precondition ($feud.status == "scheduled" || $feud.status == "active") {
+    // Verify the feud can be cancelled (must be active, not ended or cancelled)
+    precondition ($feud.status == "active") {
       error_type = "inputerror"
-      error = "Only scheduled or active feuds can be cancelled."
+      error = "Only active feuds can be cancelled."
     }
-  
-    // Validation for 'scheduled' status: must be before start time
-    conditional {
-      if ($feud.status == "scheduled" && $feud.start_time <= now) {
-        throw {
-          name = "inputerror"
-          value = "Cannot cancel a scheduled feud that has already started."
-        }
-      }
-    }
-  
-    // Validation for 'active' status: cancellation allowed even if start time passed
-    // No specific time check needed for active status as per requirements
   
     // Update the feud status to 'cancelled'
     db.edit feud {
