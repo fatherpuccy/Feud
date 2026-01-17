@@ -1,0 +1,22 @@
+// Confirm receipt of the item (winner only)
+query "feud/{feud_ref}/confirm_receipt" verb=POST {
+  api_group = "Feud Gaming Platform"
+  auth = "user"
+
+  input {
+    // Feud slug or id to confirm
+    text feud_ref filters=trim|min:1
+  }
+
+  stack {
+    function.run "feud/get_by_ref" {
+      input = {ref: $input.feud_ref}
+    } as $feud
+  
+    function.run "feud/confirm_receipt" {
+      input = {feud_id: $feud.id, winner_user_id: $auth.id}
+    } as $feud
+  }
+
+  response = $feud
+}
