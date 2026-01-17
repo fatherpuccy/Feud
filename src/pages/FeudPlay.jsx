@@ -36,7 +36,7 @@ const parseCompletionTime = (data) => {
 };
 
 export default function FeudPlay() {
-  const { id } = useParams();
+  const { slug } = useParams();
   const iframeRef = useRef(null);
   const startRef = useRef(null);
   const [feud, setFeud] = useState(null);
@@ -63,7 +63,7 @@ export default function FeudPlay() {
     setLoading(true);
     setError(null);
     try {
-      const feudData = await feudGetById(id);
+      const feudData = await feudGetById(slug);
       setFeud(feudData);
       if (feudData?.game_id) {
         const gameData = await gameLibraryGetById(feudData.game_id);
@@ -74,7 +74,7 @@ export default function FeudPlay() {
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [slug]);
 
   useEffect(() => {
     load();
@@ -83,12 +83,12 @@ export default function FeudPlay() {
   useEffect(() => {
     // Clear any cached registration to require a fresh registration each visit.
     try {
-      localStorage.removeItem(`feudRegistration:${id}`);
+      localStorage.removeItem(`feudRegistration:${slug}`);
     } catch (_) {
       // ignore storage errors
     }
     setLocalRegistration(null);
-  }, [id]);
+  }, [slug]);
 
   const canPlay = useMemo(() => {
     if (!feud) return false;
@@ -103,7 +103,7 @@ export default function FeudPlay() {
       setError(null);
       setSuccess("");
       try {
-        const entry = await feudSubmitAttempt(id, { time_ms: Math.round(timeMs) });
+        const entry = await feudSubmitAttempt(slug, { time_ms: Math.round(timeMs) });
         setLastTime(entry?.best_time_ms ?? timeMs);
         setSuccess("Attempt submitted. Your best time has been updated.");
       } catch (err) {
@@ -112,7 +112,7 @@ export default function FeudPlay() {
         setSubmitting(false);
       }
     },
-    [id]
+    [slug]
   );
 
   useEffect(() => {
@@ -142,7 +142,7 @@ export default function FeudPlay() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <div className="flex items-center gap-3 text-sm text-gray-500">
-        <Link to={`/feud/${id}`} className="hover:text-orange-600">Feud</Link>
+        <Link to={`/feud/${slug}`} className="hover:text-orange-600">Feud</Link>
         <span>/</span>
         <span>Play</span>
       </div>
@@ -159,7 +159,7 @@ export default function FeudPlay() {
                 <h1 className="text-xl font-semibold text-gray-900">{feud.title}</h1>
               </div>
               <Link
-                to={`/feud/${id}`}
+                to={`/feud/${slug}`}
                 className="text-sm font-semibold text-gray-600 hover:text-orange-600"
               >
                 Back to feud

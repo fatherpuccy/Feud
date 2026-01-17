@@ -11,7 +11,7 @@ const statusLabel = (status) => {
 };
 
 export default function FeudConfirm() {
-  const { id } = useParams();
+  const { slug } = useParams();
   const { user } = useAuth();
   const [feud, setFeud] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -26,7 +26,7 @@ export default function FeudConfirm() {
       setLoading(true);
       setError(null);
       try {
-        const data = await feudGetById(id);
+        const data = await feudGetById(slug);
         if (!cancelled) setFeud(data);
       } catch (err) {
         if (!cancelled) setError(err);
@@ -38,7 +38,7 @@ export default function FeudConfirm() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [slug]);
 
   const isWinner = useMemo(() => {
     if (!user || !feud) return false;
@@ -50,7 +50,7 @@ export default function FeudConfirm() {
     setError(null);
     setSuccess("");
     try {
-      await feudConfirmReceipt(id);
+      await feudConfirmReceipt(slug);
       setSuccess("Receipt confirmed. The seller payout will be released.");
     } catch (err) {
       setError(err);
@@ -65,7 +65,7 @@ export default function FeudConfirm() {
     setError(null);
     setSuccess("");
     try {
-      await feudOpenDispute(id, { reason: disputeReason.trim() });
+      await feudOpenDispute(slug, { reason: disputeReason.trim() });
       setSuccess("Dispute submitted. An admin will review and follow up.");
       setDisputeReason("");
     } catch (err) {
@@ -78,7 +78,7 @@ export default function FeudConfirm() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <div className="flex items-center gap-3 text-sm text-gray-500">
-        <Link to={`/feud/${id}`} className="hover:text-orange-600">Feud</Link>
+        <Link to={`/feud/${slug}`} className="hover:text-orange-600">Feud</Link>
         <span>/</span>
         <span>Confirm receipt</span>
       </div>

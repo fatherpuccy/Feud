@@ -87,6 +87,31 @@ function "feud/update_feud" {
       value = "active"
     }
   
+    var $slug {
+      value = $feud.slug
+    }
+  
+    conditional {
+      if ($input.title != $feud.title || $slug == null || $slug == "") {
+        var.update $slug {
+          value = $input.title
+        }
+      
+        db.query feud {
+          where = $db.feud.slug == $slug && $db.feud.id != $feud.id
+          return = {type: "single"}
+        } as $slug_conflict
+      
+        conditional {
+          if ($slug_conflict != null) {
+            var.update $slug {
+              value = $slug + "-" + $feud.id
+            }
+          }
+        }
+      }
+    }
+  
     conditional {
       if ($end_ms <= $now_ms) {
         var.update $status {
@@ -108,6 +133,7 @@ function "feud/update_feud" {
         end_time      : $input.end_time
         status        : $status
         entry_fee_usd : $input.entry_fee_usd
+        slug          : $slug
       }
     } as $updated
   }

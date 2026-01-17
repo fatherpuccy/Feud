@@ -10,6 +10,7 @@ table feud {
   
     text title filters=trim
     text description filters=trim
+    text slug filters=trim
   
     // Item specifics captured at listing time (label/value pairs).
     json item_specifics?
@@ -43,15 +44,11 @@ table feud {
     }
   
     int winner_time_ms?
-  
-    // References the specific template chosen from the `feud_template` table for this feud.
-    int feud_template_id? {
-      table = "feud_template"
-    }
   }
 
   index = [
     {type: "primary", field: [{name: "id"}]}
+    {type: "btree|unique", field: [{name: "slug"}]}
     {type: "btree", field: [{name: "user_id", op: "asc"}]}
     {type: "btree", field: [{name: "status", op: "asc"}]}
     {type: "btree", field: [{name: "start_time", op: "asc"}]}

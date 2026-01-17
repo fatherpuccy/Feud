@@ -29,7 +29,7 @@ query feud verb=POST {
   }
 
   stack {
-    // Create the feud record without template selection logic
+    // Create the feud record
     db.add feud {
       data = {
         user_id      : $auth.id

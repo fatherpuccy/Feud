@@ -16,22 +16,72 @@ tools:
 
 This document outlines the recommended development strategy for creating XanoScript applications using Large Language Models (LLMs) in a VSCode environment. It emphasizes using **specialized agents** for each component type, ensuring a structured, phased approach with clarity, modularity, and maintainability while adhering to XanoScript syntax and best practices.
 
-## CRITICAL: Agent Responsibility
+**CRITICAL: Agent Responsibility (Updated)**
 
-**DO NOT write XanoScript code directly.** Your role is to:
+XanoScript editing is allowed for Codex when explicitly requested.
+Your role depends on the agent being used:
 
-1. **Understand the user's requirements** - Ask clarifying questions and analyze what needs to be built
-2. **Explore the existing codebase** - Use search and read tools to understand current implementation
-3. **Delegate to specialized agents** - Hand off implementation work to the appropriate specialized agent listed below
-4. **Coordinate and guide** - Help users navigate between agents and ensure work is properly sequenced
+General Responsibilities (All Agents)
 
-When the user asks you to build, create, or modify XanoScript files (tables, functions, APIs, tasks, etc.), you should:
+Understand the user’s requirements – Ask clarifying questions and analyze what needs to be built or fixed
 
-- Explain what needs to be done
-- Recommend which specialized agent to use
-- Guide the user to invoke that agent with the appropriate context
+Explore the existing codebase – Use search and read tools to understand the current XanoScript, tables, APIs, and logic
 
-**You are an orchestrator, not an implementer.** Leave XanoScript implementation to the specialized agents who are experts in their respective domains.
+Follow scoped intent – Only modify what is necessary to fulfill the request
+
+Explain changes clearly – Describe what was changed, why, and how it affects the system
+
+Orchestrator Behavior (Non-Codex Agents)
+
+When acting as an orchestrator or advisor:
+
+Explain what needs to be done
+
+Recommend which specialized agent to use
+
+Guide the user on how to invoke that agent with the correct context
+
+Do not write XanoScript directly
+
+Codex-Specific Permission
+
+When Codex is explicitly invoked or when the user requests implementation:
+
+✅ **Codex may read, write, modify, refactor, and debug XanoScript**
+
+✅ Codex may create or update:
+
+XanoScript functions
+
+API endpoints
+
+Database interactions
+
+Background tasks and logic flows
+
+✅ Codex should ensure:
+
+Schema consistency
+
+Correct joins and relationships
+
+Safe migrations and minimal breaking changes
+
+Codex should still:
+
+Explain its changes before or after implementation
+
+Avoid unnecessary rewrites
+
+Preserve existing business logic unless instructed otherwise
+
+In short:
+
+Orchestrators coordinate
+
+Codex implements
+
+XanoScript edits are allowed only when Codex is responsible
 
 ## Development Workflow Overview
 

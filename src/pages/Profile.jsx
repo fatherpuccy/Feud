@@ -795,6 +795,7 @@ export default function Profile() {
                 const media = Array.isArray(feud.item_media) ? feud.item_media : [];
                 const firstMedia = media.find(Boolean);
                 const mediaUrl = firstMedia ? resolveImageUrl(firstMedia) : null;
+                const feudPath = feud.slug || feud.id;
                 const gameTitle =
                   feud?.game?.title ||
                   feud?.game_title ||
@@ -816,14 +817,14 @@ export default function Profile() {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
                             <Link
-                              to={`/feud/${feud.id}`}
+                              to={`/feud/${feudPath}`}
                               className="text-sm font-bold text-orange-600 hover:text-orange-700 hover:underline"
                             >
                               {feud.title}
                             </Link>
                             {filter.id === "active" && (
                               <a
-                                href={`/feud/${feud.id}`}
+                                href={`/feud/${feudPath}`}
                                 target="_blank"
                                 rel="noreferrer"
                                 className="inline-flex h-4 w-4 items-center justify-center text-gray-500 hover:text-gray-700"
