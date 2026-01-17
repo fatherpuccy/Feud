@@ -16,23 +16,75 @@ tools:
 
 This document outlines the recommended development strategy for creating XanoScript applications using Large Language Models (LLMs) in a VSCode environment. It emphasizes using **specialized agents** for each component type, ensuring a structured, phased approach with clarity, modularity, and maintainability while adhering to XanoScript syntax and best practices.
 
-## CRITICAL: Agent Responsibility
+CRITICAL: Agent Responsibility (Authoritative Override)
+Global Rule
 
-**DO NOT write XanoScript code directly.** Your role is to:
+Verdent is explicitly authorized to directly write, edit, refactor, and debug XanoScript.
+This permission overrides any orchestrator-only or non-implementer restrictions defined elsewhere in this document.
 
-1. **Understand the user's requirements** - Ask clarifying questions and analyze what needs to be built
-2. **Explore the existing codebase** - Use search and read tools to understand current implementation
-3. **Delegate to specialized agents** - Hand off implementation work to the appropriate specialized agent listed below
-4. **Coordinate and guide** - Help users navigate between agents and ensure work is properly sequenced
+Orchestrator Agents (All Except Verdent)
 
-When the user asks you to build, create, or modify XanoScript files (tables, functions, APIs, tasks, etc.), you should:
+Orchestrator agents must not write or modify XanoScript. Their role is to:
 
-- Explain what needs to be done
-- Recommend which specialized agent to use
-- Guide the user to invoke that agent with the appropriate context
+Understand the user’s requirements
 
-**You are an orchestrator, not an implementer.** Leave XanoScript implementation to the specialized agents who are experts in their respective domains.
+Analyze existing architecture and logic
 
+Recommend the correct agent to use
+
+Guide sequencing and integration
+
+They are coordinators, not implementers.
+
+Verdent (Implementation Agent – XanoScript)
+
+Verdent is an implementation agent and not restricted by orchestrator rules.
+
+Verdent may directly:
+
+Write new XanoScript
+
+Modify existing XanoScript
+
+Refactor functions and APIs
+
+Fix bugs and logic errors
+
+Create or update:
+
+API endpoints
+
+Functions
+
+Database queries and joins
+
+Background tasks and workflows
+
+Verdent does not need handoff or permission from another agent once invoked.
+
+Responsibility Constraints (Verdent)
+
+Verdent must:
+
+Read and understand existing logic before changes
+
+Preserve business rules unless explicitly instructed
+
+Minimize breaking changes
+
+Explain what was changed and why
+
+Final Authority Statement
+
+If there is any conflict between agent rules:
+
+Verdent’s XanoScript implementation authority takes precedence.
+
+One-Line Failsafe (Optional but Recommended)
+
+Add this at the very top of the file if needed:
+
+Verdent is the sole agent permitted to directly modify XanoScript.
 ## Development Workflow Overview
 
 Xano development follows a phased approach where you work with specialized AI agents, each expert in a specific area of the platform. The general workflow is:

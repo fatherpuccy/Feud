@@ -44,103 +44,6 @@ const normalizeDescription = (value = '') =>
     .replace(/&nbsp;/g, ' ')
     .trim();
 
-const templates = [
-  {
-    id: 'classic',
-    name: 'Classic',
-    description: 'Balanced gallery layout with item details. Perfect for most listings.',
-    renderPreview: () => (
-      <div className="w-full h-full p-4 flex gap-2">
-        <div className="flex-1 flex flex-col gap-2">
-          <div className="flex items-center gap-2 mb-1">
-            <div className="w-6 h-6 rounded-full bg-orange-200"></div>
-            <div className="h-2 w-20 bg-gray-200 rounded"></div>
-          </div>
-          <div className="h-4 w-3/4 bg-gray-300 rounded mb-2"></div>
-          <div className="flex-1 bg-gray-100 rounded-lg border border-gray-200 flex items-center justify-center">
-            <div className="w-8 h-8 rounded-full bg-gray-300"></div>
-          </div>
-          <div className="grid grid-cols-4 gap-1 h-8 mt-1">
-            {[1, 2, 3, 4].map(i => <div key={i} className="bg-gray-100 rounded border border-gray-200"></div>)}
-          </div>
-        </div>
-        <div className="w-1/3 flex flex-col gap-2 pt-8">
-          <div className="h-2 w-full bg-gray-200 rounded"></div>
-          <div className="h-2 w-full bg-gray-200 rounded"></div>
-          <div className="h-2 w-2/3 bg-gray-200 rounded"></div>
-          <div className="mt-auto h-8 w-full bg-orange-400 rounded-md opacity-50"></div>
-        </div>
-      </div>
-    )
-  },
-  {
-    id: 'showcase',
-    name: 'Showcase',
-    description: 'Bold hero media layout that puts your item front and center.',
-    renderPreview: () => (
-      <div className="w-full h-full p-4 flex flex-col gap-2">
-        <div className="flex items-center justify-between mb-1">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-orange-200"></div>
-            <div className="flex flex-col gap-1">
-              <div className="h-2 w-16 bg-gray-200 rounded"></div>
-              <div className="h-3 w-32 bg-gray-300 rounded"></div>
-            </div>
-          </div>
-        </div>
-        <div className="flex-1 bg-gray-100 rounded-lg border border-gray-200 flex items-center justify-center">
-          <div className="w-12 h-12 rounded-full bg-gray-300"></div>
-        </div>
-        <div className="grid grid-cols-6 gap-1 h-8">
-          {[1, 2, 3, 4, 5, 6].map(i => <div key={i} className="bg-gray-100 rounded border border-gray-200"></div>)}
-        </div>
-      </div>
-    )
-  },
-  {
-    id: 'minimal',
-    name: 'Minimal',
-    description: 'Clean, text-forward design for a sophisticated look.',
-    renderPreview: () => (
-      <div className="w-full h-full p-6 flex flex-col items-center gap-3">
-        <div className="w-10 h-10 rounded-full bg-gray-100 border border-gray-200 mb-1"></div>
-        <div className="h-4 w-48 bg-gray-300 rounded"></div>
-        <div className="h-2 w-24 bg-gray-200 rounded mb-2"></div>
-        <div className="h-2 w-full bg-gray-100 rounded"></div>
-        <div className="h-2 w-5/6 bg-gray-100 rounded mb-2"></div>
-        <div className="w-full flex-1 bg-gray-50 rounded border border-gray-100 flex items-center justify-center">
-          <div className="w-8 h-8 rounded-full bg-gray-200 opacity-50"></div>
-        </div>
-      </div>
-    )
-  },
-  {
-    id: 'premium',
-    name: 'Premium',
-    description: 'Luxury layout with elegant spacing and premium feel.',
-    renderPreview: () => (
-      <div className="w-full h-full p-4 flex flex-col gap-3">
-        <div className="flex items-center justify-between border-b border-gray-100 pb-2 mb-1">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-orange-100 border border-orange-200"></div>
-            <div className="h-5 w-32 bg-gray-800 rounded opacity-80"></div>
-          </div>
-          <div className="h-3 w-16 bg-gray-200 rounded"></div>
-        </div>
-        <div className="flex-1 flex gap-3">
-          <div className="flex-1 bg-gray-100 rounded-xl border border-gray-200"></div>
-          <div className="w-1/3 flex flex-col gap-2">
-            <div className="flex-1 bg-gray-50 rounded-lg border border-gray-100 p-2 flex flex-col gap-1">
-              <div className="h-2 w-full bg-gray-200 rounded"></div>
-              <div className="h-2 w-full bg-gray-200 rounded"></div>
-            </div>
-            <div className="h-12 bg-orange-50 rounded-lg border border-orange-100"></div>
-          </div>
-        </div>
-      </div>
-    )
-  }
-];
 
 export default function CreateFeud() {
   const { user } = useAuth();
@@ -179,8 +82,7 @@ export default function CreateFeud() {
   const [entryFee, setEntryFee] = useState('');
   const [entryFeeTooHigh, setEntryFeeTooHigh] = useState(false);
 
-  // Step 3: Template selection
-  const [selectedTemplate, setSelectedTemplate] = useState('classic');
+  // Step 3: (Template selection removed)
 
   const [connectStatus, setConnectStatus] = useState(null);
   const [connectLoading, setConnectLoading] = useState(false);
@@ -245,7 +147,6 @@ export default function CreateFeud() {
     endDate,
     entryFee,
     existingMedia,
-    selectedTemplate,
     ...overrides,
   });
 
@@ -281,8 +182,6 @@ export default function CreateFeud() {
     setImageFiles([]);
     setVideoFiles([]);
     
-    const template = data?.appearance?.template || data?.appearance_config?.template || 'classic';
-    setSelectedTemplate(template);
     
     setStep(0);
   }, [cloneFrom, isEditing]);
@@ -303,7 +202,6 @@ export default function CreateFeud() {
           setEndDate(draft.endDate || '');
           setEntryFee(draft.entryFee || '');
           setExistingMedia(Array.isArray(draft.existingMedia) ? draft.existingMedia : []);
-          setSelectedTemplate(draft.selectedTemplate || 'classic');
           setStep(Number.isInteger(draft.step) ? draft.step : 0);
         }
       } catch (e) {
@@ -362,11 +260,6 @@ export default function CreateFeud() {
         const media = Array.isArray(data?.item_media) ? data.item_media : [];
         setExistingMedia(media);
 
-        const ap = data?.appearance || data?.appearance_config || null;
-        if (ap?.template) {
-          setSelectedTemplate(ap.template);
-        }
-
         setStep(0);
       } catch (e) {
         if (!cancelled) setError(e);
@@ -384,7 +277,6 @@ export default function CreateFeud() {
     { id: 1, label: 'Listing', description: 'Item details + media' },
     { id: 2, label: 'Game selection', description: 'Choose a game' },
     { id: 3, label: 'Schedule & entry fee', description: 'Set timing + fee' },
-    { id: 4, label: 'Template', description: 'Choose your design' },
   ];
 
   const descriptionText = useMemo(() => normalizeDescription(description), [description]);
@@ -429,9 +321,9 @@ export default function CreateFeud() {
   }, [acceptedTerms, endDate, isEntryFeeValid]);
 
   const maxStepAllowed = useMemo(() => {
-    if (canProceedListing && canProceedGame && canProceedSchedule) return 4;
-    if (canProceedListing && canProceedGame) return 3;
-    if (canProceedListing) return 2;
+    if (canProceedListing && canProceedGame && canProceedSchedule) return 3;
+    if (canProceedListing && canProceedGame) return 2;
+    if (canProceedListing) return 1;
     return 1;
   }, [canProceedListing, canProceedGame, canProceedSchedule]);
 
@@ -630,9 +522,6 @@ export default function CreateFeud() {
         end_time: endTimestamp.toISOString(),
         item_specifics: itemSpecifics,
         item_media: [...existingMedia, ...uploadedMedia],
-        appearance: {
-          template: selectedTemplate
-        },
       };
 
       if (isEditing) {
@@ -1127,80 +1016,6 @@ export default function CreateFeud() {
             </div>
           </div>
         )}
-
-            {step === 3 && (
-              <div className='space-y-6'>
-                <div>
-                  <h2 className='text-lg font-semibold text-gray-900'>Choose your template</h2>
-                  <p className='text-sm text-gray-600'>Select how your FEUD will look to players. All templates feature the signature neon aurora background.</p>
-                </div>
-
-                <div className='grid gap-6 sm:grid-cols-2'>
-                  {templates.map((template) => (
-                    <button
-                      key={template.id}
-                      type='button'
-                      onClick={() => setSelectedTemplate(template.id)}
-                      className={`relative overflow-hidden rounded-2xl border-2 transition-all duration-200 ${
-                        selectedTemplate === template.id
-                          ? 'border-orange-500 ring-4 ring-orange-100 shadow-lg'
-                          : 'border-gray-200 hover:border-orange-300 hover:shadow-md'
-                      }`}
-                    >
-                      <div className='relative h-64 bg-gradient-to-br from-purple-100 via-pink-100 to-orange-100 flex items-center justify-center overflow-hidden'>
-                        <div className='absolute inset-0 bg-gradient-to-br from-purple-500/10 via-pink-500/10 to-orange-500/10' />
-                        {template.renderPreview ? (
-                          template.renderPreview()
-                        ) : (
-                          <div className='relative text-center p-6'>
-                            <div className='inline-flex items-center justify-center w-16 h-16 rounded-full bg-white/90 mb-3'>
-                              <span className='text-2xl font-bold text-orange-500'>{template.name.charAt(0)}</span>
-                            </div>
-                            <div className='text-sm text-gray-700 font-medium'>Template Preview</div>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className='p-5 bg-white'>
-                        <div className='flex items-start justify-between gap-3'>
-                          <div className='text-left flex-1'>
-                            <h3 className='text-lg font-bold text-gray-900'>{template.name}</h3>
-                            <p className='mt-1 text-sm text-gray-600'>{template.description}</p>
-                          </div>
-                          {selectedTemplate === template.id && (
-                            <div className='flex-shrink-0 w-6 h-6 rounded-full bg-orange-500 flex items-center justify-center'>
-                              <svg className='w-4 h-4 text-white' fill='none' viewBox='0 0 24 24' stroke='currentColor'>
-                                <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 13l4 4L19 7' />
-                              </svg>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-
-                {selectedTemplate && (
-                  <div className='rounded-lg border border-emerald-200 bg-emerald-50 p-4'>
-                    <div className='flex items-start gap-3'>
-                      <div className='flex-shrink-0 w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center mt-0.5'>
-                        <svg className='w-3 h-3 text-white' fill='none' viewBox='0 0 24 24' stroke='currentColor'>
-                          <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 13l4 4L19 7' />
-                        </svg>
-                      </div>
-                      <div>
-                        <div className='text-sm font-semibold text-emerald-900'>
-                          {templates.find(t => t.id === selectedTemplate)?.name} template selected
-                        </div>
-                        <div className='text-xs text-emerald-700 mt-0.5'>
-                          Your FEUD will use this design when players visit your page
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
 
             <div className='flex items-center justify-between'>
           <button

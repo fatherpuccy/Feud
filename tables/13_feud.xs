@@ -43,11 +43,6 @@ table feud {
     }
   
     int winner_time_ms?
-  
-    // References the specific template chosen from the `feud_template` table for this feud.
-    int feud_template_id? {
-      table = "feud_template"
-    }
   }
 
   index = [
