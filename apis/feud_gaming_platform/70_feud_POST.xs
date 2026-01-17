@@ -1,45 +1,49 @@
-// Create feud listing
+// Creates a new feud with a selected template
 query feud verb=POST {
   api_group = "Feud Gaming Platform"
   auth = "user"
 
   input {
-    // Item title for the feud listing
-    text title filters=trim|min:1
+    // Title of the feud
+    text title filters=trim
   
-    // Item description for the feud listing
-    text description filters=trim|min:1
+    // Description of the feud
+    text description filters=trim
   
-    // Optional list of item media attachments
-    attachment[] item_media?
+    // ID of the game
+    int game_id {
+      table = "game_library"
+    }
   
-    // Optional item specifics as JSON (label/value pairs)
-    json item_specifics?
+    // Start time of the feud
+    timestamp start_time
   
-    // Game id from the game library
-    int game_id filters=min:1
-  
-    // Feud end time
+    // End time of the feud
     timestamp end_time
   
-    // Entry fee in USD (max $20)
-    decimal entry_fee_usd filters=min:0|max:20
+    // Entry fee in USD
+    decimal entry_fee_usd? filters=min:0
+  
+    // Number of players
+    int players_count? filters=min:0
   }
 
   stack {
-    function.run "feud/create_feud" {
-      input = {
-        user_id       : $auth.id
-        title         : $input.title
-        description   : $input.description
-        item_specifics: $input.item_specifics
-        item_media    : $input.item_media
-        game_id       : $input.game_id
-        end_time      : $input.end_time
-        entry_fee_usd : $input.entry_fee_usd
+    // Create the feud record without template selection logic
+    db.add feud {
+      data = {
+        user_id      : $auth.id
+        title        : $input.title
+        description  : $input.description
+        game_id      : $input.game_id
+        start_time   : $input.start_time
+        end_time     : $input.end_time
+        entry_fee_usd: $input.entry_fee_usd
+        players_count: $input.players_count
+        status       : "draft"
       }
-    } as $feud
+    } as $new_feud
   }
 
-  response = $feud
+  response = $new_feud
 }
