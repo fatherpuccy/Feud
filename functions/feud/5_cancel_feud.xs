@@ -1,25 +1,19 @@
 // Cancel a feud before it starts
 function "feud/cancel_feud" {
   input {
-    // Feud id to cancel
-    int feud_id
+    // Feud slug or id to cancel
+    text feud_ref filters=trim|min:1
   
-    // User id requesting cancellation
-    int user_id
+    // Seller id requesting cancellation
+    int seller_user_id
   }
 
   stack {
-    db.get feud {
-      field_name = "id"
-      field_value = $input.feud_id
+    function.run "feud/get_by_ref" {
+      input = {ref: $input.feud_ref}
     } as $feud
   
-    precondition ($feud != null) {
-      error_type = "inputerror"
-      error = "Feud not found"
-    }
-  
-    precondition ($feud.user_id == $input.user_id) {
+    precondition ($feud.user_id == $input.seller_user_id) {
       error_type = "accessdenied"
       error = "Only the seller can cancel this feud"
     }
