@@ -182,12 +182,14 @@ export default function FeudPublic() {
   const fetchFeud = useCallback(async () => {
     const data = await feudGetById(slug);
     setFeud(data);
+    return data;
   }, [slug]);
 
-  const fetchLeaderboard = useCallback(async () => {
+  const fetchLeaderboard = useCallback(async (refOverride) => {
     setLeaderboardLoading(true);
+    const ref = refOverride ?? slug;
     try {
-      const res = await feudGetLeaderboard(slug, { page: 1, per_page: 25 });
+      const res = await feudGetLeaderboard(ref, { page: 1, per_page: 25 });
       const list = Array.isArray(res) ? res : res?.items ?? [];
       setLeaderboard(list);
       const total =
@@ -208,8 +210,8 @@ export default function FeudPublic() {
       setLoading(true);
       setError(null);
       try {
-        await fetchFeud();
-        await fetchLeaderboard();
+        const feudData = await fetchFeud();
+        await fetchLeaderboard(feudData?.id ?? slug);
       } catch (e) {
         if (!cancelled) setError(e);
       } finally {
@@ -220,15 +222,16 @@ export default function FeudPublic() {
     return () => {
       cancelled = true;
     };
-  }, [fetchFeud, fetchLeaderboard]);
+  }, [fetchFeud, fetchLeaderboard, slug]);
 
   useEffect(() => {
     if (!feud || feud.status !== "active") return undefined;
+    const ref = feud.id ?? slug;
     const intervalId = setInterval(() => {
-      fetchLeaderboard();
+      fetchLeaderboard(ref).catch(() => {});
     }, 15000);
     return () => clearInterval(intervalId);
-  }, [feud, fetchLeaderboard]);
+  }, [feud, fetchLeaderboard, slug]);
 
   useEffect(() => {
     if (!feud?.game_id) {
