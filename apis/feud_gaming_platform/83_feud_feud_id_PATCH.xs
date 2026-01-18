@@ -1,11 +1,11 @@
 // Update feud listing
-query "feud/{feud_ref}" verb=PATCH {
+query "feud/{feud_id}" verb=PATCH {
   api_group = "Feud Gaming Platform"
   auth = "user"
 
   input {
-    // Feud slug or id to update
-    text feud_ref filters=trim|min:1
+    // Feud id to update
+    int feud_id? filters=min:1
   
     // Item title for the feud listing
     text title filters=trim|min:1
@@ -30,13 +30,9 @@ query "feud/{feud_ref}" verb=PATCH {
   }
 
   stack {
-    function.run "feud/get_by_ref" {
-      input = {ref: $input.feud_ref}
-    } as $feud
-  
     function.run "feud/update_feud" {
       input = {
-        feud_id       : $feud.id
+        feud_id       : $input.feud_id
         user_id       : $auth.id
         title         : $input.title
         description   : $input.description

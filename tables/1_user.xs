@@ -21,11 +21,6 @@ table user {
     text postal_code filters=trim
     image profile_picture?
     text stripe_account_id? filters=trim
-    text referral_code?
-    int referred_by? {
-      table = "user"
-    }
-  
     int total_feuds? filters=min:0
     decimal total_revenue_usd? filters=min:0
     int total_players? filters=min:0

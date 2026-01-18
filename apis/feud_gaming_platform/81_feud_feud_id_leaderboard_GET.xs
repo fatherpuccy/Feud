@@ -1,4 +1,4 @@
-// List best times for a feud
+// List best times for a feud (by slug or id)
 query "feud/{feud_ref}/leaderboard" verb=GET {
   api_group = "Feud Gaming Platform"
 
@@ -17,7 +17,7 @@ query "feud/{feud_ref}/leaderboard" verb=GET {
     function.run "feud/get_by_ref" {
       input = {ref: $input.feud_ref}
     } as $feud
-  
+
     db.query feud_entry {
       where = $db.feud_entry.feud_id == $feud.id && $db.feud_entry.best_time_ms != null
       sort = {feud_entry.best_time_ms: "asc"}
