@@ -22,8 +22,6 @@ export default function SellerDashboard({ embedded = false }) {
 
   const statusOptions = [
     "all",
-    "draft",
-    "scheduled",
     "active",
     "ended",
     "pending_confirmation",
@@ -34,8 +32,6 @@ export default function SellerDashboard({ embedded = false }) {
   ];
 
   const statusStyles = {
-    draft: "bg-white text-gray-700",
-    scheduled: "bg-blue-100 text-blue-700",
     active: "bg-green-100 text-green-700",
     ended: "bg-amber-100 text-amber-700",
     pending_confirmation: "bg-yellow-100 text-yellow-700",
@@ -105,7 +101,6 @@ export default function SellerDashboard({ embedded = false }) {
     (acc, feud) => {
       const payout = resolvePayoutStatus(feud);
       if (feud.status === "active") acc.active += 1;
-      if (feud.status === "scheduled") acc.scheduled += 1;
       if (feud.status === "completed") acc.completed += 1;
       if (payout === "pending" || payout === "on_hold") acc.pendingPayout += 1;
       if (payout === "released") acc.released += 1;
@@ -116,7 +111,6 @@ export default function SellerDashboard({ embedded = false }) {
     },
     {
       active: 0,
-      scheduled: 0,
       completed: 0,
       pendingPayout: 0,
       released: 0,
@@ -157,10 +151,6 @@ export default function SellerDashboard({ embedded = false }) {
             <div className="rounded-xl border border-gray-200 bg-white px-4 py-3">
               <div className="text-xs uppercase tracking-[0.2em] text-gray-500">Active</div>
               <div className="text-2xl font-semibold text-gray-900 mt-1">{totals.active}</div>
-            </div>
-            <div className="rounded-xl border border-gray-200 bg-white px-4 py-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-gray-500">Scheduled</div>
-              <div className="text-2xl font-semibold text-gray-900 mt-1">{totals.scheduled}</div>
             </div>
             <div className="rounded-xl border border-gray-200 bg-white px-4 py-3">
               <div className="text-xs uppercase tracking-[0.2em] text-gray-500">Pending payout</div>

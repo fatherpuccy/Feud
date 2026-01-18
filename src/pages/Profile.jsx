@@ -208,13 +208,28 @@ export default function Profile() {
       setLoadingAnalytics(true);
       setError(null);
       try {
+        // Fetch all feuds: Active + Closed (ended, completed, cancelled, disputed, refunded)
         const allStatuses = ["active", "ended", "completed", "cancelled", "disputed", "refunded"];
         const results = await Promise.all(
           allStatuses.map((status) => feudGetList({ user_id: user.id, status, page: 1, per_page: 100 }))
         );
+        
+        // Sum total count from all statuses (Active + Closed)
+        let totalFeuds = 0;
+        results.forEach((res) => {
+          if (res) {
+            // Try different possible fields for total count
+            const total = res.itemsTotal ?? res.curPage?.itemsTotal ?? res.total ?? res.count ?? 0;
+            totalFeuds += Number(total) || 0;
+          }
+        });
+        
+        // Fallback: if no pagination data, count the actual items
         const merged = results.flatMap((res) => (Array.isArray(res) ? res : res?.items ?? []));
+        if (totalFeuds === 0 && merged.length > 0) {
+          totalFeuds = merged.length;
+        }
 
-        const totalFeuds = merged.length;
         const totalRevenue = merged.reduce((sum, f) => sum + (Number(f.revenue_usd) || 0), 0);
         const totalPlayers = merged.reduce((sum, f) => sum + (Number(f.players_count) || 0), 0);
         const totalAds = merged.reduce((sum, f) => sum + (Number(f.ad_revenue_usd || f.ads_revenue) || 0), 0);
@@ -549,7 +564,7 @@ export default function Profile() {
         {filter.id === "analytics" ? (
           <div className="space-y-6">
             {loadingAnalytics && <Loading />}
-            {!loadingAnalytics && analyticsData && (
+            {!loadingAnalytics && (
               <div className="space-y-6">
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
                   <div className="rounded-xl bg-white p-6 shadow-sm hover:shadow-md transition-shadow">
@@ -659,7 +674,7 @@ export default function Profile() {
                       <div className="text-xs text-gray-500">{viewMode === "monthly" ? "Monthly" : "Weekly"} breakdown</div>
                     </div>
                     <ChartLine
-                      data={viewMode === "monthly" ? analyticsData.monthlySeries : analyticsData.weeklySeries}
+                      data={viewMode === "monthly" ? (analyticsData?.monthlySeries || []) : (analyticsData?.weeklySeries || [])}
                       valueKey="revenue"
                     />
                   </div>
@@ -669,7 +684,7 @@ export default function Profile() {
                       <div className="text-sm font-bold text-gray-900">Players per Period</div>
                       <div className="text-xs text-gray-500">{viewMode === "monthly" ? "Monthly" : "Weekly"} breakdown</div>
                     </div>
-                    <ChartBar data={viewMode === "monthly" ? analyticsData.monthlySeries : analyticsData.weeklySeries} valueKey="players" />
+                    <ChartBar data={viewMode === "monthly" ? (analyticsData?.monthlySeries || []) : (analyticsData?.weeklySeries || [])} valueKey="players" />
                   </div>
                 </div>
 
@@ -677,105 +692,18 @@ export default function Profile() {
                   <div className="rounded-xl bg-white p-6 shadow-sm">
                     <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Avg Profit per FEUD</div>
                     <div className="mt-3 text-2xl font-bold text-gray-900">
-                      ${analyticsData.totalFeuds ? (analyticsData.totalRevenue / analyticsData.totalFeuds).toFixed(2) : "0.00"}
+                      ${(analyticsData?.totalFeuds ?? 0) > 0 ? ((analyticsData?.totalRevenue ?? 0) / (analyticsData?.totalFeuds ?? 1)).toFixed(2) : "0.00"}
                     </div>
                   </div>
                   <div className="rounded-xl bg-white p-6 shadow-sm">
                     <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Avg Players per FEUD</div>
                     <div className="mt-3 text-2xl font-bold text-gray-900">
-                      {analyticsData.totalFeuds ? (analyticsData.totalPlayers / analyticsData.totalFeuds).toFixed(1) : "0"}
+                      {(analyticsData?.totalFeuds ?? 0) > 0 ? ((analyticsData?.totalPlayers ?? 0) / (analyticsData?.totalFeuds ?? 1)).toFixed(1) : "0"}
                     </div>
                   </div>
                   <div className="rounded-xl bg-white p-6 shadow-sm">
                     <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">FEUDs Completed</div>
-                    <div className="mt-3 text-2xl font-bold text-gray-900">{analyticsData.byStatus?.closed ?? 0}</div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {!loadingAnalytics && !analyticsData && (
-              <div className="space-y-6">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-                  <div className="rounded-xl bg-white p-6 shadow-sm">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total FEUDs</div>
-                        <div className="mt-3 text-3xl font-bold text-gray-900">{totalFeudsDisplay}</div>
-                      </div>
-                      <div style={{ fontSize: "32px", opacity: 0.1 }}>🎮</div>
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-white p-6 shadow-sm">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Net Revenue</div>
-                        <div className="mt-3 text-3xl font-bold text-gray-900">${totalRevenueDisplay.toLocaleString()}</div>
-                      </div>
-                      <div style={{ fontSize: "32px", opacity: 0.1 }}>💰</div>
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-white p-6 shadow-sm">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Players</div>
-                        <div className="mt-3 text-3xl font-bold text-gray-900">{totalPlayersDisplay}</div>
-                      </div>
-                      <div style={{ fontSize: "32px", opacity: 0.1 }}>👥</div>
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-white p-6 shadow-sm">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Visits</div>
-                        <div className="mt-3 text-3xl font-bold text-gray-900">{totalVisitsDisplay}</div>
-                      </div>
-                      <div style={{ fontSize: "32px", opacity: 0.1 }}>👀</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-                  <div className="flex items-center gap-4">
-                    <div className="text-sm font-semibold text-gray-900">View Period</div>
-                    <div className="flex items-center gap-2">
-                      <button className="rounded-lg bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-600">Monthly</button>
-                      <button className="rounded-lg bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-600">Weekly</button>
-                    </div>
-                  </div>
-                  {/* Break-even display removed (no analytics data) */}
-                </div>
-
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                  <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-                    <div className="mb-4">
-                      <div className="text-sm font-bold text-gray-900">Revenue Over Time</div>
-                      <div className="text-xs text-gray-500">No data yet</div>
-                    </div>
-                    <div className="h-40 flex items-center justify-center text-sm text-gray-400">No revenue data available</div>
-                  </div>
-
-                  <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-                    <div className="mb-4">
-                      <div className="text-sm font-bold text-gray-900">Players per Period</div>
-                      <div className="text-xs text-gray-500">No data yet</div>
-                    </div>
-                    <div className="h-40 flex items-center justify-center text-sm text-gray-400">No player data available</div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                  <div className="rounded-xl bg-white p-6 shadow-sm">
-                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Avg Profit per FEUD</div>
-                    <div className="mt-3 text-2xl font-bold text-gray-900">$0.00</div>
-                  </div>
-                  <div className="rounded-xl bg-white p-6 shadow-sm">
-                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Avg Players per FEUD</div>
-                    <div className="mt-3 text-2xl font-bold text-gray-900">0</div>
-                  </div>
-                  <div className="rounded-xl bg-white p-6 shadow-sm">
-                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">FEUDs Completed</div>
-                    <div className="mt-3 text-2xl font-bold text-gray-900">0</div>
+                    <div className="mt-3 text-2xl font-bold text-gray-900">{analyticsData?.byStatus?.closed ?? 0}</div>
                   </div>
                 </div>
               </div>

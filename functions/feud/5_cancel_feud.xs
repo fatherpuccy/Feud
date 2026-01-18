@@ -1,4 +1,4 @@
-// Cancel a feud before it starts
+// Cancel an active feud (before it closes)
 function "feud/cancel_feud" {
   input {
     // Feud slug or id to cancel
@@ -18,22 +18,26 @@ function "feud/cancel_feud" {
       error = "Only the seller can cancel this feud"
     }
   
-    precondition ($feud.status == "draft" || $feud.status == "scheduled") {
+    precondition ($feud.status == "active") {
       error_type = "inputerror"
-      error = "Feud cannot be cancelled at this stage"
+      error = "Only active feuds can be cancelled"
     }
   
     var $now_ms {
       value = "now"|to_ms
     }
   
-    var $start_ms {
-      value = $feud.start_time|to_ms
+    var $end_ms {
+      value = $feud.end_time|to_ms
     }
   
-    precondition ($start_ms != null && $now_ms < $start_ms) {
-      error_type = "inputerror"
-      error = "Feud has already started"
+    conditional {
+      if ($end_ms != null && $now_ms >= $end_ms) {
+        throw {
+          name = "inputerror"
+          value = "Cannot cancel a feud that has already ended."
+        }
+      }
     }
   
     function.run "payment/refund_feud_payments" {

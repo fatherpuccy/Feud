@@ -6,7 +6,7 @@ import { feudConfirmReceipt, feudGetById, feudOpenDispute } from "../api/feudMar
 import { useAuth } from "../hooks/useAuth";
 
 const statusLabel = (status) => {
-  if (!status) return "Draft";
+  if (!status) return "Unknown";
   return status.replace(/_/g, " ");
 };
 
