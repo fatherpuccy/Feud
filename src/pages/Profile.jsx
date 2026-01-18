@@ -43,14 +43,8 @@ export default function Profile() {
   const [avatarError, setAvatarError] = useState(null);
   const avatarInputRef = useRef(null);
 
-  const totalFeudsDisplay = useMemo(() => user?.total_feuds ?? analyticsData?.totalFeuds ?? 0, [user?.total_feuds, analyticsData?.totalFeuds]);
-  const totalRevenueDisplay = useMemo(() => {
-    const storedNet = user?.total_revenue_usd != null ? Number(user.total_revenue_usd) : 0;
-    if (analyticsData?.totalRevenue != null) {
-      return analyticsData.totalRevenue * 0.94;
-    }
-    return storedNet;
-  }, [analyticsData?.totalRevenue, user?.total_revenue_usd]);
+  const totalFeudsDisplay = useMemo(() => analyticsData?.totalFeuds ?? user?.total_feuds ?? 0, [analyticsData?.totalFeuds, user?.total_feuds]);
+  const totalRevenueDisplay = useMemo(() => Number(user?.total_revenue_usd ?? user?.total_revenue ?? 0), [user?.total_revenue_usd, user?.total_revenue]);
   const totalPlayersDisplay = useMemo(() => {
     const storedPlayers = user?.total_players != null ? Number(user.total_players) : 0;
     if (analyticsData?.totalPlayers != null) {
@@ -64,6 +58,29 @@ export default function Profile() {
     }
     return 0;
   }, [visitSummary]);
+
+  const avgProfitPerFeudDisplay = useMemo(() => {
+    const feuds = Number(totalFeudsDisplay) || 0;
+    if (!feuds) return 0;
+    const revenue = Number(totalRevenueDisplay) || 0;
+    return revenue / feuds;
+  }, [totalFeudsDisplay, totalRevenueDisplay]);
+
+  const avgPlayersPerFeudDisplay = useMemo(() => {
+    const feuds = Number(totalFeudsDisplay) || 0;
+    if (!feuds) return 0;
+    const players = Number(totalPlayersDisplay) || 0;
+    return players / feuds;
+  }, [totalFeudsDisplay, totalPlayersDisplay]);
+
+  const completedFeudsDisplay = useMemo(() => {
+    if (analyticsData?.byStatus) {
+      const map = analyticsData.byStatus;
+      const closedStatuses = ["ended", "completed", "cancelled", "disputed", "refunded"];
+      return closedStatuses.reduce((sum, status) => sum + (Number(map[status]) || 0), 0);
+    }
+    return 0;
+  }, [analyticsData?.byStatus]);
 
   const handleAvatarClick = () => {
     setAvatarError(null);
@@ -208,13 +225,27 @@ export default function Profile() {
       setLoadingAnalytics(true);
       setError(null);
       try {
+        const parseTotalFeuds = (res) => {
+          if (!res || Array.isArray(res)) return null;
+          const candidates = [res.total, res.total_count, res.total_items, res.totalItems, res.count];
+          for (const candidate of candidates) {
+            const num = Number(candidate);
+            if (!Number.isNaN(num) && num >= 0) return num;
+          }
+          return null;
+        };
+
         const allStatuses = ["active", "ended", "completed", "cancelled", "disputed", "refunded"];
-        const results = await Promise.all(
-          allStatuses.map((status) => feudGetList({ user_id: user.id, status, page: 1, per_page: 100 }))
-        );
+        const statusPromises = allStatuses.map((status) => feudGetList({ user_id: user.id, status, page: 1, per_page: 100 }));
+        const totalCountPromise = feudGetList({ user_id: user.id, page: 1, per_page: 1 }).catch(() => null);
+
+        const [results, totalResponse] = await Promise.all([
+          Promise.all(statusPromises),
+          totalCountPromise,
+        ]);
         const merged = results.flatMap((res) => (Array.isArray(res) ? res : res?.items ?? []));
 
-        const totalFeuds = merged.length;
+        const totalFeuds = parseTotalFeuds(totalResponse) ?? merged.length;
         const totalRevenue = merged.reduce((sum, f) => sum + (Number(f.revenue_usd) || 0), 0);
         const totalPlayers = merged.reduce((sum, f) => sum + (Number(f.players_count) || 0), 0);
         const totalAds = merged.reduce((sum, f) => sum + (Number(f.ad_revenue_usd || f.ads_revenue) || 0), 0);
@@ -676,19 +707,15 @@ export default function Profile() {
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                   <div className="rounded-xl bg-white p-6 shadow-sm">
                     <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Avg Profit per FEUD</div>
-                    <div className="mt-3 text-2xl font-bold text-gray-900">
-                      ${analyticsData.totalFeuds ? (analyticsData.totalRevenue / analyticsData.totalFeuds).toFixed(2) : "0.00"}
-                    </div>
+                    <div className="mt-3 text-2xl font-bold text-gray-900">${avgProfitPerFeudDisplay.toFixed(2)}</div>
                   </div>
                   <div className="rounded-xl bg-white p-6 shadow-sm">
                     <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Avg Players per FEUD</div>
-                    <div className="mt-3 text-2xl font-bold text-gray-900">
-                      {analyticsData.totalFeuds ? (analyticsData.totalPlayers / analyticsData.totalFeuds).toFixed(1) : "0"}
-                    </div>
+                    <div className="mt-3 text-2xl font-bold text-gray-900">{avgPlayersPerFeudDisplay.toFixed(1)}</div>
                   </div>
                   <div className="rounded-xl bg-white p-6 shadow-sm">
                     <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">FEUDs Completed</div>
-                    <div className="mt-3 text-2xl font-bold text-gray-900">{analyticsData.byStatus?.closed ?? 0}</div>
+                    <div className="mt-3 text-2xl font-bold text-gray-900">{completedFeudsDisplay}</div>
                   </div>
                 </div>
               </div>
@@ -767,15 +794,15 @@ export default function Profile() {
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                   <div className="rounded-xl bg-white p-6 shadow-sm">
                     <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Avg Profit per FEUD</div>
-                    <div className="mt-3 text-2xl font-bold text-gray-900">$0.00</div>
+                    <div className="mt-3 text-2xl font-bold text-gray-900">${avgProfitPerFeudDisplay.toFixed(2)}</div>
                   </div>
                   <div className="rounded-xl bg-white p-6 shadow-sm">
                     <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Avg Players per FEUD</div>
-                    <div className="mt-3 text-2xl font-bold text-gray-900">0</div>
+                    <div className="mt-3 text-2xl font-bold text-gray-900">{avgPlayersPerFeudDisplay.toFixed(1)}</div>
                   </div>
                   <div className="rounded-xl bg-white p-6 shadow-sm">
                     <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">FEUDs Completed</div>
-                    <div className="mt-3 text-2xl font-bold text-gray-900">0</div>
+                    <div className="mt-3 text-2xl font-bold text-gray-900">{completedFeudsDisplay}</div>
                   </div>
                 </div>
               </div>

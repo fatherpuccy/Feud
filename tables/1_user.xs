@@ -24,15 +24,6 @@ table user {
     int total_feuds? filters=min:0
     decimal total_revenue_usd? filters=min:0
     int total_players? filters=min:0
-    int total_games_played?
-    int total_games_won?
-    decimal total_earnings?
-  
-    // Total number of retries a user has accumulated from all approved referrals. Defaults to 0.
-    int total_retries_earned?
-  
-    // Number of retries currently available for the user to use. Defaults to 0.
-    int retries_available?
   }
 
   index = [
