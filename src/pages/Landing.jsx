@@ -281,6 +281,8 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
 
     const animateProduct = async () => {
       await waitForFrame();
+      // Additional wait to ensure component is mounted
+      await new Promise((resolve) => setTimeout(resolve, 0));
       if (cancelled || !mounted) return;
 
       if (isKeyProduct) {

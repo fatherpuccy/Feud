@@ -625,7 +625,7 @@
     "path": "apis/feud_gaming_platform/69_feud_feud_id_GET.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 6,
@@ -650,14 +650,14 @@
     "path": "apis/feud_gaming_platform/71_feud_feud_id_join_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/72_feud_feud_id_attempt_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 73,
@@ -673,35 +673,35 @@
     "path": "apis/feud_gaming_platform/74_feud_feud_id_resolve_winner_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/75_feud_feud_id_confirm_receipt_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/76_feud_feud_id_dispute_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/77_feud_feud_id_dispute_refund_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/78_feud_feud_id_dispute_release_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 79,
@@ -751,7 +751,7 @@
     "path": "apis/feud_gaming_platform/83_feud_feud_id_PATCH.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 86,
@@ -767,14 +767,14 @@
     "path": "apis/feud_gaming_platform/87_feud_feud_id_visit_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/88_feud_feud_id_validate_referral_POST.xs",
     "status": "new",
     "type": "api_endpoint",
-    "staged": false
+    "staged": true
   },
   {
     "id": 8,
