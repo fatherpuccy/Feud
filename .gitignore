@@ -25,3 +25,6 @@ yarn-error.log*
 # environment variables (extra safety)
 .env
 .env.*
+
+# Xano generated files
+.xano/objects.json

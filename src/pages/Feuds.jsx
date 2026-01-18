@@ -36,7 +36,6 @@ export default function Feuds() {
   const statusOptions = [
     "all",
     "active",
-    "scheduled",
     "ended",
     "pending_confirmation",
     "completed",

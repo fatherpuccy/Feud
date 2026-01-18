@@ -244,7 +244,6 @@ export default function Profile() {
           totalCountPromise,
         ]);
         const merged = results.flatMap((res) => (Array.isArray(res) ? res : res?.items ?? []));
-
         const totalFeuds = parseTotalFeuds(totalResponse) ?? merged.length;
         const totalRevenue = merged.reduce((sum, f) => sum + (Number(f.revenue_usd) || 0), 0);
         const totalPlayers = merged.reduce((sum, f) => sum + (Number(f.players_count) || 0), 0);
@@ -580,7 +579,7 @@ export default function Profile() {
         {filter.id === "analytics" ? (
           <div className="space-y-6">
             {loadingAnalytics && <Loading />}
-            {!loadingAnalytics && analyticsData && (
+            {!loadingAnalytics && (
               <div className="space-y-6">
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
                   <div className="rounded-xl bg-white p-6 shadow-sm hover:shadow-md transition-shadow">
@@ -690,7 +689,7 @@ export default function Profile() {
                       <div className="text-xs text-gray-500">{viewMode === "monthly" ? "Monthly" : "Weekly"} breakdown</div>
                     </div>
                     <ChartLine
-                      data={viewMode === "monthly" ? analyticsData.monthlySeries : analyticsData.weeklySeries}
+                      data={viewMode === "monthly" ? (analyticsData?.monthlySeries || []) : (analyticsData?.weeklySeries || [])}
                       valueKey="revenue"
                     />
                   </div>
@@ -700,7 +699,7 @@ export default function Profile() {
                       <div className="text-sm font-bold text-gray-900">Players per Period</div>
                       <div className="text-xs text-gray-500">{viewMode === "monthly" ? "Monthly" : "Weekly"} breakdown</div>
                     </div>
-                    <ChartBar data={viewMode === "monthly" ? analyticsData.monthlySeries : analyticsData.weeklySeries} valueKey="players" />
+                    <ChartBar data={viewMode === "monthly" ? (analyticsData?.monthlySeries || []) : (analyticsData?.weeklySeries || [])} valueKey="players" />
                   </div>
                 </div>
 
