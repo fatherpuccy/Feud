@@ -225,15 +225,6 @@
     "sha256": "4590bbd93d42920d83b95bb575a461ffab1e8c69d8923695bc11f6ee217426af"
   },
   {
-    "id": 22,
-    "path": "tables/21_feud_template.xs",
-    "status": "unchanged",
-    "type": "table",
-    "staged": false,
-    "original": "Ly8gU3RvcmVzIHRlbXBsYXRlIGNvbmZpZ3VyYXRpb25zIGZvciBGZXVkUHVibGljIHBhZ2VzLgp0YWJsZSBmZXVkX3RlbXBsYXRlIHsKICBhdXRoID0gZmFsc2UKCiAgc2NoZW1hIHsKICAgIGludCBpZAogICAgdGltZXN0YW1wIGNyZWF0ZWRfYXQ/PW5vdwogIAogICAgLy8gVW5pcXVlIGNvZGUgZm9yIGVhY2ggdGVtcGxhdGUgKGUuZy4sIFRFTVBMQVRFX0EpLgogICAgdGV4dCBjb2RlPyBmaWx0ZXJzPXRyaW0KICAKICAgIC8vIE9wdGlvbmFsIGRpc3BsYXkgbmFtZSBmb3IgdGhlIHRlbXBsYXRlLgogICAgdGV4dCBuYW1lPyBmaWx0ZXJzPXRyaW0KICAKICAgIC8vIEluZGljYXRlcyBpZiB0aGUgdGVtcGxhdGUgaXMgY3VycmVudGx5IGFjdGl2ZSBhbmQgYXZhaWxhYmxlIGZvciB1c2UuCiAgICBib29sIGlzX2FjdGl2ZT8KICAKICAgIC8vIE9wdGlvbmFsIG51bWVyaWNhbCB2YWx1ZSB0byBkZXRlcm1pbmUgdGhlIGRpc3BsYXkgb3JkZXIgb2YgdGhlIHRlbXBsYXRlcy4KICAgIGludCBzb3J0X29yZGVyPwogIH0KCiAgaW5kZXggPSBbCiAgICB7dHlwZTogInByaW1hcnkiLCBmaWVsZDogW3tuYW1lOiAiaWQifV19CiAgICB7dHlwZTogImdpbiIsIGZpZWxkOiBbe25hbWU6ICJ4ZG8iLCBvcDogImpzb25iX3BhdGhfb3AifV19CiAgICB7dHlwZTogImJ0cmVlIiwgZmllbGQ6IFt7bmFtZTogImNyZWF0ZWRfYXQiLCBvcDogImRlc2MifV19CiAgXQp9",
-    "sha256": "2ee95dc7efd64c3728168d0902701d9dca4a76a45282235d194fddcd0bd95423"
-  },
-  {
     "id": 2,
     "path": "tables/2_winner.xs",
     "status": "unchanged",
