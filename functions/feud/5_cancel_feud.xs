@@ -4,8 +4,8 @@ function "feud/cancel_feud" {
     // Feud slug or id to cancel
     text feud_ref filters=trim|min:1
   
-    // Seller id requesting cancellation
-    int seller_user_id
+    // User id requesting cancellation
+    int user_id
   }
 
   stack {
@@ -13,7 +13,7 @@ function "feud/cancel_feud" {
       input = {ref: $input.feud_ref}
     } as $feud
   
-    precondition ($feud.user_id == $input.seller_user_id) {
+    precondition ($feud.user_id == $input.user_id) {
       error_type = "accessdenied"
       error = "Only the seller can cancel this feud"
     }
