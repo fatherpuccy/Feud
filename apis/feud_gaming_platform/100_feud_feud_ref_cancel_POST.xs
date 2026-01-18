@@ -10,7 +10,7 @@ query "feud/{feud_ref}/cancel" verb=POST {
 
   stack {
     function.run "feud/cancel_feud" {
-      input = {feud_ref: $input.feud_ref, seller_user_id: $auth.id}
+      input = {feud_ref: $input.feud_ref, user_id: $auth.id}
     } as $result
   }
 
