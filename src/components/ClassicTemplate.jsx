@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import SpinningText from "./SpinningText";
 
@@ -11,11 +11,14 @@ export default function ClassicTemplate({
   setActiveMediaIndex,
   formatDateTime,
   canConfirm,
+  onPlayNow,
+  canPlayGame,
 }) {
+  const playCtaLabel = canPlayGame ? "Open Game" : "Play Now";
   return (
     <div className="mt-6 space-y-10">
       {/* Item listing */}
-      <section className="p-6">
+      <section className="p-6 bg-white rounded-2xl shadow-sm w-full h-full">
         <div className="flex flex-col gap-8">
           <div className="flex items-start justify-between gap-4">
             <div className="flex flex-col gap-2">
@@ -52,103 +55,118 @@ export default function ClassicTemplate({
               >
                 BEST SCORE WINS IT!
               </SpinningText>
-              {canConfirm && (
-                <Link
-                  to={`/feud/${feud.id}/confirm`}
-                  className="inline-flex items-center rounded-lg border border-emerald-200 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50"
-                >
-                  Confirm receipt
-                </Link>
-              )}
+              <div className="flex flex-col items-end gap-2">
+                {onPlayNow && (
+                  <button
+                    type="button"
+                    onClick={onPlayNow}
+                    className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow hover:bg-orange-600 transition"
+                  >
+                    {playCtaLabel}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+                {canConfirm && (
+                  <Link
+                    to={`/feud/${feud.id}/confirm`}
+                    className="inline-flex items-center rounded-lg border border-emerald-200 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50"
+                  >
+                    Confirm receipt
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
 
           <div className="grid gap-10 lg:grid-cols-[1.1fr_0.9fr]">
             <div className="space-y-4">
               {mediaItems.length > 0 ? (
-                <>
-                  <div className="relative overflow-hidden">
-                    {mediaItems[activeMediaIndex]?.isVideo ? (
-                      <video
-                        key={mediaItems[activeMediaIndex].key}
-                        src={mediaItems[activeMediaIndex].url}
-                        className="w-full h-auto"
-                        muted
-                        loop
-                        autoPlay
-                        playsInline
-                        controls
-                      />
-                    ) : (
-                      <img
-                        key={mediaItems[activeMediaIndex].key}
-                        src={mediaItems[activeMediaIndex].url}
-                        alt="Item media"
-                        className="w-full h-auto object-contain"
-                      />
-                    )}
+                <div className="flex flex-col gap-4">
+                  <div className="flex items-start gap-4">
+                    <div className="relative flex-1 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                      {mediaItems[activeMediaIndex]?.isVideo ? (
+                        <video
+                          key={mediaItems[activeMediaIndex].key}
+                          src={mediaItems[activeMediaIndex].url}
+                          className="w-full h-full object-contain max-h-[28rem]"
+                          muted
+                          loop
+                          autoPlay
+                          playsInline
+                          controls
+                        />
+                      ) : (
+                        <img
+                          key={mediaItems[activeMediaIndex].key}
+                          src={mediaItems[activeMediaIndex].url}
+                          alt="Item media"
+                          className="w-full h-full object-contain max-h-[28rem]"
+                        />
+                      )}
+                      {mediaItems.length > 1 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setActiveMediaIndex(
+                                activeMediaIndex === 0
+                                  ? mediaItems.length - 1
+                                  : activeMediaIndex - 1
+                              )
+                            }
+                            className="absolute left-3 top-1/2 -translate-y-1/2 z-10 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full transition"
+                            aria-label="Previous media"
+                          >
+                            <ChevronLeft size={20} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setActiveMediaIndex(
+                                activeMediaIndex === mediaItems.length - 1
+                                  ? 0
+                                  : activeMediaIndex + 1
+                              )
+                            }
+                            className="absolute right-3 top-1/2 -translate-y-1/2 z-10 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full transition"
+                            aria-label="Next media"
+                          >
+                            <ChevronRight size={20} />
+                          </button>
+                        </>
+                      )}
+                    </div>
+
                     {mediaItems.length > 1 && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setActiveMediaIndex(
-                              activeMediaIndex === 0
-                                ? mediaItems.length - 1
-                                : activeMediaIndex - 1
-                            )
-                          }
-                          className="absolute left-2 top-1/2 -translate-y-1/2 z-10 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full transition"
-                          aria-label="Previous media"
-                        >
-                          <ChevronLeft size={24} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setActiveMediaIndex(
-                              activeMediaIndex === mediaItems.length - 1
-                                ? 0
-                                : activeMediaIndex + 1
-                            )
-                          }
-                          className="absolute right-2 top-1/2 -translate-y-1/2 z-10 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full transition"
-                          aria-label="Next media"
-                        >
-                          <ChevronRight size={24} />
-                        </button>
-                      </>
+                      <div className="flex w-24 flex-col gap-3">
+                        {mediaItems.map((media, idx) => (
+                          <button
+                            type="button"
+                            key={media.key || idx}
+                            onClick={() => setActiveMediaIndex(idx)}
+                            className={`relative overflow-hidden rounded-xl border transition aspect-[3/4] ${
+                              idx === activeMediaIndex
+                                ? "border-orange-400 ring-2 ring-orange-200"
+                                : "border-gray-200 hover:border-orange-300"
+                            }`}
+                          >
+                            {media.isVideo ? (
+                              <video
+                                src={media.url}
+                                className="h-full w-full object-cover"
+                                muted
+                                loop
+                                playsInline
+                              />
+                            ) : (
+                              <img src={media.url} alt="Thumbnail" className="h-full w-full object-cover" />
+                            )}
+                          </button>
+                        ))}
+                      </div>
                     )}
                   </div>
-                  {mediaItems.length > 1 && (
-                    <div className="grid grid-cols-4 gap-3">
-                      {mediaItems.map((media, idx) => (
-                        <button
-                          type="button"
-                          key={media.key || idx}
-                          onClick={() => setActiveMediaIndex(idx)}
-                          className={`relative overflow-hidden rounded-xl border transition ${
-                            idx === activeMediaIndex
-                              ? "border-orange-400 ring-2 ring-orange-200"
-                              : "border-gray-200 hover:border-orange-300"
-                          }`}
-                        >
-                          {media.isVideo ? (
-                            <video
-                              src={media.url}
-                              className="w-full h-full object-cover"
-                              muted
-                              loop
-                              playsInline
-                            />
-                          ) : (
-                            <img src={media.url} alt="Thumbnail" className="w-full h-full object-cover" />
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </>
+                </div>
               ) : (
                 <div className="h-60 rounded-xl border border-dashed border-gray-300 flex items-center justify-center text-sm text-gray-500">
                   No media uploaded yet.

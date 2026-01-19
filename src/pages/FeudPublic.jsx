@@ -315,31 +315,27 @@ export default function FeudPublic() {
   const gamePreviewUrl = useMemo(() => resolveVideoUrl(game?.preview_video), [game?.preview_video]);
 
   const sellerProfile = useMemo(() => {
-    const sellerId = feud?.seller_user_id;
-    const sellerObj = feud?.seller_user?.user || feud?.seller_user || feud?.user_id || {};
-    const avatarRaw = sellerObj.profile_picture;
+    const sellerObj =
+      feud?.seller_user?.user ||
+      feud?.seller_user ||
+      feud?.user ||
+      (typeof feud?.user_id === "object" ? feud.user_id : null) ||
+      {};
+    const sellerId = sellerObj?.id ?? (typeof feud?.user_id === "number" ? feud.user_id : null);
+    const avatarRaw = sellerObj?.profile_picture;
     const normalizedAvatar =
       Array.isArray(avatarRaw) && avatarRaw.length > 0 ? avatarRaw[0] : avatarRaw;
     const avatar = (normalizedAvatar ? resolveImageUrl(normalizedAvatar) : "") || "/default-avatar.png";
-    const username = sellerObj.username ? `@${String(sellerObj.username).replace(/^@/, "")}` : "";
-    const name = sellerObj.username || "";
+    const usernameRaw = sellerObj?.username || sellerObj?.email || sellerObj?.name || "";
+    const username = usernameRaw ? `@${String(usernameRaw).replace(/^@/, "")}` : "";
+    const name = sellerObj?.username || sellerObj?.name || "";
     return { avatar, name, username, id: sellerId };
-  }, [feud?.seller_user_id, feud?.seller_user, feud?.user_id]);
+  }, [feud?.seller_user, feud?.seller_user_id, feud?.user, feud?.user_id]);
 
   const selectedTemplate = useMemo(() => {
     const template = feud?.appearance?.template || feud?.appearance_config?.template || 'classic';
     return template;
   }, [feud?.appearance, feud?.appearance_config]);
-
-  const templateProps = {
-    feud,
-    sellerProfile,
-    mediaItems,
-    activeMediaIndex,
-    setActiveMediaIndex,
-    formatDateTime,
-    canConfirm,
-  };
 
   const updateRegistration = (field, value) => {
     setRegistration((prev) => ({ ...prev, [field]: value }));
@@ -360,6 +356,18 @@ export default function FeudPublic() {
 
     setPlayError(false);
     setPlayVisible(true);
+  };
+
+  const templateProps = {
+    feud,
+    sellerProfile,
+    mediaItems,
+    activeMediaIndex,
+    setActiveMediaIndex,
+    formatDateTime,
+    canConfirm,
+    onPlayNow: handlePlayNowClick,
+    canPlayGame,
   };
 
   const validateRegistrationFields = () => {

@@ -8,10 +8,10 @@ query "feud/{feud_ref}" verb=PATCH {
     text feud_ref filters=trim|min:1
   
     // Item title for the feud listing
-    text title filters=trim|min:1
+    text title? filters=trim
   
     // Item description for the feud listing
-    text description filters=trim|min:1
+    text description? filters=trim
   
     // Optional list of item media attachments
     attachment[] item_media?
@@ -20,13 +20,28 @@ query "feud/{feud_ref}" verb=PATCH {
     json item_specifics?
   
     // Game id from the game library
-    int game_id filters=min:1
+    int game_id?
   
     // Feud end time
-    timestamp end_time
+    timestamp end_time?
   
     // Entry fee in USD (max $20)
-    decimal entry_fee_usd filters=min:0|max:20
+    decimal entry_fee_usd? filters=min:0|max:20
+  
+    // Optional status override
+    enum status? {
+      values = [
+        "draft"
+        "active"
+        "ended"
+        "pending_confirmation"
+        "completed"
+        "cancelled"
+        "disputed"
+        "refunded"
+      ]
+    
+    }
   }
 
   stack {
@@ -45,6 +60,7 @@ query "feud/{feud_ref}" verb=PATCH {
         game_id       : $input.game_id
         end_time      : $input.end_time
         entry_fee_usd : $input.entry_fee_usd
+        status        : $input.status
       }
     } as $feud
   }
