@@ -35,12 +35,8 @@ function "feud/visit_summary" {
       each as $feud {
         db.query feud_visit {
           where = $db.feud_visit.feud_id == $feud.id
-          return = {type: "list"}
-        } as $visit_entries
-      
-        var $visit_count {
-          value = $visit_entries|count
-        }
+          return = {type: "count"}
+        } as $visit_count
       
         array.push $summary {
           value = {

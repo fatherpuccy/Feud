@@ -42,11 +42,12 @@ export async function feudGetWinnerResults(feudId) {
   return res.data;
 }
 
-export async function feudTrackVisit(feudRef) {
+export async function feudTrackVisit(feudRef, data = {}) {
   const res = await apiClient.request({
     baseURL: BASE_URL,
     url: `/feud/${encodeURIComponent(feudRef)}/visit`,
     method: "POST",
+    data,
   });
   return res.data;
 }

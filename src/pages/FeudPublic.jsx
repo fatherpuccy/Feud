@@ -79,6 +79,22 @@ const AuroraBackground = ({ isDarkMode }) => {
   );
 };
 
+const VISIT_SESSION_KEY = "feud_visit_session_id";
+
+const getVisitSessionId = () => {
+  try {
+    const existing = localStorage.getItem(VISIT_SESSION_KEY);
+    if (existing) return existing;
+    const generated = (typeof crypto !== "undefined" && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    localStorage.setItem(VISIT_SESSION_KEY, generated);
+    return generated;
+  } catch (_) {
+    return null;
+  }
+};
+
 export default function FeudPublic() {
   const { slug } = useParams();
   const { user, refresh } = useAuth();
@@ -267,12 +283,9 @@ export default function FeudPublic() {
 
   useEffect(() => {
     if (!feud?.id) return undefined;
-    // Record a visit immediately and every 10s while the page is open
-    feudTrackVisit(feud.id).catch(() => {});
-    const intervalId = setInterval(() => {
-      feudTrackVisit(feud.id).catch(() => {});
-    }, 10000);
-    return () => clearInterval(intervalId);
+    const sessionId = getVisitSessionId();
+    feudTrackVisit(feud.id, sessionId ? { session_id: sessionId } : {}).catch(() => {});
+    return undefined;
   }, [feud?.id]);
 
   const mediaItems = useMemo(() => {

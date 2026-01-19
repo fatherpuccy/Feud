@@ -4,6 +4,7 @@ query "feud/{feud_ref}/visit" verb=POST {
 
   input {
     text feud_ref filters=trim|min:1
+    text session_id? filters=trim
   }
 
   stack {
@@ -12,7 +13,7 @@ query "feud/{feud_ref}/visit" verb=POST {
     } as $feud
   
     function.run "feud/track_visit" {
-      input = {feud_id: $feud.id}
+      input = {feud_id: $feud.id, session_id: $input.session_id}
     } as $visit
   }
 
