@@ -330,7 +330,7 @@ export default function FeudPublic() {
     const username = usernameRaw ? `@${String(usernameRaw).replace(/^@/, "")}` : "";
     const name = sellerObj?.username || sellerObj?.name || "";
     return { avatar, name, username, id: sellerId };
-  }, [feud?.seller_user, feud?.seller_user_id, feud?.user, feud?.user_id]);
+  }, [feud?.seller_user, feud?.user, feud?.user_id]);
 
   const selectedTemplate = useMemo(() => {
     const template = feud?.appearance?.template || feud?.appearance_config?.template || 'classic';
