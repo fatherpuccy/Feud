@@ -8,10 +8,10 @@ function "feud/update_feud" {
     int user_id
   
     // Item title for the feud listing
-    text title filters=trim|min:1
+    text title? filters=trim
   
     // Item description for the feud listing
-    text description filters=trim|min:1
+    text description? filters=trim
   
     // Optional list of item media attachments
     attachment[] item_media?
@@ -20,13 +20,28 @@ function "feud/update_feud" {
     json item_specifics?
   
     // Selected game id from the game library
-    int game_id
+    int game_id?
   
     // End time for the feud
-    timestamp end_time
+    timestamp end_time?
   
     // Entry fee in USD (max $20)
-    decimal entry_fee_usd filters=min:0|max:20
+    decimal entry_fee_usd? filters=min:0|max:20
+  
+    // Optional status override
+    enum status? {
+      values = [
+        "draft"
+        "active"
+        "ended"
+        "pending_confirmation"
+        "completed"
+        "cancelled"
+        "disputed"
+        "refunded"
+      ]
+    
+    }
   }
 
   stack {
@@ -45,6 +60,90 @@ function "feud/update_feud" {
       error = "Not authorized to edit this feud"
     }
   
+    var $next_title {
+      value = $feud.title
+    }
+  
+    conditional {
+      if ($input.title != null && $input.title != "") {
+        var.update $next_title {
+          value = $input.title
+        }
+      }
+    }
+  
+    var $next_description {
+      value = $feud.description
+    }
+  
+    conditional {
+      if ($input.description != null && $input.description != "") {
+        var.update $next_description {
+          value = $input.description
+        }
+      }
+    }
+  
+    var $next_item_media {
+      value = $feud.item_media
+    }
+  
+    conditional {
+      if ($input.item_media != null) {
+        var.update $next_item_media {
+          value = $input.item_media
+        }
+      }
+    }
+  
+    var $next_item_specifics {
+      value = $feud.item_specifics
+    }
+  
+    conditional {
+      if ($input.item_specifics != null) {
+        var.update $next_item_specifics {
+          value = $input.item_specifics
+        }
+      }
+    }
+  
+    var $next_game_id {
+      value = $feud.game_id
+    }
+  
+    conditional {
+      if ($input.game_id != null) {
+        var.update $next_game_id {
+          value = $input.game_id
+        }
+      }
+    }
+  
+    var $next_end_time {
+      value = $feud.end_time
+    }
+  
+    conditional {
+      if ($input.end_time != null) {
+        var.update $next_end_time {
+          value = $input.end_time
+        }
+      }
+    }
+  
+    var $next_entry_fee_usd {
+      value = $feud.entry_fee_usd
+    }
+  
+    conditional {
+      if ($input.entry_fee_usd != null) {
+        var.update $next_entry_fee_usd {
+          value = $input.entry_fee_usd
+        }
+      }
+    }
+  
     db.get user {
       field_name = "id"
       field_value = $input.user_id
@@ -57,7 +156,7 @@ function "feud/update_feud" {
   
     db.get game_library {
       field_name = "id"
-      field_value = $input.game_id
+      field_value = $next_game_id
     } as $game
   
     precondition ($game != null) {
@@ -75,7 +174,7 @@ function "feud/update_feud" {
     }
   
     var $end_ms {
-      value = $input.end_time|to_ms
+      value = $next_end_time|to_ms
     }
   
     precondition ($end_ms != null) {
@@ -84,7 +183,7 @@ function "feud/update_feud" {
     }
   
     var $status {
-      value = "active"
+      value = $feud.status
     }
   
     var $slug {
@@ -92,9 +191,9 @@ function "feud/update_feud" {
     }
   
     conditional {
-      if ($input.title != $feud.title || $slug == null || $slug == "") {
+      if ($next_title != $feud.title || $slug == null || $slug == "") {
         var.update $slug {
-          value = $input.title
+          value = $next_title
         }
       
         db.query feud {
@@ -113,7 +212,15 @@ function "feud/update_feud" {
     }
   
     conditional {
-      if ($end_ms <= $now_ms) {
+      if ($input.status != null) {
+        var.update $status {
+          value = $input.status
+        }
+      }
+    }
+  
+    conditional {
+      if ($input.status == null && $end_ms <= $now_ms) {
         var.update $status {
           value = "ended"
         }
@@ -124,15 +231,15 @@ function "feud/update_feud" {
       field_name = "id"
       field_value = $input.feud_id
       data = {
-        title         : $input.title
-        description   : $input.description
-        item_specifics: $input.item_specifics
-        item_media    : $input.item_media
-        game_id       : $input.game_id
+        title         : $next_title
+        description   : $next_description
+        item_specifics: $next_item_specifics
+        item_media    : $next_item_media
+        game_id       : $next_game_id
         start_time    : $feud.start_time
-        end_time      : $input.end_time
+        end_time      : $next_end_time
         status        : $status
-        entry_fee_usd : $input.entry_fee_usd
+        entry_fee_usd : $next_entry_fee_usd
         slug          : $slug
       }
     } as $updated
