@@ -38,7 +38,15 @@ export function AuthProvider({ children }) {
       try {
         userTable = await feudGamingPlatformGetLoggedInUserGET();
       } catch (_) {}
-      setUser(normalizeUser({ ...(me || {}), ...(userTable || {}) }));
+
+      const merged = userTable || me || null;
+      // If both exist, prefer the user table data (it contains profile_picture/aggregates)
+      const composed =
+        userTable && me
+          ? { ...me, ...userTable }
+          : merged;
+
+      setUser(normalizeUser(composed));
     } catch (e) {
       setUser(null);
     } finally {

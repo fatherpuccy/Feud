@@ -588,7 +588,6 @@ export default function Profile() {
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total FEUDs</div>
                         <div className="mt-3 text-3xl font-bold text-gray-900">{totalFeudsDisplay}</div>
                       </div>
-                      <div style={{ fontSize: "32px", opacity: 0.1 }}>🎮</div>
                     </div>
                   </div>
                   <div className="rounded-xl bg-white p-6 shadow-sm hover:shadow-md transition-shadow">
@@ -597,7 +596,6 @@ export default function Profile() {
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Net Revenue</div>
                         <div className="mt-3 text-3xl font-bold text-gray-900">${totalRevenueDisplay.toLocaleString()}</div>
                       </div>
-                      <div style={{ fontSize: "32px", opacity: 0.1 }}>💰</div>
                     </div>
                   </div>
                   <div className="rounded-xl bg-white p-6 shadow-sm hover:shadow-md transition-shadow">
@@ -606,7 +604,6 @@ export default function Profile() {
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Players</div>
                         <div className="mt-3 text-3xl font-bold text-gray-900">{totalPlayersDisplay}</div>
                       </div>
-                      <div style={{ fontSize: "32px", opacity: 0.1 }}>👥</div>
                     </div>
                   </div>
                   <div className="rounded-xl bg-white p-6 shadow-sm hover:shadow-md transition-shadow">
@@ -615,7 +612,6 @@ export default function Profile() {
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Visits</div>
                         <div className="mt-3 text-3xl font-bold text-gray-900">{totalVisitsDisplay}</div>
                       </div>
-                      <div style={{ fontSize: "32px", opacity: 0.1 }}>👀</div>
                     </div>
                   </div>
                 </div>
@@ -729,7 +725,6 @@ export default function Profile() {
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total FEUDs</div>
                         <div className="mt-3 text-3xl font-bold text-gray-900">{totalFeudsDisplay}</div>
                       </div>
-                      <div style={{ fontSize: "32px", opacity: 0.1 }}>🎮</div>
                     </div>
                   </div>
                   <div className="rounded-xl bg-white p-6 shadow-sm">
@@ -738,7 +733,6 @@ export default function Profile() {
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Net Revenue</div>
                         <div className="mt-3 text-3xl font-bold text-gray-900">${totalRevenueDisplay.toLocaleString()}</div>
                       </div>
-                      <div style={{ fontSize: "32px", opacity: 0.1 }}>💰</div>
                     </div>
                   </div>
                   <div className="rounded-xl bg-white p-6 shadow-sm">
@@ -747,7 +741,6 @@ export default function Profile() {
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Players</div>
                         <div className="mt-3 text-3xl font-bold text-gray-900">{totalPlayersDisplay}</div>
                       </div>
-                      <div style={{ fontSize: "32px", opacity: 0.1 }}>👥</div>
                     </div>
                   </div>
                   <div className="rounded-xl bg-white p-6 shadow-sm">
@@ -756,7 +749,6 @@ export default function Profile() {
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Visits</div>
                         <div className="mt-3 text-3xl font-bold text-gray-900">{totalVisitsDisplay}</div>
                       </div>
-                      <div style={{ fontSize: "32px", opacity: 0.1 }}>👀</div>
                     </div>
                   </div>
                 </div>
