@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import NavBar from './components/NavBar';
 import CreateFeud from './pages/CreateFeud';
 import FeudPublic from './pages/FeudPublic';
@@ -99,12 +99,24 @@ function AppSidebar() {
 function AppShell() {
   const location = useLocation();
   const hideNav = location.pathname === '/login' || location.pathname === '/signup';
+  const isMobileNotice = location.pathname === '/mobile-desktop';
   const isLanding = location.pathname === '/';
   const { isAuthenticated } = useAuth();
   const isPublicFeud = location.pathname.startsWith('/feud/');
   const isDisclaimer = location.pathname === '/disclaimer';
-  const showSidebar = !hideNav && !isLanding && !isPublicFeud && !isDisclaimer;
+  const showSidebar = !hideNav && !isLanding && !isPublicFeud && !isDisclaimer && !isMobileNotice;
   const navigate = useNavigate();
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const updateIsMobile = () => {
+      if (typeof window === 'undefined' || !window.matchMedia) return;
+      setIsMobile(window.matchMedia('(max-width: 767px)').matches);
+    };
+    updateIsMobile();
+    window.addEventListener('resize', updateIsMobile);
+    return () => window.removeEventListener('resize', updateIsMobile);
+  }, []);
 
   useEffect(() => {
     const connectReturn = sessionStorage.getItem("feudConnectReturn") === "1";
@@ -112,6 +124,12 @@ function AppShell() {
       navigate("/create");
     }
   }, [isAuthenticated, location.pathname, navigate]);
+
+  useEffect(() => {
+    if (isAuthenticated && isMobile && location.pathname !== '/mobile-desktop') {
+      navigate('/mobile-desktop', { replace: true });
+    }
+  }, [isAuthenticated, isMobile, location.pathname, navigate]);
 
   const routes = (
     <Routes>
@@ -209,7 +227,7 @@ function AppShell() {
         </>
       )}
       {/* Global discreet dark mode toggle */}
-      {!isPublicFeud && <ThemeToggle />}
+      {!isPublicFeud && !isMobileNotice && <ThemeToggle />}
     </div>
   );
 }
