@@ -16,8 +16,9 @@ import { AuthProvider } from './hooks/useAuth';
 import { useAuth } from './hooks/useAuth';
 import ThemeToggle from './components/ThemeToggle';
 import { Sidebar, SidebarBody, SidebarLink, useSidebar } from './components/Sidebar';
-import { LogOut, PlusCircle, User, Info, Mail, Trophy } from 'lucide-react';
+import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings } from 'lucide-react';
 import { motion } from 'framer-motion';
+import SettingsPage from './pages/Settings';
 
 function RequireAuth({ children }) {
   const { isAuthenticated } = useAuth();
@@ -32,6 +33,7 @@ function AppSidebarContent() {
   const links = [
     { label: 'Create', href: '/create', icon: <PlusCircle className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Profile', href: '/profile', icon: <User className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
+    { label: 'Settings', href: '/settings', icon: <Settings className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Winners', href: '/winners', icon: <Trophy className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Contact', href: '/contact', icon: <Mail className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Disclaimer', href: '/disclaimer', icon: <Info className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
@@ -145,6 +147,14 @@ function AppShell() {
         element={(
           <RequireAuth>
             <Profile />
+          </RequireAuth>
+        )}
+      />
+      <Route
+        path="/settings"
+        element={(
+          <RequireAuth>
+            <SettingsPage />
           </RequireAuth>
         )}
       />
