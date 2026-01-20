@@ -82,8 +82,8 @@ export default function ClassicTemplate({
             <div className="space-y-4">
               {mediaItems.length > 0 ? (
                 <div className="flex flex-col gap-4">
-                  <div className="flex items-start gap-4">
-                    <div className="relative flex-1 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                  <div className="flex flex-col gap-3 md:flex-row md:items-start md:gap-4">
+                    <div className="relative w-full md:flex-1 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm aspect-[4/3] md:aspect-auto">
                       {mediaItems[activeMediaIndex]?.isVideo ? (
                         <video
                           key={mediaItems[activeMediaIndex].key}
@@ -138,13 +138,13 @@ export default function ClassicTemplate({
                     </div>
 
                     {mediaItems.length > 1 && (
-                      <div className="flex w-24 flex-col gap-3">
+                      <div className="flex w-full gap-3 overflow-x-auto pb-1 md:w-24 md:flex-col md:gap-3 md:overflow-visible">
                         {mediaItems.map((media, idx) => (
                           <button
                             type="button"
                             key={media.key || idx}
                             onClick={() => setActiveMediaIndex(idx)}
-                            className={`relative overflow-hidden rounded-xl border transition aspect-[3/4] ${
+                            className={`relative overflow-hidden rounded-xl border transition aspect-[3/4] min-w-[88px] md:min-w-0 ${
                               idx === activeMediaIndex
                                 ? "border-orange-400 ring-2 ring-orange-200"
                                 : "border-gray-200 hover:border-orange-300"

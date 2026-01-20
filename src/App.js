@@ -19,6 +19,7 @@ import { Sidebar, SidebarBody, SidebarLink, useSidebar } from './components/Side
 import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings } from 'lucide-react';
 import { motion } from 'framer-motion';
 import SettingsPage from './pages/Settings';
+import MobileNotice from './pages/MobileNotice';
 
 function RequireAuth({ children }) {
   const { isAuthenticated } = useAuth();
@@ -176,6 +177,14 @@ function AppShell() {
       />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      <Route
+        path="/mobile-desktop"
+        element={(
+          <RequireAuth>
+            <MobileNotice />
+          </RequireAuth>
+        )}
+      />
       <Route path="/disclaimer" element={<Disclaimer />} />
       <Route path="/legacy-landing" element={<Navigate to="/" replace />} />
       <Route path="*" element={<Navigate to="/create" replace />} />

@@ -21,13 +21,13 @@ export default function NavBar() {
       animate={{ opacity: 1 }}
       transition={{ duration: 0.4 }}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
+      <div className="w-full px-4 sm:px-6 lg:px-8 lg:max-w-7xl lg:mx-auto">
+        <div className="flex h-20 sm:h-16 items-center justify-between pr-3 sm:pr-0 pl-0">
+          <Link to="/" className="flex items-center gap-2 ml-0 sm:ml-0 shrink-0">
             <img
               src={logoUrl}
               alt="FEUD"
-              className="w-[200px] h-[112px] object-contain"
+              className="h-[72px] w-auto object-contain sm:w-[200px] sm:h-[112px]"
               onError={(e) => {
                 e.currentTarget.onerror = null;
                 e.currentTarget.src = `${process.env.PUBLIC_URL || ""}/logo192.png`;

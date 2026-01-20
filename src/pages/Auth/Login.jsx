@@ -320,7 +320,9 @@ export default function Login() {
     setIsLoading(true);
     try {
       await login({ email, password });
-      navigate("/profile");
+      const isMobile =
+        typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 767px)").matches;
+      navigate(isMobile ? "/mobile-desktop" : "/profile");
     } catch (err) {
       setError(err?.message || "Invalid email or password. Please try again.");
     } finally {
