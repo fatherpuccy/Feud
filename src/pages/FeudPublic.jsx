@@ -29,13 +29,6 @@ const formatTimeMs = (value) => {
   return `${seconds.toFixed(2)}s`;
 };
 
-const formatDateTime = (value) => {
-  if (!value) return "TBA";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "TBA";
-  return d.toLocaleString();
-};
-
 const isVideoAttachment = (attachment) => {
   if (!attachment) return false;
   const t = attachment.type || attachment.mime || "";
@@ -311,27 +304,7 @@ export default function FeudPublic() {
   }, [leaderboardMeta.total, leaderboard.length, feud?.players_count, feud?.participants_count]);
 
   const bestEntry = leaderboard.length ? leaderboard[0] : null;
-  const isWinner = user && feud && String(user.id) === String(feud.winner_user_id);
-  const canConfirm = isWinner && ["pending_confirmation", "disputed"].includes(feud?.status);
   const gamePreviewUrl = useMemo(() => resolveVideoUrl(game?.preview_video), [game?.preview_video]);
-
-  const sellerProfile = useMemo(() => {
-    const sellerObj =
-      feud?.seller_user?.user ||
-      feud?.seller_user ||
-      feud?.user ||
-      (typeof feud?.user_id === "object" ? feud.user_id : null) ||
-      {};
-    const sellerId = sellerObj?.id ?? (typeof feud?.user_id === "number" ? feud.user_id : null);
-    const avatarRaw = sellerObj?.profile_picture;
-    const normalizedAvatar =
-      Array.isArray(avatarRaw) && avatarRaw.length > 0 ? avatarRaw[0] : avatarRaw;
-    const avatar = (normalizedAvatar ? resolveImageUrl(normalizedAvatar) : "") || "/default-avatar.png";
-    const usernameRaw = sellerObj?.username || sellerObj?.email || sellerObj?.name || "";
-    const username = usernameRaw ? `@${String(usernameRaw).replace(/^@/, "")}` : "";
-    const name = sellerObj?.username || sellerObj?.name || "";
-    return { avatar, name, username, id: sellerId };
-  }, [feud?.seller_user, feud?.user, feud?.user_id]);
 
   const updateRegistration = (field, value) => {
     setRegistration((prev) => ({ ...prev, [field]: value }));
