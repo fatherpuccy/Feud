@@ -333,11 +333,6 @@ export default function FeudPublic() {
     return { avatar, name, username, id: sellerId };
   }, [feud?.seller_user, feud?.user, feud?.user_id]);
 
-  const selectedTemplate = useMemo(() => {
-    const template = feud?.appearance?.template || feud?.appearance_config?.template || 'classic';
-    return template;
-  }, [feud?.appearance, feud?.appearance_config]);
-
   const updateRegistration = (field, value) => {
     setRegistration((prev) => ({ ...prev, [field]: value }));
   };
@@ -357,18 +352,6 @@ export default function FeudPublic() {
 
     setPlayError(false);
     setPlayVisible(true);
-  };
-
-  const templateProps = {
-    feud,
-    sellerProfile,
-    mediaItems,
-    activeMediaIndex,
-    setActiveMediaIndex,
-    formatDateTime,
-    canConfirm,
-    onPlayNow: handlePlayNowClick,
-    canPlayGame,
   };
 
   const validateRegistrationFields = () => {
