@@ -16,10 +16,6 @@ import { cn } from "../lib/utils";
 import { useAuth } from "../hooks/useAuth";
 import { getPlayUrl } from "../lib/gamePlayUrl";
 import { Footer } from "../components/ui/footer";
-import ClassicTemplate from '../components/ClassicTemplate';
-import ShowcaseTemplate from '../components/ShowcaseTemplate';
-import MinimalTemplate from '../components/MinimalTemplate';
-import PremiumTemplate from '../components/PremiumTemplate';
 
 const formatTimeMs = (value) => {
   const n = Number(value);
@@ -131,14 +127,6 @@ export default function FeudPublic() {
   const [playError, setPlayError] = useState(false);
   const playUrl = useMemo(() => getPlayUrl(game), [game]);
   const canPlayGame = Boolean(registrationSummary);
-
-  useEffect(() => {
-    console.log("game:", game);
-  }, [game]);
-
-  useEffect(() => {
-    console.log("game.slug:", game?.slug, "playUrl:", playUrl);
-  }, [game?.slug, playUrl]);
 
   useEffect(() => {
     const checkDark = () =>
@@ -514,11 +502,6 @@ export default function FeudPublic() {
 
       {!loading && feud && (
         <>
-          {selectedTemplate === 'showcase' && <ShowcaseTemplate {...templateProps} />}
-          {selectedTemplate === 'minimal' && <MinimalTemplate {...templateProps} />}
-          {selectedTemplate === 'premium' && <PremiumTemplate {...templateProps} />}
-          {(selectedTemplate === 'classic' || !selectedTemplate) && <ClassicTemplate {...templateProps} />}
-
           <div className="flex items-center gap-3 text-gray-500 uppercase text-xs tracking-[0.28em] px-1 mt-10">
             <span className="text-gray-500">Game</span>
             <div className="flex-1 border-t border-gray-200" />
