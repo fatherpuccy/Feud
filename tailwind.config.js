@@ -16,6 +16,21 @@ module.exports = {
           'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji',
         ],
       },
+      keyframes: {
+        aurora: {
+          '0%, 100%': {
+            backgroundPosition: '50% 50%, 50% 50%',
+            backgroundSize: '300%, 200%'
+          },
+          '50%': {
+            backgroundPosition: '60% 40%, 40% 60%',
+            backgroundSize: '350%, 220%'
+          }
+        }
+      },
+      animation: {
+        aurora: 'aurora 60s linear infinite'
+      },
       colors: {
         primary: {
           50: "#eff6ff",

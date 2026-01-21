@@ -10,6 +10,16 @@
   /* Dark mode: off-black for better contrast */
   --feud-page-bg-dark: #0b0b0d;
   --feud-page-bg: var(--feud-page-bg-light);
+  /* Aurora background variables */
+  --transparent: transparent;
+  --white: #ffffff;
+  --black: #000000;
+  /* Tailwind color equivalents (hex) */
+  --blue-500: #3b82f6;
+  --indigo-300: #a5b4fc;
+  --blue-300: #93c5fd;
+  --violet-200: #ddd6fe;
+  --blue-400: #60a5fa;
 }
 
 html {
@@ -64,6 +74,22 @@ body::after { display: none !important; }
 /* Dark mode swaps to the deep gradient (no global inversion) */
 html.dark-mode {
   --feud-page-bg: var(--feud-page-bg-dark);
+}
+
+/* Aurora keyframes fallback for non-Tailwind usage (kept minimal). */
+@keyframes aurora {
+  0% {
+    background-position: 50% 50%, 50% 50%;
+    background-size: 300%, 200%;
+  }
+  50% {
+    background-position: 60% 40%, 40% 60%;
+    background-size: 350%, 220%;
+  }
+  100% {
+    background-position: 50% 50%, 50% 50%;
+    background-size: 300%, 200%;
+  }
 }
 
 /* Elegant card borders matching the ThemeToggle style */

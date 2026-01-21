@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useRef, useCallback, memo } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useAnimation } from "framer-motion";
-import { ArrowUpRight, DollarSign, Trophy, ShieldCheck, Plus, Minus, Cpu, Lock, Sparkles, PlusCircle, User, Mail, Info, LogOut } from "lucide-react";
+import { ArrowUpRight, DollarSign, Trophy, ShieldCheck, Plus, Minus, Cpu, Lock, Sparkles, PlusCircle, User, Mail, Info, LogOut, ChevronLeft, ChevronRight } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "../components/ui/accordion";
 import { gameLibraryGetById } from "../api/feudMarketplaceService";
 import resolveImageUrl from "../lib/resolveImageUrl";
@@ -9,7 +9,6 @@ import { Footer } from "../components/ui/footer";
 import { Button } from "../components/ui/button";
 import { cn } from "../lib/utils";
 import GetStartedButton from "../components/GetStartedButton";
-import ClassicTemplate from "../components/ClassicTemplate";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 16 },
@@ -278,13 +277,16 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
   useEffect(() => {
     if (!containerSize?.width || !containerSize?.height) return undefined;
     let cancelled = false;
-    let mounted = true;
+    let mounted = false;
 
     const animateProduct = async () => {
+      // Wait for next frame to ensure DOM is ready
       await waitForFrame();
-      // Additional wait to ensure component is mounted
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      mountedRef.current = true;
+      // Mark as mounted after first frame
+      mounted = true;
+      
+      // Additional wait to ensure component is fully mounted
+      await new Promise((resolve) => setTimeout(resolve, 50));
       if (cancelled || !mounted) return;
 
       if (isKeyProduct) {
@@ -294,7 +296,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
         const startPoint = getRandomEdgePoint(containerSize, entryEdge);
         const centerPoint = { x: containerSize.width / 2 - 40, y: containerSize.height / 2 - 40 };
 
-        if (!mountedRef.current) return;
+        if (cancelled || !mounted) return;
         await controls.set({
           x: startPoint.x,
           y: startPoint.y,
@@ -347,7 +349,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
         });
       } else {
         const animateLoop = async () => {
-          while (!cancelled) {
+          while (!cancelled && mounted) {
             const edges = ["top", "bottom", "left", "right"];
             const entryEdge = edges[Math.floor(Math.random() * edges.length)];
             const exitEdge = edges[Math.floor(Math.random() * edges.length)];
@@ -356,7 +358,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
             const endPoint = getRandomEdgePoint(containerSize, exitEdge);
             const path = createCurvedPath(startPoint, endPoint, containerSize);
 
-            if (!mountedRef.current) return;
+            if (cancelled || !mounted) return;
             await controls.set({
               x: startPoint.x,
               y: startPoint.y,
@@ -750,37 +752,115 @@ export default function Landing() {
             whileInView="show"
             viewport={viewportConfig}
           >
-            {/* Template Section */}
-            <ClassicTemplate
-              feud={{
-                title: "Carbon Frame Electric Bike",
-                description: "Lightweight commuter e-bike with 80 mile range, hydraulic brakes, and a fast charger included.\nThis preview shows how a real Feud listing will appear for players.",
-                status: "active",
-                start_time: new Date().toISOString(),
-                end_time: new Date(Date.now() + 86400000 * 7).toISOString(),
-                item_specifics: [
-                  { label: "Condition", value: "Excellent" },
-                  { label: "Range", value: "Up to 80 miles" },
-                  { label: "Motor", value: "750W hub" },
-                  { label: "Battery", value: "48V 14Ah" },
-                  { label: "Delivery", value: "Seller arranged" },
-                ],
-              }}
-              sellerProfile={{
-                avatar: "/images/avatar.jpeg",
-                name: "@fatherpuccy",
-                username: "@fatherpuccy",
-              }}
-              mediaItems={mockMedia.map((m, i) => ({
-                key: i,
-                url: m.src,
-                isVideo: m.type === "video",
-              }))}
-              activeMediaIndex={activeMediaIndex}
-              setActiveMediaIndex={setActiveMediaIndex}
-              formatDateTime={(d) => new Date(d).toLocaleString()}
-              canConfirm={false}
-            />
+            {/* Item Preview Section */}
+            <section className="p-6">
+              <div className="grid gap-12 lg:grid-cols-2 items-start">
+                <div className="space-y-4">
+                  <div className="relative overflow-hidden rounded-2xl bg-gray-50">
+                    <img
+                      src={mockMedia[activeMediaIndex]?.src}
+                      alt="Item media"
+                      className="w-full aspect-square object-contain"
+                    />
+                    {mockMedia.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActiveMediaIndex(
+                              activeMediaIndex === 0
+                                ? mockMedia.length - 1
+                                : activeMediaIndex - 1
+                            )
+                          }
+                          className="absolute left-3 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white text-gray-900 p-2 rounded-full transition shadow-lg"
+                          aria-label="Previous media"
+                        >
+                          <ChevronLeft size={20} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActiveMediaIndex(
+                              activeMediaIndex === mockMedia.length - 1
+                                ? 0
+                                : activeMediaIndex + 1
+                            )
+                          }
+                          className="absolute right-3 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white text-gray-900 p-2 rounded-full transition shadow-lg"
+                          aria-label="Next media"
+                        >
+                          <ChevronRight size={20} />
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  {mockMedia.length > 1 && (
+                    <div className="grid grid-cols-5 gap-3">
+                      {mockMedia.map((media, idx) => (
+                        <button
+                          type="button"
+                          key={idx}
+                          onClick={() => setActiveMediaIndex(idx)}
+                          className={`relative overflow-hidden rounded-lg border-2 transition aspect-square ${
+                            idx === activeMediaIndex
+                              ? "border-gray-900"
+                              : "border-gray-200 hover:border-gray-400"
+                          }`}
+                        >
+                          <img src={media.src} alt="Thumbnail" className="h-full w-full object-cover" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-8">
+                  <div>
+                    <h2 className="text-4xl font-normal text-gray-900 mb-6 leading-tight">Carbon Frame Electric Bike</h2>
+                    <p className="text-base text-gray-600 leading-relaxed">
+                      Lightweight commuter e-bike with 80 mile range, hydraulic brakes, and a fast charger included.
+                      This preview shows how a real Feud listing will appear for players.
+                    </p>
+                  </div>
+
+                  <div>
+                    <div className="space-y-6">
+                      {[
+                        { label: "Condition", value: "Excellent" },
+                        { label: "Range", value: "Up to 80 miles" },
+                        { label: "Motor", value: "750W hub" },
+                        { label: "Battery", value: "48V 14Ah" },
+                        { label: "Delivery", value: "Seller arranged" },
+                      ].map((item, idx) => (
+                        <div key={idx}>
+                          <div className="text-sm font-semibold text-gray-900 mb-3">{item.label}</div>
+                          <div className="inline-flex items-center px-4 py-2 rounded-md border-2 border-gray-900 bg-gray-900 text-white text-sm font-medium">
+                            {item.value}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4 pt-4 border-t border-gray-200">
+                    <div>
+                      <div className="text-xs uppercase tracking-wider text-gray-500 mb-1">Status</div>
+                      <div className="text-sm font-medium text-gray-900">active</div>
+                    </div>
+                    <div>
+                      <div className="text-xs uppercase tracking-wider text-gray-500 mb-1">Ends</div>
+                      <div className="text-sm font-medium text-gray-900">{new Date(Date.now() + 86400000 * 7).toLocaleDateString()}</div>
+                    </div>
+                    <div>
+                      <div className="text-xs uppercase tracking-wider text-gray-500 mb-1">Seller</div>
+                      <div className="text-sm font-medium text-gray-900">@fatherpuccy</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
 
             <div className="flex items-center gap-3 text-gray-500 uppercase text-xs tracking-[0.28em] px-1 mt-10">
               <span className="text-gray-500">Game</span>
