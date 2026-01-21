@@ -128,10 +128,11 @@ function AppShell() {
   }, [isAuthenticated, location.pathname, navigate]);
 
   useEffect(() => {
-    if (isAuthenticated && isMobile && location.pathname !== '/mobile-desktop') {
+    const isMobileRestricted = !(isPublicFeud || isLanding);
+    if (isAuthenticated && isMobile && isMobileRestricted && location.pathname !== '/mobile-desktop') {
       navigate('/mobile-desktop', { replace: true });
     }
-  }, [isAuthenticated, isMobile, location.pathname, navigate]);
+  }, [isAuthenticated, isMobile, isPublicFeud, isLanding, location.pathname, navigate]);
 
   const routes = (
     <Routes>
