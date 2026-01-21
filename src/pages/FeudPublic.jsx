@@ -4,7 +4,6 @@ import { Pencil, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import FeudCheckoutModal from "../components/FeudCheckoutModal";
-import ClassicTemplate from "../components/ClassicTemplate";
 import {
   feudGetById,
   feudGetLeaderboard,

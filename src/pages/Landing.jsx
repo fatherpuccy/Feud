@@ -276,6 +276,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
 
   useEffect(() => {
     if (!containerSize?.width || !containerSize?.height) return undefined;
+    mountedRef.current = true;
     let cancelled = false;
     let mounted = false;
 
