@@ -4,6 +4,7 @@ import { Pencil, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import FeudCheckoutModal from "../components/FeudCheckoutModal";
+import ClassicTemplate from "../components/ClassicTemplate";
 import {
   feudGetById,
   feudGetLeaderboard,
@@ -17,6 +18,13 @@ import { useAuth } from "../hooks/useAuth";
 import { getPlayUrl } from "../lib/gamePlayUrl";
 import { Footer } from "../components/ui/footer";
 import AuroraBackground from "../components/AuroraBackground";
+
+const formatDateTime = (value) => {
+  if (!value) return "TBA";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "TBA";
+  return d.toLocaleString();
+};
 
 const formatTimeMs = (value) => {
   const n = Number(value);
@@ -92,6 +100,7 @@ export default function FeudPublic() {
   const editFieldRef = useRef(null);
   const [playVisible, setPlayVisible] = useState(false);
   const [playError, setPlayError] = useState(false);
+  const [visitRecorded, setVisitRecorded] = useState(false);
   const playUrl = useMemo(() => getPlayUrl(game), [game]);
   const canPlayGame = Boolean(registrationSummary);
 
@@ -117,6 +126,7 @@ export default function FeudPublic() {
     // Reset summary when navigating to a different feud
     setRegistrationSummary(null);
     setPlayNotice("");
+    setVisitRecorded(false);
   }, [slug]);
 
   useEffect(() => {
@@ -219,11 +229,20 @@ export default function FeudPublic() {
   }, [feud?.title]);
 
   useEffect(() => {
-    if (!feud?.id) return undefined;
+    if (visitRecorded || loading) return undefined;
+    const ref = feud?.id ?? feud?.slug ?? slug;
+    if (!ref) return undefined;
+    let cancelled = false;
     const sessionId = getVisitSessionId();
-    feudTrackVisit(feud.id, sessionId ? { session_id: sessionId } : {}).catch(() => {});
-    return undefined;
-  }, [feud?.id]);
+    feudTrackVisit(ref, sessionId ? { session_id: sessionId } : {})
+      .then(() => {
+        if (!cancelled) setVisitRecorded(true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [feud?.id, feud?.slug, slug, loading, visitRecorded]);
 
   const mediaItems = useMemo(() => {
     const items = feud?.item_media;
