@@ -8,10 +8,6 @@ table feud_visit {
       table = "feud"
     }
   
-    int user_id? {
-      table = "user"
-    }
-  
     // Client-provided session identifier (for deduping visits)
     text session_id?
   }
@@ -19,7 +15,6 @@ table feud_visit {
   index = [
     {type: "primary", field: [{name: "id"}]}
     {type: "btree", field: [{name: "feud_id", op: "asc"}]}
-    {type: "btree", field: [{name: "user_id", op: "asc"}]}
     {type: "btree", field: [{name: "session_id", op: "asc"}]}
     {
       type : "btree|unique"

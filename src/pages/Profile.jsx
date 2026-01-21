@@ -325,7 +325,7 @@ export default function Profile() {
 
         let visits = [];
         try {
-          const resVisits = await feudGetVisitSummary({ user_id: user.id });
+        const resVisits = await feudGetVisitSummary({ user_id: user.id });
           const rows = Array.isArray(resVisits) ? resVisits : resVisits?.items ?? [];
           visits = rows.map((row) => {
             const feudId = row.feud_id || row.id;

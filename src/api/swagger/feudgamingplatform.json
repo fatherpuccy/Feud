@@ -40,9 +40,9 @@
                                                                        ],
                                                           "parameters":  [
                                                                              {
-                                                                                 "name":  "seller_user_id",
+                                                                                 "name":  "user_id",
                                                                                  "in":  "query",
-                                                                                 "description":  "",
+                                                                                 "description":  "Seller user id",
                                                                                  "required":  false,
                                                                                  "schema":  {
                                                                                                 "type":  "integer",
