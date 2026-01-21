@@ -230,8 +230,8 @@ export default function FeudPublic() {
 
   useEffect(() => {
     if (visitRecorded || loading) return undefined;
-    const ref = feud?.id ?? feud?.slug ?? slug;
-    if (!ref) return undefined;
+    const ref = feud?.id;
+    if (!ref) return undefined; // API expects numeric feud id; skip until available
     let cancelled = false;
     const sessionId = getVisitSessionId();
     feudTrackVisit(ref, sessionId ? { session_id: sessionId } : {})
@@ -242,7 +242,7 @@ export default function FeudPublic() {
     return () => {
       cancelled = true;
     };
-  }, [feud?.id, feud?.slug, slug, loading, visitRecorded]);
+  }, [feud?.id, loading, visitRecorded]);
 
   const mediaItems = useMemo(() => {
     const items = feud?.item_media;
