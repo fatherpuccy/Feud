@@ -43,6 +43,25 @@ export default function Profile() {
   const [avatarError, setAvatarError] = useState(null);
   const avatarInputRef = useRef(null);
 
+  const buildProfilePayloadFromUser = (u, overrides = {}) => {
+    if (!u) return { ...overrides };
+    return {
+      email: u.email ?? "",
+      username: u.username ?? "",
+      first_name: u.first_name ?? "",
+      last_name: u.last_name ?? "",
+      phone: u.phone ?? "",
+      country_of_residence: u.country_of_residence ?? "",
+      address_line1: u.address_line1 ?? "",
+      address_line2: u.address_line2 ?? "",
+      city: u.city ?? "",
+      state_region: u.state_region ?? "",
+      postal_code: u.postal_code ?? "",
+      profile_picture: u.profile_picture ?? null,
+      ...overrides,
+    };
+  };
+
   const totalFeudsDisplay = useMemo(() => analyticsData?.totalFeuds ?? user?.total_feuds ?? 0, [analyticsData?.totalFeuds, user?.total_feuds]);
   const totalRevenueDisplay = useMemo(() => Number(user?.total_revenue_usd ?? user?.total_revenue ?? 0), [user?.total_revenue_usd, user?.total_revenue]);
   const totalPlayersDisplay = useMemo(() => {
@@ -124,7 +143,8 @@ export default function Profile() {
         throw new Error("Upload response missing path");
       }
 
-      await feudGamingPlatformUserUpdateProfilePATCH({ data: { profile_picture: attachment } });
+      const payload = buildProfilePayloadFromUser(user, { profile_picture: attachment });
+      await feudGamingPlatformUserUpdateProfilePATCH({ data: payload });
       await refresh();
     } catch (e) {
       console.error(e);

@@ -4,6 +4,7 @@ import { Pencil, X } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import FeudCheckoutModal from "../components/FeudCheckoutModal";
+import ClassicTemplate from "../components/ClassicTemplate";
 import {
   feudGetById,
   feudGetLeaderboard,
@@ -16,6 +17,13 @@ import { cn } from "../lib/utils";
 import { useAuth } from "../hooks/useAuth";
 import { getPlayUrl } from "../lib/gamePlayUrl";
 import { Footer } from "../components/ui/footer";
+
+const formatDateTime = (value) => {
+  if (!value) return "TBA";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "TBA";
+  return d.toLocaleString();
+};
 
 const formatTimeMs = (value) => {
   const n = Number(value);
@@ -118,6 +126,7 @@ export default function FeudPublic() {
   const editFieldRef = useRef(null);
   const [playVisible, setPlayVisible] = useState(false);
   const [playError, setPlayError] = useState(false);
+  const [visitRecorded, setVisitRecorded] = useState(false);
   const playUrl = useMemo(() => getPlayUrl(game), [game]);
   const canPlayGame = Boolean(registrationSummary);
 
@@ -161,6 +170,7 @@ export default function FeudPublic() {
     // Reset summary when navigating to a different feud
     setRegistrationSummary(null);
     setPlayNotice("");
+    setVisitRecorded(false);
   }, [slug]);
 
   useEffect(() => {
@@ -263,11 +273,20 @@ export default function FeudPublic() {
   }, [feud?.title]);
 
   useEffect(() => {
-    if (!feud?.id) return undefined;
+    if (visitRecorded || loading) return undefined;
+    const ref = feud?.id ?? feud?.slug ?? slug;
+    if (!ref) return undefined;
+    let cancelled = false;
     const sessionId = getVisitSessionId();
-    feudTrackVisit(feud.id, sessionId ? { session_id: sessionId } : {}).catch(() => {});
-    return undefined;
-  }, [feud?.id]);
+    feudTrackVisit(ref, sessionId ? { session_id: sessionId } : {})
+      .then(() => {
+        if (!cancelled) setVisitRecorded(true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [feud?.id, feud?.slug, slug, loading, visitRecorded]);
 
   const mediaItems = useMemo(() => {
     const items = feud?.item_media;
@@ -305,6 +324,16 @@ export default function FeudPublic() {
 
   const bestEntry = leaderboard.length ? leaderboard[0] : null;
   const gamePreviewUrl = useMemo(() => resolveVideoUrl(game?.preview_video), [game?.preview_video]);
+  const sellerProfile = useMemo(() => {
+    const profile = feud?.seller_profile || feud?.seller || {};
+    const username = profile.username || profile.handle || feud?.seller_username || "";
+    const name = profile.name || feud?.seller_name || username || "Seller";
+    return {
+      avatar: profile.avatar || profile.photo || feud?.seller_avatar || "/default-avatar.png",
+      name,
+      username,
+    };
+  }, [feud]);
 
   const updateRegistration = (field, value) => {
     setRegistration((prev) => ({ ...prev, [field]: value }));
@@ -458,6 +487,23 @@ export default function FeudPublic() {
 
       {!loading && feud && (
         <>
+          <div className="flex items-center gap-3 text-gray-500 uppercase text-xs tracking-[0.28em] px-1 mt-10">
+            <span className="text-gray-500">Item</span>
+            <div className="flex-1 border-t border-gray-200" />
+          </div>
+
+          <ClassicTemplate
+            feud={feud}
+            sellerProfile={sellerProfile}
+            mediaItems={mediaItems}
+            activeMediaIndex={activeMediaIndex}
+            setActiveMediaIndex={setActiveMediaIndex}
+            formatDateTime={formatDateTime}
+            canConfirm={false}
+            onPlayNow={handlePlayNowClick}
+            canPlayGame={canPlayGame}
+          />
+
           <div className="flex items-center gap-3 text-gray-500 uppercase text-xs tracking-[0.28em] px-1 mt-10">
             <span className="text-gray-500">Game</span>
             <div className="flex-1 border-t border-gray-200" />
