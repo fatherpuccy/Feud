@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import NavBar from './components/NavBar';
 import CreateFeud from './pages/CreateFeud';
 import FeudPublic from './pages/FeudPublic';
@@ -16,8 +16,11 @@ import { AuthProvider } from './hooks/useAuth';
 import { useAuth } from './hooks/useAuth';
 import ThemeToggle from './components/ThemeToggle';
 import { Sidebar, SidebarBody, SidebarLink, useSidebar } from './components/Sidebar';
-import { LogOut, PlusCircle, User, Info, Mail, Trophy } from 'lucide-react';
+import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings, FileText } from 'lucide-react';
 import { motion } from 'framer-motion';
+import SettingsPage from './pages/Settings';
+import MobileNotice from './pages/MobileNotice';
+import Guidelines from './pages/Guidelines';
 
 function RequireAuth({ children }) {
   const { isAuthenticated } = useAuth();
@@ -32,7 +35,9 @@ function AppSidebarContent() {
   const links = [
     { label: 'Create', href: '/create', icon: <PlusCircle className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Profile', href: '/profile', icon: <User className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
+    { label: 'Settings', href: '/settings', icon: <Settings className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Winners', href: '/winners', icon: <Trophy className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
+    { label: 'Guidelines', href: '/guidelines', icon: <FileText className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Contact', href: '/contact', icon: <Mail className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Disclaimer', href: '/disclaimer', icon: <Info className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
   ];
@@ -96,12 +101,24 @@ function AppSidebar() {
 function AppShell() {
   const location = useLocation();
   const hideNav = location.pathname === '/login' || location.pathname === '/signup';
+  const isMobileNotice = location.pathname === '/mobile-desktop';
   const isLanding = location.pathname === '/';
   const { isAuthenticated } = useAuth();
   const isPublicFeud = location.pathname.startsWith('/feud/');
   const isDisclaimer = location.pathname === '/disclaimer';
-  const showSidebar = !hideNav && !isLanding && !isPublicFeud && !isDisclaimer;
+  const showSidebar = !hideNav && !isLanding && !isPublicFeud && !isDisclaimer && !isMobileNotice;
   const navigate = useNavigate();
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const updateIsMobile = () => {
+      if (typeof window === 'undefined' || !window.matchMedia) return;
+      setIsMobile(window.matchMedia('(max-width: 767px)').matches);
+    };
+    updateIsMobile();
+    window.addEventListener('resize', updateIsMobile);
+    return () => window.removeEventListener('resize', updateIsMobile);
+  }, []);
 
   useEffect(() => {
     const connectReturn = sessionStorage.getItem("feudConnectReturn") === "1";
@@ -109,6 +126,12 @@ function AppShell() {
       navigate("/create");
     }
   }, [isAuthenticated, location.pathname, navigate]);
+
+  useEffect(() => {
+    if (isAuthenticated && isMobile && location.pathname !== '/mobile-desktop') {
+      navigate('/mobile-desktop', { replace: true });
+    }
+  }, [isAuthenticated, isMobile, location.pathname, navigate]);
 
   const routes = (
     <Routes>
@@ -149,6 +172,14 @@ function AppShell() {
         )}
       />
       <Route
+        path="/settings"
+        element={(
+          <RequireAuth>
+            <SettingsPage />
+          </RequireAuth>
+        )}
+      />
+      <Route
         path="/design/:feudId"
         element={(
           <RequireAuth>
@@ -164,8 +195,24 @@ function AppShell() {
           </RequireAuth>
         )}
       />
+      <Route
+        path="/guidelines"
+        element={(
+          <RequireAuth>
+            <Guidelines />
+          </RequireAuth>
+        )}
+      />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      <Route
+        path="/mobile-desktop"
+        element={(
+          <RequireAuth>
+            <MobileNotice />
+          </RequireAuth>
+        )}
+      />
       <Route path="/disclaimer" element={<Disclaimer />} />
       <Route path="/legacy-landing" element={<Navigate to="/" replace />} />
       <Route path="*" element={<Navigate to="/create" replace />} />
@@ -190,7 +237,7 @@ function AppShell() {
         </>
       )}
       {/* Global discreet dark mode toggle */}
-      {!isPublicFeud && <ThemeToggle />}
+      {!isPublicFeud && !isMobileNotice && <ThemeToggle />}
     </div>
   );
 }

@@ -5,7 +5,16 @@ import { loadStripe } from "@stripe/stripe-js";
 import { ErrorAlert } from "./ErrorAlert";
 import { paymentPaymentCheckoutPOST } from "../api/paymentService";
 
-const stripePromise = loadStripe("pk_live_QguvhWkzvUZGbJ0X0LXhDZC300N4ItPd2j");
+const stripePromise = loadStripe(
+  (() => {
+    const liveKey = process.env.REACT_APP_STRIPE_PUBLISHABLE_KEY || "pk_live_QguvhWkzvUZGbJ0X0LXhDZC300N4ItPd2j";
+    const testKey = process.env.REACT_APP_STRIPE_PUBLISHABLE_KEY_TEST || process.env.REACT_APP_STRIPE_TEST_KEY;
+    const isSecure =
+      typeof window !== "undefined" &&
+      (window.location.protocol === "https:" || window.location.hostname === "localhost");
+    return !isSecure && testKey ? testKey : liveKey;
+  })()
+);
 
 function CardPaymentSheet({ clientSecret, onSuccess, onCancel, amountLabel = "Pay" }) {
   const stripe = useStripe();

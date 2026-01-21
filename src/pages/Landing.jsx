@@ -265,6 +265,7 @@ function createCurvedPath(start, end, containerSize) {
 
 function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReachCenter, onComplete }) {
   const controls = useAnimation();
+  const mountedRef = useRef(false);
   const waitForFrame = useCallback(
     () =>
       new Promise((resolve) => {
@@ -305,6 +306,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
         });
         if (cancelled || !mounted) return;
 
+        if (!mountedRef.current) return;
         await controls.start({
           x: centerPoint.x,
           y: centerPoint.y,
@@ -332,6 +334,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
         const randomExitEdge = exitEdges[Math.floor(Math.random() * exitEdges.length)];
         const randomExitPoint = getRandomEdgePoint(containerSize, randomExitEdge);
 
+        if (!mountedRef.current) return;
         await controls.start({
           x: randomExitPoint.x,
           y: randomExitPoint.y,
@@ -366,6 +369,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
             if (cancelled || !mounted) return;
 
             for (let i = 1; i < path.length; i++) {
+              if (!mountedRef.current) return;
               await controls.start({
                 x: path[i].x,
                 y: path[i].y,
@@ -395,6 +399,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
     return () => {
       cancelled = true;
       mounted = false;
+      mountedRef.current = false;
       controls.stop();
     };
   }, [containerSize, controls, isKeyProduct, onComplete, onReachCenter, product, waitForFrame]);
@@ -558,7 +563,7 @@ function AnimatedProductHero() {
   }, []);
 
   return (
-    <section className="relative min-h-screen flex items-center py-12 overflow-hidden">
+    <section className="relative min-h-screen flex items-center overflow-hidden pt-28 pb-12 md:pt-12 md:pb-12">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center min-h-[80vh]">
           <motion.div
@@ -654,6 +659,7 @@ export default function Landing() {
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [mockGame, setMockGame] = useState(null);
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -691,6 +697,25 @@ export default function Landing() {
     return () => observer?.disconnect();
   }, []);
 
+  useEffect(() => {
+    const updateIsMobile = () => {
+      if (typeof window === "undefined") return;
+      setIsMobile(window.matchMedia("(max-width: 639px)").matches);
+    };
+
+    updateIsMobile();
+    window.addEventListener("resize", updateIsMobile);
+    return () => window.removeEventListener("resize", updateIsMobile);
+  }, []);
+
+  const viewportConfig = useMemo(
+    () => ({
+      once: false,
+      amount: isMobile ? 0.05 : 0.2,
+    }),
+    [isMobile]
+  );
+
   const mockMedia = useMemo(
     () => [
       { type: "image", label: "Main", src: "/images/BIKE1.PNG" },
@@ -717,7 +742,7 @@ export default function Landing() {
         variants={fadeUp}
         initial="hidden"
         whileInView="show"
-        viewport={{ once: false, amount: 0.2 }}
+        viewport={viewportConfig}
       >
           <motion.div
             className="rounded-3xl bg-white p-6 shadow-xl backdrop-blur"
@@ -725,7 +750,7 @@ export default function Landing() {
             variants={fadeUp}
             initial="hidden"
             whileInView="show"
-            viewport={{ once: false, amount: 0.2 }}
+            viewport={viewportConfig}
           >
             {/* Item Preview Section */}
             <section className="p-6">
@@ -998,10 +1023,10 @@ export default function Landing() {
               </div>
 
               <div className="mt-4">
-                <div className="grid grid-cols-3 px-4 py-3 text-xs font-semibold text-gray-500 border-b ">
+                <div className="grid grid-cols-[0.8fr_1.4fr_auto] sm:grid-cols-3 px-4 py-3 text-xs font-semibold text-gray-500 border-b ">
                   <div>Rank</div>
                   <div>Username</div>
-                  <div>Score</div>
+                  <div className="text-right">Score</div>
                 </div>
                 {[
                   { rank: 1, user: "@seedburner_01", score: "45.20s" },
@@ -1010,10 +1035,13 @@ export default function Landing() {
                   { rank: 4, user: "@retro_king", score: "47.05s" },
                   { rank: 5, user: "@frame_saver", score: "47.40s" },
                 ].map((entry) => (
-                  <div key={entry.rank} className="grid grid-cols-3 px-4 py-3 text-sm text-gray-900 border-b last:border-b-0  ">
+                  <div
+                    key={entry.rank}
+                    className="grid grid-cols-[0.8fr_1.4fr_auto] sm:grid-cols-3 px-4 py-3 text-sm text-gray-900 border-b last:border-b-0 items-center"
+                  >
                     <div>#{entry.rank}</div>
                     <div>{entry.user}</div>
-                    <div>{entry.score}</div>
+                    <div className="text-right whitespace-nowrap">{entry.score}</div>
                   </div>
                 ))}
               </div>
@@ -1028,7 +1056,7 @@ export default function Landing() {
         variants={fadeUp}
         initial="hidden"
         whileInView="show"
-        viewport={{ once: false, amount: 0.2 }}
+        viewport={viewportConfig}
         style={{ fontFamily: "'Inter', sans-serif" }}
       >
         <div className="absolute inset-0 bg-gradient-to-b from-[#0a0e18] via-[#05070f] to-[#04050c]" />
@@ -1042,16 +1070,16 @@ export default function Landing() {
             </p>
           </div>
 
-          <div className="relative rounded-[28px] border border-white/10 bg-black/20 shadow-[0_30px_120px_-40px_rgba(0,0,0,0.35)] overflow-hidden">
+          <div className="relative rounded-[28px] bg-black/20 md:border md:border-white/10 md:shadow-[0_30px_120px_-40px_rgba(0,0,0,0.35)] overflow-hidden">
 
-            <div className="relative grid min-h-[420px] md:min-h-[520px] lg:min-h-[560px] grid-cols-1 md:grid-cols-[110px_1fr] gap-0 border border-white/10 rounded-[24px] bg-black/20 text-white">
+            <div className="relative grid min-h-0 md:min-h-[520px] lg:min-h-[560px] grid-cols-[78px_1fr] md:grid-cols-[110px_1fr] gap-0 md:border md:border-white/10 rounded-[24px] bg-black/20 text-white scale-[0.85] origin-top md:scale-100 w-[125%] -ml-[12.5%] md:w-full md:ml-0 overflow-hidden">
               {/* Sidebar */}
-              <div className="flex w-full min-w-[110px] max-w-[130px] flex-col items-center border-b md:border-b-0 md:border-r border-white/10 bg-black/40">
+              <div className="flex w-full min-w-[78px] max-w-[100px] md:min-w-[110px] md:max-w-[130px] flex-col items-center border-b md:border-b-0 md:border-r border-white/10 bg-black/40">
                 <div className="flex items-center justify-center px-5 py-5 border-b border-white/10">
                   <img src="/favicon.ico" alt="Feud icon" className="h-10 w-10" />
                 </div>
                 <div className="flex-1 overflow-hidden">
-                  <ul className="space-y-2 px-2 py-4 text-xs text-neutral-300">
+                  <ul className="space-y-2 px-2 py-3 text-[0.68rem] md:px-2 md:py-4 md:text-xs text-neutral-300">
                     {[
                       { label: "Create", icon: PlusCircle },
                       { label: "Profile", icon: User },
@@ -1066,7 +1094,7 @@ export default function Landing() {
                         "hover:bg-white/5 text-white"
                       )}
                     >
-                      <div className="flex h-10 w-10 items-center justify-center">
+                      <div className="flex h-8 w-8 md:h-10 md:w-10 items-center justify-center">
                         <item.icon className="h-5 w-5" />
                       </div>
                         <span className="font-semibold leading-tight">{item.label}</span>
@@ -1079,7 +1107,7 @@ export default function Landing() {
                     type="button"
                     className="flex w-full flex-col items-center gap-2 rounded-xl px-2 py-3 text-xs font-semibold text-neutral-200 hover:bg-white/5 transition text-center"
                   >
-                    <div className="flex h-10 w-10 items-center justify-center">
+                    <div className="flex h-9 w-9 md:h-10 md:w-10 items-center justify-center">
                       <LogOut className="h-5 w-5" />
                     </div>
                     <span>Log out</span>
@@ -1089,20 +1117,20 @@ export default function Landing() {
 
               {/* Content */}
               <div className="relative flex flex-col bg-black/10 text-white">
-                <div className="border-b border-white/10 bg-black/30 px-6 py-6">
+                <div className="border-b border-white/10 bg-black/30 px-4 py-4 md:px-6 md:py-6">
                   <div className="flex items-center justify-between gap-6">
                     <div className="flex items-center gap-4">
-                      <div className="h-16 w-16 rounded-full overflow-hidden border-2 border-orange-200/80 bg-white/10 shadow-md">
+                      <div className="h-14 w-14 md:h-16 md:w-16 rounded-full overflow-hidden border-2 border-orange-200/80 bg-white/10 shadow-md">
                         <img src="/images/avatar.jpeg" alt="@seller" className="h-full w-full object-cover" />
                       </div>
                       <div>
-                        <div className="text-2xl font-bold text-white">@fatherpuccy</div>
-                        <div className="mt-1 text-sm text-neutral-300">Seller Dashboard</div>
+                        <div className="text-xl md:text-2xl font-bold text-white">@fatherpuccy</div>
+                        <div className="mt-1 text-xs md:text-sm text-neutral-300">Seller Dashboard</div>
                       </div>
                     </div>
                   </div>
 
-                  <div className="mt-6 flex items-center gap-1 border-b border-white/15">
+                  <div className="mt-4 md:mt-6 flex items-center gap-1 border-b border-white/15 overflow-x-auto">
                     {[
                       { id: "active", label: "Active" },
                       { id: "closed", label: "Closed" },
@@ -1126,9 +1154,9 @@ export default function Landing() {
                   </div>
                 </div>
 
-                <div className="flex-1 overflow-auto px-6 py-6 space-y-6">
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-                    <div className="rounded-xl bg-white/5 p-6 shadow-sm border border-white/10">
+                <div className="flex-1 overflow-auto px-4 py-4 md:px-6 md:py-6 space-y-4 md:space-y-6">
+                  <div className="grid grid-cols-2 gap-2 md:gap-4 md:grid-cols-2 lg:grid-cols-4">
+                    <div className="rounded-xl bg-white/5 p-4 md:p-6 shadow-sm border border-white/10">
                       <div className="flex items-center justify-between">
                         <div>
                           <div className="text-xs font-semibold text-neutral-300 uppercase tracking-wide">Total FEUDs</div>
@@ -1136,15 +1164,15 @@ export default function Landing() {
                         </div>
                       </div>
                     </div>
-                    <div className="rounded-xl bg-white/5 p-6 shadow-sm border border-white/10">
+                    <div className="rounded-xl bg-white/5 p-4 md:p-6 shadow-sm border border-white/10">
                       <div className="flex items-center justify-between">
                         <div>
                           <div className="text-xs font-semibold text-neutral-300 uppercase tracking-wide">Net Revenue</div>
-                          <div className="mt-3 text-3xl font-bold text-white">$1,337,620</div>
+                          <div className="mt-3 text-2xl md:text-3xl font-bold text-white text-right">$1,337,620</div>
                         </div>
                       </div>
                     </div>
-                    <div className="rounded-xl bg-white/5 p-6 shadow-sm border border-white/10">
+                    <div className="rounded-xl bg-white/5 p-4 md:p-6 shadow-sm border border-white/10">
                       <div className="flex items-center justify-between">
                         <div>
                           <div className="text-xs font-semibold text-neutral-300 uppercase tracking-wide">Total Players</div>
@@ -1152,7 +1180,7 @@ export default function Landing() {
                         </div>
                       </div>
                     </div>
-                    <div className="rounded-xl bg-white/5 p-6 shadow-sm border border-white/10">
+                    <div className="rounded-xl bg-white/5 p-4 md:p-6 shadow-sm border border-white/10">
                       <div className="flex items-center justify-between">
                         <div>
                           <div className="text-xs font-semibold text-neutral-300 uppercase tracking-wide">Total Visits</div>
@@ -1162,7 +1190,7 @@ export default function Landing() {
                     </div>
                   </div>
 
-                  <div className="rounded-xl bg-white/5 p-6 shadow-sm border border-white/10">
+                  <div className="rounded-xl bg-white/5 p-4 md:p-6 shadow-sm border border-white/10">
                     <div className="flex items-center justify-between">
                       <div className="text-sm font-bold text-white">FEUD visits</div>
                       <div className="text-2xl font-bold text-white">112,785</div>
@@ -1314,7 +1342,7 @@ export default function Landing() {
         variants={fadeUp}
         initial="hidden"
         whileInView="show"
-        viewport={{ once: false, amount: 0.2 }}
+        viewport={viewportConfig}
       >
         <div className="flex items-center gap-4">
           <div className="text-xs uppercase tracking-[0.25em] text-neutral-500 dark:text-neutral-400">Referrals</div>
@@ -1395,7 +1423,7 @@ export default function Landing() {
         variants={fadeUp}
         initial="hidden"
         whileInView="show"
-        viewport={{ once: false, amount: 0.2 }}
+        viewport={viewportConfig}
         style={{ fontFamily: "'Inter', sans-serif" }}
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -1507,7 +1535,7 @@ export default function Landing() {
         variants={fadeUp}
         initial="hidden"
         whileInView="show"
-        viewport={{ once: false, amount: 0.2 }}
+        viewport={viewportConfig}
       >
         <div className="mt-6 sm:mt-8 flex flex-col items-center text-center">
           <p className="mb-5 sm:mb-6 max-w-2xl text-lg sm:text-xl lg:text-2xl text-neutral-700 dark:text-neutral-200">
