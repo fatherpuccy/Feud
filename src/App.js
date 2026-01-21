@@ -108,7 +108,10 @@ function AppShell() {
   const isDisclaimer = location.pathname === '/disclaimer';
   const showSidebar = !hideNav && !isLanding && !isPublicFeud && !isDisclaimer && !isMobileNotice;
   const navigate = useNavigate();
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    return window.matchMedia('(max-width: 767px)').matches;
+  });
 
   useEffect(() => {
     const updateIsMobile = () => {
@@ -136,7 +139,10 @@ function AppShell() {
 
   const routes = (
     <Routes>
-      <Route path="/" element={isAuthenticated ? <Navigate to="/profile" replace /> : <Landing />} />
+      <Route
+        path="/"
+        element={isAuthenticated && !isMobile ? <Navigate to="/profile" replace /> : <Landing />}
+      />
       <Route path="/feud/:slug" element={<FeudPublic />} />
       <Route path="/feud/:slug/play" element={<FeudPlay />} />
       <Route path="/disclaimer" element={<Disclaimer />} />

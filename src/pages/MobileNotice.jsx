@@ -1,5 +1,19 @@
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../hooks/useAuth";
 
+// Simple notice shown on small screens. Acts like logging out then sending to landing.
 export default function MobileNotice() {
+  const navigate = useNavigate();
+  const { logout } = useAuth();
+
+  const handleGoHome = async () => {
+    try {
+      await logout();
+    } finally {
+      navigate("/", { replace: true });
+    }
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-white text-neutral-900 px-6 py-10">
       <div className="max-w-md w-full text-center space-y-6">
@@ -15,8 +29,17 @@ export default function MobileNotice() {
             screens to keep analytics, creation, and payouts clear and responsive.
           </p>
           <p className="text-xs text-neutral-500">
-            If you’re on a phone, please switch to a laptop or desktop and log in there for the complete experience.
+            If you're on a phone, please switch to a laptop or desktop and log in there for the complete experience.
           </p>
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={handleGoHome}
+              className="inline-flex items-center justify-center rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:bg-orange-600"
+            >
+              Back to landing
+            </button>
+          </div>
         </div>
       </div>
     </div>
