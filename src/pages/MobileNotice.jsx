@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 
@@ -5,6 +6,16 @@ import { useAuth } from "../hooks/useAuth";
 export default function MobileNotice() {
   const navigate = useNavigate();
   const { logout } = useAuth();
+
+  // If the user hits the browser back button, immediately log out and send them to landing.
+  useEffect(() => {
+    const handleBack = () => {
+      logout();
+      navigate("/", { replace: true });
+    };
+    window.addEventListener("popstate", handleBack);
+    return () => window.removeEventListener("popstate", handleBack);
+  }, [logout, navigate]);
 
   const handleGoHome = async () => {
     try {

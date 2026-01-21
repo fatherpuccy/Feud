@@ -131,17 +131,21 @@ function AppShell() {
   }, [isAuthenticated, location.pathname, navigate]);
 
   useEffect(() => {
-    const isMobileRestricted = !(isPublicFeud || isLanding);
+    const isMobileRestricted = !isPublicFeud;
     if (isAuthenticated && isMobile && isMobileRestricted && location.pathname !== '/mobile-desktop') {
       navigate('/mobile-desktop', { replace: true });
     }
-  }, [isAuthenticated, isMobile, isPublicFeud, isLanding, location.pathname, navigate]);
+  }, [isAuthenticated, isMobile, isPublicFeud, location.pathname, navigate]);
 
   const routes = (
     <Routes>
       <Route
         path="/"
-        element={isAuthenticated && !isMobile ? <Navigate to="/profile" replace /> : <Landing />}
+        element={
+          isAuthenticated
+            ? (isMobile ? <Navigate to="/mobile-desktop" replace /> : <Navigate to="/profile" replace />)
+            : <Landing />
+        }
       />
       <Route path="/feud/:slug" element={<FeudPublic />} />
       <Route path="/feud/:slug/play" element={<FeudPlay />} />
