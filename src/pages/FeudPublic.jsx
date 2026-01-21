@@ -4,7 +4,6 @@ import { Pencil, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import FeudCheckoutModal from "../components/FeudCheckoutModal";
-import ClassicTemplate from "../components/ClassicTemplate";
 import {
   feudGetById,
   feudGetLeaderboard,
@@ -18,6 +17,7 @@ import { useAuth } from "../hooks/useAuth";
 import { getPlayUrl } from "../lib/gamePlayUrl";
 import { Footer } from "../components/ui/footer";
 import AuroraBackground from "../components/AuroraBackground";
+import { HoverBorderGradient } from "../components/ui/hover-border-gradient";
 
 const formatDateTime = (value) => {
   if (!value) return "TBA";
@@ -426,7 +426,7 @@ export default function FeudPublic() {
   if (feud?.status === "closed") {
     return (
       <div className="relative overflow-hidden min-h-screen">
-        <AuroraBackground className="opacity-70" />
+        <AuroraBackground className="opacity-70 z-0" />
         <div className="relative z-10 flex flex-col items-center justify-center min-h-screen w-full px-4">
           <img src="/feud-logo.png" alt="Feud logo" className="h-32 w-auto mb-8" />
           <h1 className="text-4xl font-bold text-center text-gray-800 dark:text-gray-100">
@@ -438,16 +438,16 @@ export default function FeudPublic() {
   }
 
   return (
-    <div className="relative overflow-hidden min-h-screen bg-white">
-      <AuroraBackground className="opacity-70" />
+    <div className="relative overflow-hidden min-h-screen bg-transparent">
+      <AuroraBackground className="opacity-70 z-0" />
 
       {/* Header */}
-      <div className="relative z-10 border-b border-gray-200 bg-white sticky top-0">
+      <div className="relative z-10 bg-transparent sticky top-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center justify-between">
-            <img src="/feud-logo.png" alt="Feud" className="h-8 w-auto" />
+            <img src="/feud-logo.png" alt="Feud" className="h-14 w-auto" />
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-2 rounded-full border border-gray-200 px-3 py-1 text-xs font-medium text-gray-600">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/20 px-3 py-1 text-xs font-medium text-gray-600">
                 <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 Live Feud
               </span>
@@ -463,20 +463,15 @@ export default function FeudPublic() {
       {!loading && feud && (
         <div className="space-y-12">
           {/* Hero Product Section */}
-          <div className="relative bg-white rounded-3xl shadow-xl shadow-slate-200/50 overflow-hidden">
-            {/* Decorative, subtle spotlights */}
-            <div className="pointer-events-none absolute inset-0">
-              <div className="absolute -top-20 -left-20 h-72 w-72 rounded-full bg-gradient-to-br from-gray-100 to-white blur-3xl" />
-              <div className="absolute -bottom-24 -right-16 h-96 w-96 rounded-full bg-gradient-to-tl from-gray-100 to-white blur-3xl" />
-            </div>
+          <div className="relative bg-transparent rounded-3xl shadow-none overflow-hidden">
             <div className="relative grid grid-cols-1 gap-0">
               {/* Left: Media Gallery */}
-              <div className="p-8 lg:p-12 bg-white max-w-3xl mx-auto">
+              <div className="p-8 lg:p-12 bg-transparent max-w-3xl mx-auto">
                 {mediaItems.length > 0 ? (
                   <div className="space-y-6">
                     {/* Title above media */}
                     <div className="text-center max-w-3xl mx-auto">
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 mb-3 shadow-sm">
+                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-transparent text-gray-700 mb-3">
                         {feud.status === 'active' ? 'Live Now' : feud.status}
                       </span>
                       <h1 className="text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
@@ -486,12 +481,12 @@ export default function FeudPublic() {
                         {feud.description || "Enter this Feud for a chance to win this incredible prize!"}
                       </p>
                     </div>
-                    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-white to-gray-50 shadow-lg transition-shadow max-w-2xl mx-auto">
+                    <div className="relative overflow-hidden rounded-2xl bg-transparent shadow-none transition-shadow max-w-2xl mx-auto">
                       {mediaItems[activeMediaIndex]?.isVideo ? (
                         <video
                           key={mediaItems[activeMediaIndex].key}
                           src={mediaItems[activeMediaIndex].url}
-                          className="w-full aspect-square object-contain bg-gray-50"
+                          className="w-full aspect-square object-contain bg-transparent"
                           muted
                           loop
                           autoPlay
@@ -503,7 +498,7 @@ export default function FeudPublic() {
                           key={mediaItems[activeMediaIndex].key}
                           src={mediaItems[activeMediaIndex].url}
                           alt="Prize item"
-                          className="w-full aspect-square object-contain bg-gray-50"
+                          className="w-full aspect-square object-contain bg-transparent"
                         />
                       )}
                       {mediaItems.length > 1 && (
@@ -517,7 +512,7 @@ export default function FeudPublic() {
                                   : activeMediaIndex - 1
                               )
                             }
-                            className="bg-white/90 hover:bg-white text-gray-900 p-2 rounded-full shadow-md border border-gray-200 transition"
+                            className="bg-white/10 hover:bg-white/20 text-gray-900 p-2 rounded-full border border-white/20 transition"
                             aria-label="Previous media"
                           >
                             <ChevronLeft size={24} />
@@ -531,7 +526,7 @@ export default function FeudPublic() {
                                   : activeMediaIndex + 1
                               )
                             }
-                            className="bg-white/90 hover:bg-white text-gray-900 p-2 rounded-full shadow-md border border-gray-200 transition"
+                            className="bg-white/10 hover:bg-white/20 text-gray-900 p-2 rounded-full border border-white/20 transition"
                             aria-label="Next media"
                           >
                             <ChevronRight size={24} />
@@ -541,7 +536,7 @@ export default function FeudPublic() {
                     </div>
 
                     {mediaItems.length > 1 && (
-                      <div className="flex gap-3 overflow-x-auto pb-2">
+                      <div className="flex justify-center gap-3 overflow-x-auto pb-2">
                         {mediaItems.map((media, idx) => (
                           <button
                             type="button"
@@ -570,7 +565,7 @@ export default function FeudPublic() {
                     )}
                   </div>
                 ) : (
-                  <div className="aspect-square rounded-xl bg-gray-100 border border-gray-200 flex items-center justify-center">
+                  <div className="aspect-square rounded-xl bg-transparent border border-white/10 flex items-center justify-center">
                     <div className="text-center">
                       <div className="text-gray-500 text-sm font-medium">No media available</div>
                     </div>
@@ -579,13 +574,13 @@ export default function FeudPublic() {
               </div>
 
               {/* Right: Product Info */}
-              <div className="p-8 lg:p-12 flex flex-col bg-white max-w-3xl mx-auto text-center">
+              <div className="p-8 lg:p-12 flex flex-col max-w-3xl mx-auto text-center rounded-3xl bg-white/80 backdrop-blur-sm shadow-sm">
                 <div className="flex-1 space-y-8">
                   {/* Title & Description (hidden - moved above media) */}
                   <div className="hidden">
                     <div className="mb-4">
                       <div className="flex-1">
-                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 mb-3 shadow-sm mx-auto">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-transparent text-gray-700 mb-3 mx-auto">
                           {feud.status === 'active' ? 'Live Now' : feud.status}
                         </span>
                         <h1 className="text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
@@ -604,7 +599,10 @@ export default function FeudPublic() {
                       <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-500">Specifications</h3>
                       <div className="grid grid-cols-2 gap-4">
                         {feud.item_specifics.map((item, idx) => (
-                          <div key={item.id || idx} className="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow">
+                          <div
+                            key={item.id || idx}
+                            className="rounded-xl p-4 bg-white/90 backdrop-blur-sm shadow-sm"
+                          >
                             <div className="text-xs font-medium text-gray-500 mb-1">{item.label || "Label"}</div>
                             <div className="text-sm font-semibold text-gray-900">{item.value || "--"}</div>
                           </div>
@@ -614,13 +612,13 @@ export default function FeudPublic() {
                   )}
 
                   {/* Meta Info */}
-                  <div className="grid grid-cols-3 gap-6 py-6 border-y border-gray-200">
+                  <div className="grid grid-cols-3 gap-6 py-6">
                     <div className="text-center">
                       <div className="text-2xl font-bold text-gray-900">{playersCount || 0}</div>
                       <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Players</div>
                     </div>
-                    <div className="text-center border-x border-gray-200">
-                      <div className="text-2xl font-bold text-gray-900">
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-orange-500">
                         ${Number(feud?.entry_fee_usd || 0).toLocaleString()}
                       </div>
                       <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Entry Fee</div>
@@ -639,7 +637,7 @@ export default function FeudPublic() {
                   </div>
 
                   {/* Seller Info */}
-                  <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-xl border border-gray-200">
+                  <div className="flex items-center gap-4 p-4 rounded-xl bg-white/90 backdrop-blur-sm shadow-sm">
                     <div className="h-12 w-12 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold text-lg shadow-lg">
                       {(sellerProfile.username || sellerProfile.name || "?")[0].toUpperCase()}
                     </div>
@@ -656,7 +654,7 @@ export default function FeudPublic() {
           </div>
 
           {/* Game Challenge Section */}
-          <div className="relative overflow-hidden bg-white rounded-3xl border border-gray-200 p-8 lg:p-12">
+          <div className="relative overflow-hidden bg-transparent rounded-3xl border border-transparent p-8 lg:p-12">
             <div className="relative z-10">
               <div className="flex items-center gap-3 mb-6">
                 <div className="h-1 w-12 bg-gray-900 rounded-full" />
@@ -675,23 +673,23 @@ export default function FeudPublic() {
                   {gameLoading && <Loading />}
 
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="bg-white rounded-xl p-4 shadow-sm">
+                    <div className="bg-transparent rounded-xl p-4 border border-white/10 shadow-none">
                       <div className="text-2xl font-bold text-gray-900">{playersCount || 0}</div>
                       <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Active Players</div>
                     </div>
-                    <div className="bg-white rounded-xl p-4 shadow-sm">
+                    <div className="bg-transparent rounded-xl p-4 border border-white/10 shadow-none">
                       <div className="text-2xl font-bold text-gray-900">
                         {bestEntry ? formatTimeMs(bestEntry.best_time_ms) : "--"}
                       </div>
                       <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Best Score</div>
                     </div>
-                    <div className="bg-white rounded-xl p-4 shadow-sm">
+                    <div className="bg-transparent rounded-xl p-4 border border-white/10 shadow-none">
                       <div className="text-2xl font-bold text-gray-900">
                         {game?.levels_count ?? game?.level_count ?? "--"}
                       </div>
                       <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Levels</div>
                     </div>
-                    <div className="bg-white rounded-xl p-4 shadow-sm">
+                    <div className="bg-transparent rounded-xl p-4 border border-white/10 shadow-none">
                       <div className="text-2xl font-bold text-gray-900">
                         {game?.avg_duration_minutes ?? game?.average_duration_minutes ?? game?.avg_duration ?? "--"}
                       </div>
@@ -699,37 +697,40 @@ export default function FeudPublic() {
                     </div>
                   </div>
 
-                  <button
+                  <HoverBorderGradient
+                    as="button"
                     type="button"
                     onClick={handlePlayNowClick}
                     disabled={!canPlayGame}
+                    containerClassName={cn(
+                      "w-full lg:w-auto",
+                      !canPlayGame && "opacity-60 pointer-events-none"
+                    )}
                     className={cn(
-                      "w-full lg:w-auto px-8 py-4 rounded-lg text-base font-semibold transition-all duration-200",
-                      canPlayGame
-                        ? "bg-gray-900 text-white hover:bg-black hover:shadow-lg hover:-translate-y-0.5"
-                        : "bg-gray-200 text-gray-500 cursor-not-allowed"
+                      "px-8 py-4 text-base font-semibold rounded-[inherit]",
+                      canPlayGame ? "bg-gray-900 text-white" : "bg-gray-200 text-gray-500"
                     )}
                   >
                     {canPlayGame ? "Play Now" : "Register to Unlock"}
-                  </button>
+                  </HoverBorderGradient>
                   {!canPlayGame && (
                     <p className="text-sm text-gray-500">Complete registration below to access the game</p>
                   )}
                 </div>
 
                 <div className="relative">
-                      <div className="relative overflow-hidden rounded-xl bg-gray-50">
+                      <div className="relative overflow-hidden rounded-xl bg-transparent">
                     {gamePreviewUrl ? (
                       <video
                         src={gamePreviewUrl}
-                        className="w-full aspect-video object-contain bg-gray-50"
+                        className="w-full aspect-video object-contain bg-transparent"
                         muted
                         autoPlay
                         loop
                         playsInline
                       />
                     ) : (
-                      <div className="aspect-video bg-gray-100 flex items-center justify-center">
+                      <div className="aspect-video bg-transparent flex items-center justify-center">
                         <div className="text-gray-500 text-sm">Game preview unavailable</div>
                       </div>
                     )}
@@ -740,8 +741,8 @@ export default function FeudPublic() {
           </div>
 
           {/* Registration Section */}
-          <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden" ref={registrationSectionRef}>
-            <div className="p-8 border-b border-gray-200">
+          <div className="bg-transparent rounded-3xl border border-transparent overflow-hidden" ref={registrationSectionRef}>
+            <div className="p-8 border-b border-transparent">
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div>
                   <h3 className="text-2xl lg:text-3xl font-bold mb-1 text-gray-900">
@@ -754,7 +755,7 @@ export default function FeudPublic() {
                   </p>
                 </div>
                 {!registrationSummary && (
-                  <div className="rounded-xl px-6 py-4 text-center border border-gray-200 bg-gray-50">
+                  <div className="rounded-xl px-6 py-4 text-center border border-white/10 bg-transparent">
                     <div className="text-xs font-medium text-gray-600">Entry Fee</div>
                     <div className="text-3xl font-bold mt-1 text-gray-900">
                       ${Number(feud?.entry_fee_usd || 0).toLocaleString()}
@@ -827,21 +828,31 @@ export default function FeudPublic() {
                     </div>
                   )}
                   <div className="md:col-span-2 flex flex-wrap gap-3">
-                    <button
+                    <HoverBorderGradient
+                      as="button"
                       type="submit"
                       disabled={registrationSubmitting}
-                      className="inline-flex items-center rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-black disabled:opacity-60"
+                      containerClassName={cn(
+                        "inline-flex",
+                        registrationSubmitting && "opacity-60 pointer-events-none"
+                      )}
+                      className="bg-gray-900 text-white px-4 py-2 text-sm font-semibold rounded-[inherit]"
                     >
                       {registrationSubmitting ? "Validating..." : "Continue to payment"}
-                    </button>
-                    <button
+                    </HoverBorderGradient>
+                    <HoverBorderGradient
+                      as="button"
                       type="button"
                       onClick={handleTestRegistration}
                       disabled={registrationSubmitting}
-                      className="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 disabled:opacity-60"
+                      containerClassName={cn(
+                        "inline-flex",
+                        registrationSubmitting && "opacity-60 pointer-events-none"
+                      )}
+                      className="bg-white/90 text-gray-700 px-4 py-2 text-sm font-semibold border border-gray-200 rounded-[inherit]"
                     >
                       {registrationSubmitting ? "Applying..." : "Register (test - bypass payment)"}
-                    </button>
+                    </HoverBorderGradient>
                   </div>
                 </form>
               )}
@@ -1148,10 +1159,10 @@ export default function FeudPublic() {
           </div>
 
           {/* Leaderboard Section */}
-          <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden">
+          <div className="bg-transparent rounded-3xl border border-transparent overflow-hidden">
             <div className="flex items-center gap-3 text-gray-700 uppercase text-xs tracking-wide px-8 pt-8">
               <span className="text-gray-700">Leaderboard</span>
-              <div className="flex-1 border-t border-gray-200" />
+              <div className="flex-1 border-t border-white/10" />
             </div>
 
             <section className="p-6 lg:p-8">
@@ -1162,7 +1173,7 @@ export default function FeudPublic() {
                 <div className="text-sm text-gray-500">Showing latest {leaderboard.length} of {playersCount} players</div>
               </div>
               {bestEntry && (
-                <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 flex items-center justify-between">
+                <div className="mt-3 rounded-lg border border-white/10 bg-transparent px-4 py-3 flex items-center justify-between">
                   <div>
                     <p className="text-xs uppercase tracking-wide text-gray-600">Live best score</p>
                     <p className="text-lg font-semibold text-gray-900">
@@ -1178,7 +1189,7 @@ export default function FeudPublic() {
               {leaderboardLoading && <div className="mt-4"><Loading /></div>}
               {!leaderboardLoading && (
                 <div className="mt-4">
-                  <div className="grid grid-cols-3 px-4 py-3 text-xs font-semibold text-gray-600 border-b bg-gray-50">
+                  <div className="grid grid-cols-3 px-4 py-3 text-xs font-semibold text-gray-600 border-b border-white/10 bg-transparent">
                     <div>Rank</div>
                     <div>Username</div>
                     <div>Score</div>
@@ -1187,7 +1198,7 @@ export default function FeudPublic() {
                     <div className="p-4 text-sm text-gray-600">No attempts yet.</div>
                   ) : (
                     leaderboard.slice(0, 10).map((entry, idx) => (
-                      <div key={entry.id || idx} className="grid grid-cols-3 px-4 py-3 text-sm text-gray-900 border-b last:border-b-0 odd:bg-white even:bg-gray-50">
+                      <div key={entry.id || idx} className="grid grid-cols-3 px-4 py-3 text-sm text-gray-900 border-b border-white/10 last:border-b-0">
                         <div>#{idx + 1}</div>
                         <div>{entry.username || `User #${entry.user_id}`}</div>
                         <div>{formatTimeMs(entry.best_time_ms)}</div>
@@ -1216,7 +1227,7 @@ export default function FeudPublic() {
             <button
               type="button"
               onClick={() => setPlayVisible(false)}
-              className="absolute top-4 right-4 z-10 bg-white hover:bg-gray-100 text-gray-900 rounded-full p-2 shadow-lg transition"
+              className="absolute top-4 right-4 z-10 bg-white/10 hover:bg-white/20 text-gray-900 rounded-full p-2 transition"
               aria-label="Close game"
             >
               <X size={24} />
@@ -1230,7 +1241,7 @@ export default function FeudPublic() {
                 allowFullScreen
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center bg-white rounded-lg">
+              <div className="w-full h-full flex items-center justify-center bg-transparent rounded-lg">
                 <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                   Game URL is missing or invalid. Please contact support.
                 </div>
