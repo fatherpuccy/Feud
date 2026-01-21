@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Pencil, X } from "lucide-react";
+import { Pencil, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import FeudCheckoutModal from "../components/FeudCheckoutModal";
@@ -16,6 +16,7 @@ import { cn } from "../lib/utils";
 import { useAuth } from "../hooks/useAuth";
 import { getPlayUrl } from "../lib/gamePlayUrl";
 import { Footer } from "../components/ui/footer";
+import AuroraBackground from "../components/AuroraBackground";
 
 const formatTimeMs = (value) => {
   const n = Number(value);
@@ -48,32 +49,6 @@ const resolveVideoUrl = (video) => {
   return resolveImageUrl(video?.url || video?.path);
 };
 
-const AuroraBackground = ({ isDarkMode }) => {
-  const lightGradient = `
-    radial-gradient(ellipse 85% 65% at 8% 8%, rgba(175, 109, 255, 0.42), transparent 60%),
-    radial-gradient(ellipse 75% 60% at 75% 35%, rgba(255, 235, 170, 0.55), transparent 62%),
-    radial-gradient(ellipse 70% 60% at 15% 80%, rgba(255, 100, 180, 0.40), transparent 62%),
-    radial-gradient(ellipse 70% 60% at 92% 92%, rgba(120, 190, 255, 0.45), transparent 62%),
-    linear-gradient(180deg, #f7eaff 0%, #fde2ea 100%)
-  `;
-
-  const darkGradient = `
-    radial-gradient(ellipse 85% 65% at 8% 8%, rgba(100, 60, 180, 0.35), transparent 60%),
-    radial-gradient(ellipse 75% 60% at 75% 35%, rgba(200, 150, 80, 0.30), transparent 62%),
-    radial-gradient(ellipse 70% 60% at 15% 80%, rgba(200, 60, 120, 0.28), transparent 62%),
-    radial-gradient(ellipse 70% 60% at 92% 92%, rgba(80, 140, 200, 0.32), transparent 62%),
-    linear-gradient(180deg, #1a1a2e 0%, #16213e 100%)
-  `;
-
-  return (
-    <div
-      className="absolute inset-0 z-0"
-      style={{
-        background: isDarkMode ? darkGradient : lightGradient,
-      }}
-    />
-  );
-};
 
 const VISIT_SESSION_KEY = "feud_visit_session_id";
 
@@ -117,7 +92,6 @@ export default function FeudPublic() {
   const [registrationSubmitting, setRegistrationSubmitting] = useState(false);
   const [registrationSummary, setRegistrationSummary] = useState(null);
   const [chatEmail, setChatEmail] = useState("");
-  const [isDarkMode, setIsDarkMode] = useState(false);
   const registrationSectionRef = useRef(null);
   const [playNotice, setPlayNotice] = useState("");
   const registrationInputRefs = useRef({});
@@ -128,25 +102,7 @@ export default function FeudPublic() {
   const playUrl = useMemo(() => getPlayUrl(game), [game]);
   const canPlayGame = Boolean(registrationSummary);
 
-  useEffect(() => {
-    const checkDark = () =>
-      typeof document !== 'undefined' &&
-      (document.documentElement.classList.contains('dark-mode') ||
-        document.documentElement.classList.contains('dark'));
-
-    setIsDarkMode(checkDark());
-
-    const observer =
-      typeof MutationObserver !== 'undefined'
-        ? new MutationObserver(() => setIsDarkMode(checkDark()))
-        : null;
-
-    if (observer && typeof document !== 'undefined') {
-      observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    }
-
-    return () => observer?.disconnect();
-  }, []);
+  // Dark-mode detection removed (not used by current overlay)
 
   useEffect(() => {
     const root = document.documentElement;
@@ -333,10 +289,6 @@ export default function FeudPublic() {
     return { avatar, name, username, id: sellerId };
   }, [feud?.seller_user, feud?.user, feud?.user_id]);
 
-  const selectedTemplate = useMemo(() => {
-    const template = feud?.appearance?.template || feud?.appearance_config?.template || 'classic';
-    return template;
-  }, [feud?.appearance, feud?.appearance_config]);
 
   const updateRegistration = (field, value) => {
     setRegistration((prev) => ({ ...prev, [field]: value }));
@@ -359,17 +311,7 @@ export default function FeudPublic() {
     setPlayVisible(true);
   };
 
-  const templateProps = {
-    feud,
-    sellerProfile,
-    mediaItems,
-    activeMediaIndex,
-    setActiveMediaIndex,
-    formatDateTime,
-    canConfirm,
-    onPlayNow: handlePlayNowClick,
-    canPlayGame,
-  };
+  // Removed unused template configuration props
 
   const validateRegistrationFields = () => {
     const missing = ["name", "email", "address", "phone", "username"].filter(
@@ -475,7 +417,7 @@ export default function FeudPublic() {
   if (feud?.status === "closed") {
     return (
       <div className="relative overflow-hidden min-h-screen">
-        <AuroraBackground isDarkMode={isDarkMode} />
+        <AuroraBackground className="opacity-70" />
         <div className="relative z-10 flex flex-col items-center justify-center min-h-screen w-full px-4">
           <img src="/feud-logo.png" alt="Feud logo" className="h-32 w-auto mb-8" />
           <h1 className="text-4xl font-bold text-center text-gray-800 dark:text-gray-100">
@@ -487,153 +429,344 @@ export default function FeudPublic() {
   }
 
   return (
-    <div className="relative overflow-hidden min-h-screen">
-      <AuroraBackground isDarkMode={isDarkMode} />
-      <div className="relative z-10 w-full px-4 sm:px-6 lg:px-10 py-2">
-      <div className="flex flex-col gap-2">
-        <div className="flex justify-center relative">
-          <img src="/feud-logo.png" alt="Feud logo" className="h-16 w-auto" />
+    <div className="relative overflow-hidden min-h-screen bg-white">
+      <AuroraBackground className="opacity-70" />
+
+      {/* Header */}
+      <div className="relative z-10 border-b border-gray-200 bg-white sticky top-0">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex items-center justify-between">
+            <img src="/feud-logo.png" alt="Feud" className="h-8 w-auto" />
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-gray-200 px-3 py-1 text-xs font-medium text-gray-600">
+                <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                Live Feud
+              </span>
+            </div>
+          </div>
         </div>
-        <div className="border-t border-gray-200" />
       </div>
 
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {error && <div className="mt-6"><ErrorAlert error={error} /></div>}
       {loading && <Loading />}
 
       {!loading && feud && (
-        <>
-          <div className="flex items-center gap-3 text-gray-500 uppercase text-xs tracking-[0.28em] px-1 mt-10">
-            <span className="text-gray-500">Game</span>
-            <div className="flex-1 border-t border-gray-200" />
-          </div>
-
-          {/* Game */}
-          <section className="p-6">
-            <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-stretch">
-              <div className="flex flex-col h-full gap-4 lg:gap-6">
-                <div className="space-y-2">
-                  <h2 className="text-2xl font-bold text-gray-900">{game?.title || "Game details"}</h2>
-                    <p className="text-gray-700">{game?.description || "Game information not available."}</p>
-                    {gameError && <div className="text-sm text-red-600">Unable to load game details.</div>}
-                    {gameLoading && <Loading />}
-                  </div>
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 mt-1 items-start">
-                    <div className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2">
-                      <p className="text-xs uppercase text-gray-500">Players</p>
-                      <p className="text-lg font-semibold text-gray-900">{playersCount || 0}</p>
-                    </div>
-                    <div className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2">
-                      <p className="text-xs uppercase text-gray-500">Best score</p>
-                      <p className="text-lg font-semibold text-gray-900">
-                        {bestEntry ? formatTimeMs(bestEntry.best_time_ms) : "--"}
+        <div className="space-y-12">
+          {/* Hero Product Section */}
+          <div className="relative bg-white rounded-3xl shadow-xl shadow-slate-200/50 overflow-hidden">
+            {/* Decorative, subtle spotlights */}
+            <div className="pointer-events-none absolute inset-0">
+              <div className="absolute -top-20 -left-20 h-72 w-72 rounded-full bg-gradient-to-br from-gray-100 to-white blur-3xl" />
+              <div className="absolute -bottom-24 -right-16 h-96 w-96 rounded-full bg-gradient-to-tl from-gray-100 to-white blur-3xl" />
+            </div>
+            <div className="relative grid grid-cols-1 gap-0">
+              {/* Left: Media Gallery */}
+              <div className="p-8 lg:p-12 bg-white max-w-3xl mx-auto">
+                {mediaItems.length > 0 ? (
+                  <div className="space-y-6">
+                    {/* Title above media */}
+                    <div className="text-center max-w-3xl mx-auto">
+                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 mb-3 shadow-sm">
+                        {feud.status === 'active' ? 'Live Now' : feud.status}
+                      </span>
+                      <h1 className="text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
+                        {feud.title}
+                      </h1>
+                      <p className="mt-3 text-base lg:text-lg text-gray-600 leading-relaxed">
+                        {feud.description || "Enter this Feud for a chance to win this incredible prize!"}
                       </p>
                     </div>
-                    <div className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2">
-                      <p className="text-xs uppercase text-gray-500">Game</p>
-                      <p className="text-lg font-semibold text-gray-900">
-                        {game?.title || feud.game_id || "TBD"}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2">
-                      <p className="text-xs uppercase text-gray-500">Levels</p>
-                      <p className="text-lg font-semibold text-gray-900">
-                        {game?.levels_count ?? game?.level_count ?? "--"}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2">
-                      <p className="text-xs uppercase text-gray-500">Avg duration</p>
-                      <p className="text-lg font-semibold text-gray-900">
-                        {game?.avg_duration_minutes ??
-                        game?.average_duration_minutes ??
-                        game?.avg_duration ??
-                        "--"}{" "}
-                        {game?.avg_duration_minutes || game?.average_duration_minutes || game?.avg_duration ? "min" : ""}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handlePlayNowClick}
-                      disabled={!canPlayGame}
-                      aria-disabled={!canPlayGame}
-                      className={cn(
-                        "col-span-2 md:col-span-3 lg:col-span-5 mt-6 inline-flex items-center justify-center rounded-lg px-8 py-4 text-lg font-semibold shadow-sm transition",
-                        canPlayGame
-                          ? "bg-orange-500 text-white hover:bg-orange-600"
-                          : "bg-gray-200 text-gray-500 cursor-not-allowed"
+                    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-white to-gray-50 shadow-lg transition-shadow max-w-2xl mx-auto">
+                      {mediaItems[activeMediaIndex]?.isVideo ? (
+                        <video
+                          key={mediaItems[activeMediaIndex].key}
+                          src={mediaItems[activeMediaIndex].url}
+                          className="w-full aspect-square object-contain bg-gray-50"
+                          muted
+                          loop
+                          autoPlay
+                          playsInline
+                          controls
+                        />
+                      ) : (
+                        <img
+                          key={mediaItems[activeMediaIndex].key}
+                          src={mediaItems[activeMediaIndex].url}
+                          alt="Prize item"
+                          className="w-full aspect-square object-contain bg-gray-50"
+                        />
                       )}
-                    >
-                      {canPlayGame ? "Play now" : "Register to play"}
-                    </button>
-                    {!canPlayGame && (
-                      <p className="col-span-2 md:col-span-3 lg:col-span-5 text-center text-sm text-gray-600">
-                        Complete the registration below to unlock the game.
-                      </p>
+                      {mediaItems.length > 1 && (
+                        <div className="absolute inset-0 flex items-center justify-between p-4">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setActiveMediaIndex(
+                                activeMediaIndex === 0
+                                  ? mediaItems.length - 1
+                                  : activeMediaIndex - 1
+                              )
+                            }
+                            className="bg-white/90 hover:bg-white text-gray-900 p-2 rounded-full shadow-md border border-gray-200 transition"
+                            aria-label="Previous media"
+                          >
+                            <ChevronLeft size={24} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setActiveMediaIndex(
+                                activeMediaIndex === mediaItems.length - 1
+                                  ? 0
+                                  : activeMediaIndex + 1
+                              )
+                            }
+                            className="bg-white/90 hover:bg-white text-gray-900 p-2 rounded-full shadow-md border border-gray-200 transition"
+                            aria-label="Next media"
+                          >
+                            <ChevronRight size={24} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {mediaItems.length > 1 && (
+                      <div className="flex gap-3 overflow-x-auto pb-2">
+                        {mediaItems.map((media, idx) => (
+                          <button
+                            type="button"
+                            key={media.key || idx}
+                            onClick={() => setActiveMediaIndex(idx)}
+                            className={`relative overflow-hidden rounded-lg flex-shrink-0 w-20 h-20 transition-transform duration-200 ${
+                              idx === activeMediaIndex
+                                ? "shadow-md"
+                                : "hover:scale-105"
+                            }`}
+                          >
+                            {media.isVideo ? (
+                              <video
+                                src={media.url}
+                                className="h-full w-full object-cover"
+                                muted
+                                loop
+                                playsInline
+                              />
+                            ) : (
+                              <img src={media.url} alt="Thumbnail" className="h-full w-full object-cover" />
+                            )}
+                          </button>
+                        ))}
+                      </div>
                     )}
                   </div>
+                ) : (
+                  <div className="aspect-square rounded-xl bg-gray-100 border border-gray-200 flex items-center justify-center">
+                    <div className="text-center">
+                      <div className="text-gray-500 text-sm font-medium">No media available</div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Right: Product Info */}
+              <div className="p-8 lg:p-12 flex flex-col bg-white max-w-3xl mx-auto text-center">
+                <div className="flex-1 space-y-8">
+                  {/* Title & Description (hidden - moved above media) */}
+                  <div className="hidden">
+                    <div className="mb-4">
+                      <div className="flex-1">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 mb-3 shadow-sm mx-auto">
+                          {feud.status === 'active' ? 'Live Now' : feud.status}
+                        </span>
+                        <h1 className="text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
+                          {feud.title}
+                        </h1>
+                      </div>
+                    </div>
+                    <p className="text-base lg:text-lg text-gray-600 leading-relaxed">
+                      {feud.description || "Enter this Feud for a chance to win this incredible prize!"}
+                    </p>
+                  </div>
+
+                  {/* Specifications */}
+                  {Array.isArray(feud.item_specifics) && feud.item_specifics.length > 0 && (
+                    <div className="space-y-4">
+                      <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-500">Specifications</h3>
+                      <div className="grid grid-cols-2 gap-4">
+                        {feud.item_specifics.map((item, idx) => (
+                          <div key={item.id || idx} className="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow">
+                            <div className="text-xs font-medium text-gray-500 mb-1">{item.label || "Label"}</div>
+                            <div className="text-sm font-semibold text-gray-900">{item.value || "--"}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Meta Info */}
+                  <div className="grid grid-cols-3 gap-6 py-6 border-y border-gray-200">
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-gray-900">{playersCount || 0}</div>
+                      <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Players</div>
+                    </div>
+                    <div className="text-center border-x border-gray-200">
+                      <div className="text-2xl font-bold text-gray-900">
+                        ${Number(feud?.entry_fee_usd || 0).toLocaleString()}
+                      </div>
+                      <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Entry Fee</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-sm font-semibold text-gray-900">{formatDateTime(feud.end_time)}</div>
+                      <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Ends</div>
+                    </div>
+                  </div>
+
+                  {/* Trust row */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm text-gray-600">
+                    <div className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-gray-400" /> Secure checkout</div>
+                    <div className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-gray-400" /> Referral retries available</div>
+                    <div className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-gray-400" /> Hosted by seller</div>
+                  </div>
+
+                  {/* Seller Info */}
+                  <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-xl border border-gray-200">
+                    <div className="h-12 w-12 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold text-lg shadow-lg">
+                      {(sellerProfile.username || sellerProfile.name || "?")[0].toUpperCase()}
+                    </div>
+                    <div className="flex-1">
+                      <div className="text-xs text-gray-500">Hosted by</div>
+                      <div className="text-sm font-semibold text-gray-900">
+                        {sellerProfile.username || sellerProfile.name || "Anonymous"}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Game Challenge Section */}
+          <div className="relative overflow-hidden bg-white rounded-3xl border border-gray-200 p-8 lg:p-12">
+            <div className="relative z-10">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="h-1 w-12 bg-gray-900 rounded-full" />
+                <h2 className="text-sm font-bold uppercase tracking-wider text-gray-900">The Challenge</h2>
+              </div>
+
+              <div className="grid lg:grid-cols-[1.5fr_1fr] gap-8 items-center">
+                <div className="space-y-6">
+                  <h3 className="text-3xl lg:text-4xl font-bold text-gray-900 leading-tight">
+                    {game?.title || "Ultimate Gaming Challenge"}
+                  </h3>
+                  <p className="text-base lg:text-lg text-gray-600 leading-relaxed">
+                    {game?.description || "Compete in this thrilling game challenge for a chance to win the grand prize!"}
+                  </p>
+                  {gameError && <div className="text-sm text-red-600">Unable to load game details.</div>}
+                  {gameLoading && <Loading />}
+
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="bg-white rounded-xl p-4 shadow-sm">
+                      <div className="text-2xl font-bold text-gray-900">{playersCount || 0}</div>
+                      <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Active Players</div>
+                    </div>
+                    <div className="bg-white rounded-xl p-4 shadow-sm">
+                      <div className="text-2xl font-bold text-gray-900">
+                        {bestEntry ? formatTimeMs(bestEntry.best_time_ms) : "--"}
+                      </div>
+                      <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Best Score</div>
+                    </div>
+                    <div className="bg-white rounded-xl p-4 shadow-sm">
+                      <div className="text-2xl font-bold text-gray-900">
+                        {game?.levels_count ?? game?.level_count ?? "--"}
+                      </div>
+                      <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Levels</div>
+                    </div>
+                    <div className="bg-white rounded-xl p-4 shadow-sm">
+                      <div className="text-2xl font-bold text-gray-900">
+                        {game?.avg_duration_minutes ?? game?.average_duration_minutes ?? game?.avg_duration ?? "--"}
+                      </div>
+                      <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Avg Time (min)</div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handlePlayNowClick}
+                    disabled={!canPlayGame}
+                    className={cn(
+                      "w-full lg:w-auto px-8 py-4 rounded-lg text-base font-semibold transition-all duration-200",
+                      canPlayGame
+                        ? "bg-gray-900 text-white hover:bg-black hover:shadow-lg hover:-translate-y-0.5"
+                        : "bg-gray-200 text-gray-500 cursor-not-allowed"
+                    )}
+                  >
+                    {canPlayGame ? "Play Now" : "Register to Unlock"}
+                  </button>
+                  {!canPlayGame && (
+                    <p className="text-sm text-gray-500">Complete registration below to access the game</p>
+                  )}
                 </div>
 
-                <div className="w-full max-w-xl lg:justify-self-end">
-                  <div className="w-full h-full overflow-hidden rounded-xl border border-gray-200 bg-black/5">
+                <div className="relative">
+                      <div className="relative overflow-hidden rounded-xl bg-gray-50">
                     {gamePreviewUrl ? (
                       <video
                         src={gamePreviewUrl}
-                        className="w-full h-full object-cover pointer-events-none select-none"
+                        className="w-full aspect-video object-contain bg-gray-50"
                         muted
                         autoPlay
                         loop
                         playsInline
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center text-sm text-gray-500">Preview video unavailable</div>
+                      <div className="aspect-video bg-gray-100 flex items-center justify-center">
+                        <div className="text-gray-500 text-sm">Game preview unavailable</div>
+                      </div>
                     )}
                   </div>
                 </div>
               </div>
-            </section>
-
-            <div className="flex items-center gap-3 text-gray-500 uppercase text-xs tracking-[0.28em] px-1">
-              <span className="text-gray-500">Registration</span>
-              <div className="flex-1 border-t border-gray-200" />
             </div>
+          </div>
 
-            {/* Registration */}
-            <section className="p-6" ref={registrationSectionRef}>
-              <div className="flex items-center justify-between">
+          {/* Registration Section */}
+          <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden" ref={registrationSectionRef}>
+            <div className="p-8 border-b border-gray-200">
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div>
-                  <h3 className="text-2xl font-bold text-emerald-600">
-                    {registrationSummary ? "Registration summary" : "Join this Feud"}
+                  <h3 className="text-2xl lg:text-3xl font-bold mb-1 text-gray-900">
+                    {registrationSummary ? "You're Registered!" : "Join the Feud"}
                   </h3>
-                  <p className="text-gray-600">
+                  <p className="text-sm text-gray-600">
                     {registrationSummary
-                      ? "You're all set. Review your details below."
-                      : "Provide your details and complete a secure payment to enter."}
+                      ? "Your entry is confirmed. Review your details below."
+                      : "Register now to compete for this amazing prize"}
                   </p>
                 </div>
                 {!registrationSummary && (
-                  <div className="text-right">
-                    <p className="text-sm text-gray-500">Entry fee</p>
-                    <p className="text-3xl font-semibold text-emerald-600">
-                      {feud?.entry_fee_usd != null ? `$${Number(feud.entry_fee_usd).toLocaleString()}` : "--"}
-                    </p>
+                  <div className="rounded-xl px-6 py-4 text-center border border-gray-200 bg-gray-50">
+                    <div className="text-xs font-medium text-gray-600">Entry Fee</div>
+                    <div className="text-3xl font-bold mt-1 text-gray-900">
+                      ${Number(feud?.entry_fee_usd || 0).toLocaleString()}
+                    </div>
                   </div>
                 )}
               </div>
+            </div>
 
+            <div className="p-8 lg:p-12">
               {!registrationSummary && playNotice && (
-                <div
-                  className="mt-3 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-sm text-orange-800"
-                  role="status"
-                  aria-live="polite"
-                >
+                <div className="mb-6 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-800">
                   {playNotice}
                 </div>
               )}
 
               {!registrationSummary && (
-                <form className="mt-4 grid gap-4 md:grid-cols-2" onSubmit={handleRegistrationSubmit}>
+                <form className="grid gap-6 md:grid-cols-2" onSubmit={handleRegistrationSubmit}>
                   <input
                     ref={(el) => (registrationInputRefs.current.name = el)}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-gray-400"
                     placeholder="Full name"
                     value={registration.name}
                     onChange={(e) => updateRegistration("name", e.target.value)}
@@ -641,7 +774,7 @@ export default function FeudPublic() {
                   />
                   <input
                     ref={(el) => (registrationInputRefs.current.email = el)}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-gray-400"
                     placeholder="Email address"
                     type="email"
                     value={registration.email}
@@ -650,7 +783,7 @@ export default function FeudPublic() {
                   />
                   <input
                     ref={(el) => (registrationInputRefs.current.address = el)}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 md:col-span-2"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-gray-400 md:col-span-2"
                     placeholder="Address"
                     value={registration.address}
                     onChange={(e) => updateRegistration("address", e.target.value)}
@@ -658,7 +791,7 @@ export default function FeudPublic() {
                   />
                   <input
                     ref={(el) => (registrationInputRefs.current.phone = el)}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-gray-400"
                     placeholder="Phone number"
                     value={registration.phone}
                     onChange={(e) => updateRegistration("phone", e.target.value)}
@@ -666,7 +799,7 @@ export default function FeudPublic() {
                   />
                   <input
                     ref={(el) => (registrationInputRefs.current.username = el)}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-gray-400"
                     placeholder="Username"
                     value={registration.username}
                     onChange={(e) => updateRegistration("username", e.target.value)}
@@ -674,7 +807,7 @@ export default function FeudPublic() {
                   />
                   <input
                     ref={(el) => (registrationInputRefs.current.referral_code = el)}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 md:col-span-2"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-gray-400 md:col-span-2"
                     placeholder="Referral code (optional; enter exact code including numbers and capital letters)"
                     value={registration.referral_code}
                     onChange={(e) => updateRegistration("referral_code", e.target.value)}
@@ -688,7 +821,7 @@ export default function FeudPublic() {
                     <button
                       type="submit"
                       disabled={registrationSubmitting}
-                      className="inline-flex items-center rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-60"
+                      className="inline-flex items-center rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-black disabled:opacity-60"
                     >
                       {registrationSubmitting ? "Validating..." : "Continue to payment"}
                     </button>
@@ -696,7 +829,7 @@ export default function FeudPublic() {
                       type="button"
                       onClick={handleTestRegistration}
                       disabled={registrationSubmitting}
-                      className="inline-flex items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 disabled:opacity-60"
+                      className="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 disabled:opacity-60"
                     >
                       {registrationSubmitting ? "Applying..." : "Register (test - bypass payment)"}
                     </button>
@@ -1002,15 +1135,17 @@ export default function FeudPublic() {
                 </div>
               </>
               )}
-            </section>
+            </div>
+          </div>
 
-            <div className="flex items-center gap-3 text-gray-500 uppercase text-xs tracking-[0.28em] px-1">
-              <span className="text-gray-500">Leaderboard</span>
+          {/* Leaderboard Section */}
+          <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden">
+            <div className="flex items-center gap-3 text-gray-700 uppercase text-xs tracking-wide px-8 pt-8">
+              <span className="text-gray-700">Leaderboard</span>
               <div className="flex-1 border-t border-gray-200" />
             </div>
 
-            {/* Leaderboard */}
-            <section className="p-6">
+            <section className="p-6 lg:p-8">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-2xl font-bold text-gray-900">Top attempts</h3>
@@ -1018,9 +1153,9 @@ export default function FeudPublic() {
                 <div className="text-sm text-gray-500">Showing latest {leaderboard.length} of {playersCount} players</div>
               </div>
               {bestEntry && (
-                <div className="mt-3 rounded-lg border border-gray-200 bg-orange-50 px-4 py-3 flex items-center justify-between">
+                <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 flex items-center justify-between">
                   <div>
-                    <p className="text-xs uppercase tracking-[0.2em] text-orange-600">Live best score</p>
+                    <p className="text-xs uppercase tracking-wide text-gray-600">Live best score</p>
                     <p className="text-lg font-semibold text-gray-900">
                       {bestEntry.username || `User #${bestEntry.user_id}`}
                     </p>
@@ -1034,7 +1169,7 @@ export default function FeudPublic() {
               {leaderboardLoading && <div className="mt-4"><Loading /></div>}
               {!leaderboardLoading && (
                 <div className="mt-4">
-                  <div className="grid grid-cols-3 px-4 py-3 text-xs font-semibold text-gray-500 border-b">
+                  <div className="grid grid-cols-3 px-4 py-3 text-xs font-semibold text-gray-600 border-b bg-gray-50">
                     <div>Rank</div>
                     <div>Username</div>
                     <div>Score</div>
@@ -1043,7 +1178,7 @@ export default function FeudPublic() {
                     <div className="p-4 text-sm text-gray-600">No attempts yet.</div>
                   ) : (
                     leaderboard.slice(0, 10).map((entry, idx) => (
-                      <div key={entry.id || idx} className="grid grid-cols-3 px-4 py-3 text-sm text-gray-900 border-b last:border-b-0">
+                      <div key={entry.id || idx} className="grid grid-cols-3 px-4 py-3 text-sm text-gray-900 border-b last:border-b-0 odd:bg-white even:bg-gray-50">
                         <div>#{idx + 1}</div>
                         <div>{entry.username || `User #${entry.user_id}`}</div>
                         <div>{formatTimeMs(entry.best_time_ms)}</div>
@@ -1053,7 +1188,8 @@ export default function FeudPublic() {
                 </div>
               )}
             </section>
-        </>
+          </div>
+        </div>
       )}
 
       <FeudCheckoutModal
@@ -1095,7 +1231,7 @@ export default function FeudPublic() {
         </div>
       )}
 
-      <div className="mt-12">
+      <div className="mt-16 pb-8">
         <Footer
           logo={<img src="/favicon.ico" alt="Feud" className="h-16 w-auto" />}
           brandName="FEUD"
