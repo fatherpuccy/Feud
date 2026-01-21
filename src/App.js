@@ -16,10 +16,11 @@ import { AuthProvider } from './hooks/useAuth';
 import { useAuth } from './hooks/useAuth';
 import ThemeToggle from './components/ThemeToggle';
 import { Sidebar, SidebarBody, SidebarLink, useSidebar } from './components/Sidebar';
-import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings } from 'lucide-react';
+import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings, FileText } from 'lucide-react';
 import { motion } from 'framer-motion';
 import SettingsPage from './pages/Settings';
 import MobileNotice from './pages/MobileNotice';
+import Guidelines from './pages/Guidelines';
 
 function RequireAuth({ children }) {
   const { isAuthenticated } = useAuth();
@@ -36,6 +37,7 @@ function AppSidebarContent() {
     { label: 'Profile', href: '/profile', icon: <User className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Settings', href: '/settings', icon: <Settings className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Winners', href: '/winners', icon: <Trophy className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
+    { label: 'Guidelines', href: '/guidelines', icon: <FileText className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Contact', href: '/contact', icon: <Mail className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Disclaimer', href: '/disclaimer', icon: <Info className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
   ];
@@ -190,6 +192,14 @@ function AppShell() {
         element={(
           <RequireAuth>
             <Winners />
+          </RequireAuth>
+        )}
+      />
+      <Route
+        path="/guidelines"
+        element={(
+          <RequireAuth>
+            <Guidelines />
           </RequireAuth>
         )}
       />

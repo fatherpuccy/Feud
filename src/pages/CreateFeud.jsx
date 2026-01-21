@@ -4,7 +4,6 @@ import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { Loading } from '../components/Loading';
 import { feudCreate, feudGetById, feudUpdate, gameLibraryList, uploadFile } from '../api/feudMarketplaceService';
-import { paymentStripeConnectOnboardingPOST, paymentStripeConnectStatusGET } from '../api/paymentService';
 import { useAuth } from '../hooks/useAuth';
 import resolveImageUrl from '../lib/resolveImageUrl';
 import {
@@ -84,11 +83,6 @@ export default function CreateFeud() {
 
   // Step 3: (Template selection removed)
 
-  const [connectStatus, setConnectStatus] = useState(null);
-  const [connectLoading, setConnectLoading] = useState(false);
-  const [connectError, setConnectError] = useState(null);
-  const [connectTouched, setConnectTouched] = useState(false);
-  const [connectCompleted, setConnectCompleted] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -110,50 +104,6 @@ export default function CreateFeud() {
       cancelled = true;
     };
   }, []);
-
-  useEffect(() => {
-    if (!user) return;
-    let cancelled = false;
-    async function loadConnectStatus() {
-      setConnectLoading(true);
-      setConnectError(null);
-      try {
-        const status = await paymentStripeConnectStatusGET();
-        if (!cancelled) setConnectStatus(status || { connected: false });
-      } catch (e) {
-        if (!cancelled) setConnectError(e);
-      } finally {
-        if (!cancelled) setConnectLoading(false);
-      }
-    }
-    loadConnectStatus();
-    return () => {
-      cancelled = true;
-    };
-  }, [user]);
-
-  useEffect(() => {
-    if (connectStatus?.connected) {
-      setConnectCompleted(true);
-    }
-  }, [connectStatus]);
-
-  const buildDraft = (overrides = {}) => ({
-    step,
-    title,
-    description,
-    itemSpecifics,
-    gameId,
-    endDate,
-    entryFee,
-    existingMedia,
-    ...overrides,
-  });
-
-  const saveDraftToSession = (draft) => {
-    sessionStorage.setItem('feudCreateDraft', JSON.stringify(draft));
-    sessionStorage.setItem('feudConnectReturn', '1');
-  };
 
   // Prefill form when cloning an existing feud (create new with same data)
   useEffect(() => {
@@ -185,41 +135,6 @@ export default function CreateFeud() {
     
     setStep(0);
   }, [cloneFrom, isEditing]);
-
-  // Restore draft if returning from Stripe Connect onboarding
-  useEffect(() => {
-    const shouldRestore = sessionStorage.getItem('feudConnectReturn') === '1';
-    if (!shouldRestore) return;
-    const raw = sessionStorage.getItem('feudCreateDraft');
-    if (raw) {
-      try {
-        const draft = JSON.parse(raw);
-        if (draft) {
-          setTitle(draft.title || '');
-          setDescription(normalizeDescription(draft.description || ''));
-          setItemSpecifics(Array.isArray(draft.itemSpecifics) && draft.itemSpecifics.length > 0 ? draft.itemSpecifics : [{ id: 1, label: '', value: '' }]);
-          setGameId(draft.gameId || '');
-          setEndDate(draft.endDate || '');
-          setEntryFee(draft.entryFee || '');
-          setExistingMedia(Array.isArray(draft.existingMedia) ? draft.existingMedia : []);
-          setStep(Number.isInteger(draft.step) ? draft.step : 0);
-        }
-      } catch (e) {
-        // Ignore malformed draft state.
-      }
-    }
-    sessionStorage.removeItem('feudCreateDraft');
-    sessionStorage.removeItem('feudConnectReturn');
-    setConnectCompleted(true);
-    paymentStripeConnectStatusGET()
-      .then((status) => {
-        setConnectStatus(status || { connected: false });
-      })
-      .catch((e) => {
-        setConnectError(e);
-        setConnectStatus({ connected: false });
-      });
-  }, []);
 
   useEffect(() => {
     if (!isEditing) return;
@@ -313,9 +228,6 @@ export default function CreateFeud() {
   const entryFeeValue = Number(entryFee);
   const isEntryFeeValid = !Number.isNaN(entryFeeValue) && entryFeeValue > 0 && entryFeeValue <= 20;
 
-  const requiresPayout = !isEditing && !cloneFrom;
-  const payoutDisplayComplete = requiresPayout ? connectCompleted : true;
-
   const canProceedSchedule = useMemo(() => {
     return Boolean(endDate) && isEntryFeeValid && acceptedTerms;
   }, [acceptedTerms, endDate, isEntryFeeValid]);
@@ -387,50 +299,6 @@ export default function CreateFeud() {
 
   const removeExistingMedia = (index) => {
     setExistingMedia((prev) => prev.filter((_, idx) => idx !== index));
-  };
-
-  const handleConnectPayouts = async () => {
-    setConnectLoading(true);
-    setConnectError(null);
-    try {
-      setConnectTouched(true);
-      let updatedMedia = existingMedia;
-      if (imageFiles.length > 0 || videoFiles.length > 0) {
-        const filesToUpload = [...imageFiles, ...videoFiles];
-        const uploads = await Promise.all(
-          filesToUpload.map(async (file) => {
-            const res = await uploadFile(file);
-            const attachment = res?.path ? res : res?.data?.path ? res.data : res;
-            if (!attachment) return null;
-            return {
-              ...attachment,
-              type: attachment.type || file.type || attachment.mime || 'application/octet-stream',
-            };
-          })
-        );
-        const uploadedMedia = uploads.filter(Boolean);
-        updatedMedia = [...existingMedia, ...uploadedMedia];
-        setExistingMedia(updatedMedia);
-        setImageFiles([]);
-        setVideoFiles([]);
-      }
-
-      saveDraftToSession(buildDraft({ existingMedia: updatedMedia }));
-      const href = window.location.href;
-      const res = await paymentStripeConnectOnboardingPOST({
-        data: { return_url: href, refresh_url: href },
-      });
-      const url =
-        res?.url ||
-        res?.account_link?.response?.result?.url ||
-        res?.account_link?.response?.url ||
-        res?.account_link?.url;
-      if (!url) throw new Error('Unable to start Stripe onboarding.');
-      window.location.href = url;
-    } catch (e) {
-      setConnectError(e);
-      setConnectLoading(false);
-    }
   };
 
   const updateItemSpecific = (index, field, value) => {
@@ -964,55 +832,16 @@ export default function CreateFeud() {
             </div>
 
             <div className='border-t border-gray-200 pt-4'>
-              <div className='flex flex-wrap items-center justify-between gap-3'>
-                <div>
-                  <div className='flex items-center gap-2 text-sm font-semibold text-gray-800'>
-                    <span>Payout account</span>
-                    {payoutDisplayComplete && (
-                      <span className='inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-xs text-white'>
-                        <Check className='h-3.5 w-3.5' />
-                      </span>
-                    )}
-                  </div>
-                  <div className='mt-1 text-sm text-gray-600'>
-                    We use Stripe Connect as an escrow. Funds are released to you after the winner confirms receipt.
-                    You can connect your payout account now or later.
-                  </div>
-                </div>
-                <button
-                  type='button'
-                  onClick={handleConnectPayouts}
-                  className='inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60'
-                  style={{ backgroundColor: '#635BFF' }}
-                  disabled={connectLoading}
-                >
-                  <span>
-                    {connectLoading
-                      ? 'Opening...'
-                      : connectStatus?.connected
-                      ? 'Update payout details'
-                      : 'Connect payout account'}
-                  </span>
-                </button>
-              </div>
-              {connectError && connectTouched && (
-                <div className='mt-2 text-xs text-red-500'>
-                  {connectError.message || 'Unable to load Stripe Connect status.'}
-                </div>
-              )}
-
-              <div className='mt-4'>
-                <label className='inline-flex items-center gap-2 text-sm text-gray-700'>
-                  <input
-                    type='checkbox'
-                    checked={acceptedTerms}
-                    onChange={(e) => setAcceptedTerms(e.target.checked)}
-                    className='h-4 w-4'
-                    required
-                  />
-                  <span>I agree to the Terms &amp; Conditions of Feud.</span>
-                </label>
-              </div>
+              <label className='inline-flex items-center gap-2 text-sm text-gray-700'>
+                <input
+                  type='checkbox'
+                  checked={acceptedTerms}
+                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                  className='h-4 w-4'
+                  required
+                />
+                <span>I agree to the Terms &amp; Conditions of Feud.</span>
+              </label>
             </div>
           </div>
         )}

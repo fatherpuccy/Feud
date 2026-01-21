@@ -266,6 +266,7 @@ function createCurvedPath(start, end, containerSize) {
 
 function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReachCenter, onComplete }) {
   const controls = useAnimation();
+  const mountedRef = useRef(false);
   const waitForFrame = useCallback(
     () =>
       new Promise((resolve) => {
@@ -283,6 +284,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
       await waitForFrame();
       // Additional wait to ensure component is mounted
       await new Promise((resolve) => setTimeout(resolve, 0));
+      mountedRef.current = true;
       if (cancelled || !mounted) return;
 
       if (isKeyProduct) {
@@ -292,6 +294,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
         const startPoint = getRandomEdgePoint(containerSize, entryEdge);
         const centerPoint = { x: containerSize.width / 2 - 40, y: containerSize.height / 2 - 40 };
 
+        if (!mountedRef.current) return;
         await controls.set({
           x: startPoint.x,
           y: startPoint.y,
@@ -301,6 +304,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
         });
         if (cancelled || !mounted) return;
 
+        if (!mountedRef.current) return;
         await controls.start({
           x: centerPoint.x,
           y: centerPoint.y,
@@ -328,6 +332,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
         const randomExitEdge = exitEdges[Math.floor(Math.random() * exitEdges.length)];
         const randomExitPoint = getRandomEdgePoint(containerSize, randomExitEdge);
 
+        if (!mountedRef.current) return;
         await controls.start({
           x: randomExitPoint.x,
           y: randomExitPoint.y,
@@ -351,6 +356,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
             const endPoint = getRandomEdgePoint(containerSize, exitEdge);
             const path = createCurvedPath(startPoint, endPoint, containerSize);
 
+            if (!mountedRef.current) return;
             await controls.set({
               x: startPoint.x,
               y: startPoint.y,
@@ -361,6 +367,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
             if (cancelled || !mounted) return;
 
             for (let i = 1; i < path.length; i++) {
+              if (!mountedRef.current) return;
               await controls.start({
                 x: path[i].x,
                 y: path[i].y,
@@ -390,6 +397,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
     return () => {
       cancelled = true;
       mounted = false;
+      mountedRef.current = false;
       controls.stop();
     };
   }, [containerSize, controls, isKeyProduct, onComplete, onReachCenter, product, waitForFrame]);
