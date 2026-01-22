@@ -102,7 +102,6 @@ export default function CreateFeud() {
   // Step 2: Schedule & entry fee
   const [endDate, setEndDate] = useState('');
   const [entryFee, setEntryFee] = useState('');
-  const [entryFeeTooHigh, setEntryFeeTooHigh] = useState(false);
 
   // Step 3: Template selection
   const [selectedTemplate, setSelectedTemplate] = useState('classic');
@@ -191,7 +190,6 @@ export default function CreateFeud() {
     const endValue = parsedEnd && !Number.isNaN(parsedEnd.getTime()) ? parsedEnd.toISOString().slice(0, 16) : '';
     setEndDate(endValue);
     setEntryFee(data?.entry_fee_usd != null ? String(data.entry_fee_usd) : '');
-    setEntryFeeTooHigh(false);
 
     const specifics = Array.isArray(data?.item_specifics) ? data.item_specifics : [];
     const normalizedSpecifics =
@@ -265,7 +263,6 @@ export default function CreateFeud() {
           parsedEnd && !Number.isNaN(parsedEnd.getTime()) ? parsedEnd.toISOString().slice(0, 16) : '';
         setEndDate(endValue);
         setEntryFee(data?.entry_fee_usd != null ? String(data.entry_fee_usd) : '');
-        setEntryFeeTooHigh(false);
         setImageFiles([]);
         setVideoFiles([]);
 
@@ -344,7 +341,7 @@ export default function CreateFeud() {
   }, [gameId]);
 
   const entryFeeValue = Number(entryFee);
-  const isEntryFeeValid = !Number.isNaN(entryFeeValue) && entryFeeValue > 0 && entryFeeValue <= 20;
+  const isEntryFeeValid = !Number.isNaN(entryFeeValue) && entryFeeValue > 0;
 
   const requiresPayout = !isEditing && !cloneFrom;
   const payoutReady = connectCompleted;
@@ -363,15 +360,7 @@ export default function CreateFeud() {
   }, [canProceedListing, canProceedGame, canProceedSchedule]);
 
   const handleEntryFeeChange = (event) => {
-    const nextValue = event.target.value;
-    const numericValue = Number(nextValue);
-    if (!Number.isNaN(numericValue) && numericValue > 20) {
-      setEntryFee('');
-      setEntryFeeTooHigh(true);
-      return;
-    }
-    setEntryFee(nextValue);
-    if (entryFeeTooHigh) setEntryFeeTooHigh(false);
+    setEntryFee(event.target.value);
   };
 
   const canSubmit = useMemo(() => {
@@ -514,7 +503,7 @@ export default function CreateFeud() {
       return;
     }
     if (!isEntryFeeValid) {
-      setError(new Error('Please enter a valid entry fee (max $20).'));
+      setError(new Error('Please enter a valid entry fee greater than $0.'));
       setStep(2);
       return;
     }

@@ -99,7 +99,7 @@ query get_winner_results verb=GET {
         }
       
         db.query feud_player {
-          where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.user_id == $top_entry.user_id
+          where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.player_id == $top_entry.user_id
           return = {type: "list"}
         } as $player_rows
       

@@ -47,12 +47,12 @@ query payment_checkout verb=POST {
       error = "Feud has ended"
     }
   
-    var $user_id {
+    var $player_id {
       value = $auth.id
     }
   
     db.query feud_entry {
-      where = $db.feud_entry.feud_id == $input.feud_id && $db.feud_entry.user_id == $user_id
+      where = $db.feud_entry.feud_id == $input.feud_id && $db.feud_entry.user_id == $player_id
       return = {type: "list"}
     } as $entries
   
@@ -65,7 +65,7 @@ query payment_checkout verb=POST {
         db.add feud_entry {
           data = {
             feud_id: $input.feud_id
-            user_id: $user_id
+            user_id: $player_id
             status : "pending_payment"
           }
         } as $entry
@@ -99,7 +99,7 @@ query payment_checkout verb=POST {
   
     // Upsert player registration details tied to this feud
     db.query feud_player {
-      where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.user_id == $user_id
+      where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.player_id == $player_id
       return = {type: "list"}
     } as $existing_players
   
@@ -112,7 +112,7 @@ query payment_checkout verb=POST {
         db.add feud_player {
           data = {
             feud_id           : $input.feud_id
-            user_id           : $user_id
+            player_id         : $player_id
             full_name         : $input.full_name
             email             : $input.email
             address           : $input.address
@@ -159,7 +159,7 @@ query payment_checkout verb=POST {
           params = {}
             |set:"amount":$entry_fee * 100
             |set:"currency":"usd"
-            |set:"metadata[user_id]":$user_id
+            |set:"metadata[player_id]":$player_id
             |set:"metadata[feud_id]":$feud.id
             |set:"metadata[entry_id]":$entry.id
             |set:"metadata[full_name]":$input.full_name
@@ -192,7 +192,7 @@ query payment_checkout verb=POST {
           data = {
             feud_id           : $feud.id
             entry_id          : $entry.id
-            user_id           : $user_id
+            user_id           : $player_id
             amount_usd        : $entry_fee
             status            : "authorized"
             provider_ref      : $stripe_response.response.result.id

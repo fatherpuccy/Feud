@@ -1190,7 +1190,7 @@
                                                                                                                                                                     },
                                                                                                                                                        "entry_fee_usd":  {
                                                                                                                                                                              "type":  "number",
-                                                                                                                                                                             "description":  "Entry fee in USD (max $20)"
+                                                                                                     "description":  "Entry fee in USD"
                                                                                                                                                                          },
                                                                                                                                                        "item_media":  {
                                                                                                                                                                           "type":  "array",
@@ -1281,7 +1281,7 @@
                                                                                                                                                                        },
                                                                                                                                                           "entry_fee_usd":  {
                                                                                                                                                                                 "type":  "number",
-                                                                                                                                                                                "description":  "Entry fee in USD (max $20)"
+                                                                                                        "description":  "Entry fee in USD"
                                                                                                                                                                             },
                                                                                                                                                           "item_media":  {
                                                                                                                                                                              "type":  "array",
@@ -1720,7 +1720,7 @@
                                                                                                                                                          },
                                                                                                                                             "entry_fee_usd":  {
                                                                                                                                                                   "type":  "number",
-                                                                                                                                                                  "description":  "Entry fee in USD (max $20)"
+                                                                                          "description":  "Entry fee in USD"
                                                                                                                                                               },
                                                                                                                                             "item_media":  {
                                                                                                                                                                "type":  "array",
@@ -1811,7 +1811,7 @@
                                                                                                                                                             },
                                                                                                                                                "entry_fee_usd":  {
                                                                                                                                                                      "type":  "number",
-                                                                                                                                                                     "description":  "Entry fee in USD (max $20)"
+                                                                                             "description":  "Entry fee in USD"
                                                                                                                                                                  },
                                                                                                                                                "item_media":  {
                                                                                                                                                                   "type":  "array",

@@ -33,8 +33,8 @@ export default function Guidelines() {
 
           <div className="space-y-2 text-neutral-700 text-sm">
             <p className="font-medium text-neutral-800">Step 3: Schedule & entry fee</p>
-            <p>Set the end time and entry fee. FEUDs go live immediately; end time can be edited later. Entry fee must be under $20.</p>
-            <p className="text-xs text-neutral-600">Required: end time, entry fee &lt; $20. FEUD starts immediately.</p>
+            <p>Set the end time and entry fee. FEUDs go live immediately; end time can be edited later. Entry fee can be set to any amount.</p>
+            <p className="text-xs text-neutral-600">Required: end time, entry fee &gt; $0. FEUD starts immediately.</p>
           </div>
 
           <div className="flex flex-wrap gap-4 pt-2">
