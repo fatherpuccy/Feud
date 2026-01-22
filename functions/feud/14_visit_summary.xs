@@ -2,11 +2,20 @@
 function "feud/visit_summary" {
   input {
     int user_id?
+    int seller_user_id?
   }
 
   stack {
     var $seller_id {
       value = $input.user_id
+    }
+  
+    conditional {
+      if ($seller_id == null) {
+        var.update $seller_id {
+          value = $input.seller_user_id
+        }
+      }
     }
   
     conditional {

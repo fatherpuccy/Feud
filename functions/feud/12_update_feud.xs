@@ -25,8 +25,8 @@ function "feud/update_feud" {
     // End time for the feud
     timestamp end_time?
   
-    // Entry fee in USD (max $20)
-    decimal entry_fee_usd? filters=min:0|max:20
+    // Entry fee in USD
+    decimal entry_fee_usd? filters=min:0
   
     // Optional status override
     enum status? {

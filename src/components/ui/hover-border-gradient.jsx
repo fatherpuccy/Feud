@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { motion } from "framer-motion";
 import { cn } from "../../lib/utils";
 
@@ -28,13 +28,13 @@ export function HoverBorderGradient({
   const [hovered, setHovered] = useState(false);
   const [direction, setDirection] = useState("TOP");
 
-  const rotateDirection = (currentDirection) => {
+  const rotateDirection = useCallback((currentDirection) => {
     const currentIndex = DIRECTIONS.indexOf(currentDirection);
     const nextIndex = clockwise
       ? (currentIndex - 1 + DIRECTIONS.length) % DIRECTIONS.length
       : (currentIndex + 1) % DIRECTIONS.length;
     return DIRECTIONS[nextIndex];
-  };
+  }, [clockwise]);
 
   useEffect(() => {
     if (!hovered) {
@@ -44,7 +44,7 @@ export function HoverBorderGradient({
       return () => clearInterval(interval);
     }
     return undefined;
-  }, [hovered, duration, clockwise]);
+  }, [hovered, duration, rotateDirection]);
 
   return (
     <Tag

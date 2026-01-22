@@ -108,7 +108,10 @@ function AppShell() {
   const isDisclaimer = location.pathname === '/disclaimer';
   const showSidebar = !hideNav && !isLanding && !isPublicFeud && !isDisclaimer && !isMobileNotice;
   const navigate = useNavigate();
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    return window.matchMedia('(max-width: 767px)').matches;
+  });
 
   useEffect(() => {
     const updateIsMobile = () => {
@@ -128,15 +131,22 @@ function AppShell() {
   }, [isAuthenticated, location.pathname, navigate]);
 
   useEffect(() => {
-    const isMobileRestricted = !(isPublicFeud || isLanding);
+    const isMobileRestricted = !isPublicFeud;
     if (isAuthenticated && isMobile && isMobileRestricted && location.pathname !== '/mobile-desktop') {
       navigate('/mobile-desktop', { replace: true });
     }
-  }, [isAuthenticated, isMobile, isPublicFeud, isLanding, location.pathname, navigate]);
+  }, [isAuthenticated, isMobile, isPublicFeud, location.pathname, navigate]);
 
   const routes = (
     <Routes>
-      <Route path="/" element={isAuthenticated ? <Navigate to="/profile" replace /> : <Landing />} />
+      <Route
+        path="/"
+        element={
+          isAuthenticated
+            ? (isMobile ? <Navigate to="/mobile-desktop" replace /> : <Navigate to="/profile" replace />)
+            : <Landing />
+        }
+      />
       <Route path="/feud/:slug" element={<FeudPublic />} />
       <Route path="/feud/:slug/play" element={<FeudPlay />} />
       <Route path="/disclaimer" element={<Disclaimer />} />
