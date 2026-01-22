@@ -560,13 +560,14 @@ export default function FeudPublic() {
       {!loading && feud && (
         <>
           {/* Game Challenge Section - Cinematic Full-Width Design */}
-          <motion.div 
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: false, amount: 0.3 }}
-            transition={{ duration: 0.8 }}
-            className="relative w-full min-h-screen bg-neutral-950 shadow-2xl isolate group flex items-center justify-center overflow-hidden"
-          >
+          <section className="relative w-full min-h-screen bg-neutral-950 overflow-hidden">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              viewport={{ once: false, amount: 0.3 }}
+              transition={{ duration: 0.8 }}
+              className="relative w-full min-h-screen shadow-2xl isolate group flex items-center justify-center"
+            >
             {/* Top Fade Gradient - Fades from transparent (white/aurora) to this dark section */}
             <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-white/0 to-neutral-950/0 z-20" />
 
@@ -719,6 +720,7 @@ export default function FeudPublic() {
             {/* Bottom Fade Gradient - Transitions to the dark Registration section */}
             <div className="absolute bottom-0 left-0 right-0 h-48 bg-gradient-to-t from-neutral-950 via-neutral-950/80 to-transparent z-20 pointer-events-none" />
           </motion.div>
+          </section>
 
           {/* Bottom Container - Dark Theme (Registration, Leaderboard, Footer) */}
           <div className="relative w-full bg-neutral-950 text-gray-200">
