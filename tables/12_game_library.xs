@@ -7,6 +7,7 @@ table game_library {
     text title filters=trim
     text slug? filters=trim
     text description? filters=trim
+    text instruction? filters=trim
   
     // A video preview of the game.
     video preview_video?

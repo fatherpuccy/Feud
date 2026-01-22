@@ -102,6 +102,7 @@ export default function FeudPublic() {
   const [playVisible, setPlayVisible] = useState(false);
   const [playError, setPlayError] = useState(false);
   const [visitRecorded, setVisitRecorded] = useState(false);
+  const [instructionsOpen, setInstructionsOpen] = useState(false);
   const playUrl = useMemo(() => getPlayUrl(game), [game]);
   const canPlayGame = Boolean(registrationSummary);
 
@@ -675,7 +676,7 @@ export default function FeudPublic() {
                 initial={{ y: 20, opacity: 0 }}
                 whileInView={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.6 }}
-                className="flex flex-col items-center gap-6 w-full max-w-md"
+                className="flex flex-col items-center gap-4 w-full max-w-md"
               >
                 {gameError ? (
                   <div className="text-sm text-red-300 font-medium bg-red-900/40 border border-red-500/30 px-4 py-2 rounded-lg backdrop-blur-md">
@@ -683,29 +684,39 @@ export default function FeudPublic() {
                   </div>
                 ) : (
                   <>
-                    <button
-                      onClick={handlePlayNowClick}
-                      disabled={!canPlayGame}
-                      className={cn(
-                        "group relative flex w-full sm:w-auto min-w-[240px] items-center justify-center gap-4 overflow-hidden rounded-full px-10 py-5 transition-all duration-300 shadow-[0_0_40px_rgba(255,255,255,0.1)]",
-                        canPlayGame
-                          ? "bg-white text-black hover:bg-emerald-50 hover:scale-[1.02]"
-                          : "bg-white/10 text-white/40 cursor-not-allowed border border-white/5"
-                      )}
-                    >
-                      {canPlayGame ? (
-                        <>
-                          <span className="text-base font-black uppercase tracking-widest">Start Attempt</span>
-                          <Play className="h-5 w-5 fill-black transition-transform group-hover:translate-x-1" />
-                        </>
-                      ) : (
-                        <>
-                          <span className="text-base font-bold uppercase tracking-widest">Locked</span>
-                          <Lock className="h-5 w-5" />
-                        </>
-                      )}
-                    </button>
-                    
+                    <div className="flex flex-col items-center gap-4 w-full">
+                      <button
+                        onClick={handlePlayNowClick}
+                        disabled={!canPlayGame}
+                        className={cn(
+                          "group relative flex w-full sm:w-auto min-w-[240px] items-center justify-center gap-4 overflow-hidden rounded-full px-10 py-5 transition-all duration-300 shadow-[0_0_40px_rgba(255,255,255,0.1)]",
+                          canPlayGame
+                            ? "bg-white text-black hover:bg-emerald-50 hover:scale-[1.02]"
+                            : "bg-white/10 text-white/40 cursor-not-allowed border border-white/5"
+                        )}
+                      >
+                        {canPlayGame ? (
+                          <>
+                            <span className="text-base font-black uppercase tracking-widest">Start Attempt</span>
+                            <Play className="h-5 w-5 fill-black transition-transform group-hover:translate-x-1" />
+                          </>
+                        ) : (
+                          <>
+                            <span className="text-base font-bold uppercase tracking-widest">Locked</span>
+                            <Lock className="h-5 w-5" />
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setInstructionsOpen(true)}
+                        className="w-full sm:w-auto min-w-[200px] rounded-full border border-white/20 bg-white/5 px-8 py-3 text-xs font-semibold uppercase tracking-[0.25em] text-white/80 transition hover:bg-white/10"
+                      >
+                        Instructions
+                      </button>
+                    </div>
+
                     {!canPlayGame && (
                       <div className="flex items-center gap-2 text-xs font-medium text-emerald-300/80 bg-black/40 px-3 py-1.5 rounded-full border border-white/10 backdrop-blur-md">
                         <span className="h-1 w-1 rounded-full bg-emerald-400 animate-pulse" />
@@ -720,6 +731,35 @@ export default function FeudPublic() {
             {/* Bottom Fade Gradient - Transitions to the dark Registration section */}
             <div className="absolute bottom-0 left-0 right-0 h-48 bg-gradient-to-t from-neutral-950 via-neutral-950/80 to-transparent z-20 pointer-events-none" />
           </motion.div>
+
+          {instructionsOpen && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4"
+              onClick={() => setInstructionsOpen(false)}
+            >
+              <div
+                className="relative w-full max-w-lg rounded-2xl border border-white/10 bg-neutral-900/95 p-6 text-left text-white shadow-2xl"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <h3 className="text-lg font-semibold">Instructions</h3>
+                    <p className="mt-1 text-sm text-white/60">{game?.title || "Game"}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setInstructionsOpen(false)}
+                    className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold uppercase tracking-widest text-white/70 transition hover:bg-white/10"
+                  >
+                    Close
+                  </button>
+                </div>
+                <div className="mt-4 max-h-[50vh] overflow-y-auto whitespace-pre-line text-sm text-white/80">
+                  {game?.instructions || "No instructions are available for this game yet."}
+                </div>
+              </div>
+            </div>
+          )}
           </section>
 
           {/* Bottom Container - Dark Theme (Registration, Leaderboard, Footer) */}
