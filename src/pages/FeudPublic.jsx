@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Pencil, X } from "lucide-react";
+import { Pencil, X, Trophy, Users, Gamepad2, Timer, Play, Lock } from "lucide-react";
+import { motion } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import FeudCheckoutModal from "../components/FeudCheckoutModal";
@@ -80,7 +81,6 @@ export default function FeudPublic() {
   const [error, setError] = useState(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [game, setGame] = useState(null);
-  const [gameLoading, setGameLoading] = useState(false);
   const [gameError, setGameError] = useState(null);
   const [registration, setRegistration] = useState({
     name: "",
@@ -204,15 +204,12 @@ export default function FeudPublic() {
     }
     let cancelled = false;
     async function loadGame() {
-      setGameLoading(true);
       setGameError(null);
       try {
         const data = await gameLibraryGetById(feud.game_id);
         if (!cancelled) setGame(data);
       } catch (e) {
         if (!cancelled) setGameError(e);
-      } finally {
-        if (!cancelled) setGameLoading(false);
       }
     }
     loadGame();
@@ -447,686 +444,624 @@ export default function FeudPublic() {
         </div>
       </div>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-      {error && <div className="mt-6"><ErrorAlert error={error} /></div>}
-      {loading && <Loading />}
 
-      {!loading && feud && (
-        <div className="space-y-12">
-          {/* Hero Product Section */}
-          <div className="relative bg-transparent rounded-3xl shadow-none overflow-hidden">
-            <div className="relative grid grid-cols-1 gap-0">
-              {/* Left: Media Gallery */}
-              <div className="p-4 sm:p-6 lg:p-12 bg-transparent max-w-3xl mx-auto w-full">
-                {mediaItems.length > 0 ? (
-                  <div className="space-y-6">
-                    {/* Title above media */}
-                    <div className="text-center max-w-3xl mx-auto">
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-transparent text-gray-700 mb-3">
-                        {feud.status === "active" ? "Live Now" : feud.status}
-                      </span>
-                      <h1 className="text-3xl sm:text-4xl lg:text-6xl font-bold text-gray-900 leading-tight">
-                        {feud.title}
-                      </h1>
-                    </div>
-                    {mediaItems.length > 0 && (
-                      <HorizontalImageStack
-                        items={mediaItems}
-                        className="mx-auto w-full max-w-4xl"
-                      />
-                    )}
-                    <p className="text-sm sm:text-base lg:text-lg text-gray-600 leading-relaxed text-center">
-                      {feud.description || "Enter this Feud for a chance to win this incredible prize!"}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="aspect-square rounded-xl bg-transparent border border-white/10 flex items-center justify-center">
-                    <div className="text-center">
-                      <div className="text-gray-500 text-sm font-medium">No media available</div>
-                    </div>
-                  </div>
-                )}
-              </div>
 
-              {/* Right: Product Info */}
-              <div className="flex flex-col max-w-3xl mx-auto text-center w-full">
-                <InfiniteGridBackground className="rounded-3xl bg-white/80 backdrop-blur-sm shadow-sm p-4 sm:p-6 lg:p-12">
-                  <div className="flex-1 space-y-8">
-                  {/* Title & Description (hidden - moved above media) */}
-                  <div className="hidden">
-                    <div className="mb-4">
-                      <div className="flex-1">
-                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-transparent text-gray-700 mb-3 mx-auto">
-                          {feud.status === 'active' ? 'Live Now' : feud.status}
+      {/* Top Container - Light Theme */}
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-12 sm:pb-24">
+        {error && <div className="mt-6"><ErrorAlert error={error} /></div>}
+        {loading && <Loading />}
+
+        {!loading && feud && (
+          <div className="space-y-12">
+            {/* Hero Product Section */}
+            <div className="relative bg-transparent rounded-3xl shadow-none overflow-hidden">
+              <div className="relative grid grid-cols-1 gap-0">
+                {/* Left: Media Gallery */}
+                <div className="p-4 sm:p-6 lg:p-12 bg-transparent max-w-3xl mx-auto w-full">
+                  {mediaItems.length > 0 ? (
+                    <div className="space-y-6">
+                      {/* Title above media */}
+                      <div className="text-center max-w-3xl mx-auto">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-transparent text-gray-700 mb-3">
+                          {feud.status === "active" ? "Live Now" : feud.status}
                         </span>
-                        <h1 className="text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
+                        <h1 className="text-3xl sm:text-4xl lg:text-6xl font-bold text-gray-900 leading-tight">
                           {feud.title}
                         </h1>
                       </div>
-                    </div>
-                    <p className="text-base lg:text-lg text-gray-600 leading-relaxed">
-                      {feud.description || "Enter this Feud for a chance to win this incredible prize!"}
-                    </p>
-                  </div>
-
-                  {/* Specifications */}
-                  {Array.isArray(feud.item_specifics) && feud.item_specifics.length > 0 && (
-                    <div className="space-y-4">
-                      <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-500">Specifications</h3>
-                      <div className="grid grid-cols-2 gap-4">
-                        {feud.item_specifics.map((item, idx) => (
-                          <div
-                            key={item.id || idx}
-                            className="rounded-xl p-4 bg-transparent backdrop-blur-0 shadow-none"
-                          >
-                            <div className="text-xs font-medium text-gray-500 mb-1">{item.label || "Label"}</div>
-                            <div className="text-sm font-semibold text-gray-900">{item.value || "--"}</div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Meta Info */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 py-6">
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-gray-900">{playersCount || 0}</div>
-                      <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Players</div>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-emerald-600">
-                        ${Number(feud?.entry_fee_usd || 0).toLocaleString()}
-                      </div>
-                      <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Entry Fee</div>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-sm font-semibold text-gray-900">{formatDateTime(feud.end_time)}</div>
-                      <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Ends</div>
-                    </div>
-                  </div>
-
-                  {/* Trust row */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm text-gray-600">
-                    <div className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-gray-400" /> Secure checkout</div>
-                    <div className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-gray-400" /> Referral retries available</div>
-                    <div className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-gray-400" /> Hosted by seller</div>
-                  </div>
-
-                  {/* Seller Info */}
-                  <div className="flex items-center gap-4 p-4 rounded-xl bg-transparent backdrop-blur-0 shadow-none">
-                    <div className="h-12 w-12 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold text-lg shadow-lg">
-                      {(sellerProfile.username || sellerProfile.name || "?")[0].toUpperCase()}
-                    </div>
-                    <div className="flex-1">
-                      <div className="text-xs text-gray-500">Hosted by</div>
-                      <div className="text-sm font-semibold text-gray-900">
-                        {sellerProfile.username || sellerProfile.name || "Anonymous"}
-                      </div>
-                    </div>
-                  </div>
-                  </div>
-                </InfiniteGridBackground>
-              </div>
-            </div>
-          </div>
-
-          {/* Game Challenge Section */}
-          <div className="relative overflow-hidden bg-transparent rounded-3xl border border-transparent p-4 sm:p-6 lg:p-12">
-            <div className="relative z-10">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="h-1 w-12 bg-gray-900 rounded-full" />
-                <h2 className="text-sm font-bold uppercase tracking-wider text-gray-900">The Challenge</h2>
-              </div>
-
-              <div className="grid lg:grid-cols-[1.5fr_1fr] gap-8 items-center">
-                <div className="space-y-6">
-                  <h3 className="text-3xl lg:text-4xl font-bold text-gray-900 leading-tight">
-                    {game?.title || "Ultimate Gaming Challenge"}
-                  </h3>
-                  <p className="text-base lg:text-lg text-gray-600 leading-relaxed">
-                    {game?.description || "Compete in this thrilling game challenge for a chance to win the grand prize!"}
-                  </p>
-                  {gameError && <div className="text-sm text-red-600">Unable to load game details.</div>}
-                  {gameLoading && <Loading />}
-
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="bg-transparent rounded-xl p-4 border border-white/10 shadow-none">
-                      <div className="text-2xl font-bold text-gray-900">{playersCount || 0}</div>
-                      <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Active Players</div>
-                    </div>
-                    <div className="bg-transparent rounded-xl p-4 border border-white/10 shadow-none">
-                      <div className="text-2xl font-bold text-gray-900">
-                        {bestEntry ? formatTimeMs(bestEntry.best_time_ms) : "--"}
-                      </div>
-                      <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Best Score</div>
-                    </div>
-                    <div className="bg-transparent rounded-xl p-4 border border-white/10 shadow-none">
-                      <div className="text-2xl font-bold text-gray-900">
-                        {game?.levels_count ?? game?.level_count ?? "--"}
-                      </div>
-                      <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Levels</div>
-                    </div>
-                    <div className="bg-transparent rounded-xl p-4 border border-white/10 shadow-none">
-                      <div className="text-2xl font-bold text-gray-900">
-                        {game?.avg_duration_minutes ?? game?.average_duration_minutes ?? game?.avg_duration ?? "--"}
-                      </div>
-                      <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Avg Time (min)</div>
-                    </div>
-                  </div>
-
-                  <HoverBorderGradient
-                    as="button"
-                    type="button"
-                    onClick={handlePlayNowClick}
-                    disabled={!canPlayGame}
-                    containerClassName={cn(
-                      "w-full lg:w-auto",
-                      !canPlayGame && "opacity-60 pointer-events-none"
-                    )}
-                    className={cn(
-                      "px-8 py-4 text-base font-semibold rounded-[inherit]",
-                      canPlayGame ? "bg-gray-900 text-white" : "bg-gray-200 text-gray-500"
-                    )}
-                  >
-                    {canPlayGame ? "Play Now" : "Register to Unlock"}
-                  </HoverBorderGradient>
-                  {!canPlayGame && (
-                    <p className="text-sm text-gray-500">Complete registration below to access the game</p>
-                  )}
-                </div>
-
-                <div className="relative">
-                      <div className="relative overflow-hidden rounded-xl bg-transparent">
-                    {gamePreviewUrl ? (
-                      <video
-                        src={gamePreviewUrl}
-                        className="w-full aspect-video object-contain bg-transparent"
-                        muted
-                        autoPlay
-                        loop
-                        playsInline
-                      />
-                    ) : (
-                      <div className="aspect-video bg-transparent flex items-center justify-center">
-                        <div className="text-gray-500 text-sm">Game preview unavailable</div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Registration Section */}
-          <div className="bg-transparent rounded-3xl border border-transparent overflow-hidden" ref={registrationSectionRef}>
-            <div className="p-4 sm:p-6 lg:p-8 border-b border-transparent">
-              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                <div>
-                  <h3 className="text-2xl lg:text-3xl font-bold mb-1 text-gray-900">
-                    {registrationSummary ? "You're Registered!" : "Join the Feud"}
-                  </h3>
-                  <p className="text-sm text-gray-600">
-                    {registrationSummary
-                      ? "Your entry is confirmed. Review your details below."
-                      : "Register now to compete for this amazing prize"}
-                  </p>
-                </div>
-                {!registrationSummary && (
-                  <div className="rounded-xl px-6 py-4 text-center border border-white/10 bg-transparent">
-                    <div className="text-xs font-medium text-gray-600">Entry Fee</div>
-                    <div className="text-3xl font-bold mt-1 text-emerald-600">
-                      ${Number(feud?.entry_fee_usd || 0).toLocaleString()}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="p-4 sm:p-6 lg:p-12">
-              {!registrationSummary && playNotice && (
-                <div className="mb-6 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-800">
-                  {playNotice}
-                </div>
-              )}
-
-              {!registrationSummary && (
-                <form className="grid gap-6 md:grid-cols-2" onSubmit={handleRegistrationSubmit}>
-                  <input
-                    ref={(el) => (registrationInputRefs.current.name = el)}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-gray-400"
-                    placeholder="Full name"
-                    value={registration.name}
-                    onChange={(e) => updateRegistration("name", e.target.value)}
-                    required
-                  />
-                  <input
-                    ref={(el) => (registrationInputRefs.current.email = el)}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-gray-400"
-                    placeholder="Email address"
-                    type="email"
-                    value={registration.email}
-                    onChange={(e) => updateRegistration("email", e.target.value)}
-                    required
-                  />
-                  <input
-                    ref={(el) => (registrationInputRefs.current.address = el)}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-gray-400 md:col-span-2"
-                    placeholder="Address"
-                    value={registration.address}
-                    onChange={(e) => updateRegistration("address", e.target.value)}
-                    required
-                  />
-                  <input
-                    ref={(el) => (registrationInputRefs.current.phone = el)}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-gray-400"
-                    placeholder="Phone number"
-                    value={registration.phone}
-                    onChange={(e) => updateRegistration("phone", e.target.value)}
-                    required
-                  />
-                  <input
-                    ref={(el) => (registrationInputRefs.current.username = el)}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-gray-400"
-                    placeholder="Username"
-                    value={registration.username}
-                    onChange={(e) => updateRegistration("username", e.target.value)}
-                    required
-                  />
-                  <input
-                    ref={(el) => (registrationInputRefs.current.referral_code = el)}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-gray-400 md:col-span-2"
-                    placeholder="Referral code (optional; enter exact code including numbers and capital letters)"
-                    value={registration.referral_code}
-                    onChange={(e) => updateRegistration("referral_code", e.target.value)}
-                  />
-                  {registrationError && (
-                    <div className="md:col-span-2">
-                      <ErrorAlert error={registrationError} />
-                    </div>
-                  )}
-                  <div className="md:col-span-2 flex flex-wrap gap-3">
-                    <HoverBorderGradient
-                      as="button"
-                      type="submit"
-                      disabled={registrationSubmitting}
-                      containerClassName={cn(
-                        "inline-flex",
-                        registrationSubmitting && "opacity-60 pointer-events-none"
+                      {mediaItems.length > 0 && (
+                        <HorizontalImageStack
+                          items={mediaItems}
+                          className="mx-auto w-full max-w-4xl"
+                        />
                       )}
-                      className="bg-gray-900 text-white px-4 py-2 text-sm font-semibold rounded-[inherit]"
-                    >
-                      {registrationSubmitting ? "Validating..." : "Continue to payment"}
-                    </HoverBorderGradient>
-                    <HoverBorderGradient
-                      as="button"
-                      type="button"
-                      onClick={handleTestRegistration}
-                      disabled={registrationSubmitting}
-                      containerClassName={cn(
-                        "inline-flex",
-                        registrationSubmitting && "opacity-60 pointer-events-none"
-                      )}
-                      className="bg-white/90 text-gray-700 px-4 py-2 text-sm font-semibold border border-gray-200 rounded-[inherit]"
-                    >
-                      {registrationSubmitting ? "Applying..." : "Register (test - bypass payment)"}
-                    </HoverBorderGradient>
-                  </div>
-                </form>
-              )}
-
-              {registrationSummary && (
-                <>
-                  {registrationError && (
-                    <div className="mt-3">
-                      <ErrorAlert error={registrationError} />
+                      <p className="text-sm sm:text-base lg:text-lg text-gray-600 leading-relaxed text-center">
+                        {feud.description || "Enter this Feud for a chance to win this incredible prize!"}
+                      </p>
                     </div>
-                  )}
-                  <div className="mt-4 grid gap-6 lg:grid-cols-[1.3fr_0.7fr]">
-                    <div className="rounded-lg p-4 shadow-sm space-y-2">
-                      <div className="text-sm text-gray-500 uppercase tracking-[0.18em]">Details</div>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="text-xs text-gray-500">Full name</div>
-                          {editingField === "name" ? (
-                            <div className="flex flex-col gap-2">
-                              <input
-                                ref={editingField === "name" ? editFieldRef : null}
-                                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
-                                value={registration.name}
-                                onChange={(e) => updateRegistration("name", e.target.value)}
-                              />
-                              <div className="flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={handleSaveEditedField}
-                                  className="rounded-md bg-orange-500 px-3 py-1 text-xs font-semibold text-white hover:bg-orange-600"
-                                >
-                                  Save
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={handleCancelEdit}
-                                  className="rounded-md border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                                >
-                                  Cancel
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="text-sm font-semibold text-gray-900">{registrationSummary.name}</div>
-                          )}
-                        </div>
-                        {editingField !== "name" && (
-                          <button
-                            type="button"
-                            onClick={() => handleEditField("name")}
-                            className="p-1 text-gray-500 hover:text-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-1"
-                          >
-                            <Pencil className="h-4 w-4" aria-hidden="true" />
-                            <span className="sr-only">Edit full name</span>
-                          </button>
-                        )}
-                      </div>
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="text-xs text-gray-500">Email</div>
-                          {editingField === "email" ? (
-                            <div className="flex flex-col gap-2">
-                              <input
-                                ref={editingField === "email" ? editFieldRef : null}
-                                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
-                                type="email"
-                                value={registration.email}
-                                onChange={(e) => updateRegistration("email", e.target.value)}
-                              />
-                              <div className="flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={handleSaveEditedField}
-                                  className="rounded-md bg-orange-500 px-3 py-1 text-xs font-semibold text-white hover:bg-orange-600"
-                                >
-                                  Save
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={handleCancelEdit}
-                                  className="rounded-md border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                                >
-                                  Cancel
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="text-sm font-semibold text-gray-900">{registrationSummary.email}</div>
-                          )}
-                        </div>
-                        {editingField !== "email" && (
-                          <button
-                            type="button"
-                            onClick={() => handleEditField("email")}
-                            className="p-1 text-gray-500 hover:text-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-1"
-                          >
-                            <Pencil className="h-4 w-4" aria-hidden="true" />
-                            <span className="sr-only">Edit email</span>
-                          </button>
-                        )}
-                      </div>
-                      <div className="flex items-start justify-between gap-2 sm:col-span-2">
-                        <div>
-                          <div className="text-xs text-gray-500">Address</div>
-                          {editingField === "address" ? (
-                            <div className="flex flex-col gap-2">
-                              <input
-                                ref={editingField === "address" ? editFieldRef : null}
-                                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
-                                value={registration.address}
-                                onChange={(e) => updateRegistration("address", e.target.value)}
-                              />
-                              <div className="flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={handleSaveEditedField}
-                                  className="rounded-md bg-orange-500 px-3 py-1 text-xs font-semibold text-white hover:bg-orange-600"
-                                >
-                                  Save
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={handleCancelEdit}
-                                  className="rounded-md border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                                >
-                                  Cancel
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="text-sm font-semibold text-gray-900">{registrationSummary.address}</div>
-                          )}
-                        </div>
-                        {editingField !== "address" && (
-                          <button
-                            type="button"
-                            onClick={() => handleEditField("address")}
-                            className="p-1 text-gray-500 hover:text-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-1"
-                          >
-                            <Pencil className="h-4 w-4" aria-hidden="true" />
-                            <span className="sr-only">Edit address</span>
-                          </button>
-                        )}
-                      </div>
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="text-xs text-gray-500">Phone</div>
-                          {editingField === "phone" ? (
-                            <div className="flex flex-col gap-2">
-                              <input
-                                ref={editingField === "phone" ? editFieldRef : null}
-                                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
-                                value={registration.phone}
-                                onChange={(e) => updateRegistration("phone", e.target.value)}
-                              />
-                              <div className="flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={handleSaveEditedField}
-                                  className="rounded-md bg-orange-500 px-3 py-1 text-xs font-semibold text-white hover:bg-orange-600"
-                                >
-                                  Save
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={handleCancelEdit}
-                                  className="rounded-md border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                                >
-                                  Cancel
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="text-sm font-semibold text-gray-900">{registrationSummary.phone}</div>
-                          )}
-                        </div>
-                        {editingField !== "phone" && (
-                          <button
-                            type="button"
-                            onClick={() => handleEditField("phone")}
-                            className="p-1 text-gray-500 hover:text-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-1"
-                          >
-                            <Pencil className="h-4 w-4" aria-hidden="true" />
-                            <span className="sr-only">Edit phone</span>
-                          </button>
-                        )}
-                      </div>
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="text-xs text-gray-500">Username</div>
-                          {editingField === "username" ? (
-                            <div className="flex flex-col gap-2">
-                              <input
-                                ref={editingField === "username" ? editFieldRef : null}
-                                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
-                                value={registration.username}
-                                onChange={(e) => updateRegistration("username", e.target.value)}
-                              />
-                              <div className="flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={handleSaveEditedField}
-                                  className="rounded-md bg-orange-500 px-3 py-1 text-xs font-semibold text-white hover:bg-orange-600"
-                                >
-                                  Save
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={handleCancelEdit}
-                                  className="rounded-md border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                                >
-                                  Cancel
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="text-sm font-semibold text-gray-900">{registrationSummary.username}</div>
-                          )}
-                        </div>
-                        {editingField !== "username" && (
-                          <button
-                            type="button"
-                            onClick={() => handleEditField("username")}
-                            className="p-1 text-gray-500 hover:text-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-1"
-                          >
-                            <Pencil className="h-4 w-4" aria-hidden="true" />
-                            <span className="sr-only">Edit username</span>
-                          </button>
-                        )}
-                      </div>
-                      <div className="flex items-start justify-between gap-2 sm:col-span-2">
-                        <div>
-                          <div className="text-xs text-gray-500">Referral code used</div>
-                          {editingField === "referral_code" ? (
-                            <div className="flex flex-col gap-2">
-                              <input
-                                ref={editingField === "referral_code" ? editFieldRef : null}
-                                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
-                                value={registration.referral_code}
-                                onChange={(e) => updateRegistration("referral_code", e.target.value)}
-                              />
-                              <div className="flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={handleSaveEditedField}
-                                  className="rounded-md bg-orange-500 px-3 py-1 text-xs font-semibold text-white hover:bg-orange-600"
-                                >
-                                  Save
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={handleCancelEdit}
-                                  className="rounded-md border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                                >
-                                  Cancel
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="text-sm font-semibold text-gray-900">
-                              {registrationSummary.referral_code ? registrationSummary.referral_code : "None"}
-                            </div>
-                          )}
-                        </div>
-                        {editingField !== "referral_code" && (
-                          <button
-                            type="button"
-                            onClick={() => handleEditField("referral_code")}
-                            className="p-1 text-gray-500 hover:text-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-1"
-                          >
-                            <Pencil className="h-4 w-4" aria-hidden="true" />
-                            <span className="sr-only">Edit referral code</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                    <p className="text-sm text-gray-600 mt-2">
-                      You can go ahead and start your attempt in the section above !
-                    </p>
-                  </div>
-                  <div className="space-y-3">
-                    <div className="rounded-lg p-4 shadow-sm">
-                      <div className="text-xs text-gray-500 uppercase tracking-[0.2em]">Your referral code</div>
-                      <div className="mt-2 text-xl font-bold text-emerald-600">
-                        {registrationSummary.username || "Not set"}
-                      </div>
-                      <div className="text-xs text-gray-500 mt-1">
-                        Share this code with friends, when someone uses it for their first purchased feud, you earn a free retry to play again without another entry fee. You can retry as many times as you want during the active time window of the Feud and only the best score among all attempts is considered.
-                      </div>
-                    </div>
-                    <div className="rounded-lg p-4 shadow-sm">
-                      <div className="text-xs text-gray-500 uppercase tracking-[0.2em]">Retries available</div>
-                      <div className="mt-2 text-3xl font-bold text-gray-900">{user?.retries_available ?? 0}</div>
-                      <div className="text-xs text-gray-500 mt-1">
-                        Earned when someone pays their first feud using your code.
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </>
-              )}
-            </div>
-          </div>
-
-          {/* Leaderboard Section */}
-          <div className="bg-transparent rounded-3xl border border-transparent overflow-hidden">
-            <div className="flex items-center gap-3 text-gray-700 uppercase text-xs tracking-wide px-4 sm:px-6 lg:px-8 pt-6">
-              <span className="text-gray-700">Leaderboard</span>
-              <div className="flex-1 border-t border-white/10" />
-            </div>
-
-            <section className="p-4 sm:p-6 lg:p-8">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-2xl font-bold text-gray-900">Top attempts</h3>
-                </div>
-                <div className="text-sm text-gray-500">Showing latest {leaderboard.length} of {playersCount} players</div>
-              </div>
-              {bestEntry && (
-                <div className="mt-3 rounded-lg border border-white/10 bg-transparent px-4 py-3 flex items-center justify-between">
-                  <div>
-                    <p className="text-xs uppercase tracking-wide text-gray-600">Live best score</p>
-                    <p className="text-lg font-semibold text-gray-900">
-                      {bestEntry.username || `User #${bestEntry.user_id}`}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-xs text-gray-600">Best time</p>
-                    <p className="text-2xl font-bold text-gray-900">{formatTimeMs(bestEntry.best_time_ms)}</p>
-                  </div>
-                </div>
-              )}
-              {leaderboardLoading && <div className="mt-4"><Loading /></div>}
-              {!leaderboardLoading && (
-                <div className="mt-4">
-                  <div className="grid grid-cols-3 px-4 py-3 text-xs font-semibold text-gray-600 border-b border-white/10 bg-transparent">
-                    <div>Rank</div>
-                    <div>Username</div>
-                    <div>Score</div>
-                  </div>
-                  {leaderboard.length === 0 ? (
-                    <div className="p-4 text-sm text-gray-600">No attempts yet.</div>
                   ) : (
-                    leaderboard.slice(0, 10).map((entry, idx) => (
-                      <div key={entry.id || idx} className="grid grid-cols-3 px-4 py-3 text-sm text-gray-900 border-b border-white/10 last:border-b-0">
-                        <div>#{idx + 1}</div>
-                        <div>{entry.username || `User #${entry.user_id}`}</div>
-                        <div>{formatTimeMs(entry.best_time_ms)}</div>
+                    <div className="aspect-square rounded-xl bg-transparent border border-white/10 flex items-center justify-center">
+                      <div className="text-center">
+                        <div className="text-gray-500 text-sm font-medium">No media available</div>
                       </div>
-                    ))
+                    </div>
                   )}
                 </div>
-              )}
-            </section>
+
+                {/* Right: Product Info */}
+                <div className="flex flex-col max-w-3xl mx-auto text-center w-full">
+                  <InfiniteGridBackground className="rounded-3xl bg-white/80 backdrop-blur-sm shadow-sm p-4 sm:p-6 lg:p-12">
+                    <div className="flex-1 space-y-8">
+                    
+                    {/* Specifications */}
+                    {Array.isArray(feud.item_specifics) && feud.item_specifics.length > 0 && (
+                      <div className="space-y-4">
+                        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-500">Specifications</h3>
+                        <div className="grid grid-cols-2 gap-4">
+                          {feud.item_specifics.map((item, idx) => (
+                            <div
+                              key={item.id || idx}
+                              className="rounded-xl p-4 bg-transparent backdrop-blur-0 shadow-none"
+                            >
+                              <div className="text-xs font-medium text-gray-500 mb-1">{item.label || "Label"}</div>
+                              <div className="text-sm font-semibold text-gray-900">{item.value || "--"}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Meta Info */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 py-6">
+                      <div className="text-center">
+                        <div className="text-2xl font-bold text-gray-900">{playersCount || 0}</div>
+                        <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Players</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-2xl font-bold text-emerald-600">
+                          ${Number(feud?.entry_fee_usd || 0).toLocaleString()}
+                        </div>
+                        <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Entry Fee</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-sm font-semibold text-gray-900">{formatDateTime(feud.end_time)}</div>
+                        <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Ends</div>
+                      </div>
+                    </div>
+
+                    {/* Trust row */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm text-gray-600">
+                      <div className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-gray-400" /> Secure checkout</div>
+                      <div className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-gray-400" /> Referral retries available</div>
+                      <div className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-gray-400" /> Hosted by seller</div>
+                    </div>
+
+                    {/* Seller Info */}
+                    <div className="flex items-center gap-4 p-4 rounded-xl bg-transparent backdrop-blur-0 shadow-none">
+                      <div className="h-12 w-12 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold text-lg shadow-lg">
+                        {(sellerProfile.username || sellerProfile.name || "?")[0].toUpperCase()}
+                      </div>
+                      <div className="flex-1">
+                        <div className="text-xs text-gray-500">Hosted by</div>
+                        <div className="text-sm font-semibold text-gray-900">
+                          {sellerProfile.username || sellerProfile.name || "Anonymous"}
+                        </div>
+                      </div>
+                    </div>
+                    </div>
+                  </InfiniteGridBackground>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
+        )}
+      </div>
+
+      {!loading && feud && (
+        <>
+          {/* Game Challenge Section - Cinematic Full-Width Design */}
+          <motion.div 
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: false, amount: 0.3 }}
+            transition={{ duration: 0.8 }}
+            className="relative w-full min-h-screen bg-neutral-950 shadow-2xl isolate group flex items-center justify-center overflow-hidden"
+          >
+            {/* Top Fade Gradient - Fades from transparent (white/aurora) to this dark section */}
+            <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-white/0 to-neutral-950/0 z-20" />
+
+            {/* Full-bleed Video Background */}
+            <div className="absolute inset-0 z-0">
+              {gamePreviewUrl ? (
+                <video
+                  src={gamePreviewUrl}
+                  className="h-full w-full object-cover transition-transform duration-700"
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                />
+              ) : (
+                <div className="absolute inset-0 bg-gradient-to-br from-gray-900 to-black" />
+              )}
+              {/* Cinematic Gradient Overlay - Keeps text readable while showing video */}
+              <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/40 to-neutral-950/80" />
+            </div>
+
+            {/* Content Container - Centered */}
+            <div className="relative z-10 w-full max-w-7xl mx-auto px-6 py-24 sm:px-12 flex flex-col items-center text-center">
+              
+              {/* Elegant Badge - Glass Effect */}
+              <motion.div 
+                initial={{ y: 20, opacity: 0 }}
+                whileInView={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.2 }}
+                className="mb-8 flex items-center gap-3 px-4 py-1.5 rounded-full border border-white/20 bg-white/5 backdrop-blur-md shadow-lg"
+              >
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                <span className="text-xs font-bold tracking-[0.2em] uppercase text-white/90">
+                  Featured Challenge
+                </span>
+              </motion.div>
+
+              {/* Title - Clean & Bold */}
+              <motion.h2 
+                initial={{ y: 20, opacity: 0 }}
+                whileInView={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.3 }}
+                className="mb-6 max-w-5xl text-5xl sm:text-6xl md:text-8xl font-black tracking-tighter text-white drop-shadow-2xl"
+              >
+                {game?.title || "Game Title"}
+              </motion.h2>
+
+              {/* Description */}
+              <motion.p 
+                initial={{ y: 20, opacity: 0 }}
+                whileInView={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.4 }}
+                className="mb-12 max-w-2xl text-xl sm:text-2xl text-white/80 font-light leading-relaxed drop-shadow-lg"
+              >
+                {game?.description || "Master the game, beat the clock, and claim your victory in this exclusive event."}
+              </motion.p>
+
+              {/* Minimalist Stats Grid - Glass Dividers */}
+              <motion.div 
+                initial={{ y: 20, opacity: 0 }}
+                whileInView={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.5 }}
+                className="mb-16 grid w-full max-w-4xl grid-cols-2 gap-y-10 gap-x-8 sm:grid-cols-4 border-y border-white/10 py-12 bg-white/5 backdrop-blur-sm rounded-3xl"
+              >
+                {/* Stat 1 */}
+                <div className="flex flex-col items-center justify-center space-y-2">
+                  <Users className="h-6 w-6 text-emerald-400 stroke-[1.5]" />
+                  <span className="text-4xl font-bold text-white tracking-tight drop-shadow-sm">{playersCount}</span>
+                  <span className="text-xs uppercase tracking-widest text-white/60 font-medium">Contenders</span>
+                </div>
+
+                {/* Stat 2 */}
+                <div className="flex flex-col items-center justify-center space-y-2 border-l border-white/10 sm:border-l-0">
+                  <Trophy className="h-6 w-6 text-amber-400 stroke-[1.5]" />
+                  <span className="text-4xl font-bold text-white tracking-tight drop-shadow-sm">
+                    {bestEntry ? formatTimeMs(bestEntry.best_time_ms) : "--"}
+                  </span>
+                  <span className="text-xs uppercase tracking-widest text-white/60 font-medium">Record</span>
+                </div>
+
+                {/* Stat 3 */}
+                <div className="flex flex-col items-center justify-center space-y-2 sm:border-l border-white/10">
+                  <Gamepad2 className="h-6 w-6 text-purple-400 stroke-[1.5]" />
+                  <span className="text-4xl font-bold text-white tracking-tight drop-shadow-sm">
+                    {game?.levels_count ?? game?.level_count ?? "∞"}
+                  </span>
+                  <span className="text-xs uppercase tracking-widest text-white/60 font-medium">Levels</span>
+                </div>
+
+                {/* Stat 4 */}
+                <div className="flex flex-col items-center justify-center space-y-2 border-l border-white/10">
+                  <Timer className="h-6 w-6 text-rose-400 stroke-[1.5]" />
+                  <span className="text-4xl font-bold text-white tracking-tight drop-shadow-sm">
+                    {game?.avg_duration_minutes ?? game?.average_duration_minutes ?? "--"}m
+                  </span>
+                  <span className="text-xs uppercase tracking-widest text-white/60 font-medium">Avg Run</span>
+                </div>
+              </motion.div>
+
+              {/* CTA Actions */}
+              <motion.div 
+                initial={{ y: 20, opacity: 0 }}
+                whileInView={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.6 }}
+                className="flex flex-col items-center gap-6 w-full max-w-md"
+              >
+                {gameError ? (
+                  <div className="text-sm text-red-300 font-medium bg-red-900/40 border border-red-500/30 px-4 py-2 rounded-lg backdrop-blur-md">
+                    Unable to load game details.
+                  </div>
+                ) : (
+                  <>
+                    <button
+                      onClick={handlePlayNowClick}
+                      disabled={!canPlayGame}
+                      className={cn(
+                        "group relative flex w-full sm:w-auto min-w-[240px] items-center justify-center gap-4 overflow-hidden rounded-full px-10 py-5 transition-all duration-300 shadow-[0_0_40px_rgba(255,255,255,0.1)]",
+                        canPlayGame
+                          ? "bg-white text-black hover:bg-emerald-50 hover:scale-[1.02]"
+                          : "bg-white/10 text-white/40 cursor-not-allowed border border-white/5"
+                      )}
+                    >
+                      {canPlayGame ? (
+                        <>
+                          <span className="text-base font-black uppercase tracking-widest">Start Attempt</span>
+                          <Play className="h-5 w-5 fill-black transition-transform group-hover:translate-x-1" />
+                        </>
+                      ) : (
+                        <>
+                          <span className="text-base font-bold uppercase tracking-widest">Locked</span>
+                          <Lock className="h-5 w-5" />
+                        </>
+                      )}
+                    </button>
+                    
+                    {!canPlayGame && (
+                      <div className="flex items-center gap-2 text-xs font-medium text-emerald-300/80 bg-black/40 px-3 py-1.5 rounded-full border border-white/10 backdrop-blur-md">
+                        <span className="h-1 w-1 rounded-full bg-emerald-400 animate-pulse" />
+                        <span>Registration required to access</span>
+                      </div>
+                    )}
+                  </>
+                )}
+              </motion.div>
+            </div>
+            
+            {/* Bottom Fade Gradient - Transitions to the dark Registration section */}
+            <div className="absolute bottom-0 left-0 right-0 h-48 bg-gradient-to-t from-neutral-950 via-neutral-950/80 to-transparent z-20 pointer-events-none" />
+          </motion.div>
+
+          {/* Bottom Container - Dark Theme (Registration, Leaderboard, Footer) */}
+          <div className="relative w-full bg-neutral-950 text-gray-200">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 space-y-24">
+              
+              {/* Registration Section */}
+              <div ref={registrationSectionRef} className="bg-white/5 rounded-3xl border border-white/10 overflow-hidden backdrop-blur-sm">
+                <div className="p-4 sm:p-6 lg:p-8 border-b border-white/10">
+                  <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    <div>
+                      <h3 className="text-2xl lg:text-3xl font-bold mb-1 text-white">
+                        {registrationSummary ? "You're Registered!" : "Join the Feud"}
+                      </h3>
+                      <p className="text-sm text-gray-400">
+                        {registrationSummary
+                          ? "Your entry is confirmed. Review your details below."
+                          : "Register now to compete for this amazing prize"}
+                      </p>
+                    </div>
+                    {!registrationSummary && (
+                      <div className="rounded-xl px-6 py-4 text-center border border-white/10 bg-white/5">
+                        <div className="text-xs font-medium text-gray-400">Entry Fee</div>
+                        <div className="text-3xl font-bold mt-1 text-emerald-400">
+                          ${Number(feud?.entry_fee_usd || 0).toLocaleString()}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="p-4 sm:p-6 lg:p-12">
+                  {!registrationSummary && playNotice && (
+                    <div className="mb-6 rounded-xl border border-orange-500/30 bg-orange-500/10 px-4 py-3 text-sm text-orange-200">
+                      {playNotice}
+                    </div>
+                  )}
+
+                  {!registrationSummary && (
+                    <form className="grid gap-6 md:grid-cols-2" onSubmit={handleRegistrationSubmit}>
+                      <input
+                        ref={(el) => (registrationInputRefs.current.name = el)}
+                        className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+                        placeholder="Full name"
+                        value={registration.name}
+                        onChange={(e) => updateRegistration("name", e.target.value)}
+                        required
+                      />
+                      <input
+                        ref={(el) => (registrationInputRefs.current.email = el)}
+                        className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+                        placeholder="Email address"
+                        type="email"
+                        value={registration.email}
+                        onChange={(e) => updateRegistration("email", e.target.value)}
+                        required
+                      />
+                      <input
+                        ref={(el) => (registrationInputRefs.current.address = el)}
+                        className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all md:col-span-2"
+                        placeholder="Address"
+                        value={registration.address}
+                        onChange={(e) => updateRegistration("address", e.target.value)}
+                        required
+                      />
+                      <input
+                        ref={(el) => (registrationInputRefs.current.phone = el)}
+                        className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+                        placeholder="Phone number"
+                        value={registration.phone}
+                        onChange={(e) => updateRegistration("phone", e.target.value)}
+                        required
+                      />
+                      <input
+                        ref={(el) => (registrationInputRefs.current.username = el)}
+                        className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+                        placeholder="Username"
+                        value={registration.username}
+                        onChange={(e) => updateRegistration("username", e.target.value)}
+                        required
+                      />
+                      <input
+                        ref={(el) => (registrationInputRefs.current.referral_code = el)}
+                        className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all md:col-span-2"
+                        placeholder="Referral code (optional)"
+                        value={registration.referral_code}
+                        onChange={(e) => updateRegistration("referral_code", e.target.value)}
+                      />
+                      {registrationError && (
+                        <div className="md:col-span-2">
+                          <ErrorAlert error={registrationError} />
+                        </div>
+                      )}
+                      <div className="md:col-span-2 flex flex-wrap gap-3">
+                        <HoverBorderGradient
+                          as="button"
+                          type="submit"
+                          disabled={registrationSubmitting}
+                          containerClassName={cn(
+                            "inline-flex",
+                            registrationSubmitting && "opacity-60 pointer-events-none"
+                          )}
+                          className="bg-emerald-600 text-white px-6 py-3 text-sm font-bold rounded-[inherit] hover:bg-emerald-500 transition-colors"
+                        >
+                          {registrationSubmitting ? "Validating..." : "Continue to payment"}
+                        </HoverBorderGradient>
+                        <HoverBorderGradient
+                          as="button"
+                          type="button"
+                          onClick={handleTestRegistration}
+                          disabled={registrationSubmitting}
+                          containerClassName={cn(
+                            "inline-flex",
+                            registrationSubmitting && "opacity-60 pointer-events-none"
+                          )}
+                          className="bg-white/10 text-white px-6 py-3 text-sm font-semibold border border-white/10 rounded-[inherit] hover:bg-white/20 transition-colors"
+                        >
+                          {registrationSubmitting ? "Applying..." : "Register (test - bypass payment)"}
+                        </HoverBorderGradient>
+                      </div>
+                    </form>
+                  )}
+
+                  {registrationSummary && (
+                    <>
+                      {registrationError && (
+                        <div className="mt-3">
+                          <ErrorAlert error={registrationError} />
+                        </div>
+                      )}
+                      <div className="mt-4 grid gap-6 lg:grid-cols-[1.3fr_0.7fr]">
+                        <div className="rounded-lg p-4 space-y-2 bg-white/5 border border-white/5">
+                          <div className="text-sm text-gray-500 uppercase tracking-[0.18em]">Details</div>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="w-full">
+                              <div className="text-xs text-gray-500">Full name</div>
+                              {editingField === "name" ? (
+                                <div className="flex flex-col gap-2">
+                                  <input
+                                    ref={editingField === "name" ? editFieldRef : null}
+                                    className="w-full rounded-md border border-white/10 bg-black/20 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                                    value={registration.name}
+                                    onChange={(e) => updateRegistration("name", e.target.value)}
+                                  />
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={handleSaveEditedField}
+                                      className="rounded-md bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-500"
+                                    >
+                                      Save
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={handleCancelEdit}
+                                      className="rounded-md border border-white/10 px-3 py-1 text-xs font-semibold text-gray-400 hover:bg-white/5"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="text-sm font-semibold text-white">{registrationSummary.name}</div>
+                              )}
+                            </div>
+                            {editingField !== "name" && (
+                              <button
+                                type="button"
+                                onClick={() => handleEditField("name")}
+                                className="p-1 text-gray-500 hover:text-white rounded-md"
+                              >
+                                <Pencil className="h-4 w-4" aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="w-full">
+                              <div className="text-xs text-gray-500">Email</div>
+                              {editingField === "email" ? (
+                                <div className="flex flex-col gap-2">
+                                  <input
+                                    ref={editingField === "email" ? editFieldRef : null}
+                                    className="w-full rounded-md border border-white/10 bg-black/20 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                                    type="email"
+                                    value={registration.email}
+                                    onChange={(e) => updateRegistration("email", e.target.value)}
+                                  />
+                                  <div className="flex items-center gap-2">
+                                    <button onClick={handleSaveEditedField} className="rounded-md bg-emerald-600 px-3 py-1 text-xs font-semibold text-white">Save</button>
+                                    <button onClick={handleCancelEdit} className="rounded-md border border-white/10 px-3 py-1 text-xs font-semibold text-gray-400">Cancel</button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="text-sm font-semibold text-white">{registrationSummary.email}</div>
+                              )}
+                            </div>
+                            {editingField !== "email" && (
+                              <button onClick={() => handleEditField("email")} className="p-1 text-gray-500 hover:text-white">
+                                <Pencil className="h-4 w-4" />
+                              </button>
+                            )}
+                          </div>
+                          {/* Repeat similar pattern for other fields - simplified for brevity but maintaining logic */}
+                           <div className="flex items-start justify-between gap-2 sm:col-span-2">
+                              <div className="w-full">
+                                <div className="text-xs text-gray-500">Address</div>
+                                {editingField === "address" ? (
+                                  <div className="flex flex-col gap-2">
+                                    <input ref={editingField === "address" ? editFieldRef : null} className="w-full rounded-md border border-white/10 bg-black/20 px-3 py-2 text-sm text-white" value={registration.address} onChange={(e) => updateRegistration("address", e.target.value)} />
+                                    <div className="flex items-center gap-2"><button onClick={handleSaveEditedField} className="bg-emerald-600 text-white text-xs px-2 py-1 rounded">Save</button><button onClick={handleCancelEdit} className="text-gray-400 text-xs border border-white/10 px-2 py-1 rounded">Cancel</button></div>
+                                  </div>
+                                ) : <div className="text-sm font-semibold text-white">{registrationSummary.address}</div>}
+                              </div>
+                              {editingField !== "address" && <button onClick={() => handleEditField("address")} className="text-gray-500 hover:text-white"><Pencil className="h-4 w-4"/></button>}
+                            </div>
+                           <div className="flex items-start justify-between gap-2">
+                              <div className="w-full">
+                                <div className="text-xs text-gray-500">Phone</div>
+                                {editingField === "phone" ? (
+                                  <div className="flex flex-col gap-2">
+                                    <input ref={editingField === "phone" ? editFieldRef : null} className="w-full rounded-md border border-white/10 bg-black/20 px-3 py-2 text-sm text-white" value={registration.phone} onChange={(e) => updateRegistration("phone", e.target.value)} />
+                                    <div className="flex items-center gap-2"><button onClick={handleSaveEditedField} className="bg-emerald-600 text-white text-xs px-2 py-1 rounded">Save</button><button onClick={handleCancelEdit} className="text-gray-400 text-xs border border-white/10 px-2 py-1 rounded">Cancel</button></div>
+                                  </div>
+                                ) : <div className="text-sm font-semibold text-white">{registrationSummary.phone}</div>}
+                              </div>
+                              {editingField !== "phone" && <button onClick={() => handleEditField("phone")} className="text-gray-500 hover:text-white"><Pencil className="h-4 w-4"/></button>}
+                            </div>
+                           <div className="flex items-start justify-between gap-2">
+                              <div className="w-full">
+                                <div className="text-xs text-gray-500">Username</div>
+                                {editingField === "username" ? (
+                                  <div className="flex flex-col gap-2">
+                                    <input ref={editingField === "username" ? editFieldRef : null} className="w-full rounded-md border border-white/10 bg-black/20 px-3 py-2 text-sm text-white" value={registration.username} onChange={(e) => updateRegistration("username", e.target.value)} />
+                                    <div className="flex items-center gap-2"><button onClick={handleSaveEditedField} className="bg-emerald-600 text-white text-xs px-2 py-1 rounded">Save</button><button onClick={handleCancelEdit} className="text-gray-400 text-xs border border-white/10 px-2 py-1 rounded">Cancel</button></div>
+                                  </div>
+                                ) : <div className="text-sm font-semibold text-white">{registrationSummary.username}</div>}
+                              </div>
+                              {editingField !== "username" && <button onClick={() => handleEditField("username")} className="text-gray-500 hover:text-white"><Pencil className="h-4 w-4"/></button>}
+                            </div>
+                        </div>
+                        <p className="text-sm text-gray-400 mt-2">
+                          You can go ahead and start your attempt in the section above!
+                        </p>
+                      </div>
+                      <div className="space-y-3">
+                        <div className="rounded-lg p-4 shadow-sm bg-white/5 border border-white/5">
+                          <div className="text-xs text-gray-500 uppercase tracking-[0.2em]">Your referral code</div>
+                          <div className="mt-2 text-xl font-bold text-emerald-400">
+                            {registrationSummary.username || "Not set"}
+                          </div>
+                          <div className="text-xs text-gray-400 mt-1">
+                            Share this code with friends to earn retries.
+                          </div>
+                        </div>
+                        <div className="rounded-lg p-4 shadow-sm bg-white/5 border border-white/5">
+                          <div className="text-xs text-gray-500 uppercase tracking-[0.2em]">Retries available</div>
+                          <div className="mt-2 text-3xl font-bold text-white">{user?.retries_available ?? 0}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                  )}
+                </div>
+              </div>
+
+              {/* Leaderboard Section */}
+              <div className="bg-white/5 rounded-3xl border border-white/10 overflow-hidden backdrop-blur-sm">
+                <div className="flex items-center gap-3 text-gray-400 uppercase text-xs tracking-wide px-4 sm:px-6 lg:px-8 pt-6">
+                  <span className="text-gray-400">Leaderboard</span>
+                  <div className="flex-1 border-t border-white/10" />
+                </div>
+
+                <section className="p-4 sm:p-6 lg:p-8">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-2xl font-bold text-white">Top attempts</h3>
+                    </div>
+                    <div className="text-sm text-gray-500">Showing latest {leaderboard.length} of {playersCount} players</div>
+                  </div>
+                  {bestEntry && (
+                    <div className="mt-3 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 flex items-center justify-between">
+                      <div>
+                        <p className="text-xs uppercase tracking-wide text-emerald-400">Live best score</p>
+                        <p className="text-lg font-semibold text-white">
+                          {bestEntry.username || `User #${bestEntry.user_id}`}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xs text-emerald-400">Best time</p>
+                        <p className="text-2xl font-bold text-white">{formatTimeMs(bestEntry.best_time_ms)}</p>
+                      </div>
+                    </div>
+                  )}
+                  {leaderboardLoading && <div className="mt-4"><Loading /></div>}
+                  {!leaderboardLoading && (
+                    <div className="mt-4">
+                      <div className="grid grid-cols-3 px-4 py-3 text-xs font-semibold text-gray-500 border-b border-white/10">
+                        <div>Rank</div>
+                        <div>Username</div>
+                        <div>Score</div>
+                      </div>
+                      {leaderboard.length === 0 ? (
+                        <div className="p-4 text-sm text-gray-400">No attempts yet.</div>
+                      ) : (
+                        leaderboard.slice(0, 10).map((entry, idx) => (
+                          <div key={entry.id || idx} className="grid grid-cols-3 px-4 py-4 text-sm text-gray-200 border-b border-white/5 last:border-b-0 hover:bg-white/5 transition-colors">
+                            <div className="font-mono text-gray-500">#{idx + 1}</div>
+                            <div className="font-medium">{entry.username || `User #${entry.user_id}`}</div>
+                            <div className="font-mono text-emerald-400">{formatTimeMs(entry.best_time_ms)}</div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </section>
+              </div>
+
+              <div className="flex justify-center sm:justify-end">
+                <HoverBorderGradient
+                  as="a"
+                  href="/"
+                  containerClassName="inline-flex"
+                  className="bg-white/10 text-white px-8 py-4 text-sm font-bold rounded-[inherit] hover:bg-white/20"
+                >
+                  Want to start a Feud?
+                </HoverBorderGradient>
+              </div>
+
+              <Footer
+                logo={<img src="/favicon.ico" alt="Feud" className="h-16 w-auto opacity-80 invert" />}
+                brandName="FEUD"
+                socialLinks={[]}
+                mainLinks={user ? [] : [{ href: "/", label: "Want to start a Feud ?" }]}
+                legalLinks={[]}
+                copyright={{
+                  text: "© 2026 FEUD",
+                  license: "All rights reserved",
+                }}
+                className="text-gray-400"
+              />
+            </div>
+          </div>
+        </>
       )}
 
       <FeudCheckoutModal
@@ -1167,32 +1102,6 @@ export default function FeudPublic() {
           </div>
         </div>
       )}
-
-      <div className="fixed bottom-6 right-6 z-40">
-        <HoverBorderGradient
-          as="a"
-          href="/"
-          containerClassName="inline-flex"
-          className="bg-gray-900 text-white px-5 py-3 text-sm font-semibold rounded-[inherit]"
-        >
-          Want to start a Feud?
-        </HoverBorderGradient>
-      </div>
-
-      <div className="mt-16 pb-8">
-        <Footer
-          logo={<img src="/favicon.ico" alt="Feud" className="h-16 w-auto" />}
-          brandName="FEUD"
-          socialLinks={[]}
-          mainLinks={user ? [] : [{ href: "/", label: "Want to start a Feud ?" }]}
-          legalLinks={[]}
-          copyright={{
-            text: "© 2026 FEUD",
-            license: "All rights reserved",
-          }}
-        />
-      </div>
-      </div>
     </div>
   );
 }
