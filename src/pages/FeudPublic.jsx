@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Pencil, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { Pencil, X } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import FeudCheckoutModal from "../components/FeudCheckoutModal";
@@ -18,6 +18,8 @@ import { getPlayUrl } from "../lib/gamePlayUrl";
 import { Footer } from "../components/ui/footer";
 import AuroraBackground from "../components/AuroraBackground";
 import { HoverBorderGradient } from "../components/ui/hover-border-gradient";
+import { HorizontalImageStack } from "../components/ui/horizontal-image-stack";
+import { InfiniteGridBackground } from "../components/ui/infinite-grid-background";
 
 const formatDateTime = (value) => {
   if (!value) return "TBA";
@@ -80,7 +82,6 @@ export default function FeudPublic() {
   const [game, setGame] = useState(null);
   const [gameLoading, setGameLoading] = useState(false);
   const [gameError, setGameError] = useState(null);
-  const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [registration, setRegistration] = useState({
     name: "",
     email: "",
@@ -260,16 +261,6 @@ export default function FeudPublic() {
       })
       .filter(Boolean);
   }, [feud?.item_media]);
-
-  useEffect(() => {
-    if (mediaItems.length === 0) {
-      setActiveMediaIndex(0);
-      return;
-    }
-    if (activeMediaIndex >= mediaItems.length) {
-      setActiveMediaIndex(0);
-    }
-  }, [mediaItems, activeMediaIndex]);
 
   const playersCount = useMemo(() => {
     if (leaderboardMeta.total) return leaderboardMeta.total;
@@ -456,7 +447,7 @@ export default function FeudPublic() {
         </div>
       </div>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
       {error && <div className="mt-6"><ErrorAlert error={error} /></div>}
       {loading && <Loading />}
 
@@ -466,103 +457,27 @@ export default function FeudPublic() {
           <div className="relative bg-transparent rounded-3xl shadow-none overflow-hidden">
             <div className="relative grid grid-cols-1 gap-0">
               {/* Left: Media Gallery */}
-              <div className="p-8 lg:p-12 bg-transparent max-w-3xl mx-auto">
+              <div className="p-4 sm:p-6 lg:p-12 bg-transparent max-w-3xl mx-auto w-full">
                 {mediaItems.length > 0 ? (
                   <div className="space-y-6">
                     {/* Title above media */}
                     <div className="text-center max-w-3xl mx-auto">
                       <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-transparent text-gray-700 mb-3">
-                        {feud.status === 'active' ? 'Live Now' : feud.status}
+                        {feud.status === "active" ? "Live Now" : feud.status}
                       </span>
-                      <h1 className="text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
+                      <h1 className="text-3xl sm:text-4xl lg:text-6xl font-bold text-gray-900 leading-tight">
                         {feud.title}
                       </h1>
-                      <p className="mt-3 text-base lg:text-lg text-gray-600 leading-relaxed">
-                        {feud.description || "Enter this Feud for a chance to win this incredible prize!"}
-                      </p>
                     </div>
-                    <div className="relative overflow-hidden rounded-2xl bg-transparent shadow-none transition-shadow max-w-2xl mx-auto">
-                      {mediaItems[activeMediaIndex]?.isVideo ? (
-                        <video
-                          key={mediaItems[activeMediaIndex].key}
-                          src={mediaItems[activeMediaIndex].url}
-                          className="w-full aspect-square object-contain bg-transparent"
-                          muted
-                          loop
-                          autoPlay
-                          playsInline
-                          controls
-                        />
-                      ) : (
-                        <img
-                          key={mediaItems[activeMediaIndex].key}
-                          src={mediaItems[activeMediaIndex].url}
-                          alt="Prize item"
-                          className="w-full aspect-square object-contain bg-transparent"
-                        />
-                      )}
-                      {mediaItems.length > 1 && (
-                        <div className="absolute inset-0 flex items-center justify-between p-4">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setActiveMediaIndex(
-                                activeMediaIndex === 0
-                                  ? mediaItems.length - 1
-                                  : activeMediaIndex - 1
-                              )
-                            }
-                            className="bg-white/10 hover:bg-white/20 text-gray-900 p-2 rounded-full border border-white/20 transition"
-                            aria-label="Previous media"
-                          >
-                            <ChevronLeft size={24} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setActiveMediaIndex(
-                                activeMediaIndex === mediaItems.length - 1
-                                  ? 0
-                                  : activeMediaIndex + 1
-                              )
-                            }
-                            className="bg-white/10 hover:bg-white/20 text-gray-900 p-2 rounded-full border border-white/20 transition"
-                            aria-label="Next media"
-                          >
-                            <ChevronRight size={24} />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    {mediaItems.length > 1 && (
-                      <div className="flex justify-center gap-3 overflow-x-auto pb-2">
-                        {mediaItems.map((media, idx) => (
-                          <button
-                            type="button"
-                            key={media.key || idx}
-                            onClick={() => setActiveMediaIndex(idx)}
-                            className={`relative overflow-hidden rounded-lg flex-shrink-0 w-20 h-20 transition-transform duration-200 ${
-                              idx === activeMediaIndex
-                                ? "shadow-md"
-                                : "hover:scale-105"
-                            }`}
-                          >
-                            {media.isVideo ? (
-                              <video
-                                src={media.url}
-                                className="h-full w-full object-cover"
-                                muted
-                                loop
-                                playsInline
-                              />
-                            ) : (
-                              <img src={media.url} alt="Thumbnail" className="h-full w-full object-cover" />
-                            )}
-                          </button>
-                        ))}
-                      </div>
+                    {mediaItems.length > 0 && (
+                      <HorizontalImageStack
+                        items={mediaItems}
+                        className="mx-auto w-full max-w-4xl"
+                      />
                     )}
+                    <p className="text-sm sm:text-base lg:text-lg text-gray-600 leading-relaxed text-center">
+                      {feud.description || "Enter this Feud for a chance to win this incredible prize!"}
+                    </p>
                   </div>
                 ) : (
                   <div className="aspect-square rounded-xl bg-transparent border border-white/10 flex items-center justify-center">
@@ -574,8 +489,9 @@ export default function FeudPublic() {
               </div>
 
               {/* Right: Product Info */}
-              <div className="p-8 lg:p-12 flex flex-col max-w-3xl mx-auto text-center rounded-3xl bg-white/80 backdrop-blur-sm shadow-sm">
-                <div className="flex-1 space-y-8">
+              <div className="flex flex-col max-w-3xl mx-auto text-center w-full">
+                <InfiniteGridBackground className="rounded-3xl bg-white/80 backdrop-blur-sm shadow-sm p-4 sm:p-6 lg:p-12">
+                  <div className="flex-1 space-y-8">
                   {/* Title & Description (hidden - moved above media) */}
                   <div className="hidden">
                     <div className="mb-4">
@@ -601,7 +517,7 @@ export default function FeudPublic() {
                         {feud.item_specifics.map((item, idx) => (
                           <div
                             key={item.id || idx}
-                            className="rounded-xl p-4 bg-white/90 backdrop-blur-sm shadow-sm"
+                            className="rounded-xl p-4 bg-transparent backdrop-blur-0 shadow-none"
                           >
                             <div className="text-xs font-medium text-gray-500 mb-1">{item.label || "Label"}</div>
                             <div className="text-sm font-semibold text-gray-900">{item.value || "--"}</div>
@@ -612,13 +528,13 @@ export default function FeudPublic() {
                   )}
 
                   {/* Meta Info */}
-                  <div className="grid grid-cols-3 gap-6 py-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 py-6">
                     <div className="text-center">
                       <div className="text-2xl font-bold text-gray-900">{playersCount || 0}</div>
                       <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Players</div>
                     </div>
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-orange-500">
+                      <div className="text-2xl font-bold text-emerald-600">
                         ${Number(feud?.entry_fee_usd || 0).toLocaleString()}
                       </div>
                       <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Entry Fee</div>
@@ -637,7 +553,7 @@ export default function FeudPublic() {
                   </div>
 
                   {/* Seller Info */}
-                  <div className="flex items-center gap-4 p-4 rounded-xl bg-white/90 backdrop-blur-sm shadow-sm">
+                  <div className="flex items-center gap-4 p-4 rounded-xl bg-transparent backdrop-blur-0 shadow-none">
                     <div className="h-12 w-12 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold text-lg shadow-lg">
                       {(sellerProfile.username || sellerProfile.name || "?")[0].toUpperCase()}
                     </div>
@@ -648,13 +564,14 @@ export default function FeudPublic() {
                       </div>
                     </div>
                   </div>
-                </div>
+                  </div>
+                </InfiniteGridBackground>
               </div>
             </div>
           </div>
 
           {/* Game Challenge Section */}
-          <div className="relative overflow-hidden bg-transparent rounded-3xl border border-transparent p-8 lg:p-12">
+          <div className="relative overflow-hidden bg-transparent rounded-3xl border border-transparent p-4 sm:p-6 lg:p-12">
             <div className="relative z-10">
               <div className="flex items-center gap-3 mb-6">
                 <div className="h-1 w-12 bg-gray-900 rounded-full" />
@@ -742,7 +659,7 @@ export default function FeudPublic() {
 
           {/* Registration Section */}
           <div className="bg-transparent rounded-3xl border border-transparent overflow-hidden" ref={registrationSectionRef}>
-            <div className="p-8 border-b border-transparent">
+            <div className="p-4 sm:p-6 lg:p-8 border-b border-transparent">
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div>
                   <h3 className="text-2xl lg:text-3xl font-bold mb-1 text-gray-900">
@@ -757,7 +674,7 @@ export default function FeudPublic() {
                 {!registrationSummary && (
                   <div className="rounded-xl px-6 py-4 text-center border border-white/10 bg-transparent">
                     <div className="text-xs font-medium text-gray-600">Entry Fee</div>
-                    <div className="text-3xl font-bold mt-1 text-gray-900">
+                    <div className="text-3xl font-bold mt-1 text-emerald-600">
                       ${Number(feud?.entry_fee_usd || 0).toLocaleString()}
                     </div>
                   </div>
@@ -765,7 +682,7 @@ export default function FeudPublic() {
               </div>
             </div>
 
-            <div className="p-8 lg:p-12">
+            <div className="p-4 sm:p-6 lg:p-12">
               {!registrationSummary && playNotice && (
                 <div className="mb-6 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-800">
                   {playNotice}
@@ -1160,12 +1077,12 @@ export default function FeudPublic() {
 
           {/* Leaderboard Section */}
           <div className="bg-transparent rounded-3xl border border-transparent overflow-hidden">
-            <div className="flex items-center gap-3 text-gray-700 uppercase text-xs tracking-wide px-8 pt-8">
+            <div className="flex items-center gap-3 text-gray-700 uppercase text-xs tracking-wide px-4 sm:px-6 lg:px-8 pt-6">
               <span className="text-gray-700">Leaderboard</span>
               <div className="flex-1 border-t border-white/10" />
             </div>
 
-            <section className="p-6 lg:p-8">
+            <section className="p-4 sm:p-6 lg:p-8">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-2xl font-bold text-gray-900">Top attempts</h3>

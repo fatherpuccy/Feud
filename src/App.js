@@ -104,7 +104,7 @@ function AppShell() {
   const isMobileNotice = location.pathname === '/mobile-desktop';
   const isLanding = location.pathname === '/';
   const { isAuthenticated } = useAuth();
-  const isPublicFeud = location.pathname.startsWith('/feud/');
+  const isPublicFeud = location.pathname.startsWith('/feud');
   const isDisclaimer = location.pathname === '/disclaimer';
   const showSidebar = !hideNav && !isLanding && !isPublicFeud && !isDisclaimer && !isMobileNotice;
   const navigate = useNavigate();
