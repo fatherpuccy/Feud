@@ -10,6 +10,21 @@ export default function Guidelines() {
     { src: "/images/CF3.PNG", alt: "Create Feud step 3" },
   ];
 
+  const publicFeudImages = [
+    {
+      src: "/images/CF8.PNG",
+      alt: "Public Feud page overview",
+      className: "w-full object-cover",
+    },
+    {
+      src: "/images/CF9.png",
+      alt: "Public Feud leaderboard view",
+      className: "w-auto max-h-[653px] object-contain mx-auto",
+    },
+  ];
+  const publicFeudBaseClass =
+    "rounded-xl border border-neutral-200 bg-white cursor-zoom-in";
+
   const closeLightbox = () => setLightboxSrc(null);
 
   return (
@@ -103,6 +118,22 @@ export default function Guidelines() {
             <p>
               All Feuds are public by default and can be viewed by anyone around the world as soon as they become active and until they are closed. Each Feud page is structured into four main sections for clarity and transparency: the Item section, which displays all item information and media; the Game section, which presents the game players will compete in along with its full details; the Registration section, where players can sign up and join the Feud; and the Leaderboard section, which updates live to show the best scores achieved at any time during the Feud. Additionally, players can refer other participants using their referral code to earn free retries, with no limit on the number of referrals or retries that can be earned.
             </p>
+            <div className="flex flex-wrap gap-4 pt-2">
+              {publicFeudImages.map((img) => (
+                <button
+                  key={img.src}
+                  type="button"
+                  onClick={() => setLightboxSrc(img.src)}
+                  className="w-full sm:w-[48%] focus:outline-none"
+                >
+                  <img
+                    src={img.src}
+                    alt={img.alt}
+                    className={`${publicFeudBaseClass} ${img.className || ""}`}
+                  />
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 

@@ -575,7 +575,7 @@ export default function FeudPublic() {
             <div className="relative z-10">
               <div className="flex items-center gap-3 mb-6">
                 <div className="h-1 w-12 bg-gray-900 rounded-full" />
-                <h2 className="text-sm font-bold uppercase tracking-wider text-gray-900">The Challenge</h2>
+                <h2 className="text-sm font-bold uppercase tracking-wider text-gray-900">Best score wins it !</h2>
               </div>
 
               <div className="grid lg:grid-cols-[1.5fr_1fr] gap-8 items-center">
