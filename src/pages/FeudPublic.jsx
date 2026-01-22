@@ -436,7 +436,7 @@ export default function FeudPublic() {
       <div className="relative z-10 bg-transparent sticky top-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center justify-between">
-            <img src="/feud-logo.png" alt="Feud" className="h-14 w-auto" />
+            <img src="/feud-logo.png" alt="Feud" className="h-20 w-auto" />
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-2 rounded-full border border-white/20 px-3 py-1 text-xs font-medium text-gray-600">
                 <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
@@ -1167,6 +1167,17 @@ export default function FeudPublic() {
           </div>
         </div>
       )}
+
+      <div className="fixed bottom-6 right-6 z-40">
+        <HoverBorderGradient
+          as="a"
+          href="/"
+          containerClassName="inline-flex"
+          className="bg-gray-900 text-white px-5 py-3 text-sm font-semibold rounded-[inherit]"
+        >
+          Want to start a Feud?
+        </HoverBorderGradient>
+      </div>
 
       <div className="mt-16 pb-8">
         <Footer
