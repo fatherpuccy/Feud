@@ -1,7 +1,25 @@
 import { useEffect, useMemo, useState, useRef, useCallback, memo } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useAnimation } from "framer-motion";
-import { ArrowUpRight, DollarSign, Trophy, ShieldCheck, Plus, Minus, Cpu, Lock, Sparkles, PlusCircle, User, Mail, Info, LogOut, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  ArrowUpRight,
+  DollarSign,
+  Trophy,
+  ShieldCheck,
+  Plus,
+  Minus,
+  Cpu,
+  Lock,
+  Sparkles,
+  PlusCircle,
+  User,
+  Mail,
+  Info,
+  LogOut,
+  ChevronLeft,
+  ChevronRight,
+  Play,
+} from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "../components/ui/accordion";
 import { gameLibraryGetById } from "../api/feudMarketplaceService";
 import resolveImageUrl from "../lib/resolveImageUrl";
@@ -9,6 +27,8 @@ import { Footer } from "../components/ui/footer";
 import { Button } from "../components/ui/button";
 import { cn } from "../lib/utils";
 import GetStartedButton from "../components/GetStartedButton";
+import { HoverBorderGradient } from "../components/ui/hover-border-gradient";
+import { InfiniteGridBackground } from "../components/ui/infinite-grid-background";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 16 },
@@ -726,6 +746,33 @@ export default function Landing() {
     ],
     []
   );
+  const mockItemSpecs = useMemo(
+    () => [
+      { label: "Condition", value: "Excellent" },
+      { label: "Range", value: "Up to 80 miles" },
+      { label: "Motor", value: "750W hub" },
+      { label: "Battery", value: "48V 14Ah" },
+      { label: "Delivery", value: "Seller arranged" },
+    ],
+    []
+  );
+  const mockFeudMeta = useMemo(
+    () => ({
+      players: 3420,
+      entryFeeUsd: 6,
+      endsAt: new Date(Date.now() + 86400000 * 7),
+      seller: "@fatherpuccy",
+    }),
+    []
+  );
+  const mockLeaderboard = useMemo(
+    () => [
+      { username: "speedster", bestTime: "44.21s" },
+      { username: "ebikequeen", bestTime: "46.98s" },
+      { username: "trailblazer", bestTime: "48.03s" },
+    ],
+    []
+  );
   const previewVideoUrl = useMemo(
     () => resolveVideoUrl(mockGame?.preview_video),
     [mockGame?.preview_video]
@@ -746,22 +793,29 @@ export default function Landing() {
         viewport={viewportConfig}
       >
           <motion.div
-            className="rounded-3xl bg-white p-6 shadow-xl backdrop-blur"
+            className="relative overflow-hidden rounded-[32px] border border-transparent bg-white/70 shadow-2xl backdrop-blur-xl dark:border-transparent dark:bg-neutral-950/80"
             style={{ fontFamily: "'Inter', sans-serif" }}
             variants={fadeUp}
             initial="hidden"
             whileInView="show"
             viewport={viewportConfig}
           >
+            <div className="pointer-events-none absolute inset-0">
+              <div className="absolute -left-16 -top-16 h-64 w-64 rounded-full bg-emerald-300/20 blur-3xl" />
+              <div className="absolute right-0 top-10 h-72 w-72 rounded-full bg-purple-300/15 blur-3xl" />
+              <div className="absolute bottom-0 left-12 h-64 w-64 rounded-full bg-orange-300/10 blur-3xl" />
+            </div>
+
             {/* Item Preview Section */}
             <section className="p-6">
-              <div className="grid gap-12 lg:grid-cols-2 items-start">
-                <div className="space-y-4">
-                  <div className="relative overflow-hidden rounded-2xl bg-gray-50">
+              <div className="grid gap-10 items-start lg:grid-cols-[1.15fr_0.85fr]">
+                <div className="space-y-6">
+
+                  <div className="relative overflow-hidden rounded-2xl border border-transparent bg-white/80 shadow-xl dark:border-transparent dark:bg-white/5">
                     <img
                       src={mockMedia[activeMediaIndex]?.src}
                       alt="Item media"
-                      className="w-full aspect-square object-contain"
+                      className="w-full aspect-square object-contain bg-gradient-to-b from-white via-white to-slate-100 dark:from-neutral-900 dark:via-neutral-900 dark:to-neutral-950"
                     />
                     {mockMedia.length > 1 && (
                       <>
@@ -769,29 +823,25 @@ export default function Landing() {
                           type="button"
                           onClick={() =>
                             setActiveMediaIndex(
-                              activeMediaIndex === 0
-                                ? mockMedia.length - 1
-                                : activeMediaIndex - 1
+                              activeMediaIndex === 0 ? mockMedia.length - 1 : activeMediaIndex - 1
                             )
                           }
-                          className="absolute left-3 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white text-gray-900 p-2 rounded-full transition shadow-lg"
+                          className="absolute left-3 top-1/2 -translate-y-1/2 z-10 rounded-full bg-white/80 p-2 text-gray-900 shadow-lg transition hover:bg-white dark:bg-white/10 dark:text-white"
                           aria-label="Previous media"
                         >
-                          <ChevronLeft size={20} />
+                          <ChevronLeft size={18} />
                         </button>
                         <button
                           type="button"
                           onClick={() =>
                             setActiveMediaIndex(
-                              activeMediaIndex === mockMedia.length - 1
-                                ? 0
-                                : activeMediaIndex + 1
+                              activeMediaIndex === mockMedia.length - 1 ? 0 : activeMediaIndex + 1
                             )
                           }
-                          className="absolute right-3 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white text-gray-900 p-2 rounded-full transition shadow-lg"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 z-10 rounded-full bg-white/80 p-2 text-gray-900 shadow-lg transition hover:bg-white dark:bg-white/10 dark:text-white"
                           aria-label="Next media"
                         >
-                          <ChevronRight size={20} />
+                          <ChevronRight size={18} />
                         </button>
                       </>
                     )}
@@ -804,11 +854,13 @@ export default function Landing() {
                           type="button"
                           key={idx}
                           onClick={() => setActiveMediaIndex(idx)}
-                          className={`relative overflow-hidden rounded-lg border-2 transition aspect-square ${
+                          className={cn(
+                            "relative overflow-hidden rounded-lg bg-white/80 shadow-sm transition aspect-square border border-transparent",
                             idx === activeMediaIndex
-                              ? "border-gray-900"
-                              : "border-gray-200 hover:border-gray-400"
-                          }`}
+                              ? "ring-2 ring-emerald-300"
+                              : "hover:ring-2 hover:ring-emerald-200",
+                            "dark:bg-white/5"
+                          )}
                         >
                           <img src={media.src} alt="Thumbnail" className="h-full w-full object-cover" />
                         </button>
@@ -817,236 +869,189 @@ export default function Landing() {
                   )}
                 </div>
 
-                <div className="space-y-8">
-                  <div>
-                    <h2 className="text-4xl font-normal text-gray-900 mb-6 leading-tight">Carbon Frame Electric Bike</h2>
-                    <p className="text-base text-gray-600 leading-relaxed">
-                      Lightweight commuter e-bike with 80 mile range, hydraulic brakes, and a fast charger included.
-                      This preview shows how a real Feud listing will appear for players.
-                    </p>
-                  </div>
+                <div className="relative">
+                  <InfiniteGridBackground className="rounded-2xl border border-transparent bg-white/85 p-6 shadow-xl backdrop-blur-xl dark:border-transparent dark:bg-neutral-900/85">
+                    <div className="flex flex-col gap-6">
+                      <div className="space-y-3 text-center lg:text-left">
+                        <h2 className="text-3xl sm:text-4xl font-semibold text-neutral-900 leading-tight dark:text-white">
+                          Carbon Frame Electric Bike
+                        </h2>
+                        <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-300 leading-relaxed">
+                          Lightweight commuter e-bike with 80 mile range, hydraulic brakes, and fast charging. Styled to match the live Feud page.
+                        </p>
+                      </div>
 
-                  <div>
-                    <div className="space-y-6">
-                      {[
-                        { label: "Condition", value: "Excellent" },
-                        { label: "Range", value: "Up to 80 miles" },
-                        { label: "Motor", value: "750W hub" },
-                        { label: "Battery", value: "48V 14Ah" },
-                        { label: "Delivery", value: "Seller arranged" },
-                      ].map((item, idx) => (
-                        <div key={idx}>
-                          <div className="text-sm font-semibold text-gray-900 mb-3">{item.label}</div>
-                          <div className="inline-flex items-center px-4 py-2 rounded-md border-2 border-gray-900 bg-gray-900 text-white text-sm font-medium">
-                            {item.value}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div className="rounded-xl border border-transparent bg-white/80 p-4 text-center shadow-sm dark:border-transparent dark:bg-white/5">
+                          <div className="text-xs uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Players</div>
+                          <div className="mt-1 text-2xl font-bold text-neutral-900 dark:text-white">
+                            {mockFeudMeta.players.toLocaleString()}
                           </div>
                         </div>
-                      ))}
-                    </div>
-                  </div>
+                        <div className="rounded-xl border border-transparent bg-white/80 p-4 text-center shadow-sm dark:border-transparent dark:bg-white/5">
+                          <div className="text-xs uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Entry Fee</div>
+                          <div className="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-300">
+                            ${mockFeudMeta.entryFeeUsd.toFixed(2)}
+                          </div>
+                        </div>
+                        <div className="rounded-xl border border-transparent bg-white/80 p-4 text-center shadow-sm dark:border-transparent dark:bg-white/5">
+                          <div className="text-xs uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Ends</div>
+                          <div className="mt-1 text-sm font-semibold text-neutral-900 dark:text-white">
+                            {mockFeudMeta.endsAt.toLocaleString()}
+                          </div>
+                        </div>
+                      </div>
 
-                  <div className="grid grid-cols-2 gap-4 pt-4 border-t border-gray-200">
-                    <div>
-                      <div className="text-xs uppercase tracking-wider text-gray-500 mb-1">Status</div>
-                      <div className="text-sm font-medium text-gray-900">active</div>
+                      <div className="space-y-4">
+                        <h3 className="text-sm font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                          Specifications
+                        </h3>
+                        <div className="grid grid-cols-2 gap-3">
+                          {mockItemSpecs.map((item, idx) => (
+                            <div
+                              key={idx}
+                              className="rounded-xl border border-transparent bg-white/70 p-3 shadow-sm dark:border-transparent dark:bg-white/5"
+                            >
+                              <div className="text-xs font-medium text-neutral-500 dark:text-neutral-400 mb-1">
+                                {item.label}
+                              </div>
+                              <div className="text-sm font-semibold text-neutral-900 dark:text-white">{item.value}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm text-neutral-600 dark:text-neutral-300">
+                        <div className="flex items-center gap-2">
+                          <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                          <span>Secure checkout</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <PlusCircle className="h-4 w-4 text-amber-500" />
+                          <span>Referral retries</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <User className="h-4 w-4 text-sky-500" />
+                          <span>Hosted by seller</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-4 rounded-xl border border-transparent bg-white/70 p-4 shadow-sm dark:border-transparent dark:bg-white/5">
+                        <div className="h-12 w-12 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 text-white font-bold flex items-center justify-center shadow-lg">
+                          F
+                        </div>
+                        <div className="flex-1">
+                          <div className="text-xs text-neutral-500 dark:text-neutral-400">Hosted by</div>
+                          <div className="text-sm font-semibold text-neutral-900 dark:text-white">{mockFeudMeta.seller}</div>
+                        </div>
+                      </div>
+
+                      {/* CTA buttons removed per request */}
                     </div>
-                    <div>
-                      <div className="text-xs uppercase tracking-wider text-gray-500 mb-1">Ends</div>
-                      <div className="text-sm font-medium text-gray-900">{new Date(Date.now() + 86400000 * 7).toLocaleDateString()}</div>
-                    </div>
-                    <div>
-                      <div className="text-xs uppercase tracking-wider text-gray-500 mb-1">Seller</div>
-                      <div className="text-sm font-medium text-gray-900">@fatherpuccy</div>
-                    </div>
-                  </div>
+                  </InfiniteGridBackground>
                 </div>
               </div>
             </section>
 
-            <div className="flex items-center gap-3 text-gray-500 uppercase text-xs tracking-[0.28em] px-1 mt-10">
-              <span className="text-gray-500">Game</span>
-              <div className="flex-1 border-t border-gray-200" />
-            </div>
-
-            {/* Game Section */}
-            <section className="p-6">
-              <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-stretch">
-                <div className="flex flex-col h-full gap-4 lg:gap-6">
-                  <div className="space-y-2">
-                    <h2 className="text-2xl font-bold text-gray-900 ">ASTRAY</h2>
-                    <p className="text-gray-700 ">
-                      A minimalist puzzle platformer with short, replayable levels. Navigate through abstract environments and solve timing-based challenges.
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 mt-1 items-start">
-                    <div className="rounded-lg border border-gray-100 bg-gray-50   px-3 py-2">
-                      <p className="text-xs uppercase text-gray-500 ">Players</p>
-                      <p className="text-lg font-semibold text-gray-900 ">3000</p>
-                    </div>
-                    <div className="rounded-lg border border-gray-100 bg-gray-50   px-3 py-2">
-                      <p className="text-xs uppercase text-gray-500 ">Best score</p>
-                      <p className="text-lg font-semibold text-gray-900 ">45.2s</p>
-                    </div>
-                    <div className="rounded-lg border border-gray-100 bg-gray-50   px-3 py-2">
-                      <p className="text-xs uppercase text-gray-500 ">Game</p>
-                      <p className="text-lg font-semibold text-gray-900 ">ASTRAY</p>
-                    </div>
-                    <div className="rounded-lg border border-gray-100 bg-gray-50   px-3 py-2">
-                      <p className="text-xs uppercase text-gray-500 ">Levels</p>
-                      <p className="text-lg font-semibold text-gray-900 ">12</p>
-                    </div>
-                    <div className="rounded-lg border border-gray-100 bg-gray-50   px-3 py-2">
-                      <p className="text-xs uppercase text-gray-500 ">Avg duration</p>
-                      <p className="text-lg font-semibold text-gray-900 ">8 min</p>
-                    </div>
-                    <button
-                      type="button"
-                      disabled
-                      className="col-span-2 md:col-span-3 lg:col-span-5 mt-6 inline-flex items-center justify-center rounded-lg px-8 py-4 text-lg font-semibold shadow-sm transition bg-gray-200 text-gray-500 cursor-not-allowed  "
-                    >
-                      Register to play
-                    </button>
-                    <p className="col-span-2 md:col-span-3 lg:col-span-5 text-center text-sm text-gray-600 ">
-                      Complete the registration below to unlock the game.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="w-full max-w-xl lg:justify-self-end">
-                  <div className="w-full h-full overflow-hidden rounded-xl border border-gray-200 bg-black/5  ">
-                    {previewVideoUrl ? (
-                      <video
-                        src={previewVideoUrl}
-                        className="w-full h-full object-cover pointer-events-none select-none"
-                        muted
-                        autoPlay
-                        loop
-                        playsInline
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center text-sm text-gray-500">Preview video unavailable</div>
-                    )}
-                  </div>
-                </div>
+            {/* Dark cinematic game + leaderboard preview */}
+            <div className="relative z-10 mt-12 overflow-hidden rounded-b-[28px] rounded-t-none border border-transparent bg-gradient-to-b from-neutral-950 via-neutral-950 to-black shadow-inner">
+              <div className="absolute inset-0">
+                {previewVideoUrl ? (
+                  <video
+                    src={previewVideoUrl}
+                    className="h-full w-full object-cover opacity-70"
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                  />
+                ) : (
+                  <div className="h-full w-full bg-gradient-to-br from-neutral-900 via-neutral-950 to-black" />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/60 to-neutral-900/70" />
               </div>
-            </section>
 
-            <div className="flex items-center gap-3 text-gray-500 uppercase text-xs tracking-[0.28em] px-1">
-              <span className="text-gray-500">Registration</span>
-              <div className="flex-1 border-t border-gray-200" />
-            </div>
-
-            {/* Registration Section */}
-            <section className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-2xl font-bold text-emerald-600">Join this Feud</h3>
-                  <p className="text-gray-600 ">
-                    Provide your details and complete a secure payment to enter.
+              <div className="relative grid gap-10 p-6 sm:p-8 lg:p-12 lg:grid-cols-[1.1fr_0.9fr] text-white">
+                <div className="space-y-6">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="text-xs font-semibold tracking-[0.28em] uppercase text-emerald-200">
+                      Featured challenge
+                    </span>
+                  </div>
+                  <h3 className="text-3xl sm:text-4xl font-black tracking-tight drop-shadow-xl">
+                    {mockGame?.title || "ASTRAY"}
+                  </h3>
+                  <p className="text-base text-white/80 leading-relaxed">
+                    {mockGame?.description ||
+                      "Beat the clock, climb the leaderboard, and claim the prize. This is the in-game view players see on the public Feud page."}
                   </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-sm text-gray-500">Entry fee</p>
-                  <p className="text-3xl font-semibold text-emerald-600">$6.00</p>
-                </div>
-              </div>
 
-              <div className="mt-4 grid gap-4 md:grid-cols-2 opacity-60 pointer-events-none select-none">
-                <input
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50"
-                  placeholder="Full name"
-                  disabled
-                />
-                <input
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50"
-                  placeholder="Email address"
-                  disabled
-                />
-                <input
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50 md:col-span-2"
-                  placeholder="Address"
-                  disabled
-                />
-                <input
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50"
-                  placeholder="Phone number"
-                  disabled
-                />
-                <input
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50"
-                  placeholder="Username"
-                  disabled
-                />
-                <input
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50 md:col-span-2"
-                  placeholder="Referral code (optional)"
-                  disabled
-                />
-                <div className="md:col-span-2">
-                   <button
-                      type="button"
-                      disabled
-                      className="inline-flex items-center rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm opacity-50 cursor-not-allowed"
-                    >
-                      Continue to payment
-                    </button>
-                </div>
-              </div>
-              <div className="mt-4 text-center">
-                 <Link to="/login">
-                    <Button className="font-semibold" variant="primary">Create an account to join real Feuds</Button>
-                 </Link>
-              </div>
-            </section>
-
-            <div className="flex items-center gap-3 text-gray-500 uppercase text-xs tracking-[0.28em] px-1">
-              <span className="text-gray-500">Leaderboard</span>
-              <div className="flex-1 border-t border-gray-200" />
-            </div>
-
-            {/* Leaderboard Section */}
-            <section className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-2xl font-bold text-gray-900 ">Top attempts</h3>
-                </div>
-                <div className="text-sm text-gray-500">Showing latest 5 of 3000 players</div>
-              </div>
-              <div className="mt-3 rounded-lg border border-gray-200 bg-orange-50 px-4 py-3 flex items-center justify-between  ">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.2em] text-orange-600 ">CURRENT WINNER</p>
-                  <p className="text-lg font-semibold text-gray-900 ">@seedburner_01</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-xs text-gray-600 ">Best time</p>
-                  <p className="text-2xl font-bold text-gray-900 ">45.20s</p>
-                </div>
-              </div>
-
-              <div className="mt-4">
-                <div className="grid grid-cols-[0.8fr_1.4fr_auto] sm:grid-cols-3 px-4 py-3 text-xs font-semibold text-gray-500 border-b ">
-                  <div>Rank</div>
-                  <div>Username</div>
-                  <div className="text-right">Score</div>
-                </div>
-                {[
-                  { rank: 1, user: "@seedburner_01", score: "45.20s" },
-                  { rank: 2, user: "@pixel_perfect", score: "46.12s" },
-                  { rank: 3, user: "@glitch_hunter", score: "46.88s" },
-                  { rank: 4, user: "@retro_king", score: "47.05s" },
-                  { rank: 5, user: "@frame_saver", score: "47.40s" },
-                ].map((entry) => (
-                  <div
-                    key={entry.rank}
-                    className="grid grid-cols-[0.8fr_1.4fr_auto] sm:grid-cols-3 px-4 py-3 text-sm text-gray-900 border-b last:border-b-0 items-center"
-                  >
-                    <div>#{entry.rank}</div>
-                    <div>{entry.user}</div>
-                    <div className="text-right whitespace-nowrap">{entry.score}</div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  <div className="rounded-xl border border-transparent bg-white/5 p-4 shadow-sm">
+                      <div className="text-xs uppercase tracking-wide text-white/70">Players</div>
+                      <div className="mt-1 text-2xl font-bold">{mockFeudMeta.players.toLocaleString()}</div>
+                    </div>
+                    <div className="rounded-xl border border-transparent bg-white/5 p-4 shadow-sm">
+                      <div className="text-xs uppercase tracking-wide text-white/70">Best time</div>
+                      <div className="mt-1 text-2xl font-bold">44.21s</div>
+                    </div>
+                    <div className="rounded-xl border border-transparent bg-white/5 p-4 shadow-sm">
+                      <div className="text-xs uppercase tracking-wide text-white/70">Levels</div>
+                      <div className="mt-1 text-2xl font-bold">{mockGame?.levels_count ?? 12}</div>
+                    </div>
+                    <div className="rounded-xl border border-transparent bg-white/5 p-4 shadow-sm">
+                      <div className="text-xs uppercase tracking-wide text-white/70">Avg time</div>
+                      <div className="mt-1 text-2xl font-bold">
+                        {mockGame?.avg_duration_minutes ?? mockGame?.average_duration_minutes ?? 8}m
+                      </div>
+                    </div>
                   </div>
-                ))}
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <HoverBorderGradient
+                      as="a"
+                      href="https://feudgames.com/feud/2019%20Mercedes-Benz%20GLC%20300%204MATIC"
+                      target="_blank"
+                      rel="noreferrer"
+                      containerClassName="inline-flex"
+                      className="bg-emerald-500 text-white px-6 py-3 text-sm font-semibold rounded-[inherit] hover:bg-emerald-400"
+                    >
+                      See a Live example
+                    </HoverBorderGradient>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-4 rounded-2xl border border-white/15 bg-white/5 p-6 shadow-lg backdrop-blur-sm">
+                  <div className="flex items-center justify-between">
+                    <div className="text-sm font-semibold text-white">Top attempts (mock)</div>
+                    <div className="text-xs text-white/60">Showing 3 of {mockFeudMeta.players.toLocaleString()}</div>
+                  </div>
+                  <div className="rounded-lg border border-transparent bg-white/5 px-4 py-3 flex items-center justify-between">
+                    <div>
+                      <p className="text-[10px] uppercase tracking-[0.2em] text-emerald-200">Current winner</p>
+                      <p className="text-lg font-semibold text-white">@seedburner_01</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[11px] text-white/60">Best time</p>
+                      <p className="text-2xl font-bold text-white">44.21s</p>
+                    </div>
+                  </div>
+                  <div className="divide-y divide-white/10 rounded-lg border border-transparent bg-white/5">
+                    {mockLeaderboard.map((entry, idx) => (
+                      <div
+                        key={entry.username}
+                        className="grid grid-cols-[0.8fr_1.4fr_auto] px-4 py-3 text-sm text-white"
+                      >
+                        <div className="text-white/70">#{idx + 1}</div>
+                        <div className="font-semibold">{entry.username}</div>
+                        <div className="text-right text-emerald-300">{entry.bestTime}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
-            </section>
+            </div>
 
           </motion.div>
       </motion.section>
