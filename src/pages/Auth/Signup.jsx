@@ -598,266 +598,266 @@ export default function Signup() {
 
       <div className="flex items-center justify-center p-8 bg-background lg:h-screen lg:overflow-y-auto lg:items-start">
         <div className="w-full max-w-[420px]">
-          <div className="lg:hidden flex items-center justify-center gap-2 text-lg font-semibold mb-12">
-            <Link to="/">
-              <img
-                src={`${process.env.PUBLIC_URL || ""}/feud-logo.png`}
-                alt="FEUD"
-                className="h-20 object-contain"
-                onError={(e) => {
-                  e.currentTarget.onerror = null;
-                  e.currentTarget.src = `${process.env.PUBLIC_URL || ""}/logo192.png`;
-                }}
-              />
-            </Link>
-          </div>
+          <div className="rounded-2xl bg-white shadow-xl border border-black/5 p-6 sm:p-8">
+            <div className="lg:hidden flex items-center justify-center gap-2 text-lg font-semibold mb-12">
+              <Link to="/">
+                <img
+                  src={`${process.env.PUBLIC_URL || ""}/feud-logo.png`}
+                  alt="FEUD"
+                  className="h-20 object-contain"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = `${process.env.PUBLIC_URL || ""}/logo192.png`;
+                  }}
+                />
+              </Link>
+            </div>
 
-          <div className="text-center mb-10">
-            <h1 className="text-3xl font-bold tracking-tight mb-2 dark:text-white">Create your account</h1>
-            <p className="text-muted-foreground text-sm dark:text-gray-300">Join the fun by entering your details</p>
-          </div>
+            <div className="text-center mb-10">
+              <h1 className="text-3xl font-bold tracking-tight mb-2 text-gray-900">Create your account</h1>
+              <p className="text-muted-foreground text-sm text-gray-600">Join the fun by entering your details</p>
+            </div>
 
-          <form onSubmit={onSubmit} className="space-y-5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <form onSubmit={onSubmit} className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label htmlFor="first_name" className="text-sm font-medium text-gray-900">
+                    First name
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="first_name"
+                      type="text"
+                      placeholder="Anna"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      onFocus={() => setIsTyping(true)}
+                      onBlur={() => setIsTyping(false)}
+                      required
+                      className="h-12 w-full rounded-md border border-border/60 bg-white px-3 text-sm text-gray-900 focus:border-primary focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="last_name" className="text-sm font-medium text-gray-900">
+                    Last name
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="last_name"
+                      type="text"
+                      placeholder="Johnson"
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      onFocus={() => setIsTyping(true)}
+                      onBlur={() => setIsTyping(false)}
+                      required
+                      className="h-12 w-full rounded-md border border-border/60 bg-white px-3 text-sm text-gray-900 focus:border-primary focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
               <div className="space-y-2">
-                <label htmlFor="first_name" className="text-sm font-medium dark:text-white">
-                  First name
+                <label htmlFor="username" className="text-sm font-medium text-gray-900">
+                  Username
                 </label>
                 <div className="relative">
                   <input
-                    id="first_name"
+                    id="username"
                     type="text"
-                    placeholder="Anna"
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
+                    placeholder="yourname"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
                     onFocus={() => setIsTyping(true)}
                     onBlur={() => setIsTyping(false)}
                     required
-                    className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
-                      style={{ color: '#000000' }}
+                    className="h-12 w-full rounded-md border border-border/60 bg-white px-3 text-sm text-gray-900 focus:border-primary focus:outline-none"
                   />
                 </div>
               </div>
+
               <div className="space-y-2">
-                <label htmlFor="last_name" className="text-sm font-medium dark:text-white">
-                  Last name
+                <label htmlFor="email" className="text-sm font-medium text-gray-900">
+                  Email
                 </label>
                 <div className="relative">
                   <input
-                    id="last_name"
-                    type="text"
-                    placeholder="Johnson"
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
+                    id="email"
+                    type="email"
+                    placeholder="anna@gmail.com"
+                    value={email}
+                    autoComplete="off"
+                    onChange={(e) => setEmail(e.target.value)}
                     onFocus={() => setIsTyping(true)}
                     onBlur={() => setIsTyping(false)}
                     required
-                    className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
+                    className="h-12 w-full rounded-md border border-border/60 bg-white px-3 text-sm text-gray-900 focus:border-primary focus:outline-none"
+                  />
+                  <Mail className="size-4 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="password" className="text-sm font-medium text-gray-900">
+                  Password
+                </label>
+                <div className="relative">
+                  <input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Create a strong password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    className="h-12 w-full rounded-md border border-border/60 bg-white px-3 pr-10 text-sm text-gray-900 focus:border-primary focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label htmlFor="phone" className="text-sm font-medium text-gray-900">
+                    Phone
+                  </label>
+                  <input
+                    id="phone"
+                    type="tel"
+                    placeholder="+1 555 000 0000"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    onFocus={() => setIsTyping(true)}
+                    onBlur={() => setIsTyping(false)}
+                    required
+                    className="h-12 w-full rounded-md border border-border/60 bg-white px-3 text-sm text-gray-900 focus:border-primary focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="country" className="text-sm font-medium text-gray-900">
+                    Country of residence
+                  </label>
+                  <input
+                    id="country"
+                    type="text"
+                    placeholder="United States"
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    onFocus={() => setIsTyping(true)}
+                    onBlur={() => setIsTyping(false)}
+                    required
+                    className="h-12 w-full rounded-md border border-border/60 bg-white px-3 text-sm text-gray-900 focus:border-primary focus:outline-none"
                   />
                 </div>
               </div>
-            </div>
 
-            <div className="space-y-2">
-              <label htmlFor="username" className="text-sm font-medium dark:text-white">
-                Username
-              </label>
-              <div className="relative">
-                <input
-                  id="username"
-                  type="text"
-                  placeholder="yourname"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  onFocus={() => setIsTyping(true)}
-                  onBlur={() => setIsTyping(false)}
-                  required
-                  className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="email" className="text-sm font-medium dark:text-white">
-                Email
-              </label>
-              <div className="relative">
-                <input
-                  id="email"
-                  type="email"
-                  placeholder="anna@gmail.com"
-                  value={email}
-                  autoComplete="off"
-                  onChange={(e) => setEmail(e.target.value)}
-                  onFocus={() => setIsTyping(true)}
-                  onBlur={() => setIsTyping(false)}
-                  required
-                  className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
-                />
-                <Mail className="size-4 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground dark:text-gray-300" />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="password" className="text-sm font-medium dark:text-white">
-                Password
-              </label>
-              <div className="relative">
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  placeholder="Create a strong password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  className="h-12 w-full rounded-md border border-border/60 bg-background px-3 pr-10 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
-                  style={{ color: '#000000' }}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground dark:text-gray-300 hover:text-foreground transition-colors"
-                >
-                  {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label htmlFor="phone" className="text-sm font-medium dark:text-white">
-                  Phone
+                <label htmlFor="address_line1" className="text-sm font-medium text-gray-900">
+                  Address line 1
                 </label>
                 <input
-                  id="phone"
-                  type="tel"
-                  placeholder="+1 555 000 0000"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  id="address_line1"
+                  type="text"
+                  placeholder="123 Market Street"
+                  value={addressLine1}
+                  onChange={(e) => setAddressLine1(e.target.value)}
                   onFocus={() => setIsTyping(true)}
                   onBlur={() => setIsTyping(false)}
                   required
-                  className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
+                  className="h-12 w-full rounded-md border border-border/60 bg-white px-3 text-sm text-gray-900 focus:border-primary focus:outline-none"
                 />
               </div>
+
               <div className="space-y-2">
-                <label htmlFor="country" className="text-sm font-medium dark:text-white">
-                  Country of residence
+                <label htmlFor="address_line2" className="text-sm font-medium text-gray-900">
+                  Address line 2 (optional)
                 </label>
                 <input
-                  id="country"
+                  id="address_line2"
                   type="text"
-                  placeholder="United States"
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
+                  placeholder="Apt, suite, unit"
+                  value={addressLine2}
+                  onChange={(e) => setAddressLine2(e.target.value)}
                   onFocus={() => setIsTyping(true)}
                   onBlur={() => setIsTyping(false)}
-                  required
-                  className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
+                  className="h-12 w-full rounded-md border border-border/60 bg-white px-3 text-sm text-gray-900 focus:border-primary focus:outline-none"
                 />
               </div>
-            </div>
 
-            <div className="space-y-2">
-              <label htmlFor="address_line1" className="text-sm font-medium dark:text-white">
-                Address line 1
-              </label>
-              <input
-                id="address_line1"
-                type="text"
-                placeholder="123 Market Street"
-                value={addressLine1}
-                onChange={(e) => setAddressLine1(e.target.value)}
-                onFocus={() => setIsTyping(true)}
-                onBlur={() => setIsTyping(false)}
-                required
-                className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="address_line2" className="text-sm font-medium dark:text-white">
-                Address line 2 (optional)
-              </label>
-              <input
-                id="address_line2"
-                type="text"
-                placeholder="Apt, suite, unit"
-                value={addressLine2}
-                onChange={(e) => setAddressLine2(e.target.value)}
-                onFocus={() => setIsTyping(true)}
-                onBlur={() => setIsTyping(false)}
-                className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="space-y-2">
-                <label htmlFor="city" className="text-sm font-medium dark:text-white">
-                  City
-                </label>
-                <input
-                  id="city"
-                  type="text"
-                  placeholder="Los Angeles"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  onFocus={() => setIsTyping(true)}
-                  onBlur={() => setIsTyping(false)}
-                  required
-                  className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <label htmlFor="city" className="text-sm font-medium text-gray-900">
+                    City
+                  </label>
+                  <input
+                    id="city"
+                    type="text"
+                    placeholder="Los Angeles"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    onFocus={() => setIsTyping(true)}
+                    onBlur={() => setIsTyping(false)}
+                    required
+                    className="h-12 w-full rounded-md border border-border/60 bg-white px-3 text-sm text-gray-900 focus:border-primary focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="state_region" className="text-sm font-medium text-gray-900">
+                    State / region
+                  </label>
+                  <input
+                    id="state_region"
+                    type="text"
+                    placeholder="CA"
+                    value={stateRegion}
+                    onChange={(e) => setStateRegion(e.target.value)}
+                    onFocus={() => setIsTyping(true)}
+                    onBlur={() => setIsTyping(false)}
+                    required
+                    className="h-12 w-full rounded-md border border-border/60 bg-white px-3 text-sm text-gray-900 focus:border-primary focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="postal_code" className="text-sm font-medium text-gray-900">
+                    Postal code
+                  </label>
+                  <input
+                    id="postal_code"
+                    type="text"
+                    placeholder="90015"
+                    value={postalCode}
+                    onChange={(e) => setPostalCode(e.target.value)}
+                    onFocus={() => setIsTyping(true)}
+                    onBlur={() => setIsTyping(false)}
+                    required
+                    className="h-12 w-full rounded-md border border-border/60 bg-white px-3 text-sm text-gray-900 focus:border-primary focus:outline-none"
+                  />
+                </div>
               </div>
-              <div className="space-y-2">
-                <label htmlFor="state_region" className="text-sm font-medium dark:text-white">
-                  State / region
-                </label>
-                <input
-                  id="state_region"
-                  type="text"
-                  placeholder="CA"
-                  value={stateRegion}
-                  onChange={(e) => setStateRegion(e.target.value)}
-                  onFocus={() => setIsTyping(true)}
-                  onBlur={() => setIsTyping(false)}
-                  required
-                  className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
-                />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="postal_code" className="text-sm font-medium dark:text-white">
-                  Postal code
-                </label>
-                <input
-                  id="postal_code"
-                  type="text"
-                  placeholder="90015"
-                  value={postalCode}
-                  onChange={(e) => setPostalCode(e.target.value)}
-                  onFocus={() => setIsTyping(true)}
-                  onBlur={() => setIsTyping(false)}
-                  required
-                  className="h-12 w-full rounded-md border border-border/60 bg-background px-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:outline-none"
-                />
-              </div>
+
+              {error && (
+                <div className="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg">
+                  {error}
+                </div>
+              )}
+
+              <Button type="submit" className="w-full h-12 text-base font-medium" size="md" disabled={isLoading}>
+                {isLoading ? "Signing up..." : "Create Account"}
+              </Button>
+            </form>
+
+            <div className="text-center text-sm text-gray-600 mt-8">
+              Have an account?{" "}
+              <Link to="/login" className="text-foreground font-medium hover:underline">
+                Log In
+              </Link>
             </div>
-
-            {error && (
-              <div className="p-3 text-sm text-red-400 bg-red-950/20 border border-red-900/30 rounded-lg">
-                {error}
-              </div>
-            )}
-
-            <Button type="submit" className="w-full h-12 text-base font-medium" size="md" disabled={isLoading}>
-              {isLoading ? "Signing up..." : "Create Account"}
-            </Button>
-          </form>
-
-          <div className="text-center text-sm text-muted-foreground dark:text-gray-300 mt-8">
-            Have an account?{" "}
-            <Link to="/login" className="text-foreground font-medium hover:underline">
-              Log In
-            </Link>
           </div>
         </div>
       </div>
