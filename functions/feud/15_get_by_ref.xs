@@ -6,15 +6,55 @@ function "feud/get_by_ref" {
   }
 
   stack {
+    // Normalize the incoming reference to text so numeric slugs still match
+    var $ref_text {
+      value = $input.ref|to_text
+    }
+  
+    // Try exact slug match first
     db.query feud {
-      where = $db.feud.slug == $input.ref
+      where = $db.feud.slug == $ref_text
       return = {type: "single"}
     } as $feud
   
+    // Fallback: try legacy prefixed slug ("slug-" + ref)
     conditional {
       if ($feud == null) {
+        var $prefixed_ref {
+          value = "slug-" + $ref_text
+        }
+      
         db.query feud {
-          where = $db.feud.id == $input.ref
+          where = $db.feud.slug == $prefixed_ref
+          return = {type: "single"}
+        } as $feud
+      }
+    }
+  
+    // Fallback: if ref itself has prefix, try stripped
+    conditional {
+      if ($feud == null) {
+        var $stripped_ref {
+          value = $ref_text
+            |replace:{search:"slug-", replace_with:""}
+        }
+      
+        db.query feud {
+          where = $db.feud.slug == $stripped_ref
+          return = {type: "single"}
+        } as $feud
+      }
+    }
+  
+    // Fallback: try by id if slug lookups failed
+    conditional {
+      if ($feud == null) {
+        var $ref_id {
+          value = $ref_text|to_int
+        }
+      
+        db.query feud {
+          where = $db.feud.id == $ref_id
           return = {type: "single"}
         } as $feud
       }
@@ -25,29 +65,18 @@ function "feud/get_by_ref" {
       error = "Not Found."
     }
   
+    // Ensure slug exists for legacy rows
     conditional {
       if ($feud.slug == null || $feud.slug == "") {
-        var $slug_base {
-          value = $feud.title
-        }
-      
-        db.query feud {
-          where = $db.feud.slug == $slug_base && $db.feud.id != $feud.id
-          return = {type: "single"}
-        } as $slug_conflict
-      
-        conditional {
-          if ($slug_conflict != null) {
-            var.update $slug_base {
-              value = $slug_base + "-" + $feud.id
-            }
-          }
-        }
+        // NOTE: empty input {} often fails your parser; pass a dummy optional input if needed
+        function.run "feud/generate_slug" {
+          input = {_noop: true}
+        } as $slug
       
         db.edit feud {
           field_name = "id"
           field_value = $feud.id
-          data = {slug: $slug_base}
+          data = {slug: $slug}
         } as $feud
       }
     }

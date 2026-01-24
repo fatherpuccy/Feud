@@ -43,6 +43,43 @@ const normalizeDescription = (value = '') =>
     .replace(/&nbsp;/g, ' ')
     .trim();
 
+const normalizeDecimalInput = (value) => {
+  if (value == null) return '';
+  const raw = String(value).replace(/,/g, '.');
+  let seenDecimal = false;
+  let normalized = '';
+  for (const char of raw) {
+    if (char === '.') {
+      if (seenDecimal) continue;
+      seenDecimal = true;
+      normalized += char;
+      continue;
+    }
+    if (char >= '0' && char <= '9') {
+      normalized += char;
+    }
+  }
+  return normalized;
+};
+
+const parseEntryFeeValue = (value) => {
+  const normalized = normalizeDecimalInput(value);
+  if (!normalized || normalized === '.') return null;
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+const normalizeAttachment = (attachment) => {
+  if (!attachment || typeof attachment !== 'object') return null;
+  const next = { ...attachment };
+  if (next.size != null) {
+    const rawSize = String(next.size).replace(/,/g, '').trim();
+    const sizeValue = Number(rawSize);
+    next.size = Number.isFinite(sizeValue) ? sizeValue : 0;
+  }
+  return next;
+};
+
 
 export default function CreateFeud() {
   const { user } = useAuth();
@@ -126,7 +163,7 @@ export default function CreateFeud() {
     itemSpecificIdRef.current = normalizedSpecifics.reduce((maxId, item) => Math.max(maxId, item.id || 0), 1);
 
     const media = Array.isArray(data?.item_media) ? data.item_media : [];
-    setExistingMedia(media);
+    setExistingMedia(media.map(normalizeAttachment).filter(Boolean));
     setImageFiles([]);
     setVideoFiles([]);
     
@@ -170,7 +207,7 @@ export default function CreateFeud() {
         );
 
         const media = Array.isArray(data?.item_media) ? data.item_media : [];
-        setExistingMedia(media);
+        setExistingMedia(media.map(normalizeAttachment).filter(Boolean));
 
         setStep(0);
       } catch (e) {
@@ -222,8 +259,8 @@ export default function CreateFeud() {
     return Boolean(gameId);
   }, [gameId]);
 
-  const entryFeeValue = Number(entryFee);
-  const isEntryFeeValid = !Number.isNaN(entryFeeValue) && entryFeeValue > 0;
+  const entryFeeValue = parseEntryFeeValue(entryFee);
+  const isEntryFeeValid = entryFeeValue != null && entryFeeValue > 0;
 
   const canProceedSchedule = useMemo(() => {
     return Boolean(endDate) && isEntryFeeValid && acceptedTerms;
@@ -237,7 +274,7 @@ export default function CreateFeud() {
   }, [canProceedListing, canProceedGame, canProceedSchedule]);
 
   const handleEntryFeeChange = (event) => {
-    const nextValue = event.target.value;
+    const nextValue = normalizeDecimalInput(event.target.value);
     setEntryFee(nextValue);
   };
 
@@ -362,10 +399,10 @@ export default function CreateFeud() {
             const res = await uploadFile(file);
             const attachment = res?.path ? res : res?.data?.path ? res.data : res;
             if (!attachment) return null;
-            return {
+            return normalizeAttachment({
               ...attachment,
               type: attachment.type || file.type || attachment.mime || 'application/octet-stream',
-            };
+            });
           })
         );
         uploadedMedia = uploads.filter(Boolean);
@@ -376,17 +413,16 @@ export default function CreateFeud() {
         description: description,
         game_id: Number(gameId),
         entry_fee_usd: entryFeeValue,
-        start_time: new Date().toISOString(),
         end_time: endTimestamp.toISOString(),
         item_specifics: itemSpecifics,
-        item_media: [...existingMedia, ...uploadedMedia],
+        item_media: [...existingMedia, ...uploadedMedia].map(normalizeAttachment).filter(Boolean),
       };
 
       if (isEditing) {
         await feudUpdate(feudId, payload);
         navigate('/profile');
       } else {
-        await feudCreate({ ...payload, status: 'active' });
+        await feudCreate(payload);
         // Navigate to active feuds after successful creation
         navigate('/profile?tab=active');
       }

@@ -1,34 +1,15 @@
 // Update a feud listing and recompute the 24 hour window
 function "feud/update_feud" {
   input {
-    // Feud id to update
     int feud_id
-  
-    // User id of the user updating the feud
     int user_id
-  
-    // Item title for the feud listing
     text title? filters=trim
-  
-    // Item description for the feud listing
     text description? filters=trim
-  
-    // Optional list of item media attachments
     attachment[] item_media?
-  
-    // Optional item specifics as JSON (label/value pairs)
     json item_specifics?
-  
-    // Selected game id from the game library
     int game_id?
-  
-    // End time for the feud
     timestamp end_time?
-  
-    // Entry fee in USD
     decimal entry_fee_usd? filters=min:0
-  
-    // Optional status override
     enum status? {
       values = [
         "draft"
@@ -40,14 +21,21 @@ function "feud/update_feud" {
         "disputed"
         "refunded"
       ]
-    
     }
   }
 
   stack {
+    var $feud_id {
+      value = $input.feud_id|to_int
+    }
+  
+    var $user_id {
+      value = $input.user_id|to_int
+    }
+  
     db.get feud {
       field_name = "id"
-      field_value = $input.feud_id
+      field_value = $feud_id
     } as $feud
   
     precondition ($feud != null) {
@@ -55,13 +43,37 @@ function "feud/update_feud" {
       error = "Feud not found"
     }
   
-    precondition ($feud.user_id == $input.user_id) {
+    precondition ($feud.user_id == $user_id) {
       error_type = "inputerror"
       error = "Not authorized to edit this feud"
     }
   
     var $next_title {
       value = $feud.title
+    }
+  
+    var $next_description {
+      value = $feud.description
+    }
+  
+    var $next_item_media {
+      value = $feud.item_media
+    }
+  
+    var $next_item_specifics {
+      value = $feud.item_specifics
+    }
+  
+    var $next_game_id {
+      value = $feud.game_id
+    }
+  
+    var $next_end_time {
+      value = $feud.end_time
+    }
+  
+    var $next_entry_fee_usd {
+      value = $feud.entry_fee_usd
     }
   
     conditional {
@@ -72,10 +84,6 @@ function "feud/update_feud" {
       }
     }
   
-    var $next_description {
-      value = $feud.description
-    }
-  
     conditional {
       if ($input.description != null && $input.description != "") {
         var.update $next_description {
@@ -84,20 +92,13 @@ function "feud/update_feud" {
       }
     }
   
-    var $next_item_media {
-      value = $feud.item_media
-    }
-  
+    // NOTE: Avoid foreach here (VS Code linter/parser issue). Store as-is.
     conditional {
       if ($input.item_media != null) {
         var.update $next_item_media {
           value = $input.item_media
         }
       }
-    }
-  
-    var $next_item_specifics {
-      value = $feud.item_specifics
     }
   
     conditional {
@@ -108,20 +109,12 @@ function "feud/update_feud" {
       }
     }
   
-    var $next_game_id {
-      value = $feud.game_id
-    }
-  
     conditional {
       if ($input.game_id != null) {
         var.update $next_game_id {
-          value = $input.game_id
+          value = $input.game_id|to_int
         }
       }
-    }
-  
-    var $next_end_time {
-      value = $feud.end_time
     }
   
     conditional {
@@ -132,21 +125,22 @@ function "feud/update_feud" {
       }
     }
   
-    var $next_entry_fee_usd {
-      value = $feud.entry_fee_usd
-    }
-  
     conditional {
       if ($input.entry_fee_usd != null) {
         var.update $next_entry_fee_usd {
-          value = $input.entry_fee_usd
+          value = $input.entry_fee_usd|to_decimal
         }
       }
     }
   
+    precondition ($next_entry_fee_usd != null) {
+      error_type = "inputerror"
+      error = "Entry fee must be numeric"
+    }
+  
     db.get user {
       field_name = "id"
-      field_value = $input.user_id
+      field_value = $user_id
     } as $seller
   
     precondition ($seller != null) {
@@ -170,7 +164,7 @@ function "feud/update_feud" {
     }
   
     var $now_ms {
-      value = "now"|to_ms
+      value = "now"|to_timestamp|to_ms
     }
   
     var $end_ms {
@@ -191,23 +185,8 @@ function "feud/update_feud" {
     }
   
     conditional {
-      if ($next_title != $feud.title || $slug == null || $slug == "") {
-        var.update $slug {
-          value = $next_title
-        }
-      
-        db.query feud {
-          where = $db.feud.slug == $slug && $db.feud.id != $feud.id
-          return = {type: "single"}
-        } as $slug_conflict
-      
-        conditional {
-          if ($slug_conflict != null) {
-            var.update $slug {
-              value = $slug + "-" + $feud.id
-            }
-          }
-        }
+      if ($slug == null || $slug == "") {
+        function.run "feud/generate_slug" as $slug
       }
     }
   
@@ -229,7 +208,7 @@ function "feud/update_feud" {
   
     db.edit feud {
       field_name = "id"
-      field_value = $input.feud_id
+      field_value = $feud_id
       data = {
         title         : $next_title
         description   : $next_description

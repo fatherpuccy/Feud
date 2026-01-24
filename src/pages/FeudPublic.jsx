@@ -7,7 +7,7 @@ import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import FeudCheckoutModal from "../components/FeudCheckoutModal";
 import {
-  feudGetById,
+  feudGetByRef,
   feudGetLeaderboard,
   feudTrackVisit,
   feudValidateReferral,
@@ -267,7 +267,7 @@ export default function FeudPublic() {
   }, [editingField]);
 
   const fetchFeud = useCallback(async () => {
-    const data = await feudGetById(slug);
+    const data = await feudGetByRef(slug);
     setFeud(data);
     return data;
   }, [slug]);

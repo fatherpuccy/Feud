@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
-import { feudConfirmReceipt, feudGetById, feudOpenDispute } from "../api/feudMarketplaceService";
+import { feudConfirmReceipt, feudGetByRef, feudOpenDispute } from "../api/feudMarketplaceService";
 import { useAuth } from "../hooks/useAuth";
 
 const statusLabel = (status) => {
@@ -26,7 +26,7 @@ export default function FeudConfirm() {
       setLoading(true);
       setError(null);
       try {
-        const data = await feudGetById(slug);
+        const data = await feudGetByRef(slug);
         if (!cancelled) setFeud(data);
       } catch (err) {
         if (!cancelled) setError(err);

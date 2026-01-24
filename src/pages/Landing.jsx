@@ -1,5 +1,7 @@
-﻿import { useEffect, useMemo, useState, useRef, useCallback, memo } from "react";
+/* eslint-disable unicode-bom */
+import { useEffect, useMemo, useState, useRef, useCallback, memo } from "react";
 import { Link } from "react-router-dom";
+// Landing page hero and sections
 import { AnimatePresence, motion, useAnimation } from "framer-motion";
 import {
   ArrowUpRight,
