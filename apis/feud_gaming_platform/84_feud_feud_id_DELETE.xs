@@ -12,17 +12,17 @@ query "feud/{feud_id}" verb=DELETE {
       field_name = "id"
       field_value = $input.feud_id
     } as $feud
-
+  
     precondition ($feud != null) {
       error_type = "inputerror"
       error = "Feud not found"
     }
-
+  
     precondition ($feud.user_id == $auth.id) {
       error_type = "inputerror"
       error = "Not authorized to delete this feud"
     }
-
+  
     db.del feud {
       field_name = "id"
       field_value = $input.feud_id
