@@ -1,0 +1,48 @@
+import React from "react";
+import { Link } from "react-router-dom";
+import { Button } from "../components/ui/button";
+import { Footer } from "../components/ui/footer";
+
+export default function Landing() {
+  return (
+    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100">
+      <main className="max-w-6xl mx-auto px-4 py-16">
+        <section className="text-center mb-12">
+          <h1 className="text-4xl font-bold">FEUD — Skill-based Competitions</h1>
+          <p className="mt-4 text-lg text-neutral-600 dark:text-neutral-300">
+            List an item, run a skill-based competition, and crown a winner.
+          </p>
+          <div className="mt-6">
+            <Link to="/login">
+              <Button className="px-6 py-3">Get started</Button>
+            </Link>
+          </div>
+        </section>
+
+        <section className="grid gap-6 sm:grid-cols-3">
+          <div className="p-6 bg-white dark:bg-neutral-800 rounded-lg shadow">
+            <h3 className="font-semibold mb-2">Fast</h3>
+            <p className="text-sm text-neutral-600 dark:text-neutral-300">Launch and manage FEUDs quickly.</p>
+          </div>
+          <div className="p-6 bg-white dark:bg-neutral-800 rounded-lg shadow">
+            <h3 className="font-semibold mb-2">Secure</h3>
+            <p className="text-sm text-neutral-600 dark:text-neutral-300">Payments held until delivery confirmation.</p>
+          </div>
+          <div className="p-6 bg-white dark:bg-neutral-800 rounded-lg shadow">
+            <h3 className="font-semibold mb-2">Scalable</h3>
+            <p className="text-sm text-neutral-600 dark:text-neutral-300">Built to handle thousands of players.</p>
+          </div>
+        </section>
+      </main>
+
+      <Footer
+        logo={<img src="/favicon.ico" alt="Feud favicon" className="h-10 w-auto" />}
+        brandName="FEUD"
+        socialLinks={[]}
+        mainLinks={[{ href: "/dashboard", label: "Dashboard" }]}
+        legalLinks={[]}
+        copyright={{ text: "© 2026 FEUD", license: "All rights reserved" }}
+      />
+    </div>
+  );
+}

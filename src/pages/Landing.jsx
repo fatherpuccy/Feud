@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useRef, useCallback, memo } from "react";
+﻿import { useEffect, useMemo, useState, useRef, useCallback, memo } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useAnimation } from "framer-motion";
 import {
@@ -449,7 +449,7 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
 }
 
 function PlayerBadge({ value, className }) {
-  const formatted = typeof value === "number" ? value.toLocaleString() : value ?? "—";
+  const formatted = typeof value === "number" ? value.toLocaleString() : value ?? "ÔÇö";
 
   return (
     <div className={cn("flex items-center gap-2", className)}>
@@ -1442,7 +1442,7 @@ export default function Landing() {
               {[
                 {
                   title: "Skill-based games only",
-                  body: "All games on Feud are 100% skill-based. Every player starts with the same level and conditions—no pay-to-win, no stat advantages.",
+                  body: "All games on Feud are 100% skill-based. Every player starts with the same level and conditionsÔÇöno pay-to-win, no stat advantages.",
                 },
                 {
                   title: "Win by best completion time",
@@ -1564,7 +1564,7 @@ export default function Landing() {
         ]}
         legalLinks={[]}
         copyright={{
-          text: "© 2026 FEUD",
+          text: "┬® 2026 FEUD",
           license: "All rights reserved",
         }}
       />
