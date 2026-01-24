@@ -13,7 +13,18 @@ export async function feudGetList(params = {}) {
   return res.data;
 }
 
-export async function feudGetById(feudRef) {
+// Fetch by database id (numeric) using dedicated id route
+export async function feudGetById(feudId) {
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: `/feud/id/${encodeURIComponent(feudId)}`,
+    method: "GET",
+  });
+  return res.data;
+}
+
+// Fetch by reference (slug or id-as-string) using public ref route
+export async function feudGetByRef(feudRef) {
   const res = await apiClient.request({
     baseURL: BASE_URL,
     url: `/feud/${encodeURIComponent(feudRef)}`,

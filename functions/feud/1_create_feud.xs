@@ -1,35 +1,47 @@
 // Create a feud listing with a 24 hour window and default fees
 function "feud/create_feud" {
   input {
-    // User id of the user creating the feud
     int user_id
-  
-    // Item title for the feud listing
     text title filters=trim|min:1
-  
-    // Item description for the feud listing
     text description filters=trim|min:1
-  
-    // Optional list of item media attachments
     attachment[] item_media?
-  
-    // Optional item specifics as JSON (label/value pairs)
     json item_specifics?
-  
-    // Selected game id from the game library
     int game_id
-  
-    // End time for the feud
     timestamp end_time
-  
-    // Entry fee in USD
     decimal entry_fee_usd filters=min:0
   }
 
   stack {
+    var $user_id {
+      value = $input.user_id|to_int
+    }
+  
+    var $game_id {
+      value = $input.game_id|to_int
+    }
+  
+    var $entry_fee_usd {
+      value = $input.entry_fee_usd|to_decimal
+    }
+  
+    precondition ($user_id != null) {
+      error_type = "inputerror"
+      error = "User id must be numeric"
+    }
+  
+    precondition ($game_id != null) {
+      error_type = "inputerror"
+      error = "Game id must be numeric"
+    }
+  
+    precondition ($entry_fee_usd != null) {
+      error_type = "inputerror"
+      error = "Entry fee must be numeric"
+    }
+  
     db.get user {
       field_name = "id"
-      field_value = $input.user_id
+      field_value = $user_id
     } as $seller
   
     precondition ($seller != null) {
@@ -39,7 +51,7 @@ function "feud/create_feud" {
   
     db.get game_library {
       field_name = "id"
-      field_value = $input.game_id
+      field_value = $game_id
     } as $game
   
     precondition ($game != null) {
@@ -64,41 +76,25 @@ function "feud/create_feud" {
       value = $input.end_time|to_ms
     }
   
-    var $slug_base {
-      value = $input.title
-    }
-  
-    db.query feud {
-      where = $db.feud.slug == $slug_base
-      return = {type: "single"}
-    } as $slug_conflict
-  
-    conditional {
-      if ($slug_conflict != null) {
-        var.update $slug_base {
-          value = $slug_base + "-" + $now_ms
-        }
-      }
-    }
-  
     precondition ($end_ms != null && $end_ms > $now_ms) {
       error_type = "inputerror"
       error = "Invalid end time"
     }
   
+    function.run "feud/generate_slug" as $slug
     db.add feud {
       data = {
-        user_id       : $input.user_id
+        user_id       : $user_id
         title         : $input.title
         description   : $input.description
         item_specifics: $input.item_specifics
         item_media    : $input.item_media
-        game_id       : $input.game_id
+        game_id       : $game_id
         start_time    : $now_ts
         end_time      : $input.end_time
         status        : "active"
-        entry_fee_usd : $input.entry_fee_usd
-        slug          : $slug_base
+        entry_fee_usd : $entry_fee_usd
+        slug          : $slug
       }
     } as $feud
   }

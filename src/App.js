@@ -101,7 +101,8 @@ function AppSidebar() {
 function AppShell() {
   const location = useLocation();
   const hideNav = location.pathname === '/login' || location.pathname === '/signup';
-  const isMobileNotice = location.pathname === '/mobile-desktop';
+  const disableMobileNotice = process.env.REACT_APP_DISABLE_MOBILE_NOTICE === 'true';
+  const isMobileNotice = !disableMobileNotice && location.pathname === '/mobile-desktop';
   const isLanding = location.pathname === '/';
   const { isAuthenticated } = useAuth();
   const isPublicFeud = location.pathname.startsWith('/feud');
@@ -131,11 +132,20 @@ function AppShell() {
   }, [isAuthenticated, location.pathname, navigate]);
 
   useEffect(() => {
+    if (disableMobileNotice) return;
     const isMobileRestricted = !isPublicFeud;
     if (isAuthenticated && isMobile && isMobileRestricted && location.pathname !== '/mobile-desktop') {
       navigate('/mobile-desktop', { replace: true });
     }
-  }, [isAuthenticated, isMobile, isPublicFeud, location.pathname, navigate]);
+  }, [disableMobileNotice, isAuthenticated, isMobile, isPublicFeud, location.pathname, navigate]);
+
+  const mobileNoticeElement = disableMobileNotice
+    ? <Navigate to={isAuthenticated ? "/create" : "/"} replace />
+    : (
+      <RequireAuth>
+        <MobileNotice />
+      </RequireAuth>
+    );
 
   const routes = (
     <Routes>
@@ -216,14 +226,7 @@ function AppShell() {
       />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
-      <Route
-        path="/mobile-desktop"
-        element={(
-          <RequireAuth>
-            <MobileNotice />
-          </RequireAuth>
-        )}
-      />
+      <Route path="/mobile-desktop" element={mobileNoticeElement} />
       <Route path="/disclaimer" element={<Disclaimer />} />
       <Route path="/legacy-landing" element={<Navigate to="/" replace />} />
       <Route path="*" element={<Navigate to="/create" replace />} />

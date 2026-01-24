@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
-import { feudGetById, feudSubmitAttempt, gameLibraryGetById } from "../api/feudMarketplaceService";
+import { feudGetByRef, feudSubmitAttempt, gameLibraryGetById } from "../api/feudMarketplaceService";
 import { getGameSlug, getPlayUrl } from "../lib/gamePlayUrl";
 
 const formatTimeMs = (value) => {
@@ -63,7 +63,7 @@ export default function FeudPlay() {
     setLoading(true);
     setError(null);
     try {
-      const feudData = await feudGetById(slug);
+      const feudData = await feudGetByRef(slug);
       setFeud(feudData);
       if (feudData?.game_id) {
         const gameData = await gameLibraryGetById(feudData.game_id);

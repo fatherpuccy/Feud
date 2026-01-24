@@ -50,7 +50,7 @@ table feud {
 
   index = [
     {type: "primary", field: [{name: "id"}]}
-    {type: "primary", field: [{name: "slug", op: "asc"}]}
+    {type: "btree", field: [{name: "slug", op: "asc"}]}
     {type: "btree", field: [{name: "user_id", op: "asc"}]}
     {type: "btree", field: [{name: "status", op: "asc"}]}
     {type: "btree", field: [{name: "start_time", op: "asc"}]}
