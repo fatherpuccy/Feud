@@ -182,3 +182,12 @@ export async function feudUpdate(feudRef, data) {
   });
   return res.data;
 }
+
+export async function feudDelete(feudRef) {
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: `/feud/${encodeURIComponent(feudRef)}`,
+    method: "DELETE",
+  });
+  return res.data;
+}

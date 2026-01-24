@@ -4,7 +4,7 @@ import { MoreVertical, ExternalLink } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
-import { feudCancel, feudGetList, feudGetVisitSummary, feudUpdate, gameLibraryGetById, gameLibraryList } from "../api/feudMarketplaceService";
+import { feudCancel, feudGetList, feudGetVisitSummary, feudUpdate, feudDelete, gameLibraryGetById, gameLibraryList } from "../api/feudMarketplaceService";
 import { feudGamingPlatformUserUpdateProfilePATCH, feudGamingPlatformUploadPOST } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 
@@ -42,6 +42,77 @@ export default function Profile() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarError, setAvatarError] = useState(null);
   const avatarInputRef = useRef(null);
+
+  const scheduleDeleteAt = (days = 30) => {
+    try {
+      return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+    } catch (_) {
+      return null;
+    }
+  };
+
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const formatDuration = (ms) => {
+    if (ms == null || Number.isNaN(Number(ms))) return "";
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const days = Math.floor(total / 86400);
+    const hours = Math.floor((total % 86400) / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const seconds = total % 60;
+    if (days > 0) return `${days}d ${hours}h`;
+    if (hours > 0) return `${hours}h ${minutes}m`;
+    if (minutes > 0) return `${minutes}m ${seconds}s`;
+    return `${seconds}s`;
+  };
+
+  const HIDDEN_KEY = "feud_hidden_ids_v1";
+  const readHiddenIds = () => {
+    try {
+      const raw = localStorage.getItem(HIDDEN_KEY);
+      if (!raw) return new Set();
+      const arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return new Set();
+      return new Set(arr.map((v) => String(v)));
+    } catch (_) {
+      return new Set();
+    }
+  };
+  const writeHiddenIds = (set) => {
+    try {
+      const arr = Array.from(set);
+      localStorage.setItem(HIDDEN_KEY, JSON.stringify(arr));
+    } catch (_) {
+      // ignore
+    }
+  };
+  const hideId = (id) => {
+    try {
+      const hid = readHiddenIds();
+      hid.add(String(id));
+      writeHiddenIds(hid);
+    } catch (_) {}
+  };
+  const unhideId = (id) => {
+    try {
+      const hid = readHiddenIds();
+      hid.delete(String(id));
+      writeHiddenIds(hid);
+    } catch (_) {}
+  };
+  const isHidden = (id) => {
+    try {
+      const hid = readHiddenIds();
+      return hid.has(String(id));
+    } catch (_) {
+      return false;
+    }
+  };
 
   const buildProfilePayloadFromUser = (u, overrides = {}) => {
     if (!u) return { ...overrides };
@@ -215,7 +286,7 @@ export default function Profile() {
           });
           if (expired.length) {
             const resultsClose = await Promise.allSettled(
-              expired.map((f) => feudUpdate(f.id, { status: "ended" }))
+              expired.map((f) => feudUpdate(f.id, { status: "ended", delete_at: scheduleDeleteAt(30) }))
             );
             const successfullyClosedIds = expired
               .map((f, idx) => (resultsClose[idx]?.status === "fulfilled" ? f.id : null))
@@ -231,8 +302,70 @@ export default function Profile() {
           }
         }
 
+        if (filter.id === "closed") {
+          try {
+            const toSchedule = nextFeuds.filter((f) => f && !f.delete_at && f.id != null);
+            if (toSchedule.length) {
+              const date = scheduleDeleteAt(30);
+              const results = await Promise.allSettled(
+                toSchedule.map((f) => feudUpdate(f.id, { delete_at: date }))
+              );
+              results.forEach((r, idx) => {
+                if (r?.status === "fulfilled") {
+                  const id = toSchedule[idx]?.id;
+                  nextFeuds = nextFeuds.map((nf) => (nf.id === id ? { ...nf, delete_at: date } : nf));
+                } else {
+                  console.error("Failed to schedule delete_at for feud", toSchedule[idx]?.id, r?.reason);
+                }
+              });
+            }
+          } catch (e) {
+            console.error("Error scheduling delete_at for closed feuds", e);
+          }
+        }
+
         if (!cancelled) {
-          setFeuds(nextFeuds);
+          // Purge any feuds whose delete_at has passed: attempt full DELETE, else mark cancelled
+          const now = Date.now();
+          const toPurge = nextFeuds.filter((f) => {
+            try {
+              return f && f.delete_at && Date.parse(f.delete_at) <= now;
+            } catch (_) {
+              return false;
+            }
+          });
+          if (toPurge.length > 0) {
+            await Promise.all(
+              toPurge.map(async (f) => {
+                try {
+                  // Try DELETE first (may 404 if unsupported)
+                  await feudDelete(f.id);
+                  hideId(f.id);
+                } catch (e) {
+                  try {
+                    // Fallback: try marking as deleted (prefer hiding from UI)
+                    await feudUpdate(f.id, { status: "deleted" });
+                    hideId(f.id);
+                  } catch (e2) {
+                    try {
+                      // Final fallback: mark cancelled
+                      await feudUpdate(f.id, { status: "cancelled" });
+                      hideId(f.id);
+                    } catch (e3) {
+                      console.error("Failed to purge feud", f.id, e, e2, e3);
+                    }
+                  }
+                }
+              })
+            );
+            const purgeIds = new Set(toPurge.map((p) => p.id));
+            nextFeuds = nextFeuds.filter((f) => !purgeIds.has(f.id));
+          }
+
+          // Filter out any locally-hidden IDs so deleted items remain hidden across reloads
+          const hidden = readHiddenIds();
+          const filtered = nextFeuds.filter((f) => !(f && f.id != null && hidden.has(String(f.id))));
+          setFeuds(filtered);
         }
       } catch (err) {
         if (!cancelled) setError(err);
@@ -435,12 +568,40 @@ export default function Profile() {
   const handleConfirmDelete = async (feud) => {
     setMenuOpenId(null);
     setError(null);
-    try {
-      await feudUpdate(feud.id, { status: "deleted" });
-      setFeuds((prev) => prev.filter((item) => item.id !== feud.id));
-    } catch (err) {
-      setError(err);
-    }
+      try {
+        if (!feud || feud.id == null) return;
+        try {
+          // Attempt backend DELETE first (if supported)
+          await feudDelete(feud.id);
+          setFeuds((prev) => prev.filter((item) => item.id !== feud.id));
+          hideId(feud.id);
+          return;
+        } catch (delErr) {
+          console.error("feudDelete failed, falling back:", delErr);
+          // Fallback: try marking as 'deleted' to hide from lists
+          try {
+            await feudUpdate(feud.id, { status: "deleted", delete_at: new Date().toISOString() });
+            setFeuds((prev) => prev.filter((item) => item.id !== feud.id));
+            hideId(feud.id);
+            return;
+          } catch (updErr) {
+            console.error("Fallback 'deleted' update failed:", updErr);
+            // Final fallback: mark cancelled and schedule purge
+            try {
+              await feudUpdate(feud.id, { status: "cancelled", delete_at: scheduleDeleteAt(30) });
+              setFeuds((prev) => prev.filter((item) => item.id !== feud.id));
+              hideId(feud.id);
+              return;
+            } catch (finalErr) {
+              console.error("Final fallback update failed:", finalErr);
+              throw finalErr;
+            }
+          }
+        }
+      } catch (err) {
+        console.error("handleConfirmDelete error:", err);
+        setError(err);
+      }
   };
 
   const handleCloseCancel = () => {
@@ -456,8 +617,16 @@ export default function Profile() {
       setFeuds((prev) => prev.filter((item) => item.id !== cancelTarget.id));
       const closedFilter = STATUS_FILTERS.find((f) => f.id === "closed");
       if (closedFilter) setFilter(closedFilter);
+      try {
+        // schedule backend purge 30 days from now
+        await feudUpdate(cancelTarget.id, { delete_at: scheduleDeleteAt(30) });
+      } catch (e) {
+        // ignore scheduling failures
+        console.error("Failed to schedule delete_at for cancelled feud", cancelTarget.id, e);
+      }
       setCancelTarget(null);
     } catch (err) {
+      console.error("handleConfirmCancel error:", err);
       setError(err);
     } finally {
       setCanceling(false);
@@ -885,9 +1054,29 @@ export default function Profile() {
                             </span>
                           </div>
                           <div className="mt-1 flex flex-wrap gap-4 text-xs font-medium">
-                            <span className="text-blue-700">Players: {feud.players_count ?? 0}</span>
-                            <span className="text-green-700">Revenue: ${feud.revenue_usd ?? "0"}</span>
-                          </div>
+                              <span className="text-blue-700">Players: {feud.players_count ?? 0}</span>
+                              <span className="text-green-700">Revenue: ${feud.revenue_usd ?? "0"}</span>
+                            </div>
+                            {filter.id === "closed" && (
+                              (() => {
+                                const remaining = (() => {
+                                  try {
+                                    return feud?.delete_at ? Date.parse(feud.delete_at) - now : null;
+                                  } catch (_) {
+                                    return null;
+                                  }
+                                })();
+                                return (
+                                  <div className="mt-2 text-xs text-gray-500">
+                                    {remaining != null && remaining > 0
+                                      ? `Removes in ${formatDuration(remaining)}`
+                                      : feud?.delete_at
+                                      ? "Pending removal"
+                                      : "No removal scheduled"}
+                                  </div>
+                                );
+                              })()
+                            )}
                         </div>
                       </div>
                     </div>

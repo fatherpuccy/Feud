@@ -688,9 +688,14 @@ function main(timestamp) {
       noteElement.innerHTML = `Level ${completed} complete! Click the joystick to start Level ${currentLevel}.`;
       noteElement.style.opacity = 1;
     } else {
-      noteElement.innerHTML = `Congrats, you did it! All ${maxLevels} levels finished.`;
-      noteElement.style.opacity = 1;
       stopGlobalTimer = true;
+      const totalTime = performance.now() - gameStartTimestamp;
+      const seconds = Math.floor(totalTime / 1000);
+      const centiseconds = Math.floor((totalTime % 1000) / 10);
+      const ms = centiseconds.toString().padStart(2, '0');
+      alert(`🎉 Congratulations! You finished all ${maxLevels} levels!\n\nTotal Time: ${seconds}.${ms} seconds`);
+      noteElement.innerHTML = `Congrats, you did it! All ${maxLevels} levels finished in ${seconds}.${ms} seconds!`;
+      noteElement.style.opacity = 1;
     }
   } else {
     previousTimestamp = timestamp;

@@ -130,8 +130,7 @@
       lv.Multiply(0.95);
       wBall.SetLinearVelocity(lv);
 
-      var forceMultiplier = isTouchDevice ? 0.5 : 0.25;
-      var f = new b2Vec2(keyAxis[0] * wBall.GetMass() * forceMultiplier, keyAxis[1] * wBall.GetMass() * forceMultiplier);
+      var f = new b2Vec2(keyAxis[0] * wBall.GetMass() * 0.5, keyAxis[1] * wBall.GetMass() * 0.5);
       wBall.ApplyImpulse(f, wBall.GetPosition());
       
       // Only reset keyAxis if joystick is not active (for keyboard controls)
@@ -169,7 +168,7 @@
     function gameLoop() {
       switch (gameState) {
         case 'initialize':
-          maze = generateSquareMaze(mazeDimension);
+          maze = generateSquareMaze(mazeDimension, level);
           maze[mazeDimension - 1][mazeDimension - 2] = false;
           createPhysicsWorld();
           createRenderWorld();
