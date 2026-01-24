@@ -55,6 +55,125 @@ const resolveVideoUrl = (video) => {
   return resolveImageUrl(video?.url || video?.path);
 };
 
+// --- Image color helpers (used to derive aurora CSS vars) ---
+async function getImageAverageColor(url) {
+  return new Promise((resolve) => {
+    if (!url || typeof window === "undefined") return resolve(null);
+    const img = new Image();
+    img.crossOrigin = "Anonymous";
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        const w = Math.min(240, img.width || 240);
+        const h = Math.min(240, img.height || 240);
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        const data = ctx.getImageData(0, 0, w, h).data;
+        const candidates = [];
+        let rSum = 0,
+          gSum = 0,
+          bSum = 0,
+          count = 0;
+        for (let i = 0; i < data.length; i += 8) {
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+          const a = data[i + 3];
+          if (!a) continue;
+          const hsl = rgbToHsl(r, g, b);
+          const sat = hsl.s;
+          const lum = hsl.l;
+          const score = sat * (100 - Math.abs(50 - lum));
+          candidates.push({ r, g, b, score });
+          rSum += r;
+          gSum += g;
+          bSum += b;
+          count += 1;
+        }
+        if (candidates.length > 0) {
+          candidates.sort((a, b) => b.score - a.score);
+          const take = Math.max(1, Math.floor(candidates.length * 0.08));
+          const top = candidates.slice(0, take);
+          let tr = 0,
+            tg = 0,
+            tb = 0;
+          top.forEach((p) => {
+            tr += p.r;
+            tg += p.g;
+            tb += p.b;
+          });
+          const n = top.length;
+          return resolve({ r: Math.round(tr / n), g: Math.round(tg / n), b: Math.round(tb / n) });
+        }
+        if (count === 0) return resolve(null);
+        resolve({ r: Math.round(rSum / count), g: Math.round(gSum / count), b: Math.round(bSum / count) });
+      } catch (e) {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+function rgbToHsl(r, g, b) {
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h, s;
+  const l = (max + min) / 2;
+  if (max === min) {
+    h = s = 0;
+  } else {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r:
+        h = (g - b) / d + (g < b ? 6 : 0);
+        break;
+      case g:
+        h = (b - r) / d + 2;
+        break;
+      default:
+        h = (r - g) / d + 4;
+    }
+    h /= 6;
+  }
+  return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+}
+
+function hslToCss(h, s, l, a = 1) {
+  if (a === 1) return `hsl(${Math.round(h)}, ${Math.round(s)}%, ${Math.round(l)}%)`;
+  return `hsla(${Math.round(h)}, ${Math.round(s)}%, ${Math.round(l)}%, ${a})`;
+}
+
+function deriveAuroraVarsFromRgb(rgb) {
+  if (!rgb) return null;
+  const { r, g, b } = rgb;
+  const base = rgbToHsl(r, g, b);
+  const clamp = (v, a, z) => Math.max(a, Math.min(z, v));
+  // Create several related hues for a broad gradient spread
+  const h1 = base.h;
+  const h2 = (base.h + 25) % 360;
+  const h3 = (base.h + 55) % 360;
+  const h4 = (base.h + 85) % 360;
+  const vars = {
+    "--blue-500": hslToCss(h1, clamp(base.s + 18, 20, 98), clamp(base.l + 6, 8, 88)),
+    "--indigo-300": hslToCss(h2, clamp(base.s + 24, 20, 98), clamp(base.l + 12, 10, 92)),
+    "--blue-300": hslToCss(h3, clamp(base.s + 6, 14, 98), clamp(base.l + 20, 10, 94)),
+    "--violet-200": hslToCss(h4, clamp(base.s + 12, 12, 98), clamp(base.l + 14, 8, 96)),
+    "--blue-400": hslToCss((base.h + 8) % 360, clamp(base.s + 14, 12, 98), clamp(base.l + 16, 8, 94)),
+    // Replace white highlight with a translucent tint of the sampled hue
+    "--white": hslToCss(base.h, clamp(Math.round(base.s * 0.6), 6, 98), 92, 0.14),
+    "--transparent": "transparent",
+    "--black": hslToCss((base.h + 180) % 360, clamp(Math.round(base.s * 0.4), 6, 80), 8, 0.9),
+  };
+  return vars;
+}
+
 
 const VISIT_SESSION_KEY = "feud_visit_session_id";
 
@@ -105,6 +224,7 @@ export default function FeudPublic() {
   const [playError, setPlayError] = useState(false);
   const [visitRecorded, setVisitRecorded] = useState(false);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
+  const [auroraStyle, setAuroraStyle] = useState(null);
   const playUrl = useMemo(() => getPlayUrl(game), [game]);
   const canPlayGame = Boolean(registrationSummary);
 
@@ -261,6 +381,50 @@ export default function FeudPublic() {
       })
       .filter(Boolean);
   }, [feud?.item_media]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function updateAurora() {
+      setAuroraStyle(null);
+      if (!mediaItems || mediaItems.length === 0) return;
+      // sample up to first 3 non-video images to get a broader palette
+      const imgs = mediaItems.filter((i) => !i.isVideo).slice(0, 3);
+      if (imgs.length === 0) imgs.push(mediaItems[0]);
+      const rgbs = [];
+      for (const it of imgs) {
+        try {
+          // sample each image; tolerate failures
+          // eslint-disable-next-line no-await-in-loop
+          const rgb = await getImageAverageColor(it.url);
+          if (rgb) rgbs.push(rgb);
+        } catch (_) {}
+        if (cancelled) return;
+      }
+      // If multiple colors, blend them to create richer variables
+      if (rgbs.length === 0) return;
+      const avg = rgbs.reduce(
+        (acc, c) => ({ r: acc.r + c.r, g: acc.g + c.g, b: acc.b + c.b }),
+        { r: 0, g: 0, b: 0 }
+      );
+      const n = rgbs.length;
+      const blended = { r: Math.round(avg.r / n), g: Math.round(avg.g / n), b: Math.round(avg.b / n) };
+      const vars = deriveAuroraVarsFromRgb(blended) || {
+        "--blue-500": "hsl(210,60%,50%)",
+        "--indigo-300": "hsl(240,60%,60%)",
+        "--blue-300": "hsl(200,50%,60%)",
+        "--violet-200": "hsl(270,50%,60%)",
+        "--blue-400": "hsl(220,55%,55%)",
+        "--white": "transparent",
+        "--transparent": "transparent",
+        "--black": "rgba(0,0,0,0.9)",
+      };
+      if (!cancelled) setAuroraStyle(vars);
+    }
+    updateAurora();
+    return () => {
+      cancelled = true;
+    };
+  }, [mediaItems]);
 
   const playersCount = useMemo(() => {
     if (leaderboardMeta.total) return leaderboardMeta.total;
@@ -429,8 +593,8 @@ export default function FeudPublic() {
   }
 
   return (
-    <div className="relative overflow-hidden min-h-screen bg-transparent">
-      <AuroraBackground className="opacity-70 z-0" />
+    <div style={auroraStyle || undefined} className="relative overflow-hidden min-h-screen bg-transparent">
+      <AuroraBackground className="opacity-80 z-0" />
 
       {/* Header */}
       <div className="relative z-10 bg-transparent sticky top-0">
