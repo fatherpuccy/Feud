@@ -46,13 +46,25 @@ function "feud/get_by_ref" {
       }
     }
   
-    // Fallback: try by id if slug lookups failed
-    conditional {
-      if ($feud == null) {
+    // Fallback: try by id, but guard against non-numeric refs to avoid "Not numeric."
+    var $ref_id {
+      value = null
+    }
+  
+    try_catch {
+      try {
         var $ref_id {
           value = $ref_text|to_int
         }
-      
+      }
+    
+      catch {
+        // leave $ref_id as null when conversion fails
+      }
+    }
+  
+    conditional {
+      if ($feud == null && $ref_id != null) {
         db.query feud {
           where = $db.feud.id == $ref_id
           return = {type: "single"}

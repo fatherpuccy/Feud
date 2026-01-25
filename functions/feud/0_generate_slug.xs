@@ -6,7 +6,7 @@ function "feud/generate_slug" {
   stack {
     // Slug independent of title: just use milliseconds since epoch
     var $slug {
-      value = ("now"|to_timestamp|to_ms)|to_text
+      value = "f-" ~ (("now"|to_timestamp|to_ms)|to_text)
     }
   }
 

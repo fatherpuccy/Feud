@@ -618,7 +618,8 @@ export default function Profile() {
     setCanceling(true);
     setError(null);
     try {
-      await feudCancel(cancelTarget.id);
+      const ref = cancelTarget.slug || cancelTarget.id;
+      await feudCancel(ref);
       setFeuds((prev) => prev.filter((item) => item.id !== cancelTarget.id));
       const closedFilter = STATUS_FILTERS.find((f) => f.id === "closed");
       if (closedFilter) setFilter(closedFilter);
@@ -1007,7 +1008,7 @@ export default function Profile() {
                 const media = Array.isArray(feud.item_media) ? feud.item_media : [];
                 const firstMedia = media.find(Boolean);
                 const mediaUrl = firstMedia ? resolveImageUrl(firstMedia) : null;
-                const feudPath = feud.slug || feud.id;
+    const feudPath = feud.slug || feud.id;
                 const gameTitle =
                   feud?.game?.title ||
                   feud?.game_title ||

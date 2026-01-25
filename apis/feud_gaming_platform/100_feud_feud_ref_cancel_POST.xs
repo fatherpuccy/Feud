@@ -4,13 +4,12 @@ query "feud/{feud_ref}/cancel" verb=POST {
   auth = "user"
 
   input {
-    // Feud slug or id to cancel
     text feud_ref filters=trim|min:1
   }
 
   stack {
     function.run "feud/cancel_feud" {
-      input = {feud_ref: $input.feud_ref, user_id: $auth.id}
+      input = {feud_ref: $input.feud_ref, user_id: $auth.id|to_text}
     } as $result
   }
 
