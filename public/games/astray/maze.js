@@ -1,4 +1,13 @@
-function generateSquareMaze(dimension) {
+// Seeded random number generator for consistent maze generation
+let mazeSeed = 0;
+function seededRandom() {
+    mazeSeed = (mazeSeed * 9301 + 49297) % 233280;
+    return mazeSeed / 233280;
+}
+
+function generateSquareMaze(dimension, level) {
+    // Use level as seed for consistent mazes
+    mazeSeed = 1000 + level * 999;
 
     function iterate(field, x, y) {
         field[x][y] = false;
@@ -19,7 +28,7 @@ function generateSquareMaze(dimension) {
             if(directions.length == 0) {
                 return field;
             }
-            dir = directions[Math.floor(Math.random()*directions.length)];
+            dir = directions[Math.floor(seededRandom()*directions.length)];
             field[x+dir[0]][y+dir[1]] = false;
             field = iterate(field, x+dir[0]*2, y+dir[1]*2);
         }
