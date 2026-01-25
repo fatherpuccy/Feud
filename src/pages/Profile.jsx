@@ -24,6 +24,22 @@ const getEndTimeMs = (feud) => {
   return Number.isNaN(parsed) ? null : parsed;
 };
 
+const getCreatedTimeMs = (feud) => {
+  if (!feud) return 0;
+  const candidates = [feud.created_at, feud.start_time, feud.updated_at, feud.published_at, feud.created];
+  for (const value of candidates) {
+    if (value == null) continue;
+    const numeric = Number(value);
+    if (!Number.isNaN(numeric) && numeric > 0) {
+      return numeric > 1e12 ? numeric : numeric * 1000;
+    }
+    const parsed = new Date(value).getTime();
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  const fallbackId = Number(feud.id);
+  return Number.isNaN(fallbackId) ? 0 : fallbackId;
+};
+
 export default function Profile() {
   const navigate = useNavigate();
   const { user, loading, refresh } = useAuth();
@@ -229,6 +245,10 @@ export default function Profile() {
               nextFeuds = merged.filter((f) => !closedSet.has(f.id));
             }
           }
+        }
+
+        if (filter.id === "active" || filter.id === "closed") {
+          nextFeuds = [...nextFeuds].sort((a, b) => getCreatedTimeMs(b) - getCreatedTimeMs(a));
         }
 
         if (!cancelled) {

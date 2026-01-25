@@ -68,3 +68,29 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/d
 ### `npm run build` fails to minify
 
 This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+
+## FEUD Order Confirmation Flow (V1 backend)
+
+Use these Xano endpoints under the `Orders` group to test the post-closure delivery flow. All responses follow `{success, data, error}`.
+
+Data model reminder: `user` = sellers/creators. `feud_player` = participants/winners (player contact lives here; don’t expect it in `user`).
+
+- Create order (seller/auth required): `POST /orders/create_from_feud_end`  
+  ```json
+  { "feud_id": 123 }
+  ```
+- Submit tracking (seller/auth required): `POST /orders/{order_id}/submit_tracking`  
+  ```json
+  { "tracking_number": "1Z999AA10123456784", "carrier": "UPS", "shipping_zone": "domestic" }
+  ```
+- Winner fetch page: `GET /confirm-receipt?token=CONFIRM_TOKEN`
+- Winner confirm receipt: `POST /confirm-receipt`  
+  ```json
+  { "token": "CONFIRM_TOKEN", "full_name": "Winner Name" }
+  ```
+- Open dispute: `POST /open-dispute`  
+  ```json
+  { "token": "CONFIRM_TOKEN", "reason": "item_not_received", "message": "Package never arrived." }
+  ```
+
+Verify records in the `feud_order` table (status, payout_status, timestamps). Tokens expire after 30 days; tracking sets `expected_delivery_at` (+7d domestic, +14d international) and `first_email_at` (+1d after expected).
