@@ -1,10 +1,7 @@
 // Cancel an active feud (before it closes)
 function "feud/cancel_feud" {
   input {
-    // Feud slug or id to cancel
     text feud_ref filters=trim|min:1
-  
-    // User id requesting cancellation
     int user_id
   }
 
@@ -24,11 +21,28 @@ function "feud/cancel_feud" {
     }
   
     var $now_ms {
-      value = "now"|to_ms
+      value = "now"|to_timestamp|to_ms
     }
   
+    // SAFE end_ms conversion (prevents ERROR_FATAL Not numeric)
     var $end_ms {
-      value = $feud.end_time|to_ms
+      value = null
+    }
+  
+    conditional {
+      if ($feud.end_time != null) {
+        try_catch {
+          try {
+            var.update $end_ms {
+              value = $feud.end_time|to_ms
+            }
+          }
+        
+          catch {
+            // leave $end_ms null if conversion fails
+          }
+        }
+      }
     }
   
     conditional {
@@ -40,9 +54,26 @@ function "feud/cancel_feud" {
       }
     }
   
-    function.run "payment/refund_feud_payments" {
-      input = {feud_id: $feud.id}
-    } as $refund_result
+    // ISOLATE refund: if this is where it fails, you'll know immediately
+    var $refund_result {
+      value = {skipped: false}
+    }
+  
+    try_catch {
+      try {
+        function.run "payment/refund_feud_payments" {
+          input = {feud_id: $feud.id|to_int}
+        } as $refund_result
+      }
+    
+      catch {
+        // If refund crashes, return a clear error instead of a fatal 500
+        throw {
+          name = "RefundFailed"
+          value = "Refund step failed (check payment/refund_feud_payments)."
+        }
+      }
+    }
   
     db.edit feud {
       field_name = "id"

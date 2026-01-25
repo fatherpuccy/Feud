@@ -187,7 +187,7 @@ export default function Login() {
   const [isTyping, setIsTyping] = useState(false);
   const [isLookingAtEachOther, setIsLookingAtEachOther] = useState(false);
   const [isPurplePeeking, setIsPurplePeeking] = useState(false);
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
   const purpleRef = useRef(null);
   const blackRef = useRef(null);
   const yellowRef = useRef(null);
@@ -209,11 +209,11 @@ export default function Login() {
       (document.documentElement.classList.contains("dark-mode") ||
         document.documentElement.classList.contains("dark"));
 
-    setIsDarkMode(checkDark());
+    setDarkMode(checkDark());
 
     const observer =
       typeof MutationObserver !== "undefined"
-        ? new MutationObserver(() => setIsDarkMode(checkDark()))
+        ? new MutationObserver(() => setDarkMode(checkDark()))
         : null;
 
     if (observer && typeof document !== "undefined") {
@@ -332,7 +332,7 @@ export default function Login() {
 
   return (
     <div className="relative min-h-screen overflow-hidden">
-      <AuroraBackground isDarkMode={isDarkMode} />
+      <AuroraBackground isDarkMode={darkMode} />
 
       <div className="relative z-10 min-h-screen grid lg:grid-cols-2">
         <div className="relative hidden lg:flex flex-col bg-gradient-to-br from-primary/90 via-primary to-primary/80 px-12 pt-12 pb-0 text-primary-foreground">

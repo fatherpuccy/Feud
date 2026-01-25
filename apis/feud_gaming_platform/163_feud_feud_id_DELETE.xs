@@ -18,7 +18,10 @@ query "feud/{feud_id}" verb=DELETE {
       error = "Feud not found"
     }
   
-    precondition ($feud.user_id == $auth.id) {
+    // Allow deletion by owner or admin users
+    precondition (($feud.user_id == $auth.id) || ($auth.is_admin == true) || ($auth.role == "admin")) {
+      // pass
+    } else {
       error_type = "inputerror"
       error = "Not authorized to delete this feud"
     }
