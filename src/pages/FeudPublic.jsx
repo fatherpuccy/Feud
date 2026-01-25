@@ -475,9 +475,8 @@ export default function FeudPublic() {
         const res = await feudGamingPlatformGetUserByIdGET({ pathParams: { user_id: sellerId } }).catch(() => null);
         if (cancelled) return;
         if (res) {
-          // merge fetched public profile into local sellerProfile usage by updating a local state
-          // but to keep minimal changes, mutate feud object display by setting a local ref
-          setGame((g) => g); // noop to satisfy linter
+          // Cache fetched public seller profile for display
+          setSellerPublic(res);
         }
       } catch (_) {}
     }
