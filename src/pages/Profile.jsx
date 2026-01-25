@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { MoreVertical, ExternalLink } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
@@ -107,28 +107,13 @@ export default function Profile() {
       // ignore
     }
   };
-  const hideId = (id) => {
+  const hideId = useCallback((id) => {
     try {
       const hid = readHiddenIds();
       hid.add(String(id));
       writeHiddenIds(hid);
     } catch (_) {}
-  };
-  const unhideId = (id) => {
-    try {
-      const hid = readHiddenIds();
-      hid.delete(String(id));
-      writeHiddenIds(hid);
-    } catch (_) {}
-  };
-  const isHidden = (id) => {
-    try {
-      const hid = readHiddenIds();
-      return hid.has(String(id));
-    } catch (_) {
-      return false;
-    }
-  };
+  }, []);
 
   const buildProfilePayloadFromUser = (u, overrides = {}) => {
     if (!u) return { ...overrides };
@@ -515,7 +500,7 @@ export default function Profile() {
     return () => {
       cancelled = true;
     };
-  }, [user, filter]);
+  }, [user, filter, hideId]);
 
   const profileImage = useMemo(() => resolveImageUrl(user?.profile_picture), [user?.profile_picture]);
   const username = useMemo(() => user?.username || user?.email || "", [user]);
