@@ -219,6 +219,18 @@ export async function feudGamingPlatformGetLoggedInUserGET(options = {}) {
   }
 }
 
+export async function feudGamingPlatformGetUserByIdGET(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/user/{user_id}";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
 export async function feudGamingPlatformGetReferralGET(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
   let url = "/get_referral";

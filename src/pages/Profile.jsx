@@ -43,6 +43,7 @@ const getCreatedTimeMs = (feud) => {
 export default function Profile() {
   const navigate = useNavigate();
   const { user, loading, refresh } = useAuth();
+  const { setUser } = useAuth();
   const [filter, setFilter] = useState(STATUS_FILTERS[0]);
   const [feuds, setFeuds] = useState([]);
   const [loadingFeuds, setLoadingFeuds] = useState(false);
@@ -217,6 +218,12 @@ export default function Profile() {
 
       const payload = buildProfilePayloadFromUser(user, { profile_picture: attachment });
       await feudGamingPlatformUserUpdateProfilePATCH({ data: payload });
+      // optimistic update so avatar updates instantly in UI
+      try {
+        if (setUser) {
+          setUser((prev) => ({ ...(prev || {}), profile_picture: attachment }));
+        }
+      } catch (_) {}
       await refresh();
     } catch (e) {
       console.error(e);
