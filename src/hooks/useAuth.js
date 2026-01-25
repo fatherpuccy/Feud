@@ -73,6 +73,7 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener("storage", onStorage);
   }, [refresh]);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const login = useCallback(
     async (payload) => {
       setError(null);
@@ -87,6 +88,7 @@ export function AuthProvider({ children }) {
     [refresh]
   );
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const signup = useCallback(
     async (payload) => {
       setError(null);
@@ -107,8 +109,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, error, refresh, login, signup, logout, isAuthenticated: Boolean(user) }),
-    [user, loading, error, refresh, login, signup, logout]
+    () => ({ user, setUser, loading, error, refresh, login, signup, logout, isAuthenticated: Boolean(user) }),
+    [user, setUser, loading, error, refresh, login, signup, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

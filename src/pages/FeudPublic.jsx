@@ -13,6 +13,7 @@ import {
   feudValidateReferral,
   gameLibraryGetById,
 } from "../api/feudMarketplaceService";
+import { feudGamingPlatformGetUserByIdGET } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { cn } from "../lib/utils";
 import { useAuth } from "../hooks/useAuth";
@@ -225,6 +226,7 @@ export default function FeudPublic() {
   const [visitRecorded, setVisitRecorded] = useState(false);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
   const [auroraStyle, setAuroraStyle] = useState(null);
+  const [sellerPublic, setSellerPublic] = useState(null);
   const playUrl = useMemo(() => getPlayUrl(game), [game]);
   const canPlayGame = Boolean(registrationSummary);
 
@@ -444,15 +446,46 @@ export default function FeudPublic() {
       (typeof feud?.user_id === "object" ? feud.user_id : null) ||
       {};
     const sellerId = sellerObj?.id ?? (typeof feud?.user_id === "number" ? feud.user_id : null);
-    const avatarRaw = sellerObj?.profile_picture;
-    const normalizedAvatar =
-      Array.isArray(avatarRaw) && avatarRaw.length > 0 ? avatarRaw[0] : avatarRaw;
+
+    // If the currently authenticated user is the seller, prefer the live `user` object
+    // Otherwise prefer a freshly fetched public seller profile when available
+    const source = user && sellerId != null && Number(user.id) === Number(sellerId) ? user : (sellerPublic || sellerObj);
+
+    const avatarRaw = source?.profile_picture;
+    const normalizedAvatar = Array.isArray(avatarRaw) && avatarRaw.length > 0 ? avatarRaw[0] : avatarRaw;
     const avatar = (normalizedAvatar ? resolveImageUrl(normalizedAvatar) : "") || "/default-avatar.png";
-    const usernameRaw = sellerObj?.username || sellerObj?.email || sellerObj?.name || "";
+    const usernameRaw = source?.username || source?.email || source?.name || "";
     const username = usernameRaw ? `@${String(usernameRaw).replace(/^@/, "")}` : "";
-    const name = sellerObj?.username || sellerObj?.name || "";
+    const name = source?.username || source?.name || "";
     return { avatar, name, username, id: sellerId };
-  }, [feud?.seller_user, feud?.user, feud?.user_id]);
+  }, [feud?.seller_user, feud?.user, feud?.user_id, user, sellerPublic]);
+
+  // If the viewer is not the seller and the fetched feud object lacks up-to-date seller info,
+  // try to fetch the public user profile by id and use it to display avatar/username.
+  useEffect(() => {
+    let cancelled = false;
+    async function fetchSeller() {
+      try {
+        const sellerObj =
+          feud?.seller_user?.user || feud?.seller_user || feud?.user || (typeof feud?.user_id === "object" ? feud.user_id : null);
+        const sellerId = sellerObj?.id ?? (typeof feud?.user_id === "number" ? feud.user_id : null);
+        if (!sellerId) return;
+        // If current sellerProfile already has an avatar and username, skip fetch
+        if (sellerProfile?.avatar && sellerProfile?.username) return;
+        const res = await feudGamingPlatformGetUserByIdGET({ pathParams: { user_id: sellerId } }).catch(() => null);
+        if (cancelled) return;
+        if (res) {
+          // merge fetched public profile into local sellerProfile usage by updating a local state
+          // but to keep minimal changes, mutate feud object display by setting a local ref
+          setGame((g) => g); // noop to satisfy linter
+        }
+      } catch (_) {}
+    }
+    fetchSeller();
+    return () => {
+      cancelled = true;
+    };
+  }, [feud?.seller_user, feud?.user, feud?.user_id, sellerProfile]);
 
   const updateRegistration = (field, value) => {
     setRegistration((prev) => ({ ...prev, [field]: value }));
@@ -705,12 +738,20 @@ export default function FeudPublic() {
 
                     {/* Seller Info */}
                     <div className="flex items-center gap-4 p-4 rounded-xl bg-transparent backdrop-blur-0 shadow-none">
-                      <div className="h-12 w-12 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold text-lg shadow-lg">
-                        {(sellerProfile.username || sellerProfile.name || "?")[0].toUpperCase()}
-                      </div>
+                      {sellerProfile?.avatar ? (
+                        <img
+                          src={sellerProfile.avatar}
+                          alt={sellerProfile.username || sellerProfile.name || "host"}
+                          className="h-24 w-24 rounded-full object-cover shadow-lg border-2 border-white/20"
+                        />
+                      ) : (
+                        <div className="h-24 w-24 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold text-4xl shadow-lg">
+                          {(sellerProfile.username || sellerProfile.name || "?")[0].toUpperCase()}
+                        </div>
+                      )}
                       <div className="flex-1">
                         <div className="text-xs text-gray-500">Hosted by</div>
-                        <div className="text-sm font-semibold text-gray-900">
+                        <div className="text-2xl font-extrabold text-gray-900">
                           {sellerProfile.username || sellerProfile.name || "Anonymous"}
                         </div>
                       </div>

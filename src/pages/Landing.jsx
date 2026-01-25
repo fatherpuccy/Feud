@@ -1,4 +1,4 @@
-/* eslint-disable unicode-bom */
+﻿/* eslint-disable unicode-bom */
 import { useEffect, useMemo, useState, useRef, useCallback, memo } from "react";
 import { Link } from "react-router-dom";
 // Landing page hero and sections
