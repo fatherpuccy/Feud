@@ -13,8 +13,9 @@ table feud_order {
       table = "user"
     }
   
-    int winner_user_id {
-      table = "user"
+    // Winning player (feud_player)
+    int winner_feud_player_id {
+      table = "feud_player"
     }
   
     text winner_email filters=trim
@@ -76,7 +77,10 @@ table feud_order {
       field: [{name: "confirm_token", op: "asc"}]
     }
     {type: "btree", field: [{name: "feud_id", op: "asc"}]}
-    {type: "btree", field: [{name: "winner_user_id", op: "asc"}]}
+    {
+      type : "btree"
+      field: [{name: "winner_feud_player_id", op: "asc"}]
+    }
     {type: "btree", field: [{name: "seller_user_id", op: "asc"}]}
     {type: "btree", field: [{name: "status", op: "asc"}]}
   ]

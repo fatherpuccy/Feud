@@ -3,12 +3,12 @@
 function generate_confirm_token {
   input {
     int feud_id?
-    int winner_user_id?
+    int winner_feud_player_id?
   }
 
   stack {
     var $base {
-      value = ("now"|to_ms|to_text) ~ "-" ~ ($input.feud_id|first_notnull:"") ~ "-" ~ ($input.winner_user_id|first_notnull:"") ~ "-"
+      value = ("now"|to_ms|to_text) ~ "-" ~ ($input.feud_id|first_notnull:"") ~ "-" ~ ($input.winner_feud_player_id|first_notnull:"") ~ "-"
     }
   
     var $candidate1 {

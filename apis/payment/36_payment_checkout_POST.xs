@@ -47,12 +47,13 @@ query payment_checkout verb=POST {
       error = "Feud has ended"
     }
   
-    var $player_id {
+    // Authenticated players are identified by their feud_player.id
+    var $feud_player_id {
       value = $auth.id
     }
   
     db.query feud_entry {
-      where = $db.feud_entry.feud_id == $input.feud_id && $db.feud_entry.user_id == $player_id
+      where = $db.feud_entry.feud_id == $input.feud_id && $db.feud_entry.feud_player_id == $feud_player_id
       return = {type: "list"}
     } as $entries
   
@@ -62,13 +63,13 @@ query payment_checkout verb=POST {
   
     conditional {
       if ($entry == null) {
-        db.add feud_entry {
-          data = {
-            feud_id: $input.feud_id
-            user_id: $player_id
-            status : "pending_payment"
-          }
-        } as $entry
+            db.add feud_entry {
+              data = {
+                feud_id: $input.feud_id
+                feud_player_id: $feud_player_id
+                status : "pending_payment"
+              }
+            } as $entry
       }
     
       elseif ($entry.status == "paid") {
@@ -88,18 +89,22 @@ query payment_checkout verb=POST {
       error = "Entry fee must be greater than 0"
     }
   
+    var $player_username {
+      value = $input.username|trim
+    }
+
     var $player_referral_code {
-      value = $input.username
+      value = $player_username
     }
   
-    precondition ($player_referral_code != null && $player_referral_code != "") {
+    precondition ($player_username != null && $player_username != "") {
       error_type = "inputerror"
       error = "Username is required"
     }
   
     // Upsert player registration details tied to this feud
     db.query feud_player {
-      where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.player_id == $player_id
+      where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.id == $feud_player_id
       return = {type: "list"}
     } as $existing_players
   
@@ -107,41 +112,25 @@ query payment_checkout verb=POST {
       value = $existing_players|first
     }
   
-    conditional {
-      if ($player_record == null) {
-        db.add feud_player {
-          data = {
-            feud_id           : $input.feud_id
-            player_id         : $player_id
-            full_name         : $input.full_name
-            email             : $input.email
-            address           : $input.address
-            phone             : $input.phone
-            username          : $input.username
-            referral_code     : $player_referral_code
-            referrer_code_used: $input.referral_code
-            status            : "pending"
-          }
-        } as $player_record
-      }
-    
-      else {
-        db.edit feud_player {
-          field_name = "id"
-          field_value = $player_record.id
-          data = {
-            full_name         : $input.full_name
-            email             : $input.email
-            address           : $input.address
-            phone             : $input.phone
-            username          : $input.username
-            referral_code     : $player_referral_code
-            referrer_code_used: $input.referral_code
-            status            : "pending"
-          }
-        } as $player_record
-      }
+    precondition ($player_record != null) {
+      error_type = "notfound"
+      error = "Player registration not found for this feud. Please register first."
     }
+
+    db.edit feud_player {
+      field_name = "id"
+      field_value = $player_record.id
+      data = {
+        full_name         : $input.full_name
+        email             : $input.email
+        address           : $input.address
+        phone             : $input.phone
+        username          : $input.username
+        referral_code     : $player_referral_code
+        referrer_code_used: $input.referral_code
+        status            : "registered"
+      }
+    } as $player_record
   
     var $stripe_response {
       value = {}
@@ -159,7 +148,7 @@ query payment_checkout verb=POST {
           params = {}
             |set:"amount":$entry_fee * 100
             |set:"currency":"usd"
-            |set:"metadata[player_id]":$player_id
+            |set:"metadata[feud_player_id]":$player_record.id
             |set:"metadata[feud_id]":$feud.id
             |set:"metadata[entry_id]":$entry.id
             |set:"metadata[full_name]":$input.full_name
@@ -189,13 +178,13 @@ query payment_checkout verb=POST {
         }
       
         db.add feud_payment {
-          data = {
-            feud_id           : $feud.id
-            entry_id          : $entry.id
-            user_id           : $player_id
-            amount_usd        : $entry_fee
-            status            : "authorized"
-            provider_ref      : $stripe_response.response.result.id
+            data = {
+              feud_id           : $feud.id
+              entry_id          : $entry.id
+              feud_player_id    : $feud_player_id
+              amount_usd        : $entry_fee
+              status            : "authorized"
+              provider_ref      : $stripe_response.response.result.id
             full_name         : $input.full_name
             email             : $input.email
             address           : $input.address
@@ -236,7 +225,7 @@ query payment_checkout verb=POST {
     client_secret: $stripe_response.response.result.client_secret
     payment_id   : $payment_record.id
     entry_id     : $entry.id
-    player_id    : $player_record.id
+    feud_player_id: $player_record.id
     registration : ```
       {
         full_name         : $player_record.full_name

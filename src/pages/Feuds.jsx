@@ -36,12 +36,8 @@ export default function Feuds() {
   const statusOptions = [
     "all",
     "active",
-    "ended",
-    "pending_confirmation",
-    "completed",
-    "cancelled",
-    "disputed",
-    "refunded",
+      "completed",
+      "cancelled",
   ];
 
   useEffect(() => {

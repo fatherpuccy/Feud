@@ -8,7 +8,7 @@ table winner {
       table = "feud"
     }
   
-    int player_id {
+    int feud_player_id {
       table = "feud_player"
     }
   
@@ -23,7 +23,7 @@ table winner {
   index = [
     {type: "primary", field: [{name: "id"}]}
     {type: "btree", field: [{name: "feud_id", op: "asc"}]}
-    {type: "btree", field: [{name: "player_id", op: "asc"}]}
+    {type: "btree", field: [{name: "feud_player_id", op: "asc"}]}
     {type: "btree", field: [{name: "created_at", op: "desc"}]}
   ]
 }

@@ -12,8 +12,9 @@ table feud_payment {
       table = "feud_entry"
     }
   
-    int user_id {
-      table = "user"
+    // Player who paid
+    int feud_player_id {
+      table = "feud_player"
     }
   
     decimal amount_usd? filters=min:0
@@ -36,6 +37,7 @@ table feud_payment {
     {type: "primary", field: [{name: "id"}]}
     {type: "btree", field: [{name: "feud_id", op: "asc"}]}
     {type: "btree", field: [{name: "entry_id", op: "asc"}]}
+    {type: "btree", field: [{name: "feud_player_id", op: "asc"}]}
     {type: "btree", field: [{name: "status", op: "asc"}]}
   ]
 }

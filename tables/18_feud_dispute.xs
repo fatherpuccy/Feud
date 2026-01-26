@@ -8,8 +8,8 @@ table feud_dispute {
       table = "feud"
     }
   
-    int winner_user_id {
-      table = "user"
+    int winner_feud_player_id {
+      table = "feud_player"
     }
   
     text reason filters=trim
@@ -23,7 +23,10 @@ table feud_dispute {
   index = [
     {type: "primary", field: [{name: "id"}]}
     {type: "btree", field: [{name: "feud_id", op: "asc"}]}
-    {type: "btree", field: [{name: "winner_user_id", op: "asc"}]}
+    {
+      type : "btree"
+      field: [{name: "winner_feud_player_id", op: "asc"}]
+    }
     {type: "btree", field: [{name: "status", op: "asc"}]}
   ]
 }

@@ -10,7 +10,7 @@ query "feud/{feud_id}/confirm_receipt" verb=POST {
 
   stack {
     function.run "feud/confirm_receipt" {
-      input = {feud_id: $input.feud_id, winner_user_id: $auth.id}
+      input = {feud_id: $input.feud_id, winner_feud_player_id: $auth.id}
     } as $feud
   }
 

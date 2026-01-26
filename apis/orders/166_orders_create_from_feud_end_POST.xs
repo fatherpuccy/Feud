@@ -46,7 +46,7 @@ query "orders/create_from_feud_end" verb=POST {
   
     db.get feud_player {
       field_name = "id"
-      field_value = $winner_row.player_id
+      field_value = $winner_row.feud_player_id
     } as $winner_player
   
     precondition ($winner_player != null) {
@@ -69,8 +69,8 @@ query "orders/create_from_feud_end" verb=POST {
     // 6) Generate confirm token
     function.run "" {
       input = {
-        feud_id       : $feud.id
-        winner_user_id: $winner_player.player_id
+        feud_id              : $feud.id
+        winner_feud_player_id: $winner_player.id
       }
     } as $confirm_token
   
@@ -92,7 +92,7 @@ query "orders/create_from_feud_end" verb=POST {
       data = {
         feud_id                 : $feud.id
         seller_user_id          : $seller_id
-        winner_user_id          : $winner_player.player_id
+        winner_feud_player_id   : $winner_player.id
         winner_email            : $winner_row.email|first_notnull:$winner_player.email
         confirm_token           : $confirm_token
         confirm_token_expires_at: $expires_at

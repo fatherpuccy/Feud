@@ -59,8 +59,16 @@ query "confirm-receipt" verb=POST {
     var $ip_clean {
       value = $ip_raw|split:","|first
     }
-  
-    // 5) Update order (confirmation)
+
+    // 5) Confirm feud completion (validates winner by feud_player id)
+    function.run "feud/confirm_receipt" {
+      input = {
+        feud_id              : $order.feud_id
+        winner_feud_player_id: $order.winner_feud_player_id
+      }
+    } as $feud_confirmation
+
+    // 6) Update order (confirmation)
     db.edit feud_order {
       field_name = "id"
       field_value = $order.id
@@ -74,13 +82,14 @@ query "confirm-receipt" verb=POST {
       }
     } as $updated
   
-    // 6) Response (camelCase keys only)
+    // 7) Response (camelCase keys only)
     var $out {
       value = {
         success: true
         data   : {
           orderId     : $updated.id
           feudId      : $updated.feud_id
+          feudStatus  : $feud_confirmation.feud.status
           status      : $updated.status
           confirmedAt : $updated.confirmed_at
           message     : "Receipt confirmed successfully."

@@ -30,8 +30,10 @@ query stripe_webhook verb=POST {
           value = $intent.metadata.feud_id|to_int
         }
       
-        var $player_id {
-          value = $intent.metadata.player_id
+        var $feud_player_id {
+          value = $intent.metadata.feud_player_id
+            |to_int
+            |first_notnull:$intent.metadata.player_id
             |to_int
             |first_notnull:$intent.metadata.user_id
             |to_int
@@ -72,7 +74,7 @@ query stripe_webhook verb=POST {
               data = {
                 feud_id           : $feud_id
                 entry_id          : $entry_id
-                user_id           : $player_id
+                feud_player_id    : $feud_player_id
                 amount_usd        : $intent.amount / 100
                 status            : "held"
                 provider_ref      : $intent.id
@@ -114,7 +116,7 @@ query stripe_webhook verb=POST {
       
         // Ensure feud_player is marked active with the submitted registration details
         db.query feud_player {
-          where = $db.feud_player.feud_id == $feud_id && $db.feud_player.player_id == $player_id
+          where = $db.feud_player.feud_id == $feud_id && $db.feud_player.id == $feud_player_id
           return = {type: "list"}
         } as $players
       
@@ -127,7 +129,6 @@ query stripe_webhook verb=POST {
             db.add feud_player {
               data = {
                 feud_id           : $feud_id
-                player_id         : $player_id
                 full_name         : $meta_full_name
                 email             : $meta_email
                 address           : $meta_address
@@ -135,7 +136,7 @@ query stripe_webhook verb=POST {
                 username          : $meta_username
                 referral_code     : $meta_username
                 referrer_code_used: $meta_referrer_code_used
-                status            : "active"
+                status            : "registered"
               }
             } as $player
           }
@@ -152,14 +153,14 @@ query stripe_webhook verb=POST {
                 username          : $meta_username
                 referral_code     : $meta_username
                 referrer_code_used: $meta_referrer_code_used
-                status            : "active"
+                status            : "registered"
               }
             } as $player
           }
         }
       
         db.query feud_payment {
-          where = $db.feud_payment.user_id == $player_id && ($db.feud_payment.status == "held" || $db.feud_payment.status == "released")
+          where = $db.feud_payment.feud_player_id == $feud_player_id && ($db.feud_payment.status == "held" || $db.feud_payment.status == "released")
           return = {type: "list"}
         } as $paid_history
       
@@ -170,7 +171,7 @@ query stripe_webhook verb=POST {
         conditional {
           if ($paid_count == 1) {
             db.query referral {
-              where = $db.referral.referred_user_id == $player_id && $db.referral.retry_granted != true
+              where = $db.referral.referred_user_id == $feud_player_id && $db.referral.retry_granted != true
               return = {type: "list"}
             } as $referrals
           

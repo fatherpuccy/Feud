@@ -43,12 +43,11 @@ export async function feudGetLeaderboard(feudRef, params = {}) {
   return res.data;
 }
 
-export async function feudGetWinnerResults(feudId) {
+export async function feudResolveWinner(feudRef) {
   const res = await apiClient.request({
     baseURL: BASE_URL,
-    url: "/get_winner_results",
-    method: "GET",
-    params: { feud_id: feudId },
+    url: `/feud/${encodeURIComponent(feudRef)}/resolve_winner`,
+    method: "POST",
   });
   return res.data;
 }
