@@ -29,20 +29,12 @@ table feud {
     int players_count? filters=min:0
     decimal revenue_usd? filters=min:0
     enum status {
-      values = [
-        "draft"
-        "active"
-        "ended"
-        "pending_confirmation"
-        "completed"
-        "cancelled"
-        "disputed"
-        "refunded"
-      ]
+      values = ["active", "completed", "cancelled"]
     }
   
-    int winner_user_id? {
-      table = "user"
+    // Winning player
+    int winner_feud_player_id? {
+      table = "feud_player"
     }
   
     int winner_time_ms?

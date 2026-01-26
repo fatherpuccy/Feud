@@ -4,8 +4,8 @@ function "feud/submit_attempt" {
     // Feud id for the attempt
     int feud_id
   
-    // User id for the attempt
-    int user_id
+    // Player id for the attempt (feud_player.id)
+    int feud_player_id
   
     // Completion time in milliseconds
     int time_ms filters=min:1
@@ -41,7 +41,7 @@ function "feud/submit_attempt" {
     }
   
     db.query feud_entry {
-      where = $db.feud_entry.feud_id == $input.feud_id && $db.feud_entry.user_id == $input.user_id
+      where = $db.feud_entry.feud_id == $input.feud_id && $db.feud_entry.feud_player_id == $input.feud_player_id
       return = {type: "list"}
     } as $entries
   
@@ -61,10 +61,10 @@ function "feud/submit_attempt" {
   
     db.add feud_attempt {
       data = {
-        feud_id : $input.feud_id
-        user_id : $input.user_id
-        entry_id: $entry.id
-        time_ms : $input.time_ms
+        feud_id       : $input.feud_id
+        feud_player_id: $input.feud_player_id
+        entry_id      : $entry.id
+        time_ms       : $input.time_ms
       }
     } as $attempt
   

@@ -8,8 +8,9 @@ table feud_entry {
       table = "feud"
     }
   
-    int user_id {
-      table = "user"
+    // Player who registered and paid for this feud
+    int feud_player_id {
+      table = "feud_player"
     }
   
     int payment_id? {
@@ -29,10 +30,13 @@ table feud_entry {
   index = [
     {type: "primary", field: [{name: "id"}]}
     {type: "btree", field: [{name: "feud_id", op: "asc"}]}
-    {type: "btree", field: [{name: "user_id", op: "asc"}]}
+    {type: "btree", field: [{name: "feud_player_id", op: "asc"}]}
     {
       type : "btree|unique"
-      field: [{name: "feud_id", op: "asc"}, {name: "user_id", op: "asc"}]
+      field: [
+        {name: "feud_id", op: "asc"}
+        {name: "feud_player_id", op: "asc"}
+      ]
     }
   ]
 }

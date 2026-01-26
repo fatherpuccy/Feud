@@ -15,8 +15,8 @@ query "feud/{feud_ref}/resolve_winner" verb=POST {
   
     function.run "feud/resolve_winner" {
       input = {feud_id: $feud.id}
-    } as $feud
+    } as $result
   }
 
-  response = $feud
+  response = $result
 }

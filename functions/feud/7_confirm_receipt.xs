@@ -4,8 +4,8 @@ function "feud/confirm_receipt" {
     // Feud id to confirm
     int feud_id
   
-    // Winner user id confirming receipt
-    int winner_user_id
+    // Winner player id confirming receipt
+    int winner_feud_player_id
   }
 
   stack {
@@ -19,12 +19,13 @@ function "feud/confirm_receipt" {
       error = "Feud not found"
     }
   
-    precondition ($feud.status == "pending_confirmation") {
+    // With simplified statuses, allow confirmation only if feud is completed
+    precondition ($feud.status == "completed") {
       error_type = "inputerror"
-      error = "Feud is not pending confirmation"
+      error = "Feud is not completed"
     }
   
-    precondition ($feud.winner_user_id == $input.winner_user_id) {
+    precondition ($feud.winner_feud_player_id == $input.winner_feud_player_id) {
       error_type = "accessdenied"
       error = "Only the winner can confirm receipt"
     }

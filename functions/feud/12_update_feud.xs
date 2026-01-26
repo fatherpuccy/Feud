@@ -11,16 +11,7 @@ function "feud/update_feud" {
     timestamp end_time?
     decimal entry_fee_usd? filters=min:0
     enum status? {
-      values = [
-        "draft"
-        "active"
-        "ended"
-        "pending_confirmation"
-        "completed"
-        "cancelled"
-        "disputed"
-        "refunded"
-      ]
+      values = ["active", "completed", "cancelled"]
     }
   }
 
@@ -201,7 +192,7 @@ function "feud/update_feud" {
     conditional {
       if ($input.status == null && $end_ms <= $now_ms) {
         var.update $status {
-          value = "ended"
+          value = "completed"
         }
       }
     }

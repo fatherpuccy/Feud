@@ -18,9 +18,9 @@ query "feud/{feud_ref}/dispute" verb=POST {
   
     function.run "feud/open_dispute" {
       input = {
-        feud_id       : $feud.id
-        winner_user_id: $auth.id
-        reason        : $input.reason
+        feud_id              : $feud.id
+        winner_feud_player_id: $auth.id
+        reason               : $input.reason
       }
     } as $dispute
   }

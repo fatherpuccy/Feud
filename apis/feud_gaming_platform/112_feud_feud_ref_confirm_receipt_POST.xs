@@ -14,7 +14,7 @@ query "feud/{feud_ref}/confirm_receipt" verb=POST {
     } as $feud
   
     function.run "feud/confirm_receipt" {
-      input = {feud_id: $feud.id, winner_user_id: $auth.id}
+      input = {feud_id: $feud.id, winner_feud_player_id: $auth.id}
     } as $feud
   }
 

@@ -4,19 +4,19 @@ function "feud/join_feud" {
     // Feud id to join
     int feud_id
   
-    // User id of the entrant
-    int user_id
+    // Player id of the entrant (feud_player.id)
+    int feud_player_id
   }
 
   stack {
-    db.get user {
+    db.get feud_player {
       field_name = "id"
-      field_value = $input.user_id
-    } as $user
+      field_value = $input.feud_player_id
+    } as $player
   
-    precondition ($user != null) {
+    precondition ($player != null) {
       error_type = "inputerror"
-      error = "User not found"
+      error = "Player not found"
     }
   
     db.get feud {
@@ -29,14 +29,14 @@ function "feud/join_feud" {
       error = "Feud not found"
     }
   
+    precondition ($player.feud_id == $input.feud_id) {
+      error_type = "inputerror"
+      error = "Player is not registered for this feud"
+    }
+  
     precondition ($feud.status == "active") {
       error_type = "inputerror"
       error = "Feud is not active"
-    }
-  
-    precondition ($feud.user_id != $input.user_id) {
-      error_type = "inputerror"
-      error = "Seller cannot join their own feud"
     }
   
     var $now_ms {
@@ -53,7 +53,7 @@ function "feud/join_feud" {
     }
   
     db.query feud_entry {
-      where = $db.feud_entry.feud_id == $input.feud_id && $db.feud_entry.user_id == $input.user_id
+      where = $db.feud_entry.feud_id == $input.feud_id && $db.feud_entry.feud_player_id == $input.feud_player_id
       return = {type: "list"}
     } as $entries
   
@@ -64,9 +64,9 @@ function "feud/join_feud" {
   
     db.add feud_entry {
       data = {
-        feud_id: $input.feud_id
-        user_id: $input.user_id
-        status : "pending_payment"
+        feud_id       : $input.feud_id
+        feud_player_id: $input.feud_player_id
+        status        : "pending_payment"
       }
     } as $entry
   }

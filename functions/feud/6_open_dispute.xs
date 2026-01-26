@@ -4,8 +4,8 @@ function "feud/open_dispute" {
     // Feud id to dispute
     int feud_id
   
-    // Winner user id opening the dispute
-    int winner_user_id
+    // Winner player id opening the dispute
+    int winner_feud_player_id
   
     // Reason for the dispute
     text reason filters=trim|min:1
@@ -22,12 +22,13 @@ function "feud/open_dispute" {
       error = "Feud not found"
     }
   
-    precondition ($feud.status == "pending_confirmation") {
+    // Simplified status model: disputes only allowed after feud is completed
+    precondition ($feud.status == "completed") {
       error_type = "inputerror"
-      error = "Feud is not pending confirmation"
+      error = "Feud is not completed"
     }
   
-    precondition ($feud.winner_user_id == $input.winner_user_id) {
+    precondition ($feud.winner_feud_player_id == $input.winner_feud_player_id) {
       error_type = "accessdenied"
       error = "Only the winner can open a dispute"
     }
@@ -44,10 +45,10 @@ function "feud/open_dispute" {
   
     db.add feud_dispute {
       data = {
-        feud_id       : $input.feud_id
-        winner_user_id: $input.winner_user_id
-        reason        : $input.reason
-        status        : "open"
+        feud_id              : $input.feud_id
+        winner_feud_player_id: $input.winner_feud_player_id
+        reason               : $input.reason
+        status               : "open"
       }
     } as $dispute
   
