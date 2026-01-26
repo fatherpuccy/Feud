@@ -347,7 +347,8 @@ export default function Signup() {
           // Ignore referral redemption errors
         }
       }
-      navigate("/profile");
+      // After signup, send user to the "Tell your players about you" step
+      navigate("/signup/tell-players");
     } catch (err) {
       setError(err?.message || "Failed to sign up. Please try again.");
     } finally {

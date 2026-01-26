@@ -19,8 +19,10 @@ query "user/update_profile" verb=PATCH {
   
     // Optional profile fields
     image profile_picture?
-  
+
     text bio?
+    // Freeform about/bio text stored in user.about_me
+    text about_me?
   }
 
   stack {
@@ -41,6 +43,7 @@ query "user/update_profile" verb=PATCH {
         postal_code         : $input.postal_code
         profile_picture     : $input.profile_picture
         bio                 : $input.bio
+        about_me            : $input.about_me
       }
     } as $user
   }
