@@ -23,20 +23,16 @@ export default function SellerDashboard({ embedded = false }) {
   const statusOptions = [
     "all",
     "active",
-    "ended",
-    "pending_confirmation",
-    "completed",
-    "cancelled",
+      "completed",
+      "cancelled",
     "disputed",
     "refunded",
   ];
 
   const statusStyles = {
     active: "bg-green-100 text-green-700",
-    ended: "bg-amber-100 text-amber-700",
-    pending_confirmation: "bg-yellow-100 text-yellow-700",
-    completed: "bg-emerald-100 text-emerald-700",
-    cancelled: "bg-red-100 text-red-700",
+      completed: "bg-emerald-100 text-emerald-700",
+      cancelled: "bg-red-100 text-red-700",
     disputed: "bg-orange-100 text-orange-700",
     refunded: "bg-rose-100 text-rose-700",
     unknown: "bg-white text-gray-700",
@@ -60,7 +56,7 @@ export default function SellerDashboard({ embedded = false }) {
     if (direct) return direct;
     if (feud?.status === "completed") return "released";
     if (feud?.status === "refunded") return "refunded";
-    if (feud?.status === "disputed" || feud?.status === "pending_confirmation") return "on_hold";
+      if (feud?.status === "cancelled") return "on_hold";
     return "pending";
   };
 

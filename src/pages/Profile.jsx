@@ -10,7 +10,7 @@ import resolveImageUrl from "../lib/resolveImageUrl";
 
 const STATUS_FILTERS = [
   { id: "active", label: "Active", statuses: ["active"] },
-  { id: "closed", label: "Closed", statuses: ["ended", "completed", "cancelled", "disputed", "refunded"] },
+  { id: "closed", label: "Closed", statuses: ["completed", "cancelled"] },
   { id: "analytics", label: "Analytics", statuses: [] },
 ];
 
@@ -168,7 +168,7 @@ export default function Profile() {
   const completedFeudsDisplay = useMemo(() => {
     if (analyticsData?.byStatus) {
       const map = analyticsData.byStatus;
-      const closedStatuses = ["ended", "completed", "cancelled", "disputed", "refunded"];
+        const closedStatuses = ["completed", "cancelled"];
       return closedStatuses.reduce((sum, status) => sum + (Number(map[status]) || 0), 0);
     }
     return 0;
@@ -400,7 +400,7 @@ export default function Profile() {
           return null;
         };
 
-        const allStatuses = ["active", "ended", "completed", "cancelled", "disputed", "refunded"];
+        const allStatuses = ["active", "completed", "cancelled"];
         const statusPromises = allStatuses.map((status) => feudGetList({ user_id: user.id, status, page: 1, per_page: 100 }));
         const totalCountPromise = feudGetList({ user_id: user.id, page: 1, per_page: 1 }).catch(() => null);
 

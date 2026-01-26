@@ -53,7 +53,7 @@ query "confirm-receipt" verb=GET {
           feudId         : $order.feud_id
           trackingNumber : $order.tracking_number
           carrier        : $order.carrier
-          winnerUserId   : $order.winner_user_id
+          winnerFeudPlayerId   : $order.winner_feud_player_id
           status         : $order.status
           message        : "Confirm receipt to release the payout or open a dispute if there is an issue."
         }

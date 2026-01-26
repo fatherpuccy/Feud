@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
-import { feudGetList, feudGetWinnerResults } from "../api/feudMarketplaceService";
+import { feudGetList, feudResolveWinner } from "../api/feudMarketplaceService";
 import { useAuth } from "../hooks/useAuth";
 
 const formatTime = (ms) => {
@@ -34,11 +34,10 @@ export default function Winners() {
         const res = await feudGetList({ per_page: 100 });
         const list = Array.isArray(res?.items) ? res.items : Array.isArray(res) ? res : [];
         
-        // Filter only completed/ended feuds with winners
+        // Filter only completed feuds with potential winners
         const completedFeuds = list.filter(feud => 
           feud.status === 'completed' || 
-          feud.status === 'ended' || 
-          feud.winner_user_id != null
+          feud.winner_feud_player_id != null
         );
         
         if (!cancelled) {
@@ -53,7 +52,7 @@ export default function Winners() {
             const results = await Promise.all(
               sorted.map(async (feud) => {
                 try {
-                  const res = await feudGetWinnerResults(feud.id);
+                  const res = await feudResolveWinner(feud.id);
                   if (res?.winner) {
                     return {
                       feud_id: feud.id,
@@ -113,7 +112,7 @@ export default function Winners() {
             const isExpanded = expandedFeudId === feud_id;
 
             return (
-              <div key={`${feud_id}-${winner.user_id}`} className="rounded-lg bg-white shadow-sm border border-gray-200 overflow-hidden">
+              <div key={`${feud_id}-${winner.feud_player_id || winner.user_id || "winner"}`} className="rounded-lg bg-white shadow-sm border border-gray-200 overflow-hidden">
                 {/* Feud Summary */}
                 <div className="p-5">
                   <div className="flex items-start justify-between gap-4">
@@ -131,7 +130,7 @@ export default function Winners() {
                         <div>
                           <span className="text-gray-500">Winner: </span>
                           <span className="font-semibold text-gray-900">
-                            {winner.full_name || winner.username || `User #${winner.user_id}`}
+                            {winner.full_name || winner.username || `Player #${winner.feud_player_id || winner.user_id}`}
                           </span>
                         </div>
                         <div>
