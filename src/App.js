@@ -10,7 +10,6 @@ import FeudDesign from './pages/FeudDesign';
 import Winners from './pages/Winners';
 import Login from './pages/Auth/Login';
 import Signup from './pages/Auth/Signup';
-import TellPlayers from './pages/Auth/TellPlayers';
 import Disclaimer from './pages/Disclaimer';
 import Contact from './pages/Contact';
 import { AuthProvider } from './hooks/useAuth';
@@ -227,11 +226,6 @@ function AppShell() {
       />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
-      <Route path="/signup/tell-players" element={(
-        <RequireAuth>
-          <TellPlayers />
-        </RequireAuth>
-      )} />
       <Route path="/mobile-desktop" element={mobileNoticeElement} />
       <Route path="/disclaimer" element={<Disclaimer />} />
       <Route path="/legacy-landing" element={<Navigate to="/" replace />} />

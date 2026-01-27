@@ -3,9 +3,7 @@ query "user/update_profile" verb=PATCH {
   auth = "user"
 
   input {
-    // Core account fields
     email email?
-  
     text username?
     text first_name?
     text last_name?
@@ -16,12 +14,8 @@ query "user/update_profile" verb=PATCH {
     text city?
     text state_region?
     text postal_code?
-  
-    // Optional profile fields
     image profile_picture?
-
     text bio?
-    // Freeform about/bio text stored in user.about_me
     text about_me?
   }
 

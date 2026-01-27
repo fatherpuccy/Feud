@@ -329,7 +329,8 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
         if (cancelled || !mounted) return;
 
         if (!mountedRef.current) return;
-        await controls.start({
+        try {
+          await controls.start({
           x: centerPoint.x,
           y: centerPoint.y,
           scale: 1.8,
@@ -340,7 +341,10 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
             ease: "easeInOut",
             type: "tween",
           },
-        });
+          });
+        } catch (_) {
+          // controls.start may throw if motion component not yet registered; ignore and continue
+        }
         if (cancelled || !mounted) return;
 
         onReachCenter?.({
@@ -357,7 +361,8 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
         const randomExitPoint = getRandomEdgePoint(containerSize, randomExitEdge);
 
         if (!mountedRef.current) return;
-        await controls.start({
+        try {
+          await controls.start({
           x: randomExitPoint.x,
           y: randomExitPoint.y,
           scale: 0.7,
@@ -368,7 +373,10 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
             ease: "easeInOut",
             type: "tween",
           },
-        });
+          });
+        } catch (_) {
+          // ignore
+        }
       } else {
         const animateLoop = async () => {
           while (!cancelled && mounted) {
@@ -390,9 +398,10 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
             });
             if (cancelled || !mounted) return;
 
-            for (let i = 1; i < path.length; i++) {
+              for (let i = 1; i < path.length; i++) {
               if (!mountedRef.current) return;
-              await controls.start({
+                try {
+                  await controls.start({
                 x: path[i].x,
                 y: path[i].y,
                 transition: {
@@ -400,7 +409,10 @@ function AnimatedProduct({ product, isKeyProduct = false, containerSize, onReach
                   ease: "linear",
                   type: "tween",
                 },
-              });
+                  });
+                } catch (_) {
+                  // ignore
+                }
               if (cancelled || !mounted) return;
             }
 
@@ -1574,3 +1586,4 @@ export default function Landing() {
     </div>
   );
 }
+ 

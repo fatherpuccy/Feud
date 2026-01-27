@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { feudGamingPlatformUserUpdateProfilePATCH } from "../api/feudgamingplatformService";
+import { feudGamingPlatformUserUpdateProfilePATCH, feudGamingPlatformGetLoggedInUserGET } from "../api/feudgamingplatformService";
+import { authenticationAuthMeGET } from "../api/authenticationService";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
@@ -76,28 +77,85 @@ export default function Settings() {
     setSaved(false);
     setError(null);
     try {
-      const payload = {
-        email: form.email.trim(),
-        username: form.username.trim(),
-        first_name: form.firstName.trim(),
-        last_name: form.lastName.trim(),
-        phone: form.phone.trim(),
-        country_of_residence: form.country.trim(),
-        address_line1: form.addressLine1.trim(),
-        address_line2: form.addressLine2.trim(),
-        city: form.city.trim(),
-        state_region: form.stateRegion.trim(),
-        postal_code: form.postalCode.trim(),
-        about_me: form.aboutMe.trim(),
+      // Build a partial payload: only include fields that are non-empty and changed
+      const existing = user || {};
+      const setIfChanged = (obj, key, value, existingValue) => {
+        const v = (value ?? "").trim();
+        const ev = (existingValue ?? "").trim();
+        if (v !== "" && v !== ev) obj[key] = v;
       };
 
+      const payload = {};
+      setIfChanged(payload, "email", form.email, existing.email);
+      setIfChanged(payload, "username", form.username, existing.username);
+      setIfChanged(payload, "first_name", form.firstName, existing.first_name);
+      setIfChanged(payload, "last_name", form.lastName, existing.last_name);
+      setIfChanged(payload, "phone", form.phone, existing.phone);
+      setIfChanged(payload, "country_of_residence", form.country, existing.country_of_residence);
+      setIfChanged(payload, "address_line1", form.addressLine1, existing.address_line1);
+      setIfChanged(payload, "address_line2", form.addressLine2, existing.address_line2);
+      setIfChanged(payload, "city", form.city, existing.city);
+      setIfChanged(payload, "state_region", form.stateRegion, existing.state_region);
+      setIfChanged(payload, "postal_code", form.postalCode, existing.postal_code);
+      setIfChanged(payload, "about_me", form.aboutMe, existing.about_me);
+      // Also include legacy `bio` field to support backends that use `bio` instead of `about_me`
+      setIfChanged(payload, "bio", form.aboutMe, existing.bio || existing.about_me);
+
       // Keep existing profile picture untouched (the upload happens on the profile page).
-      if (user?.profile_picture) {
-        payload.profile_picture = user.profile_picture;
+      if (user?.profile_picture) payload.profile_picture = user.profile_picture;
+
+      // If nothing changed, no need to call the API
+      if (Object.keys(payload).length === 0) {
+        setSaved(true);
+        setSaving(false);
+        return;
       }
 
       await feudGamingPlatformUserUpdateProfilePATCH({ data: payload });
+      // Verify the backend persisted the profile by fetching the logged-in user
+      const serverUser = await feudGamingPlatformGetLoggedInUserGET().catch(() => null);
+      if (!serverUser) {
+        throw new Error("Failed to verify updated profile from server.");
+      }
+      // If the server doesn't reflect our about_me or bio, surface an error so it's obvious
+      const serverBio = (serverUser.about_me || serverUser.bio || "").trim();
+      if (serverBio !== (form.aboutMe || "").trim()) {
+        throw new Error("Server did not persist About you. Please try again.");
+      }
+      // Try to also fetch auth "me" data to ensure identity fields (email/username) are present
+      let me = null;
+      try {
+        me = await authenticationAuthMeGET().catch(() => null);
+      } catch (_) {
+        me = null;
+      }
+
+      // Refresh auth user context
       await refresh();
+      // Clear cached form to avoid stale localStorage overwriting saved values
+      try {
+        localStorage.removeItem(CACHE_KEY);
+      } catch {}
+
+      // Merge serverUser with auth "me" (prefer `me` for identity fields)
+      const authoritative = me ? { ...serverUser, ...me } : serverUser;
+      console.debug("Settings: authoritative user after save:", authoritative);
+
+      // Update form state to authoritative server values so fields don't disappear
+      setForm({
+        email: authoritative.email || "",
+        username: authoritative.username || "",
+        firstName: authoritative.first_name || "",
+        lastName: authoritative.last_name || "",
+        phone: authoritative.phone || "",
+        country: authoritative.country_of_residence || "",
+        addressLine1: authoritative.address_line1 || "",
+        addressLine2: authoritative.address_line2 || "",
+        city: authoritative.city || "",
+        stateRegion: authoritative.state_region || "",
+        postalCode: authoritative.postal_code || "",
+        aboutMe: (authoritative.about_me || authoritative.bio || "")
+      });
       setSaved(true);
     } catch (err) {
       setError(err);

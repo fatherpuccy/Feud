@@ -8,6 +8,12 @@ export async function authenticationAuthLoginPOST(options = {}) {
   let url = "/auth/login";
   url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
   try {
+    const resolved = String(SERVICE_BASE_URL).replace(/\/$/, "") + url;
+    console.debug("Auth login -> POST", { resolvedUrl: resolved, base: SERVICE_BASE_URL, url, data });
+  } catch (e) {
+    // ignore logging failures
+  }
+  try {
     const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
     const payload = res.data;
     const token = payload?.authToken || payload?.accessToken || payload?.token;
