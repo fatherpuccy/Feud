@@ -457,7 +457,8 @@ export default function FeudPublic() {
     const usernameRaw = source?.username || source?.email || source?.name || "";
     const username = usernameRaw ? `@${String(usernameRaw).replace(/^@/, "")}` : "";
     const name = source?.username || source?.name || "";
-    return { avatar, name, username, id: sellerId };
+    const about = source?.about_me || source?.bio || "";
+    return { avatar, name, username, id: sellerId, about };
   }, [feud?.seller_user, feud?.user, feud?.user_id, user, sellerPublic]);
 
   // If the viewer is not the seller and the fetched feud object lacks up-to-date seller info,
@@ -693,9 +694,17 @@ export default function FeudPublic() {
                     <div className="flex-1 space-y-8">
                     
                     {/* Specifications */}
-                    {Array.isArray(feud.item_specifics) && feud.item_specifics.length > 0 && (
+                    {((Array.isArray(feud.item_specifics) && feud.item_specifics.length > 0) || sellerProfile?.about) && (
                       <div className="space-y-4">
                         <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-500">Specifications</h3>
+
+                        {/* Seller username + about_me (if present) — shown inside Specifications per request */}
+                        <div className="rounded-xl p-4 bg-transparent">
+                            {sellerProfile?.about ? (
+                              <div className="mt-1 text-sm text-gray-500 font-serif italic tracking-wide">{`"${sellerProfile.about}"`}</div>
+                            ) : null}
+                        </div>
+
                         <div className="grid grid-cols-2 gap-4">
                           {feud.item_specifics.map((item, idx) => (
                             <div

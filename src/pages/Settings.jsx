@@ -18,6 +18,7 @@ export default function Settings() {
     city: "",
     stateRegion: "",
     postalCode: "",
+    aboutMe: "",
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -60,6 +61,7 @@ export default function Settings() {
       city: pick(user.city, prev.city),
       stateRegion: pick(user.state_region, prev.stateRegion),
       postalCode: pick(user.postal_code, prev.postalCode),
+      aboutMe: pick(user.about_me, prev.aboutMe),
     }));
   }, [user]);
 
@@ -86,6 +88,7 @@ export default function Settings() {
         city: form.city.trim(),
         state_region: form.stateRegion.trim(),
         postal_code: form.postalCode.trim(),
+        about_me: form.aboutMe.trim(),
       };
 
       // Keep existing profile picture untouched (the upload happens on the profile page).
@@ -133,7 +136,6 @@ export default function Settings() {
               <input
                 id="email"
                 type="email"
-                required
                 value={form.email}
                 onChange={handleChange("email")}
                 className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
@@ -144,7 +146,6 @@ export default function Settings() {
               <input
                 id="username"
                 type="text"
-                required
                 value={form.username}
                 onChange={handleChange("username")}
                 className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
@@ -158,7 +159,6 @@ export default function Settings() {
               <input
                 id="firstName"
                 type="text"
-                required
                 value={form.firstName}
                 onChange={handleChange("firstName")}
                 className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
@@ -169,7 +169,6 @@ export default function Settings() {
               <input
                 id="lastName"
                 type="text"
-                required
                 value={form.lastName}
                 onChange={handleChange("lastName")}
                 className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
@@ -183,7 +182,6 @@ export default function Settings() {
               <input
                 id="phone"
                 type="tel"
-                required
                 value={form.phone}
                 onChange={handleChange("phone")}
                 className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
@@ -194,7 +192,6 @@ export default function Settings() {
               <input
                 id="country"
                 type="text"
-                required
                 value={form.country}
                 onChange={handleChange("country")}
                 className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
@@ -207,7 +204,6 @@ export default function Settings() {
             <input
               id="addressLine1"
               type="text"
-              required
               value={form.addressLine1}
               onChange={handleChange("addressLine1")}
               className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
@@ -231,7 +227,6 @@ export default function Settings() {
               <input
                 id="city"
                 type="text"
-                required
                 value={form.city}
                 onChange={handleChange("city")}
                 className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
@@ -242,7 +237,6 @@ export default function Settings() {
               <input
                 id="stateRegion"
                 type="text"
-                required
                 value={form.stateRegion}
                 onChange={handleChange("stateRegion")}
                 className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
@@ -259,6 +253,17 @@ export default function Settings() {
                 className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
               />
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-gray-800" htmlFor="aboutMe">About you (Shown on your Feud page)</label>
+            <textarea
+              id="aboutMe"
+              value={form.aboutMe}
+              onChange={handleChange("aboutMe")}
+              rows={4}
+              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
+            />
           </div>
 
           <div className="flex justify-end pt-2">
