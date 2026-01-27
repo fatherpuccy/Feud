@@ -12,6 +12,9 @@ table winner {
       table = "feud_player"
     }
   
+    // Raw feud id for stable joins (mirror of feud_id linked field)
+    int feud_id_int?
+  
     text full_name?
     text email?
     text address?
@@ -23,6 +26,7 @@ table winner {
   index = [
     {type: "primary", field: [{name: "id"}]}
     {type: "btree", field: [{name: "feud_id", op: "asc"}]}
+    {type: "btree", field: [{name: "feud_id_int", op: "asc"}]}
     {type: "btree", field: [{name: "feud_player_id", op: "asc"}]}
     {type: "btree", field: [{name: "created_at", op: "desc"}]}
   ]

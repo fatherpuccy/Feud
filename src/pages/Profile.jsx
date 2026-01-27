@@ -8,9 +8,12 @@ import { feudCancel, feudGetList, feudGetVisitSummary, feudUpdate, feudDelete, g
 import { feudGamingPlatformUserUpdateProfilePATCH, feudGamingPlatformUploadPOST } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 
+const ACTIVE_STATUSES = ["active"];
+const CLOSED_STATUSES = ["completed", "cancelled", "ended"];
+
 const STATUS_FILTERS = [
-  { id: "active", label: "Active", statuses: ["active"] },
-  { id: "closed", label: "Closed", statuses: ["completed", "cancelled"] },
+  { id: "active", label: "Active", statuses: ACTIVE_STATUSES },
+  { id: "closed", label: "Closed", statuses: CLOSED_STATUSES },
   { id: "analytics", label: "Analytics", statuses: [] },
 ];
 
@@ -39,6 +42,8 @@ const getCreatedTimeMs = (feud) => {
   const fallbackId = Number(feud.id);
   return Number.isNaN(fallbackId) ? 0 : fallbackId;
 };
+
+const normalizeStatus = (status) => (status || "").toLowerCase();
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -168,8 +173,7 @@ export default function Profile() {
   const completedFeudsDisplay = useMemo(() => {
     if (analyticsData?.byStatus) {
       const map = analyticsData.byStatus;
-        const closedStatuses = ["completed", "cancelled"];
-      return closedStatuses.reduce((sum, status) => sum + (Number(map[status]) || 0), 0);
+      return CLOSED_STATUSES.reduce((sum, status) => sum + (Number(map[status]) || 0), 0);
     }
     return 0;
   }, [analyticsData?.byStatus]);
@@ -284,17 +288,17 @@ export default function Profile() {
             return Array.isArray(res) ? res : res?.items ?? [];
           });
         let nextFeuds = merged;
+        const nowMs = Date.now();
 
         if (filter.id === "active") {
-          const now = Date.now();
           const expired = merged.filter((f) => {
             const endMs = getEndTimeMs(f);
-            const status = (f.status || "").toLowerCase();
-            return endMs && endMs <= now && (status === "" || status === "active");
+            const status = normalizeStatus(f?.status);
+            return endMs && endMs <= nowMs && (status === "" || status === "active");
           });
           if (expired.length) {
             const resultsClose = await Promise.allSettled(
-              expired.map((f) => feudUpdate(f.id, { status: "ended", delete_at: scheduleDeleteAt(30) }))
+              expired.map((f) => feudUpdate(f.id, { status: "completed", delete_at: scheduleDeleteAt(30) }))
             );
             const successfullyClosedIds = expired
               .map((f, idx) => (resultsClose[idx]?.status === "fulfilled" ? f.id : null))
@@ -308,6 +312,21 @@ export default function Profile() {
               nextFeuds = merged.filter((f) => !closedSet.has(f.id));
             }
           }
+        }
+
+        if (filter.id === "active") {
+          nextFeuds = nextFeuds.filter((f) => {
+            const status = normalizeStatus(f?.status);
+            const endMs = getEndTimeMs(f);
+            if (endMs && endMs <= nowMs) return false;
+            return ACTIVE_STATUSES.includes(status);
+          });
+        } else if (filter.id === "closed") {
+          nextFeuds = nextFeuds.filter((f) => {
+            const status = normalizeStatus(f?.status);
+            const endMs = getEndTimeMs(f);
+            return CLOSED_STATUSES.includes(status) || (endMs && endMs <= nowMs);
+          });
         }
 
         if (filter.id === "closed") {
@@ -400,7 +419,7 @@ export default function Profile() {
           return null;
         };
 
-        const allStatuses = ["active", "completed", "cancelled"];
+        const allStatuses = Array.from(new Set([...ACTIVE_STATUSES, ...CLOSED_STATUSES]));
         const statusPromises = allStatuses.map((status) => feudGetList({ user_id: user.id, status, page: 1, per_page: 100 }));
         const totalCountPromise = feudGetList({ user_id: user.id, page: 1, per_page: 1 }).catch(() => null);
 

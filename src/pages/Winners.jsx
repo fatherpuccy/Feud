@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
-import { feudGetList, feudResolveWinner } from "../api/feudMarketplaceService";
+import { feudGetMyWinners } from "../api/feudMarketplaceService";
 import { useAuth } from "../hooks/useAuth";
 
 const formatTime = (ms) => {
@@ -21,67 +21,40 @@ export default function Winners() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [winners, setWinners] = useState([]);
-  const [loadingWinners, setLoadingWinners] = useState(false);
-  const [winnersError, setWinnersError] = useState(null);
   const [expandedFeudId, setExpandedFeudId] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
-    async function loadFeuds() {
+    async function loadWinners() {
       setLoading(true);
       setError(null);
       try {
-        const res = await feudGetList({ per_page: 100 });
-        const list = Array.isArray(res?.items) ? res.items : Array.isArray(res) ? res : [];
-        
-        // Filter only completed feuds with potential winners
-        const completedFeuds = list.filter(feud => 
-          feud.status === 'completed' || 
-          feud.winner_feud_player_id != null
-        );
-        
-        if (!cancelled) {
-          setLoadingWinners(true);
-          setWinnersError(null);
-          try {
-            const sorted = [...completedFeuds].sort((a, b) => {
-              const aTime = a?.created_at ? new Date(a.created_at).getTime() : 0;
-              const bTime = b?.created_at ? new Date(b.created_at).getTime() : 0;
-              return bTime - aTime || (Number(b.id) - Number(a.id));
-            });
-            const results = await Promise.all(
-              sorted.map(async (feud) => {
-                try {
-                  const res = await feudResolveWinner(feud.id);
-                  if (res?.winner) {
-                    return {
-                      feud_id: feud.id,
-                      feud_title: feud.title,
-                      feud_status: feud.status,
-                      winner: res.winner,
-                    };
-                  }
-                  return null;
-                } catch (_) {
-                  return null;
-                }
-              })
-            );
-            const filtered = results.filter(Boolean);
-            if (!cancelled) setWinners(filtered);
-          } catch (e) {
-            if (!cancelled) setWinnersError(e);
-          } finally {
-            if (!cancelled) setLoadingWinners(false);
-          }
-        }
+        const res = await feudGetMyWinners({ per_page: 100 });
+        const items = Array.isArray(res?.items) ? res.items : Array.isArray(res) ? res : [];
+        const mapped = items.map((row) => ({
+          feud_id: row.feud_id,
+          feud_title: row.feud_title,
+          feud_status: row.feud_status,
+          winner: {
+            feud_player_id: row.feud_player_id,
+            best_time_ms: row.best_time_ms,
+            username: row.username,
+            full_name: row.full_name,
+            email: row.email,
+            address: row.address,
+            phone: row.phone,
+            referral_code: row.referral_code,
+            referrer_code_used: row.referrer_code_used,
+          },
+        }));
+        if (!cancelled) setWinners(mapped);
       } catch (e) {
         if (!cancelled) setError(e);
       } finally {
         if (!cancelled) setLoading(false);
       }
     }
-    if (user?.id) loadFeuds();
+    if (user?.id) loadWinners();
     return () => {
       cancelled = true;
     };
@@ -100,13 +73,13 @@ export default function Winners() {
       <p className="text-sm text-gray-600 mb-8">View completed feuds and their winners. Click "Details" to see winner registration information.</p>
 
       <div className="mt-8 space-y-4">
-        {loadingWinners && <Loading />}
-        {!loadingWinners && winnersError && <ErrorAlert error={winnersError} />}
-        {!loadingWinners && !winnersError && winners.length === 0 && (
+        {loading && <Loading />}
+        {!loading && error && <ErrorAlert error={error} />}
+        {!loading && !error && winners.length === 0 && (
           <div className="rounded-lg bg-white shadow-sm p-4 text-sm text-gray-500">No winners recorded yet.</div>
         )}
-        {!loadingWinners &&
-          !winnersError &&
+        {!loading &&
+          !error &&
           winners.map((entry) => {
             const { feud_id, feud_title, feud_status, winner } = entry;
             const isExpanded = expandedFeudId === feud_id;

@@ -16,7 +16,8 @@ function "feud/resolve_winner" {
       error = "Feud not found"
     }
   
-    precondition ($feud.status == "active") {
+    // Allow resolution if feud is still marked active, or already auto-completed but no winner recorded
+    precondition (($feud.status == "active") || ($feud.status == "completed" && $feud.winner_feud_player_id == null)) {
       error_type = "inputerror"
       error = "Feud is not eligible for resolution"
     }
@@ -35,34 +36,30 @@ function "feud/resolve_winner" {
     }
   
     db.query feud_entry {
-      join = {
-        player_join: {
-          table: "feud_player"
-          where: $db.feud_entry.feud_player_id == $db.feud_player.id
-        }
-      }
-    
       where = $db.feud_entry.feud_id == $input.feud_id && $db.feud_entry.status == "paid" && $db.feud_entry.best_time_ms != null
       sort = {feud_entry.best_time_ms: "asc"}
-      eval = {
-        feud_id           : $db.feud_entry.feud_id
-        feud_player_id    : $db.feud_entry.feud_player_id
-        entry_id          : $db.feud_entry.id
-        best_time_ms      : $db.feud_entry.best_time_ms
-        username          : $db.feud_player.username
-        full_name         : $db.feud_player.full_name
-        email             : $db.feud_player.email
-        address           : $db.feud_player.address
-        phone             : $db.feud_player.phone
-        referral_code     : $db.feud_player.referral_code
-        referrer_code_used: $db.feud_player.referrer_code_used
-      }
-    
       return = {type: "list"}
     } as $entries
   
     var $winner_entry {
       value = $entries|first
+    }
+  
+    var $winner_player {
+      value = null
+    }
+  
+    conditional {
+      if ($winner_entry != null) {
+        db.get feud_player {
+          field_name = "id"
+          field_value = $winner_entry.feud_player_id
+        } as $winner_player
+      }
+    }
+  
+    var $winner_id {
+      value = $winner_entry == null ? null : $winner_entry.feud_player_id
     }
   
     conditional {
@@ -80,7 +77,7 @@ function "feud/resolve_winner" {
           field_value = $feud.id
           data = {
             status               : "completed"
-            winner_feud_player_id: $winner_entry.feud_player_id
+            winner_feud_player_id: $winner_id
             winner_time_ms       : $winner_entry.best_time_ms
           }
         } as $feud
@@ -98,8 +95,26 @@ function "feud/resolve_winner" {
   
     foreach ($entries) {
       each as $row {
+        db.get feud_player {
+          field_name = "id"
+          field_value = $row.feud_player_id
+        } as $fp
+      
         array.push $ranked_results {
-          value = $row|set:"rank":$position
+          value = {
+            rank              : $position
+            feud_id           : $row.feud_id
+            entry_id          : $row.id
+            best_time_ms      : $row.best_time_ms
+            feud_player_id    : $row.feud_player_id
+            username          : $fp.username
+            full_name         : $fp.full_name
+            email             : $fp.email
+            address           : $fp.address
+            phone             : $fp.phone
+            referral_code     : $fp.referral_code
+            referrer_code_used: $fp.referrer_code_used
+          }
         }
       
         var.update $position {
@@ -116,7 +131,7 @@ function "feud/resolve_winner" {
     conditional {
       if ($winner_entry != null) {
         db.query winner {
-          where = $db.winner.feud_id == $input.feud_id && $db.winner.feud_player_id == $winner_entry.feud_player_id
+          where = $db.winner.feud_id == $input.feud_id && $db.winner.feud_player_id == $winner_id
           return = {type: "list"}
         } as $existing_win
       
@@ -125,15 +140,16 @@ function "feud/resolve_winner" {
             db.add winner {
               data = {
                 feud_id       : $input.feud_id
-                feud_player_id: $winner_entry.feud_player_id
+                feud_id_int   : $input.feud_id
+                feud_player_id: $winner_id
                 rank          : 1
                 best_time_ms  : $winner_entry.best_time_ms
                 prize_amount  : null
-                full_name     : $winner_entry.full_name
-                email         : $winner_entry.email
-                address       : $winner_entry.address
-                phone         : $winner_entry.phone
-                username      : $winner_entry.username
+                full_name     : $winner_player.full_name
+                email         : $winner_player.email
+                address       : $winner_player.address
+                phone         : $winner_player.phone
+                username      : $winner_player.username
               }
             } as $winner_record
           }
@@ -142,26 +158,22 @@ function "feud/resolve_winner" {
         var.update $winner_details {
           value = {
             feud_id           : $input.feud_id
-            feud_player_id    : $winner_entry.feud_player_id
+            feud_player_id    : $winner_id
             rank              : 1
             best_time_ms      : $winner_entry.best_time_ms
-            username          : $winner_entry.username
-            full_name         : $winner_entry.full_name
-            email             : $winner_entry.email
-            address           : $winner_entry.address
-            phone             : $winner_entry.phone
-            referral_code     : $winner_entry.referral_code
-            referrer_code_used: $winner_entry.referrer_code_used
+            username          : $winner_player.username
+            full_name         : $winner_player.full_name
+            email             : $winner_player.email
+            address           : $winner_player.address
+            phone             : $winner_player.phone
+            referral_code     : $winner_player.referral_code
+            referrer_code_used: $winner_player.referrer_code_used
           }
         }
       }
     }
   
     // Update player statuses: winner -> "winner", others -> "disqualified"
-    var $winner_id {
-      value = $winner_entry == null ? null : $winner_entry.feud_player_id
-    }
-  
     foreach ($entries) {
       each as $row {
         db.edit feud_player {
@@ -193,6 +205,21 @@ function "feud/resolve_winner" {
               field_name = "id"
               field_value = $first_win.feud_player_id
             } as $fp
+          
+            // Backfill feud winner fields when a manual winner row exists
+            conditional {
+              if ($feud.winner_feud_player_id == null) {
+                db.edit feud {
+                  field_name = "id"
+                  field_value = $feud.id
+                  data = {
+                    status               : "completed"
+                    winner_feud_player_id: $first_win.feud_player_id
+                    winner_time_ms       : $first_win.best_time_ms
+                  }
+                } as $feud
+              }
+            }
           
             var.update $winner_details {
               value = {

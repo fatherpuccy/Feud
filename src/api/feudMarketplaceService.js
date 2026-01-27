@@ -52,6 +52,16 @@ export async function feudResolveWinner(feudRef) {
   return res.data;
 }
 
+export async function feudGetMyWinners(params = {}) {
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: "/feud/my_winners",
+    method: "GET",
+    params,
+  });
+  return res.data;
+}
+
 export async function feudTrackVisit(feudRef, data = {}) {
   const res = await apiClient.request({
     baseURL: BASE_URL,
