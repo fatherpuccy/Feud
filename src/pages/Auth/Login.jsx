@@ -319,7 +319,9 @@ export default function Login() {
     setError("");
     setIsLoading(true);
     try {
-      await login({ email, password });
+      // send both fields so backend can accept either email or username
+      const identifier = String(email || "").trim();
+      await login({ email: identifier, username: identifier, password });
       const isMobile =
         typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 767px)").matches;
       navigate(isMobile ? "/mobile-desktop" : "/profile");

@@ -76,15 +76,21 @@ const Carousel = memo(function Carousel({ handleClick, controls, items, isCarous
         }
         onDragEnd={(_, info) =>
           isCarouselActive &&
-          controls.start({
-            rotateY: rotation.get() + info.velocity.x * 0.05,
-            transition: {
-              type: "spring",
-              stiffness: 100,
-              damping: 30,
-              mass: 0.1,
-            },
-          })
+          (async () => {
+            try {
+              await controls.start({
+                rotateY: rotation.get() + info.velocity.x * 0.05,
+                transition: {
+                  type: "spring",
+                  stiffness: 100,
+                  damping: 30,
+                  mass: 0.1,
+                },
+              });
+            } catch (_) {
+              // ignore start errors if component not yet mounted
+            }
+          })()
         }
         animate={controls}
       >

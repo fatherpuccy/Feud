@@ -421,6 +421,20 @@
   },
   {
     "id": 0,
+    "path": "apis/feud_gaming_platform/218_feud_my_winners_GET.xs",
+    "status": "new",
+    "type": "api_endpoint",
+    "staged": false
+  },
+  {
+    "id": 0,
+    "path": "apis/feud_gaming_platform/228_feud_my_completed_winners_GET.xs",
+    "status": "new",
+    "type": "api_endpoint",
+    "staged": false
+  },
+  {
+    "id": 0,
     "path": "apis/feud_gaming_platform/27_get_referral_GET.xs",
     "status": "new",
     "type": "api_endpoint",

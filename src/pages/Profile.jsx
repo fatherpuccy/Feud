@@ -527,6 +527,20 @@ const completedFeudsDisplay = useMemo(() => {
 
   const profileImage = useMemo(() => resolveImageUrl(user?.profile_picture), [user?.profile_picture]);
   const username = useMemo(() => user?.username || user?.email || "", [user]);
+  const displayUsername = useMemo(() => {
+    if (!user) return "";
+    const candidates = [
+      user.username,
+      user.user_name,
+      user.handle,
+      user.name,
+      user.first_name && user.last_name ? `${user.first_name} ${user.last_name}` : null,
+      user.email ? String(user.email).split("@")[0] : null,
+      user.id ? String(user.id) : null,
+    ];
+    const pick = candidates.find((c) => c !== undefined && c !== null && String(c).trim() !== "");
+    return pick ? String(pick).replace(/^@/, "") : "";
+  }, [user]);
   const gameTitleMap = useMemo(() => {
     const map = new Map();
     (games || []).forEach((g) => {
@@ -762,7 +776,7 @@ const completedFeudsDisplay = useMemo(() => {
                 />
               </div>
               <div>
-                <div className="text-2xl font-bold text-gray-900">@{username}</div>
+                <div className="text-2xl font-bold text-gray-900">@{displayUsername}</div>
                 <div className="mt-1 text-sm text-gray-600">Seller Dashboard</div>
                 {avatarError && <div className="mt-1 text-xs text-red-600">{avatarError}</div>}
               </div>

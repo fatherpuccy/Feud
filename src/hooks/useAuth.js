@@ -40,11 +40,18 @@ export function AuthProvider({ children }) {
       } catch (_) {}
 
       const merged = userTable || me || null;
-      // If both exist, prefer the user table data (it contains profile_picture/aggregates)
-      const composed =
-        userTable && me
-          ? { ...me, ...userTable }
-          : merged;
+      // If both exist, prefer the auth "me" data for identity fields (username/email)
+      // but keep userTable fields like profile_picture and aggregates when present.
+      let composed;
+      if (userTable && me) {
+        // Start with userTable so we preserve its profile_picture and aggregate fields,
+        // then overlay with `me` so username/email from the auth service win.
+        composed = { ...userTable, ...me };
+        // Ensure profile_picture from userTable is preserved when present
+        if (userTable.profile_picture) composed.profile_picture = userTable.profile_picture;
+      } else {
+        composed = merged;
+      }
 
       setUser(normalizeUser(composed));
     } catch (e) {
@@ -78,12 +85,19 @@ export function AuthProvider({ children }) {
     async (payload) => {
       setError(null);
       setLoading(true);
-      const res = await authenticationAuthLoginPOST({ data: payload });
-      const accessToken = res?.accessToken || res?.token || res?.authToken;
-      const refreshToken = res?.refreshToken;
-      if (accessToken) setAuthTokens({ accessToken, refreshToken });
-      await refresh();
-      return res;
+      try {
+        const res = await authenticationAuthLoginPOST({ data: payload });
+        const accessToken = res?.accessToken || res?.token || res?.authToken;
+        const refreshToken = res?.refreshToken;
+        if (accessToken) setAuthTokens({ accessToken, refreshToken });
+        await refresh();
+        return res;
+      } catch (e) {
+        console.error("Login failed:", e?.status, e?.message, e?.data || e);
+        throw e;
+      } finally {
+        setLoading(false);
+      }
     },
     [refresh]
   );

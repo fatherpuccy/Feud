@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { authenticationUserUpdateProfilePATCH } from "../api/authenticationService";
+import { feudGamingPlatformUserUpdateProfilePATCH, feudGamingPlatformGetLoggedInUserGET } from "../api/feudgamingplatformService";
+import { authenticationAuthMeGET } from "../api/authenticationService";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
 
 export default function Settings() {
-  const { user, loading, refresh } = useAuth();
+  const { user, loading, refresh, setUser } = useAuth();
   const [form, setForm] = useState({
     email: "",
     username: "",
@@ -61,7 +62,7 @@ export default function Settings() {
       city: pick(user.city, prev.city),
       stateRegion: pick(user.state_region, prev.stateRegion),
       postalCode: pick(user.postal_code, prev.postalCode),
-      aboutMe: pick(user.about_me, prev.aboutMe),
+      aboutMe: pick(user.about_me, user.bio, prev.aboutMe),
     }));
   }, [user]);
 
@@ -76,28 +77,120 @@ export default function Settings() {
     setSaved(false);
     setError(null);
     try {
-      const payload = {
-        email: form.email.trim(),
-        username: form.username.trim(),
-        first_name: form.firstName.trim(),
-        last_name: form.lastName.trim(),
-        phone: form.phone.trim(),
-        country_of_residence: form.country.trim(),
-        address_line1: form.addressLine1.trim(),
-        address_line2: form.addressLine2.trim(),
-        city: form.city.trim(),
-        state_region: form.stateRegion.trim(),
-        postal_code: form.postalCode.trim(),
-        about_me: form.aboutMe.trim(),
+      // Build a diff payload (PATCH): include only fields that changed
+      const existing = user || {};
+
+      // Helper: create a consistent string for comparison
+      const norm = (v) => (v === undefined || v === null ? "" : String(v).trim());
+
+      // Map form fields to backend keys
+      const fieldMap = {
+        email: "email",
+        username: "username",
+        firstName: "first_name",
+        lastName: "last_name",
+        phone: "phone",
+        country: "country_of_residence",
+        addressLine1: "address_line1",
+        addressLine2: "address_line2",
+        city: "city",
+        stateRegion: "state_region",
+        postalCode: "postal_code",
+        aboutMe: "about_me",
       };
 
-      // Keep existing profile picture untouched (the upload happens on the profile page).
-      if (user?.profile_picture) {
-        payload.profile_picture = user.profile_picture;
+      const payload = {};
+      Object.entries(fieldMap).forEach(([formKey, apiKey]) => {
+        const f = norm(form[formKey]);
+        const e = norm(existing[apiKey] ?? existing[formKey]);
+        if (f !== e) {
+          // If user cleared the field (empty string) intentionally, send empty string
+          // Otherwise send the new value
+          payload[apiKey] = f === "" ? "" : form[formKey];
+        }
+      });
+
+      // backward-compat: if backend expects `bio` instead of `about_me`, include it when changed
+      if (Object.prototype.hasOwnProperty.call(payload, "about_me")) {
+        payload.bio = payload.about_me;
       }
 
-      await authenticationUserUpdateProfilePATCH({ data: payload });
+      // Do NOT include profile_picture unless it actually changed (upload flow manages it separately).
+      // If backend still requires it, we'll preserve existing value by not sending it here and
+      // refreshing the auth/user state after save.
+
+      // Utility: strip undefined keys (safety)
+      const stripUndefined = (obj) => {
+        const r = {};
+        Object.keys(obj).forEach((k) => {
+          const v = obj[k];
+          if (v !== undefined) r[k] = v;
+        });
+        return r;
+      };
+
+      const finalPayload = stripUndefined(payload);
+
+      // If nothing changed, no need to call the API
+      if (Object.keys(finalPayload).length === 0) {
+        setSaved(true);
+        setSaving(false);
+        return;
+      }
+
+      if (process.env.NODE_ENV === "development") console.debug("Settings: sending payload:", finalPayload);
+
+      const res = await feudGamingPlatformUserUpdateProfilePATCH({ data: finalPayload });
+      if (process.env.NODE_ENV === "development") console.debug("Settings: update response:", res);
+      // Verify the backend persisted the profile by fetching the logged-in user
+      const serverUser = await feudGamingPlatformGetLoggedInUserGET().catch(() => null);
+      if (!serverUser) {
+        throw new Error("Failed to verify updated profile from server.");
+      }
+      // If the server doesn't reflect our about_me or bio, surface an error so it's obvious
+      const serverBio = (serverUser.about_me || serverUser.bio || "").trim();
+      if (serverBio !== (form.aboutMe || "").trim()) {
+        throw new Error("Server did not persist About you. Please try again.");
+      }
+      // Try to also fetch auth "me" data to ensure identity fields (email/username) are present
+      let me = null;
+      try {
+        me = await authenticationAuthMeGET().catch(() => null);
+      } catch (_) {
+        me = null;
+      }
+
+      // Refresh auth user context
       await refresh();
+      // Clear cached form to avoid stale localStorage overwriting saved values
+      try {
+        localStorage.removeItem(CACHE_KEY);
+      } catch {}
+
+      // Merge serverUser with auth "me" (prefer `me` for identity fields)
+      const authoritative = me ? { ...serverUser, ...me } : serverUser;
+      if (process.env.NODE_ENV === "development") console.debug("Settings: authoritative user after save:", authoritative);
+      // Update auth context so app shows latest user immediately
+      try {
+        setUser(authoritative);
+      } catch (_e) {}
+
+      // Update form state to authoritative server values so fields don't disappear
+      setForm((prev) => ({
+        ...prev,
+        email: authoritative.email || "",
+        username: authoritative.username || "",
+        firstName: authoritative.first_name || "",
+        lastName: authoritative.last_name || "",
+        phone: authoritative.phone || "",
+        country: authoritative.country_of_residence || "",
+        addressLine1: authoritative.address_line1 || "",
+        addressLine2: authoritative.address_line2 || "",
+        city: authoritative.city || "",
+        stateRegion: authoritative.state_region || "",
+        postalCode: authoritative.postal_code || "",
+        aboutMe: (authoritative.about_me || authoritative.bio || "")
+      }));
       setSaved(true);
     } catch (err) {
       setError(err);
