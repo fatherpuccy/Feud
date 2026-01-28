@@ -59,7 +59,7 @@ query "confirm-receipt" verb=POST {
     var $ip_clean {
       value = $ip_raw|split:","|first
     }
-
+  
     // 5) Confirm feud completion (validates winner by feud_player id)
     function.run "feud/confirm_receipt" {
       input = {
@@ -67,7 +67,7 @@ query "confirm-receipt" verb=POST {
         winner_feud_player_id: $order.winner_feud_player_id
       }
     } as $feud_confirmation
-
+  
     // 6) Update order (confirmation)
     db.edit feud_order {
       field_name = "id"

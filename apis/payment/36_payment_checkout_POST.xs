@@ -63,13 +63,13 @@ query payment_checkout verb=POST {
   
     conditional {
       if ($entry == null) {
-            db.add feud_entry {
-              data = {
-                feud_id: $input.feud_id
-                feud_player_id: $feud_player_id
-                status : "pending_payment"
-              }
-            } as $entry
+        db.add feud_entry {
+          data = {
+            feud_id       : $input.feud_id
+            feud_player_id: $feud_player_id
+            status        : "pending_payment"
+          }
+        } as $entry
       }
     
       elseif ($entry.status == "paid") {
@@ -92,7 +92,7 @@ query payment_checkout verb=POST {
     var $player_username {
       value = $input.username|trim
     }
-
+  
     var $player_referral_code {
       value = $player_username
     }
@@ -116,7 +116,7 @@ query payment_checkout verb=POST {
       error_type = "notfound"
       error = "Player registration not found for this feud. Please register first."
     }
-
+  
     db.edit feud_player {
       field_name = "id"
       field_value = $player_record.id
@@ -178,13 +178,13 @@ query payment_checkout verb=POST {
         }
       
         db.add feud_payment {
-            data = {
-              feud_id           : $feud.id
-              entry_id          : $entry.id
-              feud_player_id    : $feud_player_id
-              amount_usd        : $entry_fee
-              status            : "authorized"
-              provider_ref      : $stripe_response.response.result.id
+          data = {
+            feud_id           : $feud.id
+            entry_id          : $entry.id
+            feud_player_id    : $feud_player_id
+            amount_usd        : $entry_fee
+            status            : "authorized"
+            provider_ref      : $stripe_response.response.result.id
             full_name         : $input.full_name
             email             : $input.email
             address           : $input.address
@@ -222,11 +222,11 @@ query payment_checkout verb=POST {
   }
 
   response = {
-    client_secret: $stripe_response.response.result.client_secret
-    payment_id   : $payment_record.id
-    entry_id     : $entry.id
+    client_secret : $stripe_response.response.result.client_secret
+    payment_id    : $payment_record.id
+    entry_id      : $entry.id
     feud_player_id: $player_record.id
-    registration : ```
+    registration  : ```
       {
         full_name         : $player_record.full_name
         email             : $player_record.email

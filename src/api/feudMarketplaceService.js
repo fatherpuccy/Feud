@@ -52,12 +52,32 @@ export async function feudResolveWinner(feudRef) {
   return res.data;
 }
 
-export async function feudGetMyWinners(params = {}) {
+export async function feudGetMyWinners() {
+  // Backend paginates internally; avoid sending page/per_page to prevent numeric casting issues.
   const res = await apiClient.request({
     baseURL: BASE_URL,
     url: "/feud/my_winners",
     method: "GET",
-    params,
+  });
+  return res.data;
+}
+
+// Fetch completed/disputed feuds for the creator with their winner attached
+export async function feudGetMyCompletedWinners() {
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: "/feud/my_completed_winners",
+    method: "GET",
+  });
+  return res.data;
+}
+
+// Fetch all winner rows (used client-side to join by feud/player)
+export async function feudGetWinnerList() {
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: "/winner",
+    method: "GET",
   });
   return res.data;
 }
@@ -83,13 +103,7 @@ export async function feudGetVisitSummary(params = {}) {
 }
 
 export async function feudSendMessage(feudRef, data) {
-  const res = await apiClient.request({
-    baseURL: BASE_URL,
-    url: `/feud/${encodeURIComponent(feudRef)}/message`,
-    method: "POST",
-    data,
-  });
-  return res.data;
+  throw new Error("feudSendMessage is not available: backend route /feud/{feud_ref}/message does not exist.");
 }
 
 export async function feudSubmitAttempt(feudRef, data) {
@@ -136,6 +150,37 @@ export async function feudOpenDispute(feudRef, data) {
     url: `/feud/${encodeURIComponent(feudRef)}/dispute`,
     method: "POST",
     data,
+  });
+  return res.data;
+}
+
+// --- Orders ---
+export async function orderCreateFromFeudEnd(feudId) {
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: "/orders/create_from_feud_end",
+    method: "POST",
+    data: { feud_id: feudId },
+  });
+  return res.data;
+}
+
+export async function orderSubmitTracking(orderId, data) {
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: `/orders/${encodeURIComponent(orderId)}/submit_tracking`,
+    method: "POST",
+    data,
+  });
+  return res.data;
+}
+
+export async function orderGetByFeud(feudId) {
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: "/orders/by_feud",
+    method: "GET",
+    params: { feud_id: feudId },
   });
   return res.data;
 }
@@ -204,9 +249,14 @@ export async function feudUpdate(feudRef, data) {
 }
 
 export async function feudDelete(feudRef) {
+  const id = Number(feudRef);
+  if (!Number.isFinite(id)) {
+    throw new Error("feudDelete expects a numeric feud id (backend only supports id).");
+  }
+
   const res = await apiClient.request({
     baseURL: BASE_URL,
-    url: `/feud/${encodeURIComponent(feudRef)}`,
+    url: `/feud/${id}`,
     method: "DELETE",
   });
   return res.data;

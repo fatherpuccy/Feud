@@ -5,7 +5,8 @@ import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
 import { feudCancel, feudGetList, feudGetVisitSummary, feudUpdate, feudDelete, gameLibraryGetById, gameLibraryList } from "../api/feudMarketplaceService";
-import { feudGamingPlatformUserUpdateProfilePATCH, feudGamingPlatformUploadPOST } from "../api/feudgamingplatformService";
+import { authenticationUserUpdateProfilePATCH } from "../api/authenticationService";
+import { feudGamingPlatformUploadPOST } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 
 const ACTIVE_STATUSES = ["active"];
@@ -170,13 +171,13 @@ export default function Profile() {
     return players / feuds;
   }, [totalFeudsDisplay, totalPlayersDisplay]);
 
-  const completedFeudsDisplay = useMemo(() => {
-    if (analyticsData?.byStatus) {
-      const map = analyticsData.byStatus;
-      return CLOSED_STATUSES.reduce((sum, status) => sum + (Number(map[status]) || 0), 0);
-    }
-    return 0;
-  }, [analyticsData?.byStatus]);
+const completedFeudsDisplay = useMemo(() => {
+  if (analyticsData?.byStatus) {
+    const map = analyticsData.byStatus;
+    return CLOSED_STATUSES.reduce((sum, status) => sum + (Number(map[status]) || 0), 0);
+  }
+  return 0;
+}, [analyticsData?.byStatus]);
 
   const handleAvatarClick = () => {
     setAvatarError(null);
@@ -221,7 +222,7 @@ export default function Profile() {
       }
 
       const payload = buildProfilePayloadFromUser(user, { profile_picture: attachment });
-      await feudGamingPlatformUserUpdateProfilePATCH({ data: payload });
+      await authenticationUserUpdateProfilePATCH({ data: payload });
       // optimistic update so avatar updates instantly in UI
       try {
         if (setUser) {
@@ -349,10 +350,6 @@ export default function Profile() {
           } catch (e) {
             console.error("Error scheduling delete_at for closed feuds", e);
           }
-        }
-
-        if (filter.id === "active" || filter.id === "closed") {
-          nextFeuds = [...nextFeuds].sort((a, b) => getCreatedTimeMs(b) - getCreatedTimeMs(a));
         }
 
         if (!cancelled) {

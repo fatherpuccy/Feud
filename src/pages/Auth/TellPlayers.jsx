@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { feudGamingPlatformUserUpdateProfilePATCH } from "../../api/feudgamingplatformService";
+import { authenticationUserUpdateProfilePATCH } from "../../api/authenticationService";
 import { useAuth } from "../../hooks/useAuth";
 
 export default function TellPlayers() {
@@ -15,7 +15,7 @@ export default function TellPlayers() {
     setError(null);
     setSaving(true);
     try {
-      await feudGamingPlatformUserUpdateProfilePATCH({ data: { about_me: about.trim() } });
+      await authenticationUserUpdateProfilePATCH({ data: { about_me: about.trim() } });
       await refresh();
       navigate("/profile");
     } catch (err) {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { feudGamingPlatformUserUpdateProfilePATCH } from "../api/feudgamingplatformService";
+import { authenticationUserUpdateProfilePATCH } from "../api/authenticationService";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
@@ -96,7 +96,7 @@ export default function Settings() {
         payload.profile_picture = user.profile_picture;
       }
 
-      await feudGamingPlatformUserUpdateProfilePATCH({ data: payload });
+      await authenticationUserUpdateProfilePATCH({ data: payload });
       await refresh();
       setSaved(true);
     } catch (err) {

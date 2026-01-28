@@ -274,6 +274,119 @@
           }
         }
       }
+    },
+    "/user/update_profile": {
+      "patch": {
+        "operationId": "Authentication/user/update_profile|PATCH",
+        "summary": "Update the authenticated user's profile",
+        "description": "Update the authenticated user's profile\n\u003Cbr /\u003E\u003Cbr /\u003E\n\u003Cb\u003EAuthentication:\u003C/b\u003E required",
+        "tags": [
+          "user"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success!",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input Error. Check the request payload for issues."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied. Additional privileges are needed access the requested resource."
+          },
+          "404": {
+            "description": "Not Found. The requested resource does not exist."
+          },
+          "429": {
+            "description": "Rate Limited. Too many requests."
+          },
+          "500": {
+            "description": "Unexpected error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": { "type": "string", "format": "email", "description": "" },
+                  "username": { "type": "string", "description": "" },
+                  "first_name": { "type": "string", "description": "" },
+                  "last_name": { "type": "string", "description": "" },
+                  "phone": { "type": "string", "description": "" },
+                  "country_of_residence": { "type": "string", "description": "" },
+                  "address_line1": { "type": "string", "description": "" },
+                  "address_line2": { "type": "string", "description": "" },
+                  "city": { "type": "string", "description": "" },
+                  "state_region": { "type": "string", "description": "" },
+                  "postal_code": { "type": "string", "description": "" },
+                  "profile_picture": {
+                    "type": "object",
+                    "properties": {
+                      "access": { "type": "string", "enum": ["public", "private"], "default": "public" },
+                      "path": { "type": "string" },
+                      "name": { "type": "string" },
+                      "type": { "type": "string" },
+                      "size": { "type": "integer", "format": "int64" },
+                      "mime": { "type": "string" },
+                      "meta": { "type": "object" },
+                      "url": { "type": "string", "nullable": true }
+                    }
+                  },
+                  "about_me": { "type": "string", "description": "The user's biography" }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": { "type": "string", "format": "email", "description": "" },
+                  "username": { "type": "string", "description": "" },
+                  "first_name": { "type": "string", "description": "" },
+                  "last_name": { "type": "string", "description": "" },
+                  "phone": { "type": "string", "description": "" },
+                  "country_of_residence": { "type": "string", "description": "" },
+                  "address_line1": { "type": "string", "description": "" },
+                  "address_line2": { "type": "string", "description": "" },
+                  "city": { "type": "string", "description": "" },
+                  "state_region": { "type": "string", "description": "" },
+                  "postal_code": { "type": "string", "description": "" },
+                  "profile_picture": {
+                    "type": "object",
+                    "properties": {
+                      "access": { "type": "string", "enum": ["public", "private"], "default": "public" },
+                      "path": { "type": "string" },
+                      "name": { "type": "string" },
+                      "type": { "type": "string" },
+                      "size": { "type": "integer", "format": "int64" },
+                      "mime": { "type": "string" },
+                      "meta": { "type": "object" }
+                    }
+                  },
+                  "about_me": { "type": "string", "description": "The user's biography" }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

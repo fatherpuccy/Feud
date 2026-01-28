@@ -36,6 +36,18 @@ export async function authenticationAuthMeGET(options = {}) {
   }
 }
 
+export async function authenticationUserUpdateProfilePATCH(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/user/update_profile";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "PATCH", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
 export async function authenticationAuthSignupPOST(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
   let url = "/auth/signup";
@@ -59,7 +71,7 @@ export async function authenticationAuthSignupPOST(options = {}) {
   }
 }
 
-const authenticationService = { authenticationAuthLoginPOST, authenticationAuthMeGET, authenticationAuthSignupPOST };
+const authenticationService = { authenticationAuthLoginPOST, authenticationAuthMeGET, authenticationUserUpdateProfilePATCH, authenticationAuthSignupPOST };
 
 export default authenticationService;
 

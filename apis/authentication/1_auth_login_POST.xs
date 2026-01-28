@@ -2,30 +2,37 @@ query "auth/login" verb=POST {
   api_group = "Authentication"
 
   input {
-    email email? filters=trim|lower
-    text password?
+    email email filters=trim|lower
+    text password
   }
 
   stack {
     db.get user {
       field_name = "email"
       field_value = $input.email
-      output = ["id", "created_at", "name", "email", "password"]
     } as $user
   
-    precondition ($user != null) {
-      error_type = "accessdenied"
-      error = "Invalid Credentials."
+    conditional {
+      if ($user == null) {
+        throw {
+          name = "accessdenied"
+          value = "Invalid Credentials."
+        }
+      }
     }
   
     security.check_password {
       text_password = $input.password
       hash_password = $user.password
-    } as $pass_result
+    } as $pass_ok
   
-    precondition ($pass_result) {
-      error_type = "accessdenied"
-      error = "Invalid Credentials."
+    conditional {
+      if ($pass_ok == false) {
+        throw {
+          name = "accessdenied"
+          value = "Invalid Credentials."
+        }
+      }
     }
   
     security.create_auth_token {
@@ -33,8 +40,8 @@ query "auth/login" verb=POST {
       extras = {}
       expiration = 86400
       id = $user.id
-    } as $authToken
+    } as $auth_token
   }
 
-  response = {authToken: $authToken}
+  response = {authToken: $auth_token}
 }

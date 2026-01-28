@@ -54,16 +54,27 @@ query "orders/create_from_feud_end" verb=POST {
       error = "Winner player record missing."
     }
   
-    // 5) Prevent duplicates (one order per feud)
+    // 5) Prevent duplicates (one order per feud). If it already exists, reuse it instead of erroring.
     db.query feud_order {
       where = $db.feud_order.feud_id == $feud.id
       return = {type: "single"}
     } as $existing_order
   
-    // If exists, treat as badrequest (since "conflict" isn't allowed in your error_type enum)
-    precondition ($existing_order == null) {
-      error_type = "badrequest"
-      error = "Order already exists for this feud."
+    conditional {
+      if ($existing_order != null) {
+        var $out {
+          value = {
+            success: true
+            data   : $existing_order
+            reused : true
+            error  : null
+          }
+        }
+      
+        return {
+          value = $out
+        }
+      }
     }
   
     // 6) Generate confirm token
