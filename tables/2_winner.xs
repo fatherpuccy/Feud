@@ -8,6 +8,9 @@ table winner {
       table = "feud"
     }
   
+    // Slug copy for easier lookups without numeric id
+    text feud_slug?
+  
     int feud_player_id {
       table = "feud_player"
     }
@@ -26,6 +29,7 @@ table winner {
   index = [
     {type: "primary", field: [{name: "id"}]}
     {type: "btree", field: [{name: "feud_id", op: "asc"}]}
+    {type: "btree", field: [{name: "feud_slug", op: "asc"}]}
     {type: "btree", field: [{name: "feud_id_int", op: "asc"}]}
     {type: "btree", field: [{name: "feud_player_id", op: "asc"}]}
     {type: "btree", field: [{name: "created_at", op: "desc"}]}

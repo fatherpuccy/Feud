@@ -140,11 +140,11 @@ function "feud/resolve_winner" {
             db.add winner {
               data = {
                 feud_id       : $input.feud_id
+                feud_slug     : $feud.slug
                 feud_id_int   : $input.feud_id
                 feud_player_id: $winner_id
                 rank          : 1
                 best_time_ms  : $winner_entry.best_time_ms
-                prize_amount  : null
                 full_name     : $winner_player.full_name
                 email         : $winner_player.email
                 address       : $winner_player.address
@@ -206,6 +206,17 @@ function "feud/resolve_winner" {
               field_value = $first_win.feud_player_id
             } as $fp
           
+            // Backfill feud slug on winner row when missing
+            conditional {
+              if ($first_win.feud_slug == null && $feud.slug != null) {
+                db.edit winner {
+                  field_name = "id"
+                  field_value = $first_win.id
+                  data = {feud_slug: $feud.slug}
+                } as $win_slug_update
+              }
+            }
+          
             // Backfill feud winner fields when a manual winner row exists
             conditional {
               if ($feud.winner_feud_player_id == null) {
@@ -224,6 +235,7 @@ function "feud/resolve_winner" {
             var.update $winner_details {
               value = {
                 feud_id           : $first_win.feud_id
+                feud_slug         : $feud.slug
                 feud_player_id    : $first_win.feud_player_id
                 rank              : $first_win.rank
                 best_time_ms      : $first_win.best_time_ms
