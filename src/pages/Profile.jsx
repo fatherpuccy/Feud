@@ -28,22 +28,6 @@ const getEndTimeMs = (feud) => {
   return Number.isNaN(parsed) ? null : parsed;
 };
 
-const getCreatedTimeMs = (feud) => {
-  if (!feud) return 0;
-  const candidates = [feud.created_at, feud.start_time, feud.updated_at, feud.published_at, feud.created];
-  for (const value of candidates) {
-    if (value == null) continue;
-    const numeric = Number(value);
-    if (!Number.isNaN(numeric) && numeric > 0) {
-      return numeric > 1e12 ? numeric : numeric * 1000;
-    }
-    const parsed = new Date(value).getTime();
-    if (!Number.isNaN(parsed)) return parsed;
-  }
-  const fallbackId = Number(feud.id);
-  return Number.isNaN(fallbackId) ? 0 : fallbackId;
-};
-
 const normalizeStatus = (status) => (status || "").toLowerCase();
 
 export default function Profile() {
