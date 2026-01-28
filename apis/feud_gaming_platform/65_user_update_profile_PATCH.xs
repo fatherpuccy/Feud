@@ -1,33 +1,34 @@
+// Update the currently authenticated user's profile details.
 query "user/update_profile" verb=PATCH {
   api_group = "Feud Gaming Platform"
   auth = "user"
 
   input {
-    email email?
-    text username?
-    text first_name?
-    text last_name?
-    text phone?
-    text country_of_residence?
-    text address_line1?
-    text address_line2?
-    text city?
-    text state_region?
-    text postal_code?
-    image profile_picture?
-    text bio?
-    text about_me?
+    email
+    username
+    first_name
+    last_name
+    phone
+    country_of_residence
+    address_line1
+    address_line2
+    city
+    state_region
+    postal_code
+    profile_picture
+    bio
+    about_me
   }
 
   stack {
-    // Load existing user to preserve attachment fields when input omits them
+    // Load the existing user to preserve attachment fields when input omits them
     db.get user {
       field_name = "id"
       field_value = $auth.id
     } as $existing_user
 
+    // Conditionally update profile_picture only when provided in the input
     conditional {
-      // If profile_picture provided in input, set it; otherwise reuse existing attachment
       if ($input.profile_picture != null) {
         db.edit user {
           field_name = "id"
