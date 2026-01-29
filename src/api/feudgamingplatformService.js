@@ -1,4 +1,5 @@
 import apiClient from "./apiClient";
+
 import { handleApiError } from "./errors";
 
 export const SERVICE_BASE_URL = "https://xjis-hj9i-gafl.n7e.xano.io/api:8plt-Tpu";
@@ -152,7 +153,8 @@ export async function feudGamingPlatformFeudFeudIdPATCH(options = {}) {
   let url = "/feud/{feud_id}";
   url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
   try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "PATCH", params: query, data, headers });
+    const authBase = process.env.REACT_APP_XANO_AUTH_BASE_URL || process.env.REACT_APP_FEUD_API_BASE_URL || SERVICE_BASE_URL;
+    const res = await apiClient.request({ baseURL: authBase, url, method: "PATCH", params: query, data, headers });
     return res.data;
   } catch (e) {
     return handleApiError(e);

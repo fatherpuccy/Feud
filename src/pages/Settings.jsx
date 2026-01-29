@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { feudGamingPlatformUserUpdateProfilePATCH, feudGamingPlatformGetLoggedInUserGET } from "../api/feudgamingplatformService";
+import { feudGamingPlatformGetLoggedInUserGET } from "../api/feudgamingplatformService";
+import { authenticationUserUpdateProfilePATCH } from "../api/authenticationService";
 import { authenticationAuthMeGET } from "../api/authenticationService";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
@@ -140,7 +141,7 @@ export default function Settings() {
 
       if (process.env.NODE_ENV === "development") console.debug("Settings: sending payload:", finalPayload);
 
-      const res = await feudGamingPlatformUserUpdateProfilePATCH({ data: finalPayload });
+      const res = await authenticationUserUpdateProfilePATCH({ data: finalPayload });
       if (process.env.NODE_ENV === "development") console.debug("Settings: update response:", res);
       // Verify the backend persisted the profile by fetching the logged-in user
       const serverUser = await feudGamingPlatformGetLoggedInUserGET().catch(() => null);

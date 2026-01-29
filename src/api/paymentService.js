@@ -1,4 +1,5 @@
 import apiClient from "./apiClient";
+
 import { handleApiError } from "./errors";
 
 export const SERVICE_BASE_URL = (process.env.REACT_APP_FEUD_API_BASE_URL || "").replace(/\/$/, "") + "/api:EJJ0vu-B";
