@@ -176,22 +176,37 @@ export default function Settings() {
         setUser(authoritative);
       } catch (_e) {}
 
-      // Update form state to authoritative server values so fields don't disappear
-      setForm((prev) => ({
-        ...prev,
-        email: authoritative.email || "",
-        username: authoritative.username || "",
-        firstName: authoritative.first_name || "",
-        lastName: authoritative.last_name || "",
-        phone: authoritative.phone || "",
-        country: authoritative.country_of_residence || "",
-        addressLine1: authoritative.address_line1 || "",
-        addressLine2: authoritative.address_line2 || "",
-        city: authoritative.city || "",
-        stateRegion: authoritative.state_region || "",
-        postalCode: authoritative.postal_code || "",
-        aboutMe: (authoritative.about_me || authoritative.bio || "")
-      }));
+      // Update form state with authoritative server values, but only overwrite
+      // fields that the server actually returned. This prevents partial server
+      // responses from clearing local fields (the root cause of the bug).
+      const apiToForm = {
+        email: "email",
+        username: "username",
+        first_name: "firstName",
+        last_name: "lastName",
+        phone: "phone",
+        country_of_residence: "country",
+        address_line1: "addressLine1",
+        address_line2: "addressLine2",
+        city: "city",
+        state_region: "stateRegion",
+        postal_code: "postalCode",
+        about_me: "aboutMe",
+        bio: "aboutMe",
+      };
+
+      setForm((prev) => {
+        const next = { ...prev };
+        Object.keys(apiToForm).forEach((apiKey) => {
+          if (Object.prototype.hasOwnProperty.call(authoritative, apiKey)) {
+            const formKey = apiToForm[apiKey];
+            const val = authoritative[apiKey];
+            // Keep explicit empty-string from server, otherwise coerce to string
+            next[formKey] = val === "" || val === null ? "" : val !== undefined ? String(val) : next[formKey];
+          }
+        });
+        return next;
+      });
       setSaved(true);
     } catch (err) {
       setError(err);
