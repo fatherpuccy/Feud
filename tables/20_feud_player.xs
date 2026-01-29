@@ -13,7 +13,10 @@ table feud_player {
     text address?
     text phone?
     text username?
+  
+    // NOTE: password_hash removed — player passwords are not stored here.
     text referral_code?
+  
     text referrer_code_used?
     int retries_available? filters=min:0
     int score_time_ms? filters=min:0

@@ -1,6 +1,7 @@
 // Initiates a Stripe payment intent for a feud entry and returns the client secret.
 query payment_checkout verb=POST {
   api_group = "Payment"
+  auth = "user"
 
   input {
     // Feud id to purchase an entry for
@@ -147,6 +148,8 @@ query payment_checkout verb=POST {
           method = "POST"
           params = {}
             |set:"amount":$entry_fee * 100
+            |round
+            |to_int
             |set:"currency":"usd"
             |set:"metadata[feud_player_id]":$player_record.id
             |set:"metadata[feud_id]":$feud.id
@@ -184,7 +187,7 @@ query payment_checkout verb=POST {
             feud_player_id    : $feud_player_id
             amount_usd        : $entry_fee
             status            : "authorized"
-            provider_ref      : $stripe_response.response.result.id
+            provider_ref      : $stripe_response.body.id
             full_name         : $input.full_name
             email             : $input.email
             address           : $input.address
@@ -222,7 +225,7 @@ query payment_checkout verb=POST {
   }
 
   response = {
-    client_secret : $stripe_response.response.result.client_secret
+    client_secret : $stripe_response.body.client_secret
     payment_id    : $payment_record.id
     entry_id      : $entry.id
     feud_player_id: $player_record.id

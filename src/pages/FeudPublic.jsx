@@ -211,7 +211,6 @@ export default function FeudPublic() {
     phone: "",
     username: "",
     referral_code: "",
-    password: "",
   });
   const [registrationError, setRegistrationError] = useState(null);
   const [registrationSubmitting, setRegistrationSubmitting] = useState(false);
@@ -512,7 +511,7 @@ export default function FeudPublic() {
   // Removed unused template configuration props
 
   const validateRegistrationFields = () => {
-    const missing = ["name", "email", "address", "phone", "username", "password"].filter(
+    const missing = ["name", "email", "address", "phone", "username"].filter(
       (field) => !registration[field]?.trim()
     );
     if (missing.length > 0) {
@@ -589,7 +588,7 @@ export default function FeudPublic() {
     if (!editingField) return;
     const rawValue = registration[editingField];
     const trimmedValue = typeof rawValue === "string" ? rawValue.trim() : rawValue ?? "";
-    const required = ["name", "email", "address", "phone", "username", "password"];
+    const required = ["name", "email", "address", "phone", "username"];
     if (required.includes(editingField) && !trimmedValue) {
       setRegistrationError(new Error("Please fill all required fields before continuing."));
       return;
@@ -1069,17 +1068,7 @@ export default function FeudPublic() {
                           onChange={(e) => updateRegistration("username", e.target.value)}
                           required
                         />
-                        <input
-                          name="player_password"
-                          ref={(el) => (registrationInputRefs.current.password = el)}
-                          autoComplete="new-password"
-                          className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
-                          placeholder="Password"
-                          type="password"
-                          value={registration.password}
-                          onChange={(e) => updateRegistration("password", e.target.value)}
-                          required
-                        />
+                        {/* Password field removed - passwords are no longer collected for players */}
                         <input
                           name="player_referral_code"
                           ref={(el) => (registrationInputRefs.current.referral_code = el)}

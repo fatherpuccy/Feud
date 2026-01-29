@@ -139,7 +139,6 @@ export default function FeudCheckoutModal({ open, onClose, feudId, onPurchased, 
           address: registrationDetails.address,
           phone: registrationDetails.phone,
           username: registrationDetails.username,
-          password: registrationDetails.password,
           referral_code: registrationDetails.referral_code,
         },
       });
