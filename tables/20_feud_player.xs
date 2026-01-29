@@ -13,8 +13,6 @@ table feud_player {
     text address?
     text phone?
     text username?
-    // Hashed password for players (bcrypt). Do NOT store raw passwords.
-    text password_hash?
     text referral_code?
     text referrer_code_used?
     int retries_available? filters=min:0

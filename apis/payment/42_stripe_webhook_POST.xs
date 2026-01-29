@@ -58,41 +58,6 @@ query stripe_webhook verb=POST {
         var $meta_username {
           value = $intent.metadata.username
         }
-
-        var $meta_password {
-          value = $intent.metadata.password
-        }
-
-        // Compute bcrypt hash via external hashing service if password was provided
-        var $meta_password_hash {
-          value = null
-        }
-
-        conditional {
-          if ($meta_password != null && $meta_password != "") {
-            var $hash_res {
-              value = { response: { result: { hash: null } }, body: {} }
-            }
-            try_catch {
-              try {
-                api.request {
-                  url = $env.HASH_SERVICE_URL ~ "/hash"
-                  method = "POST"
-                  params = {}
-                    |set:"password":$meta_password
-                  headers = []
-                    |push:"Content-Type: application/x-www-form-urlencoded"
-                } as $hash_res
-              }
-              catch {
-                // If hashing service fails, proceed without a hash (do not store raw password)
-              }
-            }
-            var $meta_password_hash {
-              value = $hash_res.response.result.hash
-            }
-          }
-        }
       
         var $meta_referrer_code_used {
           value = $intent.metadata.referrer_code_used
@@ -169,7 +134,6 @@ query stripe_webhook verb=POST {
                 address           : $meta_address
                 phone             : $meta_phone
                 username          : $meta_username
-                password_hash     : $meta_password_hash
                 referral_code     : $meta_username
                 referrer_code_used: $meta_referrer_code_used
                 status            : "registered"
@@ -187,7 +151,6 @@ query stripe_webhook verb=POST {
                 address           : $meta_address
                 phone             : $meta_phone
                 username          : $meta_username
-                password_hash     : $meta_password_hash
                 referral_code     : $meta_username
                 referrer_code_used: $meta_referrer_code_used
                 status            : "registered"

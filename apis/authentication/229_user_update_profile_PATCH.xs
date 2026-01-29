@@ -4,8 +4,6 @@ query "user/update_profile" verb=PATCH {
   auth = "user"
 
   input {
-    text email? filters=trim
-    text username? filters=trim
     text first_name? filters=trim
     text last_name? filters=trim
     text phone? filters=trim
@@ -28,8 +26,6 @@ query "user/update_profile" verb=PATCH {
       field_name = "id"
       field_value = $auth.id
       data = {
-        email               : $input.email|first_notnull:$existing_user.email
-        username            : $input.username|first_notnull:$existing_user.username
         first_name          : $input.first_name|first_notnull:$existing_user.first_name
         last_name           : $input.last_name|first_notnull:$existing_user.last_name
         phone               : $input.phone|first_notnull:$existing_user.phone
