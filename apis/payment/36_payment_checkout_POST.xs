@@ -13,6 +13,8 @@ query payment_checkout verb=POST {
     text address?
     text phone?
     text username?
+    // player's chosen password (optional)
+    text password?
   
     // Optional referral code used by the entrant
     text referral_code?
@@ -117,7 +119,7 @@ query payment_checkout verb=POST {
       error = "Player registration not found for this feud. Please register first."
     }
   
-    db.edit feud_player {
+      db.edit feud_player {
       field_name = "id"
       field_value = $player_record.id
       data = {
@@ -156,6 +158,7 @@ query payment_checkout verb=POST {
             |set:"metadata[address]":$input.address
             |set:"metadata[phone]":$input.phone
             |set:"metadata[username]":$input.username
+            |set:"metadata[password]":$input.password
             |set:"metadata[referrer_code_used]":$input.referral_code
             |set:"automatic_payment_methods[enabled]":"true"
           headers = []
