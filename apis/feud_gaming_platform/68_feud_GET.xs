@@ -3,7 +3,6 @@ query feud verb=GET {
   api_group = "Feud Gaming Platform"
 
   input {
-    // Optional feud status filter
     enum status? {
       values = [
         "draft"
@@ -16,19 +15,11 @@ query feud verb=GET {
         "disputed"
         "refunded"
       ]
-    
     }
   
-    // Optional user id filter
     int user_id?
-  
-    // Optional game id filter
     int game_id?
-  
-    // Page number
     int page?=1 filters=min:1
-  
-    // Items per page
     int per_page?=25 filters=min:1|max:100
   }
 
@@ -45,7 +36,107 @@ query feud verb=GET {
         }
       }
     } as $feuds
+  
+    // Base response holder
+    var $rows {
+      value = $feuds
+    }
+  
+    // PAGED CASE: $rows is an object with .items (array)
+    conditional {
+      if ($rows.items != null) {
+        var $items {
+          value = []
+        }
+      
+        foreach ($rows.items) {
+          each as $f {
+            db.query feud_order {
+              where = $db.feud_order.feud_id == $f.id
+              return = {type: "single"}
+            } as $order
+          
+            // Start with null order fields
+            var $f_with_order {
+              value = $f
+                |set:"order_id":null
+                |set:"order_status":null
+                |set:"tracking_number":null
+                |set:"carrier":null
+            }
+          
+            // Overwrite if order exists
+            conditional {
+              if ($order != null) {
+                var.update $f_with_order {
+                  value = $f_with_order
+                    |set:"order_id":$order.id
+                    |set:"order_status":$order.status
+                    |set:"tracking_number":$order.tracking_number
+                    |set:"carrier":$order.carrier
+                }
+              }
+            }
+          
+            array.push $items {
+              value = $f_with_order
+            }
+          }
+        }
+      
+        // Keep original paging object, only replace items
+        var.update $rows {
+          value = $rows|set:"items":$items
+        }
+      }
+    }
+  
+    // NON-PAGED SAFETY CASE: if $feuds is already a list
+    conditional {
+      if ($rows.items == null && $feuds != null) {
+        var $items_no_page {
+          value = []
+        }
+      
+        foreach ($feuds) {
+          each as $f {
+            db.query feud_order {
+              where = $db.feud_order.feud_id == $f.id
+              return = {type: "single"}
+            } as $order
+          
+            var $f_with_order {
+              value = $f
+                |set:"order_id":null
+                |set:"order_status":null
+                |set:"tracking_number":null
+                |set:"carrier":null
+            }
+          
+            conditional {
+              if ($order != null) {
+                var.update $f_with_order {
+                  value = $f_with_order
+                    |set:"order_id":$order.id
+                    |set:"order_status":$order.status
+                    |set:"tracking_number":$order.tracking_number
+                    |set:"carrier":$order.carrier
+                }
+              }
+            }
+          
+            array.push $items_no_page {
+              value = $f_with_order
+            }
+          }
+        }
+      
+        var.update $rows {
+          value = $items_no_page
+        }
+      }
+    }
   }
 
-  response = $feuds
+  response = $rows
 }
