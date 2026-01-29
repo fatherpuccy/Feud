@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import { cn } from "../lib/utils";
@@ -157,16 +157,36 @@ export const MobileSidebar = ({ className, children, ...props }) => {
 
 export const SidebarLink = ({ link, className, ...props }) => {
   const { open, animate } = useSidebar();
+  const location = useLocation();
+  const isActive =
+    location.pathname === link.href ||
+    location.pathname.startsWith(`${link.href}/`);
   return (
     <Link
       to={link.href}
       className={cn(
-        "relative flex w-full items-center justify-center gap-2 group/sidebar py-2",
+        "relative flex w-full items-center justify-center gap-2 group/sidebar py-2 rounded-md",
+        isActive ? "text-orange-600 dark:text-orange-300" : "text-neutral-700 dark:text-neutral-200",
         className
       )}
+      aria-current={isActive ? "page" : undefined}
       {...props}
     >
-      <div className="relative flex items-center justify-center">
+      <AnimatePresence>
+        {isActive && (
+          <motion.span
+            layoutId="sidebar-active-indicator"
+            initial={{ opacity: 0, scaleY: 0.4 }}
+            animate={{ opacity: 1, scaleY: 1 }}
+            exit={{ opacity: 0, scaleY: 0.4 }}
+            transition={{ duration: 0.15 }}
+            className="absolute top-1/2 -right-2 h-10 w-[3px] -translate-y-1/2 -mt-5 rounded-full bg-orange-500 shadow-sm dark:bg-orange-400"
+            aria-hidden="true"
+          />
+        )}
+      </AnimatePresence>
+
+      <div className="relative flex items-center justify-center text-current">
         {link.icon}
         {/* Tooltip shown when sidebar is collapsed (open === false) on hover */}
         {!open && (
@@ -183,7 +203,10 @@ export const SidebarLink = ({ link, className, ...props }) => {
           display: animate ? (open ? "inline-block" : "none") : "inline-block",
           opacity: animate ? (open ? 1 : 0) : 1,
         }}
-        className="text-neutral-700 dark:text-neutral-200 text-sm group-hover/sidebar:translate-x-1 transition duration-150 whitespace-pre inline-block !p-0 !m-0"
+        className={cn(
+          "text-sm group-hover/sidebar:translate-x-1 transition duration-150 whitespace-pre inline-block !p-0 !m-0",
+          isActive ? "text-orange-700 dark:text-orange-200" : "text-neutral-700 dark:text-neutral-200"
+        )}
       >
         {link.label}
       </motion.span>

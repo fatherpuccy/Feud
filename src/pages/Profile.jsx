@@ -32,8 +32,7 @@ const normalizeStatus = (status) => (status || "").toLowerCase();
 
 export default function Profile() {
   const navigate = useNavigate();
-  const { user, loading, refresh } = useAuth();
-  const { setUser } = useAuth();
+  const { user, loading, refresh, setUser } = useAuth();
   const [filter, setFilter] = useState(STATUS_FILTERS[0]);
   const [feuds, setFeuds] = useState([]);
   const [loadingFeuds, setLoadingFeuds] = useState(false);
@@ -1020,8 +1019,7 @@ const completedFeudsDisplay = useMemo(() => {
             {loadingFeuds && <Loading />}
             {!loadingFeuds && feuds.length === 0 && (
               <div className="rounded-xl bg-white px-6 py-8 text-center text-sm text-gray-600 shadow-sm">
-                <div className="mb-2 text-3xl" aria-label="No feuds emoji">🤷‍♂️</div>
-                <p>No feuds found for this filter.</p>
+                <p className="text-base text-gray-800">No feuds found for this filter.</p>
               </div>
             )}
             <div className="grid gap-4">

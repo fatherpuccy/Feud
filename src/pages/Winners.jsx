@@ -413,8 +413,7 @@ export default function Winners() {
       {!loadingFeuds && error && <ErrorAlert error={error} />}
       {!loadingFeuds && !error && feuds.length === 0 && (
         <div className="rounded-xl bg-white px-6 py-8 text-center text-sm text-gray-600 shadow-sm">
-          <div className="mb-2 text-3xl" aria-label="No feuds emoji">😕</div>
-          <p>No closed feuds found.</p>
+          <p className="text-base text-gray-700">No closed feuds found.</p>
         </div>
       )}
 
@@ -494,6 +493,7 @@ export default function Winners() {
                         Winner Player ID: <span className="font-semibold text-gray-800">{feud.winner_feud_player_id}</span>
                       </div>
                     )}
+                    <div className="my-4 border-t border-gray-200" />
                     {winner && (
                       <div className="mt-4 grid gap-3 text-sm text-gray-700 sm:grid-cols-2">
                         <div>
@@ -683,6 +683,7 @@ export default function Winners() {
   </>
   );
 }
+
 
 
 
