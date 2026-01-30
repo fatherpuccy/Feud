@@ -4,12 +4,12 @@ query "feud/{feud_id}/register_player" verb=POST {
 
   input {
     int feud_id filters=min:1
-    text full_name?
-    text email?
-    text address?
-    text phone?
-    text username? filters=trim|min:1
-    text password? filters=min:1
+    text full_name filters=min:1
+    text email filters=min:1
+    text address filters=min:1
+    text phone filters=min:1
+    text username filters=trim|min:1
+    text password filters=min:1
     text referral_code?
   }
 
