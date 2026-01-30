@@ -14,8 +14,6 @@ query payment_checkout verb=POST {
     text address?
     text phone?
     text username?
-    // Optional plaintext password (will be hashed server-side if provided)
-    text password?
   
     // Optional referral code used by the entrant
     text referral_code?
@@ -120,51 +118,20 @@ query payment_checkout verb=POST {
       error = "Player registration not found for this feud. Please register first."
     }
   
-    // Only update password_hash if a password was provided
-    var $raw_password {
-      value = $input.password|first_notnull:""
-    }
-
-    conditional {
-      if ($raw_password != "") {
-        var $password_hash {
-          value = $raw_password|sha256
-        }
-
-        db.edit feud_player {
-          field_name = "id"
-          field_value = $player_record.id
-          data = {
-            full_name         : $input.full_name
-            email             : $input.email
-            address           : $input.address
-            phone             : $input.phone
-            username          : $input.username
-            password_hash     : $password_hash
-            referral_code     : $player_referral_code
-            referrer_code_used: $input.referral_code
-            status            : "registered"
-          }
-        } as $player_record
-
+    db.edit feud_player {
+      field_name = "id"
+      field_value = $player_record.id
+      data = {
+        full_name         : $input.full_name
+        email             : $input.email
+        address           : $input.address
+        phone             : $input.phone
+        username          : $input.username
+        referral_code     : $player_referral_code
+        referrer_code_used: $input.referral_code
+        status            : "registered"
       }
-      else {
-        db.edit feud_player {
-          field_name = "id"
-          field_value = $player_record.id
-          data = {
-            full_name         : $input.full_name
-            email             : $input.email
-            address           : $input.address
-            phone             : $input.phone
-            username          : $input.username
-            referral_code     : $player_referral_code
-            referrer_code_used: $input.referral_code
-            status            : "registered"
-          }
-        } as $player_record
-      }
-    }
+    } as $player_record
   
     var $stripe_response {
       value = {}
