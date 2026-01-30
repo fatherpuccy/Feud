@@ -78,7 +78,7 @@ query "orders/create_from_feud_end" verb=POST {
     }
   
     // 6) Generate confirm token
-    function.run "" {
+    function.run generate_confirm_token {
       input = {
         feud_id              : $feud.id
         winner_feud_player_id: $winner_player.id

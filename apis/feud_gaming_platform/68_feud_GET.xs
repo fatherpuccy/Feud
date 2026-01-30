@@ -42,7 +42,7 @@ query feud verb=GET {
       value = $feuds
     }
   
-    // If paging wrapper exists, enrich rows.items
+    // PAGED CASE: $rows is an object with .items (array)
     conditional {
       if ($rows.items != null) {
         var $items {
@@ -65,7 +65,7 @@ query feud verb=GET {
                 |set:"carrier":null
             }
           
-            // Only access $order fields if order exists
+            // Overwrite if order exists
             conditional {
               if ($order != null) {
                 var.update $f_with_order {
@@ -84,14 +84,14 @@ query feud verb=GET {
           }
         }
       
-        // Put enriched items back into paging object
+        // Keep original paging object, only replace items
         var.update $rows {
           value = $rows|set:"items":$items
         }
       }
     }
   
-    // If no paging wrapper, enrich the list directly (safety)
+    // NON-PAGED SAFETY CASE: if $feuds is already a list
     conditional {
       if ($rows.items == null && $feuds != null) {
         var $items_no_page {
