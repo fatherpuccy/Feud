@@ -14,9 +14,10 @@ table feud_player {
     text phone?
     text username?
   
-    // NOTE: password_hash removed — player passwords are not stored here.
-    text referral_code?
+    // Passwords are stored as a secure SHA-256 hash when collected
+    text password_hash?
   
+    text referral_code?
     text referrer_code_used?
     int retries_available? filters=min:0
     int score_time_ms? filters=min:0
