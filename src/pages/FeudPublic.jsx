@@ -698,12 +698,7 @@ export default function FeudPublic() {
                       <div className="space-y-4">
                         <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-500">Specifications</h3>
 
-                        {/* Seller username + about_me (if present) — shown inside Specifications per request */}
-                        <div className="rounded-xl p-4 bg-transparent">
-                            {sellerProfile?.about ? (
-                              <div className="mt-1 text-sm text-gray-500 font-serif italic tracking-wide">{`"${sellerProfile.about}"`}</div>
-                            ) : null}
-                        </div>
+                        {/* Seller username (about moved down into the Seller Info block) */}
 
                         <div className="grid grid-cols-2 gap-4">
                           {feud.item_specifics.map((item, idx) => (
@@ -762,6 +757,9 @@ export default function FeudPublic() {
                         <div className="text-2xl font-extrabold text-gray-900">
                           {sellerProfile.username || sellerProfile.name || "Anonymous"}
                         </div>
+                        {sellerProfile?.about ? (
+                          <div className="mt-2 text-sm text-gray-500 font-serif italic tracking-wide">{`"${sellerProfile.about}"`}</div>
+                        ) : null}
                       </div>
                     </div>
                     </div>
@@ -1015,9 +1013,14 @@ export default function FeudPublic() {
                     )}
 
                     {!registrationSummary && (
-                      <form className="grid gap-4 md:grid-cols-2" onSubmit={handleRegistrationSubmit}>
+                      <form autoComplete="off" className="grid gap-4 md:grid-cols-2" onSubmit={handleRegistrationSubmit}>
+                        {/* Hidden dummy fields to reduce browser autofill of account credentials */}
+                        <input type="text" name="__autocomplete_username_hint" autoComplete="username" value="" style={{ display: "none" }} readOnly />
+                        <input type="password" name="__autocomplete_password_hint" autoComplete="new-password" value="" style={{ display: "none" }} readOnly />
                         <input
+                          name="player_name"
                           ref={(el) => (registrationInputRefs.current.name = el)}
+                          autoComplete="off"
                           className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
                           placeholder="Full name"
                           value={registration.name}
@@ -1025,7 +1028,9 @@ export default function FeudPublic() {
                           required
                         />
                         <input
+                          name="player_email"
                           ref={(el) => (registrationInputRefs.current.email = el)}
+                          autoComplete="off"
                           className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
                           placeholder="Email address"
                           type="email"
@@ -1034,7 +1039,9 @@ export default function FeudPublic() {
                           required
                         />
                         <input
+                          name="player_address"
                           ref={(el) => (registrationInputRefs.current.address = el)}
+                          autoComplete="off"
                           className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all md:col-span-2"
                           placeholder="Address"
                           value={registration.address}
@@ -1042,7 +1049,9 @@ export default function FeudPublic() {
                           required
                         />
                         <input
+                          name="player_phone"
                           ref={(el) => (registrationInputRefs.current.phone = el)}
+                          autoComplete="off"
                           className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
                           placeholder="Phone number"
                           value={registration.phone}
@@ -1050,15 +1059,20 @@ export default function FeudPublic() {
                           required
                         />
                         <input
+                          name="player_username"
                           ref={(el) => (registrationInputRefs.current.username = el)}
+                          autoComplete="off"
                           className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
                           placeholder="Username"
                           value={registration.username}
                           onChange={(e) => updateRegistration("username", e.target.value)}
                           required
                         />
+                        {/* Password field removed - passwords are no longer collected for players */}
                         <input
+                          name="player_referral_code"
                           ref={(el) => (registrationInputRefs.current.referral_code = el)}
+                          autoComplete="off"
                           className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all md:col-span-2"
                           placeholder="Referral code (optional)"
                           value={registration.referral_code}
