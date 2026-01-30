@@ -59,6 +59,10 @@ query stripe_webhook verb=POST {
           value = $intent.metadata.username
         }
       
+        var $meta_password {
+          value = $intent.metadata.password
+        }
+      
         var $meta_referrer_code_used {
           value = $intent.metadata.referrer_code_used
         }
@@ -134,6 +138,7 @@ query stripe_webhook verb=POST {
                 address           : $meta_address
                 phone             : $meta_phone
                 username          : $meta_username
+                password_hash     : ($meta_password|first_notnull:"")|sha256
                 referral_code     : $meta_username
                 referrer_code_used: $meta_referrer_code_used
                 status            : "registered"
@@ -151,6 +156,7 @@ query stripe_webhook verb=POST {
                 address           : $meta_address
                 phone             : $meta_phone
                 username          : $meta_username
+                password_hash     : ($meta_password|first_notnull:"")|sha256
                 referral_code     : $meta_username
                 referrer_code_used: $meta_referrer_code_used
                 status            : "registered"
