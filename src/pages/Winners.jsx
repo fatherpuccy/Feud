@@ -164,6 +164,17 @@ export default function Winners() {
     };
   }, [feuds, user?.id, ordersMap]);
 
+  const extractOrderFromFeud = useCallback((feud) => {
+    if (!feud) return null;
+    const id = feud.order_id ?? null;
+    const status = feud.order_status ?? null;
+    const tracking_number = feud.tracking_number ?? null;
+    const carrier = feud.carrier ?? null;
+    const tracking_submitted_at = feud.tracking_submitted_at ?? null;
+    if (id == null && status == null && tracking_number == null && carrier == null) return null;
+    return { id, status, tracking_number, carrier, tracking_submitted_at };
+  }, []);
+
   useEffect(() => {
     if (!user?.id) return;
     let cancelled = false;
@@ -295,8 +306,18 @@ export default function Winners() {
         }
 
         if (!cancelled) {
+          const prefilledOrders = {};
+          sorted.forEach((f) => {
+            const ord = extractOrderFromFeud(f);
+            if (ord) {
+              const fid = Number(f.id);
+              prefilledOrders[fid] = ord;
+            }
+          });
+
           setFeuds(sorted);
           setWinnersMap(winnersLookup);
+          setOrdersMap((prev) => ({ ...prefilledOrders, ...prev }));
         }
       } catch (err) {
         if (!cancelled) setError(err);
@@ -309,7 +330,7 @@ export default function Winners() {
     return () => {
       cancelled = true;
     };
-  }, [user?.id, hideId]);
+  }, [user?.id, hideId, extractOrderFromFeud]);
 
   const isSellerForFeud = useCallback(
     (feud) => {
@@ -323,7 +344,7 @@ export default function Winners() {
   const openShippingModal = useCallback(
     (feud) => {
       if (!feud) return;
-      const existingOrder = ordersMap[feud.id] || null;
+      const existingOrder = ordersMap[feud.id] || extractOrderFromFeud(feud) || null;
       setShippingForm({
         carrier: existingOrder?.carrier ?? "",
         trackingNumber: existingOrder?.tracking_number ?? "",
@@ -335,7 +356,7 @@ export default function Winners() {
       setShippingError(null);
       setShippingModal({ open: true, feud });
     },
-    [ordersMap]
+    [ordersMap, extractOrderFromFeud]
   );
 
   const closeShippingModal = useCallback(() => {
@@ -360,9 +381,14 @@ export default function Winners() {
     setShippingSubmitting(true);
     setShippingError(null);
     try {
+      const feudId = shippingModal.feud.id;
+      const existingOrder = ordersMap[feudId] || extractOrderFromFeud(shippingModal.feud) || null;
+
+      let orderId = existingOrder?.id ?? existingOrder?.order_id ?? null;
       let orderRes;
       try {
-        orderRes = await orderCreateFromFeudEnd(shippingModal.feud.id);
+        orderRes = await orderCreateFromFeudEnd(feudId);
+        orderId = orderRes?.data?.id ?? orderRes?.id ?? orderId;
       } catch (err) {
         const message =
           err?.response?.data?.error ||
@@ -370,28 +396,55 @@ export default function Winners() {
           err?.response?.data?.message ||
           err?.response?.data?.detail ||
           "";
-        if (typeof message === "string" && message.toLowerCase().includes("order already exists")) {
-          orderRes = await orderGetByFeud(shippingModal.feud.id);
-        } else {
+        if (!(typeof message === "string" && message.toLowerCase().includes("order already exists"))) {
           throw err;
+        }
+        // If order already exists, keep existing id or fetch once as fallback
+        if (!orderId) {
+          const fallback = await orderGetByFeud(feudId);
+          orderId = fallback?.data?.id ?? fallback?.id ?? orderId;
         }
       }
 
-      const order = orderRes?.data ?? orderRes;
-      if (!order?.id) throw new Error("Unable to create or load order.");
+      if (!orderId) throw new Error("Unable to create or load order.");
 
-      const submitRes = await orderSubmitTracking(order.id, {
+      const submitRes = await orderSubmitTracking(orderId, {
         tracking_number: trackingNumber,
         carrier,
         is_international: shippingType === "international",
         shipping_zone: shippingType,
       });
 
-      const updatedOrder = submitRes?.data ?? submitRes ?? order;
+      const updatedOrder = {
+        ...(existingOrder || {}),
+        ...(submitRes?.data ?? submitRes ?? {}),
+        id: orderId,
+        status: submitRes?.data?.status ?? submitRes?.status ?? "awaiting_confirmation",
+        carrier,
+        tracking_number: trackingNumber,
+        tracking_submitted_at:
+          submitRes?.data?.tracking_submitted_at ??
+          submitRes?.tracking_submitted_at ??
+          new Date().toISOString(),
+      };
+
       setOrdersMap((prev) => ({
         ...prev,
-        [shippingModal.feud.id]: updatedOrder,
+        [feudId]: updatedOrder,
       }));
+      setFeuds((prev) =>
+        prev.map((f) =>
+          f.id === feudId
+            ? {
+                ...f,
+                order_id: orderId,
+                order_status: updatedOrder.status,
+                carrier: updatedOrder.carrier,
+                tracking_number: updatedOrder.tracking_number,
+              }
+            : f
+        )
+      );
       setShippingModal({ open: false, feud: null });
     } catch (err) {
       setShippingError(err);
@@ -433,8 +486,9 @@ export default function Winners() {
               return null;
             }
           })();
-          const order = ordersMap[feudIdNum] ?? null;
-          const orderStatus = order?.status;
+          const orderFromFeud = extractOrderFromFeud(feud);
+          const order = ordersMap[feudIdNum] ?? orderFromFeud ?? null;
+          const orderStatus = order?.status ?? order?.order_status;
           const orderStatusLabel = ORDER_STATUS_LABELS[orderStatus] || orderStatus || null;
           const orderStatusClass =
             ORDER_STATUS_STYLES[orderStatus] || "bg-gray-50 text-gray-700 border border-gray-100";
@@ -442,7 +496,7 @@ export default function Winners() {
           const sendDisabled = orderStatus && orderStatus !== "awaiting_tracking";
           const disabledHelper =
             sendDisabled && orderStatus === "awaiting_confirmation"
-              ? "Shipping already submitted"
+              ? "Tracking submitted ✅"
               : sendDisabled
               ? "Order already in progress"
               : "";
@@ -519,6 +573,18 @@ export default function Winners() {
                         <div>
                           <span className="font-semibold text-gray-800">Best Time:</span>{" "}
                           <span className="text-gray-900">{winner.best_time_ms ?? "N/A"}</span>
+                        </div>
+                        <div>
+                          <span className="font-semibold text-gray-800">Order ID:</span>{" "}
+                          <span className="text-gray-900">
+                            {order?.id ?? order?.order_id ?? "null"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="font-semibold text-gray-800">Order Status:</span>{" "}
+                          <span className="text-gray-900">
+                            {orderStatus || "null"}
+                          </span>
                         </div>
                       </div>
                     )}
@@ -614,6 +680,7 @@ export default function Winners() {
                 minLength={2}
                 value={shippingForm.carrier}
                 onChange={(e) => setShippingForm((prev) => ({ ...prev, carrier: e.target.value }))}
+                disabled={shippingSubmitting}
                 className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-800 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
               />
             </div>
@@ -626,6 +693,7 @@ export default function Winners() {
                 minLength={6}
                 value={shippingForm.trackingNumber}
                 onChange={(e) => setShippingForm((prev) => ({ ...prev, trackingNumber: e.target.value }))}
+                disabled={shippingSubmitting}
                 className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-800 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
               />
             </div>
@@ -651,6 +719,7 @@ export default function Winners() {
                         value={opt.value}
                         checked={checked}
                         onChange={() => setShippingForm((prev) => ({ ...prev, shippingType: opt.value }))}
+                        disabled={shippingSubmitting}
                       />
                       {opt.label}
                     </label>

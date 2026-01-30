@@ -1,8 +1,9 @@
-import apiClient from "./apiClient";
+import apiClient, { ordersApi } from "./apiClient";
 
 import { SERVICE_BASE_URL } from "./feudgamingplatformService";
 
 const BASE_URL = SERVICE_BASE_URL;
+const ORDERS_BASE_URL = process.env.REACT_APP_XANO_ORDERS_BASE_URL || BASE_URL;
 
 export async function feudGetList(params = {}) {
   const res = await apiClient.request({
@@ -157,8 +158,8 @@ export async function feudOpenDispute(feudRef, data) {
 
 // --- Orders ---
 export async function orderCreateFromFeudEnd(feudId) {
-  const res = await apiClient.request({
-    baseURL: BASE_URL,
+  const res = await ordersApi.request({
+    baseURL: ORDERS_BASE_URL,
     url: "/orders/create_from_feud_end",
     method: "POST",
     data: { feud_id: feudId },
@@ -167,8 +168,8 @@ export async function orderCreateFromFeudEnd(feudId) {
 }
 
 export async function orderSubmitTracking(orderId, data) {
-  const res = await apiClient.request({
-    baseURL: BASE_URL,
+  const res = await ordersApi.request({
+    baseURL: ORDERS_BASE_URL,
     url: `/orders/${encodeURIComponent(orderId)}/submit_tracking`,
     method: "POST",
     data,
@@ -177,8 +178,8 @@ export async function orderSubmitTracking(orderId, data) {
 }
 
 export async function orderGetByFeud(feudId) {
-  const res = await apiClient.request({
-    baseURL: BASE_URL,
+  const res = await ordersApi.request({
+    baseURL: ORDERS_BASE_URL,
     url: "/orders/by_feud",
     method: "GET",
     params: { feud_id: feudId },

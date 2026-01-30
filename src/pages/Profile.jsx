@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { MoreVertical, ExternalLink } from "lucide-react";
+import { MoreVertical, ExternalLink, Copy, Check } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
@@ -48,6 +48,8 @@ export default function Profile() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarError, setAvatarError] = useState(null);
   const avatarInputRef = useRef(null);
+  const copyTimeoutRef = useRef(null);
+  const [copiedFeudId, setCopiedFeudId] = useState(null);
 
   const scheduleDeleteAt = (days = 30) => {
     try {
@@ -62,6 +64,12 @@ export default function Profile() {
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => () => {
+    if (copyTimeoutRef.current) {
+      clearTimeout(copyTimeoutRef.current);
+    }
   }, []);
 
   const formatDuration = (ms) => {
@@ -104,6 +112,40 @@ export default function Profile() {
       writeHiddenIds(hid);
     } catch (_) {}
   }, []);
+
+  const buildFeudUrl = useCallback((feudPath) => {
+    if (!feudPath) return "";
+    const origin = typeof window !== "undefined" && window.location?.origin ? window.location.origin : "";
+    const path = `/feud/${feudPath}`;
+    return origin ? `${origin}${path}` : path;
+  }, []);
+
+  const handleCopyFeudUrl = useCallback(
+    async (feudPath, feudId) => {
+      const url = buildFeudUrl(feudPath);
+      if (!url) return;
+      try {
+        if (navigator?.clipboard?.writeText) {
+          await navigator.clipboard.writeText(url);
+        } else {
+          const input = document.createElement("textarea");
+          input.value = url;
+          document.body.appendChild(input);
+          input.select();
+          document.execCommand("copy");
+          document.body.removeChild(input);
+        }
+        setCopiedFeudId(feudId);
+        if (copyTimeoutRef.current) {
+          clearTimeout(copyTimeoutRef.current);
+        }
+        copyTimeoutRef.current = setTimeout(() => setCopiedFeudId(null), 2000);
+      } catch (e) {
+        console.error("Failed to copy feud URL", e);
+      }
+    },
+    [buildFeudUrl]
+  );
 
   const buildProfilePayloadFromUser = (u, overrides = {}) => {
     if (!u) return { ...overrides };
@@ -1028,6 +1070,7 @@ const completedFeudsDisplay = useMemo(() => {
                 const firstMedia = media.find(Boolean);
                 const mediaUrl = firstMedia ? resolveImageUrl(firstMedia) : null;
     const feudPath = feud.slug || feud.id;
+    const feudPublicUrl = buildFeudUrl(feudPath);
                 const gameTitle =
                   feud?.game?.title ||
                   feud?.game_title ||
@@ -1047,7 +1090,7 @@ const completedFeudsDisplay = useMemo(() => {
                         </div>
 
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <Link
                               to={`/feud/${feudPath}`}
                               className="text-sm font-bold text-orange-600 hover:text-orange-700 hover:underline"
@@ -1055,15 +1098,21 @@ const completedFeudsDisplay = useMemo(() => {
                               {feud.title}
                             </Link>
                             {filter.id === "active" && (
-                              <a
-                                href={`/feud/${feudPath}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex h-4 w-4 items-center justify-center text-gray-500 hover:text-gray-700"
-                                aria-label="Open public feud"
-                              >
-                                <ExternalLink className="h-3 w-3" />
-                              </a>
+                              <>
+                                <a
+                                  href={`/feud/${feudPath}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex h-4 w-4 items-center justify-center text-gray-500 hover:text-gray-700"
+                                  aria-label="Open public feud"
+                                >
+                                  <ExternalLink className="h-3 w-3" />
+                                </a>
+                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-green-700">
+                                  <span className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
+                                  Live
+                                </span>
+                              </>
                             )}
                           </div>
                           <div
@@ -1082,6 +1131,21 @@ const completedFeudsDisplay = useMemo(() => {
                               <span className="text-blue-700">Players: {feud.players_count ?? 0}</span>
                               <span className="text-green-700">Revenue: ${feud.revenue_usd ?? "0"}</span>
                             </div>
+                          {filter.id === "active" && (
+                            <div className="mt-3 flex items-center gap-3">
+                              <div className="min-w-0 flex-1 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs leading-snug text-gray-700">
+                                <span className="block truncate">{feudPublicUrl}</span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleCopyFeudUrl(feudPath, feud.id)}
+                                className="inline-flex items-center gap-2 rounded-md border border-gray-300 bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 transition-colors hover:border-gray-400 hover:bg-gray-50"
+                              >
+                                {copiedFeudId === feud.id ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                                {copiedFeudId === feud.id ? "Copied" : "Copy"}
+                              </button>
+                            </div>
+                          )}
                             {filter.id === "closed" && (
                               (() => {
                                 const remaining = (() => {
