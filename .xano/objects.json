@@ -253,6 +253,13 @@
   },
   {
     "id": 0,
+    "path": "apis/email/api_group.xs",
+    "status": "new",
+    "type": "api_group",
+    "staged": false
+  },
+  {
+    "id": 0,
     "path": "apis/feud_gaming_platform/api_group.xs",
     "status": "new",
     "type": "api_group",
@@ -303,6 +310,13 @@
   {
     "id": 0,
     "path": "apis/authentication/3_auth_me_GET.xs",
+    "status": "new",
+    "type": "api_endpoint",
+    "staged": false
+  },
+  {
+    "id": 0,
+    "path": "apis/email/239_notify_winners_POST.xs",
     "status": "new",
     "type": "api_endpoint",
     "staged": false
@@ -436,6 +450,20 @@
   {
     "id": 0,
     "path": "apis/feud_gaming_platform/232_feud_feud_id_register_player_POST.xs",
+    "status": "new",
+    "type": "api_endpoint",
+    "staged": false
+  },
+  {
+    "id": 0,
+    "path": "apis/feud_gaming_platform/240_user_check_username_POST.xs",
+    "status": "new",
+    "type": "api_endpoint",
+    "staged": false
+  },
+  {
+    "id": 0,
+    "path": "apis/feud_gaming_platform/241_use_retry_POST.xs",
     "status": "new",
     "type": "api_endpoint",
     "staged": false
@@ -775,19 +803,5 @@
     "status": "new",
     "type": "api_endpoint",
     "staged": false
-  },
-  {
-    "id": 0,
-    "path": "apis/feud_gaming_platform/233_user_check_username_POST.xs",
-    "status": "new",
-    "type": "api_endpoint",
-    "staged": true
-  },
-  {
-    "id": 0,
-    "path": "apis/feud_gaming_platform/234_use_retry_POST.xs",
-    "status": "new",
-    "type": "api_endpoint",
-    "staged": true
   }
 ]

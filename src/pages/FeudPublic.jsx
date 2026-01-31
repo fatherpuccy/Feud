@@ -13,7 +13,13 @@ import {
   feudValidateReferral,
   gameLibraryGetById,
 } from "../api/feudMarketplaceService";
-import { feudGamingPlatformGetUserByIdGET, feudGamingPlatformReferralPOST, feudGamingPlatformConsumeRetryPOST, feudGamingPlatformCheckUsernamePOST } from "../api/feudgamingplatformService";
+import {
+  feudGamingPlatformGetUserByIdGET,
+  feudGamingPlatformReferralPOST,
+  feudGamingPlatformConsumeRetryPOST,
+  feudGamingPlatformCheckUsernamePOST,
+  feudGamingPlatformFeudFeudIdRegisterPlayerPOST,
+} from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { cn } from "../lib/utils";
 import { useAuth } from "../hooks/useAuth";
@@ -209,6 +215,7 @@ export default function FeudPublic() {
     email: "",
     address: "",
     phone: "",
+    phone_country: "+1",
     username: "",
     password: "",
     referral_code: "",
@@ -728,6 +735,24 @@ export default function FeudPublic() {
     }
     setRegistrationSubmitting(true);
     try {
+      // Persist registration via server register endpoint so test-bypass creates a feud_player row
+      try {
+        await feudGamingPlatformFeudFeudIdRegisterPlayerPOST({
+          pathParams: { feud_id: feud?.id },
+          data: {
+            full_name: registration.name,
+            email: registration.email,
+            address: registration.address,
+            phone: registration.phone,
+            username: registration.username,
+            password: registration.password,
+            referral_code: registration.referral_code,
+          },
+        });
+      } catch (err) {
+        // If server call fails, surface the error but continue to show local summary
+        setRegistrationError(err?.message || "Unable to persist test registration");
+      }
       await handlePurchaseSuccess();
     } finally {
       setRegistrationSubmitting(false);
@@ -1276,21 +1301,99 @@ export default function FeudPublic() {
                           onChange={(e) => updateRegistration("address", e.target.value)}
                           required
                         />
-                        <input
-                          name="player_phone"
-                          ref={(el) => (registrationInputRefs.current.phone = el)}
-                          autoComplete="off"
-                          className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
-                          placeholder="Phone number"
-                          value={registration.phone}
-                          onChange={(e) => updateRegistration("phone", e.target.value)}
-                          required
-                        />
+                        <div className="flex items-center gap-2 md:col-span-1 w-full">
+                          <select
+                            name="player_phone_country"
+                            value={registration.phone_country}
+                            onChange={(e) => updateRegistration("phone_country", e.target.value)}
+                            className="w-28 flex-none rounded-md border border-white/10 bg-white px-3 py-2 text-sm text-black placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all appearance-auto"
+                            aria-label="Phone country code"
+                          >
+                            <option value="+1">United States (+1)</option>
+                            <option value="+1-CA">Canada (+1)</option>
+                            <option value="+44">United Kingdom (+44)</option>
+                            <option value="+33">France (+33)</option>
+                            <option value="+49">Germany (+49)</option>
+                            <option value="+39">Italy (+39)</option>
+                            <option value="+34">Spain (+34)</option>
+                            <option value="+31">Netherlands (+31)</option>
+                            <option value="+32">Belgium (+32)</option>
+                            <option value="+41">Switzerland (+41)</option>
+                            <option value="+46">Sweden (+46)</option>
+                            <option value="+45">Denmark (+45)</option>
+                            <option value="+47">Norway (+47)</option>
+                            <option value="+358">Finland (+358)</option>
+                            <option value="+351">Portugal (+351)</option>
+                            <option value="+48">Poland (+48)</option>
+                            <option value="+420">Czech Republic (+420)</option>
+                            <option value="+43">Austria (+43)</option>
+                            <option value="+36">Hungary (+36)</option>
+                            <option value="+40">Romania (+40)</option>
+                            <option value="+359">Bulgaria (+359)</option>
+                            <option value="+30">Greece (+30)</option>
+                            <option value="+7">Russia (+7)</option>
+                            <option value="+91">India (+91)</option>
+                            <option value="+86">China (+86)</option>
+                            <option value="+81">Japan (+81)</option>
+                            <option value="+82">South Korea (+82)</option>
+                            <option value="+66">Thailand (+66)</option>
+                            <option value="+62">Indonesia (+62)</option>
+                            <option value="+60">Malaysia (+60)</option>
+                            <option value="+65">Singapore (+65)</option>
+                            <option value="+852">Hong Kong (+852)</option>
+                            <option value="+886">Taiwan (+886)</option>
+                            <option value="+64">New Zealand (+64)</option>
+                            <option value="+61">Australia (+61)</option>
+                            <option value="+54">Argentina (+54)</option>
+                            <option value="+55">Brazil (+55)</option>
+                            <option value="+52">Mexico (+52)</option>
+                            <option value="+56">Chile (+56)</option>
+                            <option value="+57">Colombia (+57)</option>
+                            <option value="+58">Venezuela (+58)</option>
+                            <option value="+51">Peru (+51)</option>
+                            <option value="+1-PR">Puerto Rico (+1)</option>
+                            <option value="+1-DO">Dominican Republic (+1)</option>
+                            <option value="+52">Central America / Mexico (+52)</option>
+                            <option value="+234">Nigeria (+234)</option>
+                            <option value="+233">Ghana (+233)</option>
+                            <option value="+221">Senegal (+221)</option>
+                            <option value="+27">South Africa (+27)</option>
+                            <option value="+20">Egypt (+20)</option>
+                            <option value="+254">Kenya (+254)</option>
+                            <option value="+212">Morocco (+212)</option>
+                            <option value="+213">Algeria (+213)</option>
+                            <option value="+218">Libya (+218)</option>
+                            <option value="+216">Tunisia (+216)</option>
+                            <option value="+965">Kuwait (+965)</option>
+                            <option value="+971">UAE (+971)</option>
+                            <option value="+966">Saudi Arabia (+966)</option>
+                            <option value="+974">Qatar (+974)</option>
+                            <option value="+973">Bahrain (+973)</option>
+                            <option value="+968">Oman (+968)</option>
+                            <option value="+965">Kuwait (+965)</option>
+                            <option value="+380">Ukraine (+380)</option>
+                            <option value="+389">North Macedonia (+389)</option>
+                            <option value="+48">Poland (+48)</option>
+                            <option value="+351">Portugal (+351)</option>
+                            <option value="+353">Ireland (+353)</option>
+                            <option value="+358">Finland (+358)</option>
+                          </select>
+                          <input
+                            name="player_phone"
+                            ref={(el) => (registrationInputRefs.current.phone = el)}
+                            autoComplete="off"
+                            className="flex-1 min-w-0 rounded-md border border-white/10 bg-white/5 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+                            placeholder="Phone number"
+                            value={registration.phone}
+                            onChange={(e) => updateRegistration("phone", e.target.value)}
+                            required
+                          />
+                        </div>
                         <input
                           name="player_username"
                           ref={(el) => (registrationInputRefs.current.username = el)}
                           autoComplete="off"
-                          className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+                          className="w-full min-w-0 rounded-md border border-white/10 bg-white/5 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all md:col-span-1"
                           placeholder="Username"
                           value={registration.username}
                           onChange={(e) => updateRegistration("username", e.target.value)}
@@ -1310,7 +1413,7 @@ export default function FeudPublic() {
                         <div className="md:col-span-2">
                           <label className="inline-flex items-center gap-3 text-sm">
                             <input type="checkbox" checked={hasReferrerCode} onChange={(e) => setHasReferrerCode(e.target.checked)} />
-                            <span>Do you have a referrer code?</span>
+                            <span>Do you have a referral code?</span>
                           </label>
                           {hasReferrerCode && (
                             <input
@@ -1318,7 +1421,7 @@ export default function FeudPublic() {
                               ref={(el) => (registrationInputRefs.current.referral_code = el)}
                               autoComplete="off"
                               className="mt-2 w-full rounded-md border border-white/10 bg-white/5 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
-                              placeholder="Referrer username"
+                              placeholder="Referral code"
                               value={registration.referral_code}
                               onChange={(e) => updateRegistration("referral_code", e.target.value)}
                             />
@@ -1505,15 +1608,7 @@ export default function FeudPublic() {
                                   )}
                                   {authError && <div className="text-sm text-red-400">{String(authError)}</div>}
                                 </div>
-                                <div className="ml-4">
-                                  <button
-                                    type="button"
-                                    onClick={() => setShowReturningAccess((s) => !s)}
-                                    className="text-sm text-white/80 underline"
-                                  >
-                                    Already registered? Access here
-                                  </button>
-                                </div>
+                              
                               </div>
                               {showReturningAccess && (
                                 <form onSubmit={handleReturningAccessSubmit} className="mt-3 grid gap-2" autoComplete="off">
