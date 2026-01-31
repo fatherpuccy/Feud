@@ -401,6 +401,30 @@ export async function feudGamingPlatformReferralPOST(options = {}) {
   }
 }
 
+export async function feudGamingPlatformCheckUsernamePOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/user/check_username";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function feudGamingPlatformConsumeRetryPOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/use_retry";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
 export async function feudGamingPlatformUploadPOST(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
   let url = "/upload";

@@ -13,7 +13,7 @@ import {
   feudValidateReferral,
   gameLibraryGetById,
 } from "../api/feudMarketplaceService";
-import { feudGamingPlatformGetUserByIdGET } from "../api/feudgamingplatformService";
+import { feudGamingPlatformGetUserByIdGET, feudGamingPlatformReferralPOST, feudGamingPlatformConsumeRetryPOST, feudGamingPlatformCheckUsernamePOST } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { cn } from "../lib/utils";
 import { useAuth } from "../hooks/useAuth";
@@ -213,6 +213,7 @@ export default function FeudPublic() {
     password: "",
     referral_code: "",
   });
+  const [hasReferrerCode, setHasReferrerCode] = useState(false);
   const [registrationError, setRegistrationError] = useState(null);
   const [registrationSubmitting, setRegistrationSubmitting] = useState(false);
   const [registrationSummary, setRegistrationSummary] = useState(null);
@@ -236,7 +237,35 @@ export default function FeudPublic() {
   const [auroraStyle, setAuroraStyle] = useState(null);
   const [sellerPublic, setSellerPublic] = useState(null);
   const playUrl = useMemo(() => getPlayUrl(game), [game]);
-  const canPlayGame = Boolean(registrationSummary);
+  const [hasActiveRetry, setHasActiveRetry] = useState(false);
+  const canPlayGame = Boolean(registrationSummary) || Boolean(hasActiveRetry);
+  const userHasAttempt = useMemo(() => {
+    if (!user) return false;
+    try {
+      return leaderboard.some((e) => Number(e.user_id) === Number(user.id));
+    } catch (_) {
+      return false;
+    }
+  }, [leaderboard, user]);
+
+  const handleBuyTicket = () => {
+    setCheckoutOpen(true);
+  };
+
+  const handleUseRetry = () => {
+    (async () => {
+      setPlayNotice("");
+      try {
+        setPlayNotice("Consuming retry...");
+        await feudGamingPlatformConsumeRetryPOST({ data: { feud_id: feud?.id } });
+        setHasActiveRetry(true);
+        setPlayNotice("Retry granted — you can play now.");
+        try { await refresh(); } catch (_){ }
+      } catch (err) {
+        setPlayNotice(err?.message || "Unable to use retry");
+      }
+    })();
+  };
 
   // Dark-mode detection removed (not used by current overlay)
 
@@ -549,21 +578,57 @@ export default function FeudPublic() {
     event.preventDefault();
     setRegistrationError(null);
     setPlayNotice("");
-    if (!validateRegistrationFields()) {
-      return;
+    if (!validateRegistrationFields()) return;
+
+    // Basic client-side uniqueness check: ensure the chosen username
+    // does not already exist in the currently loaded leaderboard.
+    // Final uniqueness must be enforced server-side on account creation.
+    const desired = String(registration.username || "").trim().toLowerCase();
+    if (desired) {
+      const conflict = leaderboard.some((e) => String(e.username || "").toLowerCase() === desired);
+      if (conflict) {
+        setRegistrationError(new Error("Username already taken. Please choose another."));
+        return;
+      }
     }
-    const referralCode = registration.referral_code?.trim();
-    if (!referralCode) {
-      setCheckoutOpen(true);
-      return;
+
+    // Server-side username availability check (preferred to client-side leaderboard check)
+    try {
+      const desiredUsername = String(registration.username || "").trim();
+      if (desiredUsername) {
+        const res = await feudGamingPlatformCheckUsernamePOST({ data: { username: desiredUsername } });
+        if (res && res.available === false) {
+          setRegistrationError(new Error("Username already taken. Please choose another."));
+          return;
+        }
+      }
+    } catch (err) {
+      // If the API does not exist or errors, fall back to the client-side leaderboard check
+      const desired = String(registration.username || "").trim().toLowerCase();
+      if (desired) {
+        const conflict = leaderboard.some((e) => String(e.username || "").toLowerCase() === desired);
+        if (conflict) {
+          setRegistrationError(new Error("Username already taken. Please choose another."));
+          return;
+        }
+      }
     }
+
+    // If the player provided a referral code, validate it with the backend
+    const refCode = String(registration.referral_code || "").trim();
+    if (hasReferrerCode && refCode) {
+      try {
+        await feudValidateReferral(slug, { referral_code: refCode });
+      } catch (err) {
+        const message = err?.message || err?.response?.data?.error || "Invalid referral code";
+        setRegistrationError(new Error(message));
+        return;
+      }
+    }
+
     setRegistrationSubmitting(true);
     try {
-      await feudValidateReferral(slug, { referral_code: referralCode });
       setCheckoutOpen(true);
-    } catch (err) {
-      const message = err?.message || err?.response?.data?.error || "Code not found";
-      setRegistrationError(new Error(message));
     } finally {
       setRegistrationSubmitting(false);
     }
@@ -581,6 +646,16 @@ export default function FeudPublic() {
       await refresh();
     } catch (_) {
       // ignore refresh errors; UI will fall back to existing user state
+    }
+    // If the registrant used a referral code, notify the backend so the referrer
+    // can receive an immediate retry. Errors here are non-fatal.
+    try {
+      const ref = String(registration.referral_code || "").trim();
+      if (ref) {
+        await feudGamingPlatformReferralPOST({ data: { referral_code: ref, referred_username: registration.username, feud_id: feud?.id } });
+      }
+    } catch (_) {
+      // ignore errors from referral notification
     }
   };
 
@@ -983,28 +1058,51 @@ export default function FeudPublic() {
                 ) : (
                   <>
                     <div className="flex flex-col items-center gap-4 w-full">
-                      <button
-                        onClick={handlePlayNowClick}
-                        disabled={!canPlayGame}
-                        className={cn(
-                          "group relative flex w-full sm:w-auto min-w-[240px] items-center justify-center gap-4 overflow-hidden rounded-full px-10 py-5 transition-all duration-300 shadow-[0_0_40px_rgba(255,255,255,0.1)]",
-                          canPlayGame
-                            ? "bg-white text-black hover:bg-emerald-50 hover:scale-[1.02]"
-                            : "bg-white/10 text-white/40 cursor-not-allowed border border-white/5"
-                        )}
-                      >
-                        {canPlayGame ? (
-                          <>
-                            <span className="text-base font-black uppercase tracking-widest">Start Attempt</span>
-                            <Play className="h-5 w-5 fill-black transition-transform group-hover:translate-x-1" />
-                          </>
-                        ) : (
-                          <>
-                            <span className="text-base font-bold uppercase tracking-widest">Locked</span>
-                            <Lock className="h-5 w-5" />
-                          </>
-                        )}
-                      </button>
+                      {!userHasAttempt ? (
+                        <button
+                          onClick={handlePlayNowClick}
+                          disabled={!canPlayGame}
+                          className={cn(
+                            "group relative flex w-full sm:w-auto min-w-[240px] items-center justify-center gap-4 overflow-hidden rounded-full px-10 py-5 transition-all duration-300 shadow-[0_0_40px_rgba(255,255,255,0.1)]",
+                            canPlayGame
+                              ? "bg-white text-black hover:bg-emerald-50 hover:scale-[1.02]"
+                              : "bg-white/10 text-white/40 cursor-not-allowed border border-white/5"
+                          )}
+                        >
+                          {canPlayGame ? (
+                            <>
+                              <span className="text-base font-black uppercase tracking-widest">Start Attempt</span>
+                              <Play className="h-5 w-5 fill-black transition-transform group-hover:translate-x-1" />
+                            </>
+                          ) : (
+                            <>
+                              <span className="text-base font-bold uppercase tracking-widest">Locked</span>
+                              <Lock className="h-5 w-5" />
+                            </>
+                          )}
+                        </button>
+                      ) : (
+                        <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+                          <HoverBorderGradient
+                            as="button"
+                            type="button"
+                            onClick={handleBuyTicket}
+                            className="bg-emerald-600 text-white px-6 py-3 text-sm font-bold rounded-[inherit] hover:bg-emerald-500"
+                          >
+                            Buy entry ticket
+                          </HoverBorderGradient>
+                          <HoverBorderGradient
+                            as="button"
+                            type="button"
+                            onClick={handleUseRetry}
+                            disabled={!(user?.retries_available > 0)}
+                            containerClassName={cn(!(user?.retries_available > 0) && "opacity-60 pointer-events-none")}
+                            className="bg-white/10 text-white px-6 py-3 text-sm font-semibold border border-white/10 rounded-[inherit] hover:bg-white/20"
+                          >
+                            {`Use retry (${user?.retries_available ?? 0})`}
+                          </HoverBorderGradient>
+                        </div>
+                      )}
 
                       <button
                         type="button"
@@ -1209,15 +1307,23 @@ export default function FeudPublic() {
                           onChange={(e) => updateRegistration("password", e.target.value)}
                           required
                         />
-                        <input
-                          name="player_referral_code"
-                          ref={(el) => (registrationInputRefs.current.referral_code = el)}
-                          autoComplete="off"
-                          className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all md:col-span-2"
-                          placeholder="Referral code (optional)"
-                          value={registration.referral_code}
-                          onChange={(e) => updateRegistration("referral_code", e.target.value)}
-                        />
+                        <div className="md:col-span-2">
+                          <label className="inline-flex items-center gap-3 text-sm">
+                            <input type="checkbox" checked={hasReferrerCode} onChange={(e) => setHasReferrerCode(e.target.checked)} />
+                            <span>Do you have a referrer code?</span>
+                          </label>
+                          {hasReferrerCode && (
+                            <input
+                              name="player_referral_code"
+                              ref={(el) => (registrationInputRefs.current.referral_code = el)}
+                              autoComplete="off"
+                              className="mt-2 w-full rounded-md border border-white/10 bg-white/5 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+                              placeholder="Referrer username"
+                              value={registration.referral_code}
+                              onChange={(e) => updateRegistration("referral_code", e.target.value)}
+                            />
+                          )}
+                        </div>
                         {registrationError && (
                           <div className="md:col-span-2">
                             <ErrorAlert error={registrationError} />

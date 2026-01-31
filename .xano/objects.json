@@ -775,5 +775,19 @@
     "status": "new",
     "type": "api_endpoint",
     "staged": false
+  },
+  {
+    "id": 0,
+    "path": "apis/feud_gaming_platform/233_user_check_username_POST.xs",
+    "status": "new",
+    "type": "api_endpoint",
+    "staged": true
+  },
+  {
+    "id": 0,
+    "path": "apis/feud_gaming_platform/234_use_retry_POST.xs",
+    "status": "new",
+    "type": "api_endpoint",
+    "staged": true
   }
 ]
