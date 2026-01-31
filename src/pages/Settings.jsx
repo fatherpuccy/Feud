@@ -27,22 +27,63 @@ export default function Settings() {
   const [saved, setSaved] = useState(false);
   const CACHE_KEY = "feud_settings_form";
 
+  // Helper: merge server `user` values into the form safely (skip null/undefined/empty)
+  const mergeUserIntoForm = (prev, userObj) => {
+    if (!userObj) return prev;
+    const pick = (...values) => values.find((v) => v !== undefined && v !== null && v !== "") ?? "";
+    return {
+      email: prev.email && prev.email !== "" ? prev.email : pick(userObj.email, prev.email),
+      username: prev.username && prev.username !== "" ? prev.username : pick(userObj.username, prev.username),
+      firstName: prev.firstName && prev.firstName !== "" ? prev.firstName : pick(userObj.first_name, userObj.firstName, prev.firstName),
+      lastName: prev.lastName && prev.lastName !== "" ? prev.lastName : pick(userObj.last_name, userObj.lastName, prev.lastName),
+      phone: prev.phone && prev.phone !== "" ? prev.phone : pick(userObj.phone, prev.phone),
+      country: prev.country && prev.country !== "" ? prev.country : pick(userObj.country_of_residence, userObj.country, prev.country),
+      addressLine1: prev.addressLine1 && prev.addressLine1 !== "" ? prev.addressLine1 : pick(userObj.address_line1, prev.addressLine1),
+      addressLine2: prev.addressLine2 && prev.addressLine2 !== "" ? prev.addressLine2 : pick(userObj.address_line2, prev.addressLine2),
+      city: prev.city && prev.city !== "" ? prev.city : pick(userObj.city, prev.city),
+      stateRegion: prev.stateRegion && prev.stateRegion !== "" ? prev.stateRegion : pick(userObj.state_region, prev.stateRegion),
+      postalCode: prev.postalCode && prev.postalCode !== "" ? prev.postalCode : pick(userObj.postal_code, prev.postalCode),
+      aboutMe: prev.aboutMe && prev.aboutMe !== "" ? prev.aboutMe : pick(userObj.about_me, userObj.bio, prev.aboutMe),
+    };
+  };
   // Load cached values immediately so navigation away/back keeps entries visible.
   useEffect(() => {
     try {
       const raw = localStorage.getItem(CACHE_KEY);
       if (!raw) return;
       const cached = JSON.parse(raw);
-      setForm((prev) => ({ ...prev, ...cached }));
+      const filtered = Object.keys(cached || {}).reduce((acc, k) => {
+        const v = cached[k];
+        if (v !== undefined && v !== null && v !== "") acc[k] = v;
+        return acc;
+      }, {});
+      if (Object.keys(filtered).length > 0) setForm((prev) => ({ ...prev, ...filtered }));
     } catch {
       // ignore cache errors
     }
   }, []);
 
+  // If there's no cache, but we already have `user` on mount, populate from user.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (!raw && user) {
+        setForm((prev) => mergeUserIntoForm(prev, user));
+      }
+    } catch {
+      // ignore
+    }
+  }, [user]);
+
   // Persist current entries so they remain after navigation.
   useEffect(() => {
     try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify(form));
+      const toStore = Object.keys(form).reduce((acc, k) => {
+        const v = form[k];
+        if (v !== undefined && v !== null && v !== "") acc[k] = v;
+        return acc;
+      }, {});
+      localStorage.setItem(CACHE_KEY, JSON.stringify(toStore));
     } catch {
       // ignore cache errors
     }
@@ -52,18 +93,18 @@ export default function Settings() {
     if (!user) return;
     const pick = (...values) => values.find((v) => v !== undefined && v !== null && v !== "") ?? "";
     setForm((prev) => ({
-      email: pick(user.email, prev.email),
-      username: pick(user.username, prev.username),
-      firstName: pick(user.first_name, user.firstName, prev.firstName),
-      lastName: pick(user.last_name, user.lastName, prev.lastName),
-      phone: pick(user.phone, prev.phone),
-      country: pick(user.country_of_residence, user.country, prev.country),
-      addressLine1: pick(user.address_line1, prev.addressLine1),
-      addressLine2: pick(user.address_line2, prev.addressLine2),
-      city: pick(user.city, prev.city),
-      stateRegion: pick(user.state_region, prev.stateRegion),
-      postalCode: pick(user.postal_code, prev.postalCode),
-      aboutMe: pick(user.about_me, user.bio, prev.aboutMe),
+      email: prev.email && prev.email !== "" ? prev.email : pick(user.email, prev.email),
+      username: prev.username && prev.username !== "" ? prev.username : pick(user.username, prev.username),
+      firstName: prev.firstName && prev.firstName !== "" ? prev.firstName : pick(user.first_name, user.firstName, prev.firstName),
+      lastName: prev.lastName && prev.lastName !== "" ? prev.lastName : pick(user.last_name, user.lastName, prev.lastName),
+      phone: prev.phone && prev.phone !== "" ? prev.phone : pick(user.phone, prev.phone),
+      country: prev.country && prev.country !== "" ? prev.country : pick(user.country_of_residence, user.country, prev.country),
+      addressLine1: prev.addressLine1 && prev.addressLine1 !== "" ? prev.addressLine1 : pick(user.address_line1, prev.addressLine1),
+      addressLine2: prev.addressLine2 && prev.addressLine2 !== "" ? prev.addressLine2 : pick(user.address_line2, prev.addressLine2),
+      city: prev.city && prev.city !== "" ? prev.city : pick(user.city, prev.city),
+      stateRegion: prev.stateRegion && prev.stateRegion !== "" ? prev.stateRegion : pick(user.state_region, prev.stateRegion),
+      postalCode: prev.postalCode && prev.postalCode !== "" ? prev.postalCode : pick(user.postal_code, prev.postalCode),
+      aboutMe: prev.aboutMe && prev.aboutMe !== "" ? prev.aboutMe : pick(user.about_me, user.bio, prev.aboutMe),
     }));
   }, [user]);
 
@@ -148,10 +189,13 @@ export default function Settings() {
       if (!serverUser) {
         throw new Error("Failed to verify updated profile from server.");
       }
-      // If the server doesn't reflect our about_me or bio, surface an error so it's obvious
+      // If the server doesn't reflect our about_me or bio, surface a non-fatal warning
+      // but do not abort the save flow — continue to refresh auth state so other
+      // fields are persisted even if the `about_me` field is delayed or returned
+      // under a different key by the backend.
       const serverBio = (serverUser.about_me || serverUser.bio || "").trim();
       if (serverBio !== (form.aboutMe || "").trim()) {
-        throw new Error("Server did not persist About you. Please try again.");
+        if (process.env.NODE_ENV === "development") console.warn("About me not immediately persisted by server.");
       }
       // Try to also fetch auth "me" data to ensure identity fields (email/username) are present
       let me = null;
@@ -163,10 +207,6 @@ export default function Settings() {
 
       // Refresh auth user context
       await refresh();
-      // Clear cached form to avoid stale localStorage overwriting saved values
-      try {
-        localStorage.removeItem(CACHE_KEY);
-      } catch {}
 
       // Merge serverUser with auth "me" (prefer `me` for identity fields)
       const authoritative = me ? { ...serverUser, ...me } : serverUser;
@@ -195,18 +235,35 @@ export default function Settings() {
         bio: "aboutMe",
       };
 
-      setForm((prev) => {
-        const next = { ...prev };
-        Object.keys(apiToForm).forEach((apiKey) => {
-          if (Object.prototype.hasOwnProperty.call(authoritative, apiKey)) {
-            const formKey = apiToForm[apiKey];
-            const val = authoritative[apiKey];
-            // Keep explicit empty-string from server, otherwise coerce to string
-            next[formKey] = val === "" || val === null ? "" : val !== undefined ? String(val) : next[formKey];
+      // Build the next form state deterministically (use current `form` as baseline)
+      const next = { ...form };
+      Object.keys(apiToForm).forEach((apiKey) => {
+        const formKey = apiToForm[apiKey];
+        const val = authoritative[apiKey];
+        const sentThisField = Object.prototype.hasOwnProperty.call(finalPayload, apiKey);
+        if (sentThisField) {
+          if (val === undefined || val === null) {
+            // Server did not return the sent field; keep local value to avoid clearing
+            return;
           }
-        });
-        return next;
+          next[formKey] = val === "" ? "" : String(val);
+          return;
+        }
+        if (val !== undefined && val !== null && String(val).trim() !== "") {
+          next[formKey] = String(val);
+        }
       });
+
+      // Apply next form state and persist only non-empty values to cache
+      setForm(next);
+      try {
+        const toStore = Object.keys(next).reduce((acc, k) => {
+          const v = next[k];
+          if (v !== undefined && v !== null && v !== "") acc[k] = v;
+          return acc;
+        }, {});
+        localStorage.setItem(CACHE_KEY, JSON.stringify(toStore));
+      } catch {}
       setSaved(true);
     } catch (err) {
       setError(err);

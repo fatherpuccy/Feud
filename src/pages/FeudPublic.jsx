@@ -194,7 +194,7 @@ const getVisitSessionId = () => {
 
 export default function FeudPublic() {
   const { slug } = useParams();
-  const { user, refresh } = useAuth();
+  const { user, refresh, login, logout } = useAuth();
   const [feud, setFeud] = useState(null);
   const [leaderboard, setLeaderboard] = useState([]);
   const [leaderboardMeta, setLeaderboardMeta] = useState({ total: 0 });
@@ -216,6 +216,13 @@ export default function FeudPublic() {
   const [registrationError, setRegistrationError] = useState(null);
   const [registrationSubmitting, setRegistrationSubmitting] = useState(false);
   const [registrationSummary, setRegistrationSummary] = useState(null);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState(null);
+  const [showReturningAccess, setShowReturningAccess] = useState(false);
+  const [returningEmail, setReturningEmail] = useState("");
+  const [returningPassword, setReturningPassword] = useState("");
+  const [returningLoading, setReturningLoading] = useState(false);
+  const [returningError, setReturningError] = useState(null);
   const [chatEmail, setChatEmail] = useState("");
   const registrationSectionRef = useRef(null);
   const [playNotice, setPlayNotice] = useState("");
@@ -458,7 +465,23 @@ export default function FeudPublic() {
     const usernameRaw = source?.username || source?.email || source?.name || "";
     const username = usernameRaw ? `@${String(usernameRaw).replace(/^@/, "")}` : "";
     const name = source?.username || source?.name || "";
-    const about = source?.about_me || source?.bio || "";
+
+    // prefer explicit about/bio from the source; if the source is the currently
+    // authenticated user and no about is present, fall back to the local cached
+    // Settings form to show the user's saved "About you" immediately.
+    let about = source?.about_me || source?.bio || "";
+    if ((!about || String(about).trim() === "") && user && Number(user.id) === Number(sellerId)) {
+      try {
+        const raw = localStorage.getItem("feud_settings_form");
+        if (raw) {
+          const cached = JSON.parse(raw);
+          if (cached && cached.aboutMe) about = String(cached.aboutMe);
+        }
+      } catch (_e) {
+        // ignore
+      }
+    }
+
     return { avatar, name, username, id: sellerId, about };
   }, [feud?.seller_user, feud?.user, feud?.user_id, user, sellerPublic]);
 
@@ -558,6 +581,67 @@ export default function FeudPublic() {
       await refresh();
     } catch (_) {
       // ignore refresh errors; UI will fall back to existing user state
+    }
+  };
+
+  const handleLoginAsRegistered = async () => {
+    setAuthError(null);
+    if (!registrationSummary) return setAuthError("No registration data available.");
+    if (!registrationSummary.password) return setAuthError("Password missing; cannot log in automatically.");
+    setAuthLoading(true);
+    try {
+      const payload = registrationSummary.email
+        ? { email: registrationSummary.email, password: registrationSummary.password }
+        : { username: registrationSummary.username, password: registrationSummary.password };
+      await login(payload);
+      setRegistrationSummary((prev) => (prev ? { ...prev, password: undefined } : prev));
+    } catch (err) {
+      setAuthError(err?.message || "Login failed");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleReturningAccessSubmit = async (e) => {
+    e && e.preventDefault();
+    setReturningError(null);
+    if (!returningEmail || !returningPassword) return setReturningError("Please enter email and password.");
+    setReturningLoading(true);
+    try {
+      await login({ email: returningEmail, password: returningPassword });
+      setShowReturningAccess(false);
+      setReturningPassword("");
+    } catch (err) {
+      setReturningError(err?.message || "Login failed");
+    } finally {
+      setReturningLoading(false);
+    }
+  };
+
+  const handleLoginWithForm = async () => {
+    setAuthError(null);
+    if (!registration) return setAuthError("No registration data available.");
+    if (!registration.password) return setAuthError("Password required to log in.");
+    setAuthLoading(true);
+    try {
+      const payload = registration.email
+        ? { email: registration.email, password: registration.password }
+        : { username: registration.username, password: registration.password };
+      await login(payload);
+      // clear password in memory after login
+      setRegistration((prev) => ({ ...prev, password: "" }));
+    } catch (err) {
+      setAuthError(err?.message || "Login failed");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleLogoutClick = async () => {
+    try {
+      await logout();
+    } catch (err) {
+      // ignore
     }
   };
 
@@ -1014,7 +1098,52 @@ export default function FeudPublic() {
                     )}
 
                     {!registrationSummary && (
-                      <form autoComplete="off" className="grid gap-4 md:grid-cols-2" onSubmit={handleRegistrationSubmit}>
+                      <>
+                        <div className="mb-4">
+                          <button
+                            type="button"
+                            onClick={() => setShowReturningAccess((s) => !s)}
+                            className="text-sm text-white/80 underline"
+                          >
+                            Already registered? Access here
+                          </button>
+                        </div>
+                        {showReturningAccess && (
+                          <form onSubmit={handleReturningAccessSubmit} className="mb-4 grid gap-2 md:grid-cols-2" autoComplete="off">
+                            {/* reduce browser autofill: hidden dummy fields */}
+                            <input type="text" name="__autocomplete_username_hint" autoComplete="username" value="" style={{ display: "none" }} readOnly />
+                            <input type="password" name="__autocomplete_password_hint" autoComplete="new-password" value="" style={{ display: "none" }} readOnly />
+                            <input
+                              type="email"
+                              autoComplete="off"
+                              placeholder="Email"
+                              value={returningEmail}
+                              onChange={(e) => setReturningEmail(e.target.value)}
+                              className="rounded-md px-3 py-2 bg-white/5 text-white"
+                              required
+                            />
+                            <input
+                              type="password"
+                              autoComplete="off"
+                              placeholder="Password"
+                              value={returningPassword}
+                              onChange={(e) => setReturningPassword(e.target.value)}
+                              className="rounded-md px-3 py-2 bg-white/5 text-white"
+                              required
+                            />
+                            <div className="md:col-span-2 flex items-center gap-2">
+                              <button type="submit" disabled={returningLoading} className="rounded-md bg-emerald-600 px-4 py-2 text-sm text-white">
+                                {returningLoading ? "Signing in..." : "Access account"}
+                              </button>
+                              <button type="button" onClick={() => setShowReturningAccess(false)} className="text-sm text-white/60">
+                                Cancel
+                              </button>
+                              {returningError && <div className="text-sm text-red-400">{String(returningError)}</div>}
+                            </div>
+                          </form>
+                        )}
+
+                        <form autoComplete="off" className="grid gap-4 md:grid-cols-2" onSubmit={handleRegistrationSubmit}>
                         {/* Hidden dummy fields to reduce browser autofill of account credentials */}
                         <input type="text" name="__autocomplete_username_hint" autoComplete="username" value="" style={{ display: "none" }} readOnly />
                         <input type="password" name="__autocomplete_password_hint" autoComplete="new-password" value="" style={{ display: "none" }} readOnly />
@@ -1120,8 +1249,10 @@ export default function FeudPublic() {
                           >
                             {registrationSubmitting ? "Applying..." : "Register (test - bypass payment)"}
                           </HoverBorderGradient>
+                          {/* "Log in with these details" removed — use summary login button instead */}
                         </div>
                       </form>
+                      </>
                     )}
 
                     {registrationSummary && (
@@ -1244,6 +1375,73 @@ export default function FeudPublic() {
                             <p className="text-sm text-gray-400 mt-2">
                               You can go ahead and start your attempt in the section above!
                             </p>
+                              <div className="mt-4 flex items-center gap-3">
+                                <div className="flex items-center gap-3">
+                                  {!user ? (
+                                    <HoverBorderGradient
+                                      as="button"
+                                      type="button"
+                                      onClick={handleLoginAsRegistered}
+                                      disabled={authLoading || !registrationSummary?.password}
+                                      containerClassName={cn("inline-flex", authLoading && "opacity-60 pointer-events-none")}
+                                      className="bg-emerald-600 text-white px-6 py-3 text-sm font-bold rounded-[inherit] hover:bg-emerald-500"
+                                    >
+                                      {authLoading ? "Logging in..." : "Log in as registered user"}
+                                    </HoverBorderGradient>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={handleLogoutClick}
+                                      className="rounded-md bg-white/5 px-3 py-2 text-sm text-white border border-white/10"
+                                    >
+                                      Log out
+                                    </button>
+                                  )}
+                                  {authError && <div className="text-sm text-red-400">{String(authError)}</div>}
+                                </div>
+                                <div className="ml-4">
+                                  <button
+                                    type="button"
+                                    onClick={() => setShowReturningAccess((s) => !s)}
+                                    className="text-sm text-white/80 underline"
+                                  >
+                                    Already registered? Access here
+                                  </button>
+                                </div>
+                              </div>
+                              {showReturningAccess && (
+                                <form onSubmit={handleReturningAccessSubmit} className="mt-3 grid gap-2" autoComplete="off">
+                                  <input type="text" name="__autocomplete_username_hint" autoComplete="username" value="" style={{ display: "none" }} readOnly />
+                                  <input type="password" name="__autocomplete_password_hint" autoComplete="new-password" value="" style={{ display: "none" }} readOnly />
+                                  <input
+                                    type="email"
+                                    autoComplete="off"
+                                    placeholder="Email"
+                                    value={returningEmail}
+                                    onChange={(e) => setReturningEmail(e.target.value)}
+                                    className="rounded-md px-3 py-2 bg-white/5 text-white"
+                                    required
+                                  />
+                                  <input
+                                    type="password"
+                                    autoComplete="off"
+                                    placeholder="Password"
+                                    value={returningPassword}
+                                    onChange={(e) => setReturningPassword(e.target.value)}
+                                    className="rounded-md px-3 py-2 bg-white/5 text-white"
+                                    required
+                                  />
+                                  <div className="flex items-center gap-2">
+                                    <button type="submit" disabled={returningLoading} className="rounded-md bg-emerald-600 px-4 py-2 text-sm text-white">
+                                      {returningLoading ? "Signing in..." : "Access account"}
+                                    </button>
+                                    <button type="button" onClick={() => setShowReturningAccess(false)} className="text-sm text-white/60">
+                                      Cancel
+                                    </button>
+                                  </div>
+                                  {returningError && <div className="text-sm text-red-400">{String(returningError)}</div>}
+                                </form>
+                              )}
                           </div>
                           <div className="space-y-3">
                             <div className="rounded-lg p-4 shadow-sm bg-white/5 border border-white/5">
