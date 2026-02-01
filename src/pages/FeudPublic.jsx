@@ -210,6 +210,7 @@ export default function FeudPublic() {
     address: "",
     phone: "",
     username: "",
+    password: "",
     referral_code: "",
   });
   const [registrationError, setRegistrationError] = useState(null);
@@ -511,7 +512,7 @@ export default function FeudPublic() {
   // Removed unused template configuration props
 
   const validateRegistrationFields = () => {
-    const missing = ["name", "email", "address", "phone", "username"].filter(
+    const missing = ["name", "email", "address", "phone", "username", "password"].filter(
       (field) => !registration[field]?.trim()
     );
     if (missing.length > 0) {
@@ -1068,7 +1069,17 @@ export default function FeudPublic() {
                           onChange={(e) => updateRegistration("username", e.target.value)}
                           required
                         />
-                        {/* Password field removed - passwords are no longer collected for players */}
+                        <input
+                          name="player_password"
+                          ref={(el) => (registrationInputRefs.current.password = el)}
+                          autoComplete="new-password"
+                          type="password"
+                          className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+                          placeholder="Password"
+                          value={registration.password}
+                          onChange={(e) => updateRegistration("password", e.target.value)}
+                          required
+                        />
                         <input
                           name="player_referral_code"
                           ref={(el) => (registrationInputRefs.current.referral_code = el)}

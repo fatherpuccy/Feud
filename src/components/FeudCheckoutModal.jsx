@@ -122,7 +122,8 @@ export default function FeudCheckoutModal({ open, onClose, feudId, onPurchased, 
       !registrationDetails.email ||
       !registrationDetails.address ||
       !registrationDetails.phone ||
-      !registrationDetails.username
+      !registrationDetails.username ||
+      !registrationDetails.password
     ) {
       setError(new Error("Please complete registration details before checkout."));
       return;
@@ -139,6 +140,7 @@ export default function FeudCheckoutModal({ open, onClose, feudId, onPurchased, 
           address: registrationDetails.address,
           phone: registrationDetails.phone,
           username: registrationDetails.username,
+          password: registrationDetails.password,
           referral_code: registrationDetails.referral_code,
         },
       });
