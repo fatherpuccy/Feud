@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ErrorAlert } from "./ErrorAlert";
 import { useAuth } from "../hooks/useAuth";
-import { feudGamingPlatformReferralRedeemPOST } from "../api/feudgamingplatformService";
 
 export default function AuthModal({ open, onClose, onSuccess }) {
   const { login, signup } = useAuth();
@@ -68,11 +67,7 @@ export default function AuthModal({ open, onClose, onSuccess }) {
     setError(null);
     try {
       await signup({ username, email, password, referral, referral_code: username });
-      if (referral) {
-        try {
-          await feudGamingPlatformReferralRedeemPOST({ data: { referral_code: referral } });
-        } catch (_) {}
-      }
+      // Referral redemption is now handled at the player level during Feud registration
       onSuccess?.();
       onClose?.();
     } catch (e) {

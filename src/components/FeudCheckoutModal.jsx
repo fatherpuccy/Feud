@@ -134,6 +134,7 @@ export default function FeudCheckoutModal({ open, onClose, feudId, onPurchased, 
       const res = await paymentPaymentCheckoutPOST({
         data: {
           feud_id: Number(feudId),
+          feud_player_id: registrationDetails.player_id ? Number(registrationDetails.player_id) : undefined,
           entry_fee_usd: entryFeeValue,
           full_name: registrationDetails.name,
           email: registrationDetails.email,

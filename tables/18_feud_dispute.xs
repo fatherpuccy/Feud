@@ -13,6 +13,10 @@ table feud_dispute {
     }
   
     text reason filters=trim
+  
+    // Winner-provided photo evidence of damage or wrong item
+    image item_picture?
+  
     enum status {
       values = ["open", "under_review", "resolved_refund", "resolved_release"]
     }

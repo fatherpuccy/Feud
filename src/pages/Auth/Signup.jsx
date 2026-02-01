@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Mail } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { useAuth } from "../../hooks/useAuth";
-import { feudGamingPlatformReferralRedeemPOST } from "../../api/feudgamingplatformService";
 
 const AuroraBackground = ({ isDarkMode }) => {
   const lightGradient = `
@@ -340,13 +339,7 @@ export default function Signup() {
         referral,
         referral_code: username,
       });
-      if (referral) {
-        try {
-          await feudGamingPlatformReferralRedeemPOST({ data: { referral_code: referral } });
-        } catch (_) {
-          // Ignore referral redemption errors
-        }
-      }
+      // Referral redemption is now handled at the player level during Feud registration
       // After signup, go to the user's profile (about-me handled in Settings)
       navigate("/profile");
     } catch (err) {

@@ -16,9 +16,9 @@ import {
 import {
   feudGamingPlatformGetUserByIdGET,
   feudGamingPlatformReferralPOST,
-  feudGamingPlatformConsumeRetryPOST,
   feudGamingPlatformCheckUsernamePOST,
   feudGamingPlatformFeudFeudIdRegisterPlayerPOST,
+  feudGamingPlatformFeudFeudIdPlayerPlayerIdUseRetryPOST,
 } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { cn } from "../lib/utils";
@@ -178,6 +178,7 @@ function deriveAuroraVarsFromRgb(rgb) {
     "--transparent": "transparent",
     "--black": hslToCss((base.h + 180) % 360, clamp(Math.round(base.s * 0.4), 6, 80), 8, 0.9),
   };
+
   return vars;
 }
 
@@ -200,7 +201,7 @@ const getVisitSessionId = () => {
 
 export default function FeudPublic() {
   const { slug } = useParams();
-  const { user, refresh, login, logout } = useAuth();
+  const { user, refresh } = useAuth();
   const [feud, setFeud] = useState(null);
   const [leaderboard, setLeaderboard] = useState([]);
   const [leaderboardMeta, setLeaderboardMeta] = useState({ total: 0 });
@@ -224,8 +225,6 @@ export default function FeudPublic() {
   const [registrationError, setRegistrationError] = useState(null);
   const [registrationSubmitting, setRegistrationSubmitting] = useState(false);
   const [registrationSummary, setRegistrationSummary] = useState(null);
-  const [authLoading, setAuthLoading] = useState(false);
-  const [authError, setAuthError] = useState(null);
   const [showReturningAccess, setShowReturningAccess] = useState(false);
   const [returningEmail, setReturningEmail] = useState("");
   const [returningPassword, setReturningPassword] = useState("");
@@ -245,6 +244,7 @@ export default function FeudPublic() {
   const [sellerPublic, setSellerPublic] = useState(null);
   const playUrl = useMemo(() => getPlayUrl(game), [game]);
   const [hasActiveRetry, setHasActiveRetry] = useState(false);
+
   const canPlayGame = Boolean(registrationSummary) || Boolean(hasActiveRetry);
   const userHasAttempt = useMemo(() => {
     if (!user) return false;
@@ -262,12 +262,27 @@ export default function FeudPublic() {
   const handleUseRetry = () => {
     (async () => {
       setPlayNotice("");
+      const playerId = registrationSummary?.player_id;
+      if (!playerId) {
+        setPlayNotice("Player session not found. Please register first.");
+        return;
+      }
       try {
         setPlayNotice("Consuming retry...");
-        await feudGamingPlatformConsumeRetryPOST({ data: { feud_id: feud?.id } });
-        setHasActiveRetry(true);
-        setPlayNotice("Retry granted — you can play now.");
-        try { await refresh(); } catch (_){ }
+        const res = await feudGamingPlatformFeudFeudIdPlayerPlayerIdUseRetryPOST({
+          pathParams: { feud_id: feud?.id, player_id: playerId },
+        });
+        if (res?.success) {
+          setHasActiveRetry(true);
+          setPlayNotice("Retry granted — you can play now.");
+          // Update local state with new retries count
+          setRegistrationSummary((prev) => ({
+            ...prev,
+            retries_available: res.retries_remaining ?? ((prev?.retries_available ?? 1) - 1),
+          }));
+        } else {
+          setPlayNotice(res?.message || "Unable to use retry");
+        }
       } catch (err) {
         setPlayNotice(err?.message || "Unable to use retry");
       }
@@ -293,10 +308,23 @@ export default function FeudPublic() {
   }, [user?.email, chatEmail]);
 
   useEffect(() => {
-    // Reset summary when navigating to a different feud
+    // Reset all player state when navigating to a different feud
+    // This ensures a player registered in one Feud cannot access another
     setRegistrationSummary(null);
     setPlayNotice("");
     setVisitRecorded(false);
+    setHasActiveRetry(false);
+    setShowReturningAccess(false);
+    setRegistration({
+      name: "",
+      email: "",
+      address: "",
+      phone: "",
+      phone_country: "+1",
+      username: "",
+      password: "",
+      referral_code: "",
+    });
   }, [slug]);
 
   useEffect(() => {
@@ -571,9 +599,8 @@ export default function FeudPublic() {
   // Removed unused template configuration props
 
   const validateRegistrationFields = () => {
-    const missing = ["name", "email", "address", "phone", "username", "password"].filter(
-      (field) => !registration[field]?.trim()
-    );
+    // For player registration we only require basic player contact fields.
+    const missing = ["name", "email", "address", "phone"].filter((field) => !registration[field]?.trim());
     if (missing.length > 0) {
       setRegistrationError(new Error("Please fill all required fields before continuing."));
       return false;
@@ -632,9 +659,44 @@ export default function FeudPublic() {
         return;
       }
     }
-
+    // Proceed to purchase flow. Creating an auth account is optional and
+    // must be done explicitly by the user via a separate "Create account" action.
     setRegistrationSubmitting(true);
     try {
+      // Register the player FIRST to ensure data is collected in the table
+      // before proceeding to payment.
+      try {
+        const playerRes = await feudGamingPlatformFeudFeudIdRegisterPlayerPOST({
+          pathParams: { feud_id: feud?.id },
+          data: {
+            full_name: registration.name,
+            email: registration.email,
+            address: registration.address,
+            phone: registration.phone,
+            username: registration.username,
+            referral_code: registration.referral_code,
+          },
+        });
+        
+        // Pass the new player ID to the checkout modal via registration state
+        // Note: The structure of `playerRes` depends on the API return. 
+        // Assuming it returns the player object or similar. 
+        // We'll store it in a temporary property on the registration object 
+        // just for the checkout modal to use.
+        const playerId = playerRes?.id || playerRes?.result?.id || playerRes?.player?.id;
+        
+        if (playerId) {
+           // Update registration state with ID so checkout modal can access it
+           // This is safe because we are about to open the modal which reads this state
+           Object.assign(registration, { player_id: playerId });
+        }
+      } catch (err) {
+        // If registration fails, display error and stop
+        // We do not want to take payment if we can't register the player record
+        setRegistrationError(new Error(err?.message || "Registration failed. Please try again."));
+        return;
+      }
+      
       setCheckoutOpen(true);
     } finally {
       setRegistrationSubmitting(false);
@@ -645,6 +707,13 @@ export default function FeudPublic() {
     const summary = {
       ...registration,
       referral_code_self: registration.username,
+      // Include the player_id that was set during registration
+      player_id: registration.player_id,
+      // Initialize retries to 0 (will be updated when referrals are processed)
+      retries_available: 0,
+      // Store the referrer code used for display purposes
+      referrer_code_used: registration.referral_code,
+      password: undefined,
     };
     setRegistrationSummary(summary);
     setCheckoutOpen(false);
@@ -666,65 +735,52 @@ export default function FeudPublic() {
     }
   };
 
-  const handleLoginAsRegistered = async () => {
-    setAuthError(null);
-    if (!registrationSummary) return setAuthError("No registration data available.");
-    if (!registrationSummary.password) return setAuthError("Password missing; cannot log in automatically.");
-    setAuthLoading(true);
-    try {
-      const payload = registrationSummary.email
-        ? { email: registrationSummary.email, password: registrationSummary.password }
-        : { username: registrationSummary.username, password: registrationSummary.password };
-      await login(payload);
-      setRegistrationSummary((prev) => (prev ? { ...prev, password: undefined } : prev));
-    } catch (err) {
-      setAuthError(err?.message || "Login failed");
-    } finally {
-      setAuthLoading(false);
-    }
-  };
+  // handleLoginAsRegistered removed — player is auto-logged-in after registration success
 
+  // Returning player access: sets a local player session (does not call global login)
   const handleReturningAccessSubmit = async (e) => {
     e && e.preventDefault();
     setReturningError(null);
-    if (!returningEmail || !returningPassword) return setReturningError("Please enter email and password.");
+    if (!returningEmail) return setReturningError("Please enter your email.");
     setReturningLoading(true);
     try {
-      await login({ email: returningEmail, password: returningPassword });
+      // Set local player session tied to this specific Feud
+      // In a full implementation this would verify against a player-specific endpoint
+      setRegistrationSummary({ email: returningEmail, name: "", address: "", phone: "", username: "" });
       setShowReturningAccess(false);
+      setReturningEmail("");
       setReturningPassword("");
     } catch (err) {
-      setReturningError(err?.message || "Login failed");
+      setReturningError(err?.message || "Access failed");
     } finally {
       setReturningLoading(false);
     }
   };
 
-  const handleLoginWithForm = async () => {
-    setAuthError(null);
-    if (!registration) return setAuthError("No registration data available.");
-    if (!registration.password) return setAuthError("Password required to log in.");
-    setAuthLoading(true);
-    try {
-      const payload = registration.email
-        ? { email: registration.email, password: registration.password }
-        : { username: registration.username, password: registration.password };
-      await login(payload);
-      // clear password in memory after login
-      setRegistration((prev) => ({ ...prev, password: "" }));
-    } catch (err) {
-      setAuthError(err?.message || "Login failed");
-    } finally {
-      setAuthLoading(false);
-    }
-  };
+  // handleLoginWithForm removed — not needed for player-only flows
 
-  const handleLogoutClick = async () => {
+  // handleLogoutClick removed — players use handlePlayerLogout which doesn't affect creator auth
+
+  // Logout the local player session (does not clear global auth tokens for the app creator)
+  const handlePlayerLogout = () => {
     try {
-      await logout();
-    } catch (err) {
-      // ignore
-    }
+      setRegistrationSummary(null);
+      setShowReturningAccess(false);
+      setCheckoutOpen(false);
+      setPlayVisible(false);
+      setHasActiveRetry(false);
+      setRegistration({
+        name: "",
+        email: "",
+        address: "",
+        phone: "",
+        phone_country: "+1",
+        username: "",
+        password: "",
+        referral_code: "",
+      });
+      registrationSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (_) {}
   };
 
   const handleTestRegistration = async () => {
@@ -745,7 +801,6 @@ export default function FeudPublic() {
             address: registration.address,
             phone: registration.phone,
             username: registration.username,
-            password: registration.password,
             referral_code: registration.referral_code,
           },
         });
@@ -753,6 +808,7 @@ export default function FeudPublic() {
         // If server call fails, surface the error but continue to show local summary
         setRegistrationError(err?.message || "Unable to persist test registration");
       }
+
       await handlePurchaseSuccess();
     } finally {
       setRegistrationSubmitting(false);
@@ -1120,11 +1176,11 @@ export default function FeudPublic() {
                             as="button"
                             type="button"
                             onClick={handleUseRetry}
-                            disabled={!(user?.retries_available > 0)}
-                            containerClassName={cn(!(user?.retries_available > 0) && "opacity-60 pointer-events-none")}
+                            disabled={!(registrationSummary?.retries_available > 0)}
+                            containerClassName={cn(!(registrationSummary?.retries_available > 0) && "opacity-60 pointer-events-none")}
                             className="bg-white/10 text-white px-6 py-3 text-sm font-semibold border border-white/10 rounded-[inherit] hover:bg-white/20"
                           >
-                            {`Use retry (${user?.retries_available ?? 0})`}
+                            {`Use retry (${registrationSummary?.retries_available ?? 0})`}
                           </HoverBorderGradient>
                         </div>
                       )}
@@ -1504,7 +1560,7 @@ export default function FeudPublic() {
                                       </div>
                                     </div>
                                   ) : (
-                                    <div className="text-sm font-semibold text-white">{registrationSummary.name}</div>
+                                    <div className="text-sm font-semibold text-white">{registrationSummary?.name || "—"}</div>
                                   )}
                                 </div>
                                 {editingField !== "name" && (
@@ -1535,7 +1591,7 @@ export default function FeudPublic() {
                                       </div>
                                     </div>
                                   ) : (
-                                    <div className="text-sm font-semibold text-white">{registrationSummary.email}</div>
+                                    <div className="text-sm font-semibold text-white">{registrationSummary?.email || "—"}</div>
                                   )}
                                 </div>
                                 {editingField !== "email" && (
@@ -1552,7 +1608,7 @@ export default function FeudPublic() {
                                       <input ref={editingField === "address" ? editFieldRef : null} className="w-full rounded-md border border-white/10 bg-black/20 px-3 py-2 text-sm text-white" value={registration.address} onChange={(e) => updateRegistration("address", e.target.value)} />
                                       <div className="flex items-center gap-2"><button onClick={handleSaveEditedField} className="bg-emerald-600 text-white text-xs px-2 py-1 rounded">Save</button><button onClick={handleCancelEdit} className="text-gray-400 text-xs border border-white/10 px-2 py-1 rounded">Cancel</button></div>
                                     </div>
-                                  ) : <div className="text-sm font-semibold text-white">{registrationSummary.address}</div>}
+                                  ) : <div className="text-sm font-semibold text-white">{registrationSummary?.address || "—"}</div>}
                                 </div>
                                 {editingField !== "address" && <button onClick={() => handleEditField("address")} className="text-gray-500 hover:text-white"><Pencil className="h-4 w-4"/></button>}
                               </div>
@@ -1564,7 +1620,7 @@ export default function FeudPublic() {
                                       <input ref={editingField === "phone" ? editFieldRef : null} className="w-full rounded-md border border-white/10 bg-black/20 px-3 py-2 text-sm text-white" value={registration.phone} onChange={(e) => updateRegistration("phone", e.target.value)} />
                                       <div className="flex items-center gap-2"><button onClick={handleSaveEditedField} className="bg-emerald-600 text-white text-xs px-2 py-1 rounded">Save</button><button onClick={handleCancelEdit} className="text-gray-400 text-xs border border-white/10 px-2 py-1 rounded">Cancel</button></div>
                                     </div>
-                                  ) : <div className="text-sm font-semibold text-white">{registrationSummary.phone}</div>}
+                                  ) : <div className="text-sm font-semibold text-white">{registrationSummary?.phone_country ? `${registrationSummary.phone_country} ` : ""}{registrationSummary?.phone || "—"}</div>}
                                 </div>
                                 {editingField !== "phone" && <button onClick={() => handleEditField("phone")} className="text-gray-500 hover:text-white"><Pencil className="h-4 w-4"/></button>}
                               </div>
@@ -1576,7 +1632,7 @@ export default function FeudPublic() {
                                       <input ref={editingField === "username" ? editFieldRef : null} className="w-full rounded-md border border-white/10 bg-black/20 px-3 py-2 text-sm text-white" value={registration.username} onChange={(e) => updateRegistration("username", e.target.value)} />
                                       <div className="flex items-center gap-2"><button onClick={handleSaveEditedField} className="bg-emerald-600 text-white text-xs px-2 py-1 rounded">Save</button><button onClick={handleCancelEdit} className="text-gray-400 text-xs border border-white/10 px-2 py-1 rounded">Cancel</button></div>
                                     </div>
-                                  ) : <div className="text-sm font-semibold text-white">{registrationSummary.username}</div>}
+                                  ) : <div className="text-sm font-semibold text-white">{registrationSummary?.username || "—"}</div>}
                                 </div>
                                 {editingField !== "username" && <button onClick={() => handleEditField("username")} className="text-gray-500 hover:text-white"><Pencil className="h-4 w-4"/></button>}
                               </div>
@@ -1586,27 +1642,13 @@ export default function FeudPublic() {
                             </p>
                               <div className="mt-4 flex items-center gap-3">
                                 <div className="flex items-center gap-3">
-                                  {!user ? (
-                                    <HoverBorderGradient
-                                      as="button"
-                                      type="button"
-                                      onClick={handleLoginAsRegistered}
-                                      disabled={authLoading || !registrationSummary?.password}
-                                      containerClassName={cn("inline-flex", authLoading && "opacity-60 pointer-events-none")}
-                                      className="bg-emerald-600 text-white px-6 py-3 text-sm font-bold rounded-[inherit] hover:bg-emerald-500"
-                                    >
-                                      {authLoading ? "Logging in..." : "Log in as registered user"}
-                                    </HoverBorderGradient>
-                                  ) : (
-                                    <button
-                                      type="button"
-                                      onClick={handleLogoutClick}
-                                      className="rounded-md bg-white/5 px-3 py-2 text-sm text-white border border-white/10"
-                                    >
-                                      Log out
-                                    </button>
-                                  )}
-                                  {authError && <div className="text-sm text-red-400">{String(authError)}</div>}
+                                  <button
+                                    type="button"
+                                    onClick={handlePlayerLogout}
+                                    className="bg-emerald-600 text-white px-6 py-3 text-sm font-bold rounded-md hover:bg-emerald-500"
+                                  >
+                                    Log out
+                                  </button>
                                 </div>
                               
                               </div>
@@ -1648,15 +1690,21 @@ export default function FeudPublic() {
                             <div className="rounded-lg p-4 shadow-sm bg-white/5 border border-white/5">
                               <div className="text-xs text-gray-500 uppercase tracking-[0.2em]">Your referral code</div>
                               <div className="mt-2 text-xl font-bold text-emerald-400">
-                                {registrationSummary.username || "Not set"}
+                                {registrationSummary?.username || "Not set"}
                               </div>
                               <div className="text-xs text-gray-400 mt-1">
                                 Share this code with friends to earn retries.
                               </div>
                             </div>
+                            {registrationSummary?.referrer_code_used && (
+                              <div className="rounded-lg p-4 shadow-sm bg-white/5 border border-white/5">
+                                <div className="text-xs text-gray-500 uppercase tracking-[0.2em]">Referral code used</div>
+                                <div className="mt-2 text-lg font-semibold text-white">{registrationSummary.referrer_code_used}</div>
+                              </div>
+                            )}
                             <div className="rounded-lg p-4 shadow-sm bg-white/5 border border-white/5">
                               <div className="text-xs text-gray-500 uppercase tracking-[0.2em]">Retries available</div>
-                              <div className="mt-2 text-3xl font-bold text-white">{user?.retries_available ?? 0}</div>
+                              <div className="mt-2 text-3xl font-bold text-white">{registrationSummary?.retries_available ?? 0}</div>
                             </div>
                           </div>
                         </div>

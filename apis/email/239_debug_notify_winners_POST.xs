@@ -1,5 +1,5 @@
 // Sends notification emails to all winners of a specific feud via ZeptoMail.
-query notify_winners verb=POST {
+query debug_notify_winners verb=POST {
   api_group = "Email"
   auth = "user"
 
@@ -52,13 +52,13 @@ query notify_winners verb=POST {
               name: $env.ZEPTO_FROM_NAME
             }
             to      : [
-                    {
-                      email_address: {
-                        address: $current.email
-                        name: ($current.full_name | first_notempty: $current.email)
+                      {
+                        email_address: {
+                          address: $current.email
+                          name: ($current.full_name | first_notempty: $current.email)
+                        }
                       }
-                    }
-                  ]
+                    ]
             subject : "You Won! " ~ $feud.title
             htmlbody: "<p>Congratulations! You are a winner in " ~ $feud.title ~ ".</p>"
             textbody: "Congratulations! You are a winner in " ~ $feud.title ~ "."

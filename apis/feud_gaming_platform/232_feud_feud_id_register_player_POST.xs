@@ -24,12 +24,6 @@ query "feud/{feud_id}/register_player" verb=POST {
       error = "Feud not found"
     }
   
-    // Compute deterministic SHA-256 hash for provided password (if any)
-    var $password_hash {
-      value = ($input.password|first_notnull:"")|sha256
-    }
-  
-    // Create the player record
     db.add feud_player {
       data = {
         feud_id           : $input.feud_id
@@ -38,12 +32,35 @@ query "feud/{feud_id}/register_player" verb=POST {
         address           : $input.address
         phone             : $input.phone
         username          : $input.username
-        password_hash     : $password_hash
-        referral_code     : $input.referral_code
-        referrer_code_used: null
+        password_hash     : $input.password|sha256
+        referral_code     : $input.username
+        referrer_code_used: $input.referral_code
         status            : "registered"
+        retries_available : 0
       }
     } as $player
+  
+    // Find referrer if a referral code was provided
+    db.query feud_player {
+      where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.username == $input.referral_code && $db.feud_player.id != $player.id
+      return = {type: "single"}
+    } as $referrer
+  
+    // Create referral record if valid referrer found
+    conditional {
+      if ($referrer != null) {
+        db.add referral {
+          data = {
+            feud_id           : $input.feud_id
+            referrer_player_id: $referrer.id
+            referred_player_id: $player.id
+            approved          : false
+            retry_granted     : false
+            retry_used        : false
+          }
+        } as $referral_record
+      }
+    }
   }
 
   response = $player

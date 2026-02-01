@@ -176,42 +176,44 @@ query stripe_webhook verb=POST {
       
         conditional {
           if ($paid_count == 1) {
+            // Check for player-based referrals and grant retry to referrer
             db.query referral {
-              where = $db.referral.referred_user_id == $feud_player_id && $db.referral.retry_granted != true
+              where = $db.referral.referred_player_id == $feud_player_id && $db.referral.retry_granted != true
               return = {type: "list"}
-            } as $referrals
+            } as $player_referrals
           
-            var $referral {
-              value = $referrals|first
+            var $player_referral {
+              value = $player_referrals|first
             }
           
             conditional {
-              if ($referral != null) {
+              if ($player_referral != null) {
+                // Grant retry to the referrer player
                 db.edit referral {
                   field_name = "id"
-                  field_value = $referral.id
+                  field_value = $player_referral.id
                   data = {
                     approved     : true
                     retry_granted: true
                     retry_date   : "now"
                   }
-                } as $referral
+                } as $player_referral
               
-                db.get user {
+                // Get the referrer player and grant them a retry
+                db.get feud_player {
                   field_name = "id"
-                  field_value = $referral.referrer_user_id
-                } as $referrer
+                  field_value = $player_referral.referrer_player_id
+                } as $referrer_player
               
                 conditional {
-                  if ($referrer != null) {
-                    db.edit user {
+                  if ($referrer_player != null) {
+                    db.edit feud_player {
                       field_name = "id"
-                      field_value = $referrer.id
+                      field_value = $referrer_player.id
                       data = {
-                        total_retries_earned: ($referrer.total_retries_earned|first_notnull:0) + 1
-                        retries_available   : ($referrer.retries_available|first_notnull:0) + 1
+                        retries_available: ($referrer_player.retries_available|first_notnull:0) + 1
                       }
-                    } as $referrer
+                    } as $referrer_player
                   }
                 }
               }
