@@ -1,4 +1,4 @@
-// Test email payload builder for ZeptoMail
+// Return full api response to avoid "Unable to locate var" errors
 query "utils/test_email" verb=POST {
   api_group = "Utils"
   auth = "user"
@@ -38,18 +38,13 @@ query "utils/test_email" verb=POST {
         |push:"Accept: application/json"
     } as $api1
   
-    // Assert success (2xx). Use an allowed error_type.
+    // Assert success (2xx). Don't reference unknown body paths yet.
     precondition ($api1.response.status >= 200 && $api1.response.status < 300) {
       error_type = "inputerror"
-      error = "ZeptoMail send failed: " ~ ($api1.response.body|json_encode)
+      error = "ZeptoMail send failed: " ~ ($api1|json_encode)
     }
   }
 
-  response = {
-    ok    : true
-    status: $api1.response.status
-    result: $api1.response.body
-  }
-
+  response = {ok: true, api: $api1}
   tags = ["utils", "email", "zeptomail"]
 }

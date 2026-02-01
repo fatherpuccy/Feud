@@ -124,9 +124,19 @@ query "orders/{order_id}/submit_tracking" verb=POST {
       }
     } as $updated
   
+    // Send shipping notification to winner
+    function.run "email/send_shipping_notification" {
+      input = {feud_order_id: $updated.id}
+    } as $ship_email
+  
     // Set response object directly (no response_status here)
     var $out {
-      value = {success: true, data: $updated, error: null}
+      value = {
+        success       : true
+        data          : $updated
+        shipping_email: $ship_email
+        error         : null
+      }
     }
   }
 

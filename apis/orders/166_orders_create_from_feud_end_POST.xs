@@ -32,7 +32,7 @@ query "orders/create_from_feud_end" verb=POST {
       value = $feud.user_id
     }
   
-    // 3) Resolve winner from winner table -> feud_player -> user
+    // 3) Resolve winner from winner table -> feud_player
     db.query winner {
       where = $db.winner.feud_id == $feud.id
       sort = {created_at: "desc"}
@@ -85,7 +85,7 @@ query "orders/create_from_feud_end" verb=POST {
       }
     } as $confirm_token
   
-    // 7) Expires in 30 days using ms math (since add_days isn't available)
+    // 7) Expires in 30 days using ms math
     var $now_ms {
       value = "now"|to_ms
     }
@@ -115,9 +115,14 @@ query "orders/create_from_feud_end" verb=POST {
       }
     } as $order
   
-    // 9) Set response object (no response_status in stack)
+    // 9) Set response object
     var $out {
-      value = {success: true, data: $order, error: null}
+      value = {
+        success: true
+        data   : $order
+        reused : false
+        error  : null
+      }
     }
   }
 
