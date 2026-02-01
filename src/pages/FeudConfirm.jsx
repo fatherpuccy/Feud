@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
-import { feudConfirmReceipt, feudGetByRef, feudOpenDispute } from "../api/feudMarketplaceService";
+import { feudGetByRef, feudOpenDispute } from "../api/feudMarketplaceService";
+import { ordersConfirmReceiptPOST } from "../api/ordersService";
 import { useAuth } from "../hooks/useAuth";
 
 const statusLabel = (status) => {
@@ -12,6 +13,7 @@ const statusLabel = (status) => {
 
 export default function FeudConfirm() {
   const { slug } = useParams();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const [feud, setFeud] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -19,6 +21,9 @@ export default function FeudConfirm() {
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState("");
   const [disputeReason, setDisputeReason] = useState("");
+  const token = useMemo(() => (searchParams.get("token") || "").trim(), [searchParams]);
+  const tokenMissing = token.length === 0;
+  const displayError = error || (tokenMissing ? new Error("Invalid or missing confirmation link.") : null);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,17 +45,16 @@ export default function FeudConfirm() {
     };
   }, [slug]);
 
-  const isWinner = useMemo(() => {
-    if (!user || !feud) return false;
-    return String(user.id) === String(feud.winner_user_id);
-  }, [user, feud]);
-
   const handleConfirm = async () => {
+    if (!token) {
+      setError(new Error("Invalid or missing confirmation link."));
+      return;
+    }
     setWorking(true);
     setError(null);
     setSuccess("");
     try {
-      await feudConfirmReceipt(slug);
+      await ordersConfirmReceiptPOST({}, { query: { token } });
       setSuccess("Receipt confirmed. The seller payout will be released.");
     } catch (err) {
       setError(err);
@@ -83,7 +87,7 @@ export default function FeudConfirm() {
         <span>Confirm receipt</span>
       </div>
 
-      {error && <div className="mt-6"><ErrorAlert error={error} /></div>}
+      {displayError && <div className="mt-6"><ErrorAlert error={displayError} /></div>}
       {loading && <Loading />}
 
       {!loading && feud && (
@@ -99,20 +103,7 @@ export default function FeudConfirm() {
             <span>Winner: User #{feud.winner_user_id ?? "--"}</span>
           </div>
 
-          {!user && (
-            <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-              Please log in to confirm receipt.
-            </div>
-          )}
-
-          {user && !isWinner && (
-            <div className="mt-6 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
-              Only the winner can confirm receipt or open a dispute.
-            </div>
-          )}
-
-          {user && isWinner && (
-            <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_1fr]">
+          <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_1fr]">
               <div className="rounded-xl border border-gray-200 p-4">
                 <div className="text-sm font-semibold text-gray-900">Confirm receipt</div>
                 <p className="mt-2 text-sm text-gray-600">
@@ -121,10 +112,10 @@ export default function FeudConfirm() {
                 <button
                   type="button"
                   onClick={handleConfirm}
-                  disabled={working}
+                  disabled={working || !token}
                   className="mt-4 inline-flex items-center rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600 disabled:opacity-60"
                 >
-                  Confirm receipt
+                  {working ? "Confirming..." : "Confirm receipt"}
                 </button>
               </div>
 
@@ -133,24 +124,31 @@ export default function FeudConfirm() {
                 <p className="mt-2 text-sm text-gray-600">
                   If the item never arrives or is not as described, submit a dispute. Admins can refund all entrants.
                 </p>
-                <textarea
-                  rows={3}
-                  value={disputeReason}
-                  onChange={(event) => setDisputeReason(event.target.value)}
-                  placeholder="Explain the issue..."
-                  className="mt-3 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={handleDispute}
-                  disabled={working || !disputeReason.trim()}
-                  className="mt-3 inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-white disabled:opacity-60"
-                >
-                  Submit dispute
-                </button>
+                {user ? (
+                  <>
+                    <textarea
+                      rows={3}
+                      value={disputeReason}
+                      onChange={(event) => setDisputeReason(event.target.value)}
+                      placeholder="Explain the issue..."
+                      className="mt-3 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleDispute}
+                      disabled={working || !disputeReason.trim()}
+                      className="mt-3 inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-white disabled:opacity-60"
+                    >
+                      Submit dispute
+                    </button>
+                  </>
+                ) : (
+                  <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                    Log in to open a dispute.
+                  </div>
+                )}
               </div>
             </div>
-          )}
 
           {success && (
             <div className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
