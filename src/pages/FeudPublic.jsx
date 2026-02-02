@@ -351,21 +351,21 @@ export default function FeudPublic() {
 
   const fetchLeaderboard = useCallback(async (refOverride) => {
     setLeaderboardLoading(true);
-    // Ensure we pass a numeric ID (not a string slug) to the top_players endpoint
-    const feudId = refOverride ?? feud?.id;
-    if (!feudId) {
+    // Use slug for the top_players endpoint (it accepts text feud_ref)
+    const feudRef = refOverride ?? feud?.slug ?? slug;
+    if (!feudRef) {
       setLeaderboardLoading(false);
       return;
     }
     try {
-      const res = await feudGetTopPlayers(feudId, { limit: 10 });
+      const res = await feudGetTopPlayers(feudRef, { limit: 10 });
       const list = Array.isArray(res) ? res : [];
       setLeaderboard(list);
       setLeaderboardMeta({ total: list.length });
     } finally {
       setLeaderboardLoading(false);
     }
-  }, [feud?.id]);
+  }, [feud?.slug, slug]);
 
   useEffect(() => {
     let cancelled = false;
@@ -375,7 +375,7 @@ export default function FeudPublic() {
       try {
         const feudData = await fetchFeud();
         if (!cancelled) {
-          await fetchLeaderboard(feudData?.id);
+          await fetchLeaderboard(feudData?.slug);
         }
       } catch (e) {
         if (!cancelled) setError(e);
@@ -390,13 +390,13 @@ export default function FeudPublic() {
   }, [fetchFeud, fetchLeaderboard]);
 
   useEffect(() => {
-    // Only start polling once we have a numeric feud.id
-    if (!feud?.id || feud.status !== "active") return undefined;
+    // Only start polling once we have the feud slug
+    if (!feud?.slug || feud.status !== "active") return undefined;
     const intervalId = setInterval(() => {
-      fetchLeaderboard(feud.id).catch(() => {});
+      fetchLeaderboard(feud.slug).catch(() => {});
     }, 10000);
     return () => clearInterval(intervalId);
-  }, [feud?.id, feud?.status, fetchLeaderboard]);
+  }, [feud?.slug, feud?.status, fetchLeaderboard]);
 
   useEffect(() => {
     if (!feud?.game_id) {
@@ -451,8 +451,8 @@ export default function FeudPublic() {
 
   useEffect(() => {
     if (visitRecorded || loading) return undefined;
-    const ref = feud?.id;
-    if (!ref) return undefined; // API expects numeric feud id; skip until available
+    const ref = feud?.slug ?? slug;
+    if (!ref) return undefined; // API expects feud_ref (slug); skip until available
     let cancelled = false;
     const sessionId = getVisitSessionId();
     feudTrackVisit(ref, sessionId ? { session_id: sessionId } : {})
@@ -463,7 +463,7 @@ export default function FeudPublic() {
     return () => {
       cancelled = true;
     };
-  }, [feud?.id, loading, visitRecorded]);
+  }, [feud?.slug, slug, loading, visitRecorded]);
 
   const mediaItems = useMemo(() => {
     const items = feud?.item_media;
