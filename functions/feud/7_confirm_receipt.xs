@@ -19,8 +19,8 @@ function "feud/confirm_receipt" {
       error = "Feud not found"
     }
   
-    // With simplified statuses, allow confirmation only if feud is completed
-    precondition ($feud.status == "completed") {
+    // Allow confirmation only if feud is completed
+    precondition (($feud.status|trim) == "completed") {
       error_type = "inputerror"
       error = "Feud is not completed"
     }
@@ -30,10 +30,13 @@ function "feud/confirm_receipt" {
       error = "Only the winner can confirm receipt"
     }
   
-    function.run "" {
-      input = {feud_id: $feud.id}
-    } as $payout
+    // TODO: If you later create a payout-release function, call it here.
+    // For now, keep payout as null so confirm-receipt can succeed.
+    var $payout {
+      value = null
+    }
   
+    // (Optional) no change needed, feud already completed; keep if you want an updated_at touch
     db.edit feud {
       field_name = "id"
       field_value = $feud.id

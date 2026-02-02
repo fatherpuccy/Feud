@@ -5,8 +5,18 @@ query "open-dispute" verb=POST {
   input {
     text token? filters=trim
     int order_id?
-    text reason filters=trim|min:3|max:100
-    text message? filters=trim|max:1000
+    int winner_feud_player_id filters=min:1
+    text description filters=trim|min:3|max:1000
+    enum dispute_nature? {
+      values = [
+        "not_arrived_after_eta"
+        "arrived_damaged"
+        "arrived_different_from_pictures"
+        "other"
+      ]
+    }
+  
+    image item_picture?
   }
 
   stack {
@@ -61,6 +71,12 @@ query "open-dispute" verb=POST {
       error = "Token expired."
     }
   
+    // Ensure the caller-provided winner_feud_player_id matches the order
+    precondition ($order.winner_feud_player_id != null && $order.winner_feud_player_id == $input.winner_feud_player_id) {
+      error_type = "accessdenied"
+      error = "Winner mismatch for this order."
+    }
+  
     // 4) Business checks
     precondition ($order.confirmed_at == null) {
       error_type = "badrequest"
@@ -81,14 +97,28 @@ query "open-dispute" verb=POST {
       field_name = "id"
       field_value = $order.id
       data = {
-        dispute_opened_at: $now_ts
-        dispute_reason   : $input.reason
-        dispute_message  : $input.message
-        status           : "disputed"
-        payout_status    : "held"
-        updated_at       : $now_ts
+        dispute_opened_at   : $now_ts
+        dispute_nature      : $input.dispute_nature
+        dispute_reason      : $input.dispute_nature|first_notnull:"unspecified"
+        dispute_message     : $input.description
+        dispute_item_picture: $input.item_picture
+        status              : "disputed"
+        payout_status       : "held"
+        updated_at          : $now_ts
       }
     } as $updated
+  
+    // 5b) Create feud_dispute record
+    db.add feud_dispute {
+      data = {
+        feud_id              : $order.feud_id
+        winner_feud_player_id: $order.winner_feud_player_id
+        description          : $input.description
+        dispute_nature       : $input.dispute_nature
+        item_picture         : $input.item_picture
+        status               : "open"
+      }
+    } as $dispute
   
     // 6) Response (camelCase keys)
     var $out {

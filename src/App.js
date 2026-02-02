@@ -4,6 +4,7 @@ import NavBar from './components/NavBar';
 import CreateFeud from './pages/CreateFeud';
 import FeudPublic from './pages/FeudPublic';
 import FeudPlay from './pages/FeudPlay';
+import FeudConfirm from './pages/FeudConfirm';
 import Landing from './pages/Landing';
 import Profile from './pages/Profile';
 import FeudDesign from './pages/FeudDesign';
@@ -157,6 +158,7 @@ function AppShell() {
             : <Landing />
         }
       />
+      <Route path="/feud/:slug/confirm" element={<FeudConfirm />} />
       <Route path="/feud/:slug" element={<FeudPublic />} />
       <Route path="/feud/:slug/play" element={<FeudPlay />} />
       <Route path="/disclaimer" element={<Disclaimer />} />
