@@ -390,13 +390,13 @@ export default function FeudPublic() {
   }, [fetchFeud, fetchLeaderboard]);
 
   useEffect(() => {
-    if (!feud || feud.status !== "active") return undefined;
-    const ref = feud.id ?? slug;
+    // Only start polling once we have a numeric feud.id
+    if (!feud?.id || feud.status !== "active") return undefined;
     const intervalId = setInterval(() => {
-      fetchLeaderboard(ref).catch(() => {});
+      fetchLeaderboard(feud.id).catch(() => {});
     }, 10000);
     return () => clearInterval(intervalId);
-  }, [feud, fetchLeaderboard, slug]);
+  }, [feud?.id, feud?.status, fetchLeaderboard]);
 
   useEffect(() => {
     if (!feud?.game_id) {
