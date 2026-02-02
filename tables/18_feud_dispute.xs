@@ -24,7 +24,6 @@ table feud_dispute {
         "other"
       ]
     }
-  
     enum status {
       values = ["open", "under_review", "resolved_refund", "resolved_release"]
     }

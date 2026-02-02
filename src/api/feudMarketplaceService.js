@@ -45,6 +45,16 @@ export async function feudGetLeaderboard(feudRef, params = {}) {
   return res.data;
 }
 
+export async function feudGetTopPlayers(feudRef, params = {}) {
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: `/feud/${encodeURIComponent(feudRef)}/top_players`,
+    method: "GET",
+    params,
+  });
+  return res.data;
+}
+
 export async function feudResolveWinner(feudRef) {
   const res = await apiClient.request({
     baseURL: BASE_URL,
