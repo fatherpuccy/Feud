@@ -351,16 +351,21 @@ export default function FeudPublic() {
 
   const fetchLeaderboard = useCallback(async (refOverride) => {
     setLeaderboardLoading(true);
-    const ref = refOverride ?? slug;
+    // Ensure we pass a numeric ID (not a string slug) to the top_players endpoint
+    const feudId = refOverride ?? feud?.id;
+    if (!feudId) {
+      setLeaderboardLoading(false);
+      return;
+    }
     try {
-      const res = await feudGetTopPlayers(ref, { limit: 10 });
+      const res = await feudGetTopPlayers(feudId, { limit: 10 });
       const list = Array.isArray(res) ? res : [];
       setLeaderboard(list);
       setLeaderboardMeta({ total: list.length });
     } finally {
       setLeaderboardLoading(false);
     }
-  }, [slug]);
+  }, [feud?.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -369,7 +374,9 @@ export default function FeudPublic() {
       setError(null);
       try {
         const feudData = await fetchFeud();
-        await fetchLeaderboard(feudData?.id ?? slug);
+        if (!cancelled) {
+          await fetchLeaderboard(feudData?.id);
+        }
       } catch (e) {
         if (!cancelled) setError(e);
       } finally {
@@ -380,7 +387,7 @@ export default function FeudPublic() {
     return () => {
       cancelled = true;
     };
-  }, [fetchFeud, fetchLeaderboard, slug]);
+  }, [fetchFeud, fetchLeaderboard]);
 
   useEffect(() => {
     if (!feud || feud.status !== "active") return undefined;
