@@ -27,7 +27,7 @@ query "feud/{feud_ref}/top_players" verb=GET {
       sort = {feud_player.score_time_ms: "asc"}
       return = {type: "list"}
     } as $all_players
-    
+  
     var $top_players {
       value = $all_players|slice:0:$input.limit
     }
@@ -38,5 +38,5 @@ query "feud/{feud_ref}/top_players" verb=GET {
     }
   }
 
-  response = $response
+  response = $response[""]
 }
