@@ -12,6 +12,9 @@ table feud_dispute {
       table = "feud_player"
     }
   
+    // Winner-provided photo evidence of damage or wrong item
+    image item_picture?
+  
     text description filters=trim
     enum dispute_nature? {
       values = [
@@ -21,9 +24,6 @@ table feud_dispute {
         "other"
       ]
     }
-  
-    // Winner-provided photo evidence of damage or wrong item
-    image item_picture?
   
     enum status {
       values = ["open", "under_review", "resolved_refund", "resolved_release"]

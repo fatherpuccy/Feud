@@ -49,15 +49,9 @@ query "confirm-receipt" verb=POST {
       error = "Order is currently in dispute."
     }
   
-    // 4) Capture IP (best effort, optional)
-    var $ip_raw {
-      value = $request.headers["x-forwarded-for"]
-        |first_notnull:$request.headers["x-real-ip"]
-        |first_notnull:$request.ip
-    }
-  
+    // 4) Capture IP (optional) — XS-safe fallback (no $request in this runtime)
     var $ip_clean {
-      value = $ip_raw|split:","|first
+      value = null
     }
   
     // 5) Confirm feud completion (validates winner by feud_player id)

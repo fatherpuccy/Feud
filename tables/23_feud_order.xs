@@ -37,17 +37,8 @@ table feud_order {
     // Dispute
     timestamp dispute_opened_at?
   
-    enum dispute_nature? {
-      values = [
-        "not_arrived_after_eta"
-        "arrived_damaged"
-        "arrived_different_from_pictures"
-        "other"
-      ]
-    }
     text dispute_reason? filters=trim
     text dispute_message? filters=trim
-    image dispute_item_picture?
   
     // Email automation scheduling fields
     timestamp expected_delivery_at?

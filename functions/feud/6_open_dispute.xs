@@ -7,21 +7,8 @@ function "feud/open_dispute" {
     // Winner player id opening the dispute
     int winner_feud_player_id
   
-    // Description of the dispute
-    text description filters=trim|min:1
-
-    // Nature of the dispute (optional)
-    enum dispute_nature? {
-      values = [
-        "not_arrived_after_eta"
-        "arrived_damaged"
-        "arrived_different_from_pictures"
-        "other"
-      ]
-    }
-
-    // Optional supporting photo
-    image item_picture?
+    // Reason for the dispute
+    text reason filters=trim|min:1
   }
 
   stack {
@@ -60,9 +47,7 @@ function "feud/open_dispute" {
       data = {
         feud_id              : $input.feud_id
         winner_feud_player_id: $input.winner_feud_player_id
-        description          : $input.description
-        dispute_nature       : $input.dispute_nature
-        item_picture         : $input.item_picture
+        reason               : $input.reason
         status               : "open"
       }
     } as $dispute

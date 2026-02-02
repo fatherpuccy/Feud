@@ -7,6 +7,9 @@ query payment_checkout verb=POST {
     // Feud id to purchase an entry for
     int feud_id filters=min:1
   
+    // ID of the registered player (if already registered)
+    int feud_player_id? filters=min:1
+  
     // Registration details
     text full_name?
   
@@ -48,9 +51,9 @@ query payment_checkout verb=POST {
       error = "Feud has ended"
     }
   
-    // Authenticated players are identified by their feud_player.id
+    // Authenticated players are identified by their input feud_player_id
     var $feud_player_id {
-      value = $auth.id
+      value = $input.feud_player_id
     }
   
     db.query feud_entry {

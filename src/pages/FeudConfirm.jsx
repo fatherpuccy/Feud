@@ -2,8 +2,50 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
-import { feudGetByRef, feudGetWinnerList } from "../api/feudMarketplaceService";
-import { ordersConfirmReceiptPOST, ordersOpenDisputePOST } from "../api/ordersService";
+import { feudGetByRef, feudGetWinnerList, orderGetByFeud, uploadFile } from "../api/feudMarketplaceService";
+import { ordersConfirmReceiptGET, ordersConfirmReceiptPOST, ordersOpenDisputePOST } from "../api/ordersService";
+
+const isReceiptConfirmed = (feud, winner) => {
+  const flags = [
+    feud?.winner_receipt_confirmed,
+    feud?.winner_confirmed_receipt,
+    feud?.receipt_confirmed,
+    feud?.receipt_confirmed_at,
+    feud?.winner_receipt_confirmed_at,
+    feud?.winner_confirmed_receipt_at,
+    winner?.winner_receipt_confirmed,
+    winner?.winner_confirmed_receipt,
+    winner?.receipt_confirmed,
+    winner?.receipt_confirmed_at,
+    winner?.winner_receipt_confirmed_at,
+    winner?.winner_confirmed_receipt_at,
+  ];
+  return flags.some(Boolean);
+};
+
+const normalizeOrderPayload = (source) => {
+  if (!source) return null;
+  return source?.data?.order || source?.order?.data || source?.order || source?.data || source?.result || source;
+};
+
+const getOrderState = (source) => {
+  const payload = normalizeOrderPayload(source);
+  if (!payload) return null;
+  const confirmedAt =
+    payload?.confirmed_at ||
+    payload?.receipt_confirmed_at ||
+    payload?.winner_receipt_confirmed_at ||
+    payload?.winner_confirmed_receipt_at ||
+    payload?.confirmedAt ||
+    payload?.receiptConfirmedAt;
+  const disputeOpenedAt =
+    payload?.dispute_opened_at ||
+    payload?.disputed_at ||
+    payload?.dispute_at ||
+    payload?.disputeOpenedAt;
+  const status = payload?.status || payload?.order_status || payload?.orderStatus || "";
+  return { confirmedAt, disputeOpenedAt, status };
+};
 
 export default function FeudConfirm() {
   const { slug } = useParams();
@@ -19,6 +61,8 @@ export default function FeudConfirm() {
   const [disputePhotos, setDisputePhotos] = useState([]);
   const [disputePreviews, setDisputePreviews] = useState([]);
   const [disputeNature, setDisputeNature] = useState(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [disputed, setDisputed] = useState(false);
   const token = useMemo(() => (searchParams.get("token") || "").trim(), [searchParams]);
   const tokenMissing = token.length === 0;
   const displayError = error || (tokenMissing ? new Error("Invalid or missing confirmation link.") : null);
@@ -91,6 +135,77 @@ export default function FeudConfirm() {
     return () => previews.forEach((p) => URL.revokeObjectURL(p.url));
   }, [disputePhotos]);
 
+  useEffect(() => {
+    if (confirmed || disputed) return;
+    if (isReceiptConfirmed(feud, winnerInfo)) {
+      setConfirmed(true);
+      setDisputed(false);
+      setSuccess("Receipt confirmed. The seller payout will be released.");
+    }
+  }, [feud, winnerInfo, confirmed, disputed]);
+
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    async function fetchOrderStatus() {
+      try {
+        const res = await ordersConfirmReceiptGET({ query: { token } });
+        if (cancelled) return;
+        const state = getOrderState(res);
+        if (!state) return;
+        const normalizedStatus = String(state.status || "").toLowerCase();
+        const isDispute = Boolean(state.disputeOpenedAt) || normalizedStatus === "disputed";
+        const isConfirm = Boolean(state.confirmedAt) || normalizedStatus === "released";
+        if (isDispute) {
+          setDisputed(true);
+          setConfirmed(false);
+          setSuccess("A dispute has been opened for this order.");
+        } else if (isConfirm) {
+          setConfirmed(true);
+          setDisputed(false);
+          setSuccess("Receipt confirmed. The seller payout will be released.");
+        }
+      } catch (_) {
+        // If status cannot be fetched, leave existing UI state unchanged.
+      }
+    }
+    fetchOrderStatus();
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  useEffect(() => {
+    if (!feud?.id) return;
+    let cancelled = false;
+    async function fetchOrderByFeud() {
+      try {
+        const res = await orderGetByFeud(feud.id);
+        if (cancelled) return;
+        const state = getOrderState(res);
+        if (!state) return;
+        const normalizedStatus = String(state.status || "").toLowerCase();
+        const isDispute = Boolean(state.disputeOpenedAt) || normalizedStatus === "disputed";
+        const isConfirm = Boolean(state.confirmedAt) || normalizedStatus === "released";
+        if (isDispute) {
+          setDisputed(true);
+          setConfirmed(false);
+          setSuccess("A dispute has been opened for this order.");
+        } else if (isConfirm) {
+          setConfirmed(true);
+          setDisputed(false);
+          setSuccess("Receipt confirmed. The seller payout will be released.");
+        }
+      } catch (_) {
+        // ignore: may require auth or not exist for this feud
+      }
+    }
+    fetchOrderByFeud();
+    return () => {
+      cancelled = true;
+    };
+  }, [feud?.id]);
+
   const handlePhotoChange = (event) => {
     const next = Array.from(event.target.files || []);
     if (!next.length) return;
@@ -112,7 +227,12 @@ export default function FeudConfirm() {
     setSuccess("");
     try {
       const fullName = winnerName?.toString()?.trim() || "";
-      await ordersConfirmReceiptPOST({}, { query: { token, full_name: fullName } });
+      await ordersConfirmReceiptPOST({
+        token,
+        full_name: fullName,
+      });
+      setConfirmed(true);
+      setDisputed(false);
       setSuccess("Receipt confirmed. The seller payout will be released.");
     } catch (err) {
       setError(err);
@@ -127,20 +247,34 @@ export default function FeudConfirm() {
     setError(null);
     setSuccess("");
     try {
+      let itemPicture = null;
+      if (disputePhotos[0]) {
+        const file = disputePhotos[0];
+        const uploadRes = await uploadFile(file);
+        itemPicture = uploadRes?.path ? uploadRes : uploadRes?.data?.path ? uploadRes.data : uploadRes;
+        if (!itemPicture?.path) {
+          throw new Error("Unable to upload dispute photo.");
+        }
+        if (!itemPicture.type) {
+          itemPicture = { ...itemPicture, type: itemPicture.mime || file.type || "image/*" };
+        }
+      }
       const payload = {
         description: disputeReason.trim(),
         dispute_nature: disputeNature,
         winner_feud_player_id: feud?.winner_feud_player_id,
         token,
       };
-      if (disputePhotos[0]) {
-        payload.item_picture = disputePhotos[0];
+      if (itemPicture) {
+        payload.item_picture = itemPicture;
       }
       await ordersOpenDisputePOST(payload);
       setSuccess("Dispute submitted. An admin will review and follow up.");
       setDisputeReason("");
       setDisputePhotos([]);
       setDisputeNature(null);
+      setDisputed(true);
+      setConfirmed(false);
     } catch (err) {
       setError(err);
     } finally {
@@ -162,21 +296,62 @@ export default function FeudConfirm() {
                 <p className="mt-2 text-sm text-gray-600">
                   I, <span className="font-semibold text-gray-900">{winnerName}</span>, confirm receipt of the item "<span className="font-semibold text-gray-900">{itemTitle}</span>".
                 </p>
-                <button
-                  type="button"
-                  onClick={handleConfirm}
-                  disabled={working || !token}
+                {disputed ? (
+                  <div className="mt-4 inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700">
+                    <svg
+                      className="h-4 w-4 text-red-600"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M10 4.16663V10.4166M10 14.1666H10.0083M18.3333 9.99996C18.3333 14.6023 14.6023 18.3333 10 18.3333C5.39763 18.3333 1.66663 14.6023 1.66663 9.99996C1.66663 5.39759 5.39763 1.66663 10 1.66663C14.6023 1.66663 18.3333 5.39759 18.3333 9.99996Z"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <span>Dispute opened</span>
+                  </div>
+                ) : confirmed ? (
+                  <div className="mt-4 inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">
+                    <svg
+                      className="h-4 w-4 text-emerald-600"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M16.6667 5.83331L8.12508 14.375L3.33341 9.58331"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <span>Thank you!</span>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleConfirm}
+                    disabled={working || !token}
                     className="mt-4 inline-flex items-center rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600 disabled:opacity-60"
                   >
                     {working ? "Confirming..." : "Confirm receipt"}
                   </button>
+                )}
                 </div>
 
                 <div className="rounded-xl border border-gray-200 p-4">
                   <button
                     type="button"
                     onClick={() => setDisputeOpen((open) => !open)}
-                    className="flex w-full items-center justify-between text-left text-sm font-semibold text-gray-900"
+                    disabled={confirmed || disputed}
+                    className="flex w-full items-center justify-between text-left text-sm font-semibold text-gray-900 disabled:opacity-60"
                   >
                     <span>Open a dispute</span>
                     <span className="text-gray-400">{disputeOpen ? "-" : "+"}</span>
