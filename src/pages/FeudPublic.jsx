@@ -1,8 +1,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Pencil, X, Trophy, Users, Gamepad2, Timer, Play, Lock } from "lucide-react";
-import { motion } from "framer-motion";
+import { Pencil, X, Trophy, Users, Gamepad2, Timer, Play, Lock, ChevronLeft, ChevronRight } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import FeudCheckoutModal from "../components/FeudCheckoutModal";
@@ -28,8 +28,6 @@ import { getPlayUrl } from "../lib/gamePlayUrl";
 import { Footer } from "../components/ui/footer";
 import AuroraBackground from "../components/AuroraBackground";
 import { HoverBorderGradient } from "../components/ui/hover-border-gradient";
-import { HorizontalImageStack } from "../components/ui/horizontal-image-stack";
-import { InfiniteGridBackground } from "../components/ui/infinite-grid-background";
 
 
 const formatDateTime = (value) => {
@@ -247,6 +245,7 @@ export default function FeudPublic() {
   const [hasActiveRetry, setHasActiveRetry] = useState(false);
   const [gameResult, setGameResult] = useState(null);
   const [showGameResult, setShowGameResult] = useState(false);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   const canPlayGame = Boolean(registrationSummary) || Boolean(hasActiveRetry);
   const userHasAttempt = useMemo(() => {
@@ -877,6 +876,16 @@ export default function FeudPublic() {
     setRegistrationError(null);
   };
 
+  const handleNextImage = (e) => {
+    e?.stopPropagation();
+    setCurrentImageIndex((prev) => (prev + 1) % mediaItems.length);
+  };
+
+  const handlePrevImage = (e) => {
+    e?.stopPropagation();
+    setCurrentImageIndex((prev) => (prev === 0 ? mediaItems.length - 1 : prev - 1));
+  };
+  
   // Handle closed FEUD display
   if (feud?.status === "closed") {
     return (
@@ -892,150 +901,153 @@ export default function FeudPublic() {
     );
   }
 
+  const currentMedia = mediaItems[currentImageIndex];
+
   return (
-    <div style={auroraStyle || undefined} className="relative overflow-hidden min-h-screen bg-transparent">
-      <AuroraBackground className="opacity-80 z-0" />
+    <div className="relative overflow-hidden min-h-screen bg-neutral-950 text-white selection:bg-amber-400 selection:text-black">
+      
+      {/* IMMERSIVE HERO HEADER */}
+      <div className="relative w-full h-screen min-h-[800px] flex flex-col">
+        
+        {/* Background Layer */}
+        <div className="absolute inset-0 z-0 bg-neutral-900">
+           <AnimatePresence mode="popLayout">
+             {currentMedia ? (
+               <motion.div
+                 key={currentMedia.key}
+                 initial={{ opacity: 0 }}
+                 animate={{ opacity: 1 }}
+                 exit={{ opacity: 0 }}
+                 transition={{ duration: 1 }}
+                 className="absolute inset-0"
+               >
+                 {currentMedia.isVideo ? (
+                   <video src={currentMedia.url} className="w-full h-full object-cover" autoPlay loop muted playsInline />
+                 ) : (
+                   <img src={currentMedia.url} className="w-full h-full object-cover" alt="Background" />
+                 )}
+               </motion.div>
+             ) : (
+               <div className="absolute inset-0 bg-neutral-900" />
+             )}
+           </AnimatePresence>
 
-      {/* Header */}
-      <div className="relative z-10 bg-transparent sticky top-0">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex items-center justify-between">
-            <img src="/feud-logo.png" alt="Feud" className="h-20 w-auto" />
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/20 px-3 py-1 text-xs font-medium text-gray-600">
-                <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                Live Feud
-              </span>
-            </div>
-          </div>
+           {/* Gradient Overlays for Readability */}
+           <div className="absolute inset-0 bg-gradient-to-r from-neutral-950 via-neutral-950/40 to-neutral-950/90" />
+           <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-transparent to-neutral-950/50" />
         </div>
-      </div>
 
+        {/* Navigation / Top Bar */}
+        <header className="relative z-50 w-full max-w-[1400px] mx-auto px-6 py-8 flex items-center justify-between">
+           <div className="flex items-center gap-4">
+              <img src="/feud-logo.png" alt="FEUD" className="h-12 sm:h-16 w-auto brightness-0 invert opacity-90" />
+           </div>
+           
+           <nav className="hidden lg:flex items-center gap-8 text-xs font-bold tracking-[0.2em] uppercase text-white/70">
+              <a href="#" className="hover:text-amber-400 transition-colors">Home</a>
+              <a href="#" className="hover:text-amber-400 transition-colors">About</a>
+              <span className="text-amber-400 cursor-default">Live Feud</span>
+              <a href="#" className="hover:text-amber-400 transition-colors">Contact</a>
+           </nav>
 
+           <div className="lg:hidden">
+              {/* Mobile menu trigger could go here */}
+           </div>
+        </header>
 
-      {/* Top Container - Light Theme */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-12 sm:pb-24">
-        {error && <div className="mt-6"><ErrorAlert error={error} /></div>}
-        {loading && <Loading />}
-
-        {!loading && feud && (
-          <div className="space-y-12">
-            {/* Hero Product Section */}
-            <div className="relative bg-transparent rounded-3xl shadow-none overflow-hidden">
-              <div className="relative grid grid-cols-1 gap-0">
-                {/* Left: Media Gallery */}
-                <div className="p-4 sm:p-6 lg:p-12 bg-transparent max-w-3xl mx-auto w-full">
-                  {mediaItems.length > 0 ? (
-                    <div className="space-y-6">
-                      {/* Title above media */}
-                      <div className="text-center max-w-3xl mx-auto">
-                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-transparent text-gray-700 mb-3">
-                          {feud.status === "active" ? "Live Now" : feud.status}
-                        </span>
-                        <h1 className="text-3xl sm:text-4xl lg:text-6xl font-bold text-gray-900 leading-tight">
-                          {feud.title}
-                        </h1>
-                      </div>
-                      {mediaItems.length > 0 && (
-                        <HorizontalImageStack
-                          items={mediaItems}
-                          className="mx-auto w-full max-w-4xl"
-                        />
-                      )}
-                      <p className="text-sm sm:text-base lg:text-lg text-gray-600 leading-relaxed text-center">
-                        {feud.description || "Enter this Feud for a chance to win this incredible prize!"}
-                      </p>
+        {/* Hero Content Grid */}
+        <div className="relative z-40 flex-1 w-full max-w-[1400px] mx-auto px-6 grid lg:grid-cols-2 gap-12 items-center">
+            
+            {/* Left Side - Mainly clear for the background subject */}
+            <div className="hidden lg:block h-full relative group">
+                {/* Slider Controls */}
+                 {mediaItems.length > 1 && (
+                    <div className="absolute bottom-12 left-0 flex gap-4">
+                        <button 
+                          onClick={handlePrevImage}
+                          className="w-12 h-12 rounded-full border border-white/20 flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 hover:border-amber-400 transition-all"
+                        >
+                          <ChevronLeft className="w-5 h-5" />
+                        </button>
+                        <button 
+                          onClick={handleNextImage}
+                          className="w-12 h-12 rounded-full border border-white/20 flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 hover:border-amber-400 transition-all"
+                        >
+                          <ChevronRight className="w-5 h-5" />
+                        </button>
                     </div>
-                  ) : (
-                    <div className="aspect-square rounded-xl bg-transparent border border-white/10 flex items-center justify-center">
-                      <div className="text-center">
-                        <div className="text-gray-500 text-sm font-medium">No media available</div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Right: Product Info */}
-                <div className="flex flex-col max-w-3xl mx-auto text-center w-full">
-                  <InfiniteGridBackground className="rounded-3xl bg-white/80 backdrop-blur-sm shadow-sm p-4 sm:p-6 lg:p-12">
-                    <div className="flex-1 space-y-8">
-                    
-                    {/* Specifications */}
-                    {((Array.isArray(feud.item_specifics) && feud.item_specifics.length > 0) || sellerProfile?.about) && (
-                      <div className="space-y-4">
-                        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-500">Specifications</h3>
-
-                        {/* Seller username (about moved down into the Seller Info block) */}
-
-                        <div className="grid grid-cols-2 gap-4">
-                          {feud.item_specifics.map((item, idx) => (
-                            <div
-                              key={item.id || idx}
-                              className="rounded-xl p-4 bg-transparent backdrop-blur-0 shadow-none"
-                            >
-                              <div className="text-xs font-medium text-gray-500 mb-1">{item.label || "Label"}</div>
-                              <div className="text-sm font-semibold text-gray-900">{item.value || "--"}</div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Meta Info */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 py-6">
-                      <div className="text-center">
-                        <div className="text-2xl font-bold text-gray-900">{playersCount || 0}</div>
-                        <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Players</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-2xl font-bold text-emerald-600">
-                          ${Number(feud?.entry_fee_usd || 0).toLocaleString()}
-                        </div>
-                        <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Entry Fee</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-sm font-semibold text-gray-900">{formatDateTime(feud.end_time)}</div>
-                        <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Ends</div>
-                      </div>
-                    </div>
-
-                    {/* Trust row */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm text-gray-600">
-                      <div className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-gray-400" /> Secure checkout</div>
-                      <div className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-gray-400" /> Referral retries available</div>
-                      <div className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-gray-400" /> Hosted by seller</div>
-                    </div>
-
-                    {/* Seller Info */}
-                    <div className="flex items-center gap-4 p-4 rounded-xl bg-transparent backdrop-blur-0 shadow-none">
-                      {sellerProfile?.avatar ? (
-                        <img
-                          src={sellerProfile.avatar}
-                          alt={sellerProfile.username || sellerProfile.name || "host"}
-                          className="h-24 w-24 rounded-full object-cover shadow-lg border-2 border-white/20"
-                        />
-                      ) : (
-                        <div className="h-24 w-24 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold text-4xl shadow-lg">
-                          {(sellerProfile.username || sellerProfile.name || "?")[0].toUpperCase()}
-                        </div>
-                      )}
-                      <div className="flex-1">
-                        <div className="text-xs text-gray-500">Hosted by</div>
-                        <div className="text-2xl font-extrabold text-gray-900">
-                          {sellerProfile.username || sellerProfile.name || "Anonymous"}
-                        </div>
-                        {sellerProfile?.about ? (
-                          <div className="mt-2 text-sm text-gray-500 font-serif italic tracking-wide">{`"${sellerProfile.about}"`}</div>
-                        ) : null}
-                      </div>
-                    </div>
-                    </div>
-                  </InfiniteGridBackground>
-                </div>
-              </div>
+                 )}
             </div>
-          </div>
-        )}
+
+            {/* Right Side - Specs & Typography */}
+            <div className="flex flex-col justify-center items-end text-right space-y-8 pb-12 lg:pb-0">
+                {error && <div className="w-full text-right"><ErrorAlert error={error} /></div>}
+                
+                {loading ? (
+                   <div className="w-full flex justify-end"><Loading /></div>
+                ) : feud && (
+                  <>
+                    {/* Feud Status Badge (small) */}
+                     <div className="inline-flex items-center gap-2 px-3 py-1 bg-amber-400/10 border border-amber-400/20 text-amber-400 text-[10px] font-bold uppercase tracking-widest rounded-sm">
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                        {feud?.status === 'active' ? 'Live Now' : feud?.status}
+                     </div>
+
+                    {/* Main Title - Huge & Italic */}
+                    <h1 className="text-5xl sm:text-7xl lg:text-8xl font-black uppercase italic tracking-tighter leading-[0.85] text-white">
+                      {feud?.title?.split(" ").map((word, i) => (
+                        <span key={i} className="block">{word}</span>
+                      ))}
+                      {/* Fallback if no title */}
+                      {!feud?.title && <span className="block text-white/20">FEUD TITLE</span>}
+                    </h1>
+
+                    {/* Short Description */}
+                    <p className="text-lg text-gray-400 max-w-md font-light leading-relaxed">
+                       {feud?.description || "Compete for glory in this exclusive event."}
+                    </p>
+
+                    {/* Action CTA */}
+                    <motion.button
+                       whileHover={{ scale: 1.02 }}
+                       whileTap={{ scale: 0.98 }}
+                       onClick={handlePlayNowClick}
+                       className="bg-amber-400 text-black px-10 py-4 font-bold uppercase tracking-[0.15em] hover:bg-white transition-colors shadow-[0_0_30px_rgba(251,191,36,0.2)]"
+                    >
+                       Enter Feud
+                    </motion.button>
+                    
+                    <div className="w-full max-w-md h-px bg-white/10 my-6" />
+
+                    {/* Specs Overlay - As requested "sitting on top of it on the right side" */}
+                    <div className="grid grid-cols-2 gap-x-8 gap-y-4 w-full max-w-lg">
+                      {feud?.item_specifics?.slice(0, 4).map((spec, i) => (
+                        <div key={i} className="text-right"> 
+                           <div className="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-1">{spec.label}</div>
+                           <div className="text-lg font-bold text-white font-mono">{spec.value}</div>
+                        </div>
+                      ))}
+                      
+                      {/* Price / Entry Fee Highlight */}
+                       <div className="text-right"> 
+                           <div className="text-[10px] uppercase tracking-widest text-amber-400/80 font-bold mb-1">Entry</div>
+                           <div className="text-lg font-bold text-amber-400 font-mono">
+                             ${Number(feud?.entry_fee_usd || 0).toLocaleString()}
+                           </div>
+                        </div>
+
+                        {/* Players Count */}
+                       <div className="text-right"> 
+                           <div className="text-[10px] uppercase tracking-widest text-emerald-400/80 font-bold mb-1">Players</div>
+                           <div className="text-lg font-bold text-emerald-400 font-mono">
+                             {playersCount}
+                           </div>
+                        </div>
+                   </div>
+                  </>
+                )}
+            </div>
+        </div>
       </div>
 
       {!loading && feud && (
