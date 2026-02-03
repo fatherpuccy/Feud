@@ -282,13 +282,14 @@ query stripe_webhook verb=POST {
         }
       
         // Update feud with new player count and revenue
+        // Use feud's entry_fee_currency since all players pay in that currency
         db.edit feud {
           field_name = "id"
           field_value = $feud_id
           data = {
             players_count   : $paid_player_count
             revenue_amount  : $total_feud_revenue
-            revenue_currency: $currency_info.currency
+            revenue_currency: $feud_record.entry_fee_currency|first_notnull:$currency_info.currency
           }
         } as $updated_feud
       

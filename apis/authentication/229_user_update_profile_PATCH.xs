@@ -14,7 +14,7 @@ query "user/update_profile" verb=PATCH {
     text state_region? filters=trim
     text postal_code? filters=trim
     text about_me? filters=trim
-    image profile_picture?
+    json profile_picture?
   }
 
   stack {
