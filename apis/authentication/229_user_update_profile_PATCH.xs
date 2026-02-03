@@ -1,4 +1,4 @@
-// Updates the authenticated user's profile details (text fields only).
+// Updates the authenticated user's profile details including profile picture.
 query "user/update_profile" verb=PATCH {
   api_group = "Authentication"
   auth = "user"
@@ -14,6 +14,7 @@ query "user/update_profile" verb=PATCH {
     text state_region? filters=trim
     text postal_code? filters=trim
     text about_me? filters=trim
+    image profile_picture?
   }
 
   stack {
@@ -36,6 +37,7 @@ query "user/update_profile" verb=PATCH {
         state_region        : $input.state_region|first_notnull:$existing_user.state_region
         postal_code         : $input.postal_code|first_notnull:$existing_user.postal_code
         about_me            : $input.about_me|first_notnull:$existing_user.about_me
+        profile_picture     : $input.profile_picture|first_notnull:$existing_user.profile_picture
       }
     } as $user
   }
