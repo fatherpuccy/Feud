@@ -4,7 +4,7 @@ import { MoreVertical, ExternalLink, Copy, Check, X, Pencil, Trash2, Upload } fr
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
-import { feudCancel, feudGetList, feudGetVisitSummary, feudUpdate, feudDelete, gameLibraryGetById, gameLibraryList } from "../api/feudMarketplaceService";
+import { feudCancel, feudGetList, feudGetVisitSummary, feudUpdate, feudDelete, gameLibraryGetById, gameLibraryList, uploadFile } from "../api/feudMarketplaceService";
 import { authenticationUserUpdateProfilePATCH } from "../api/authenticationService";
 import { feudGamingPlatformUploadPOST } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
@@ -64,6 +64,17 @@ const getClosedTimeMs = (feud) => {
 };
 
 const normalizeStatus = (status) => (status || "").toLowerCase();
+
+const normalizeAttachment = (attachment) => {
+  if (!attachment || typeof attachment !== "object") return null;
+  const next = { ...attachment };
+  if (next.size != null) {
+    const rawSize = String(next.size).replace(/,/g, "").trim();
+    const sizeValue = Number(rawSize);
+    next.size = Number.isFinite(sizeValue) ? sizeValue : 0;
+  }
+  return next;
+};
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -287,39 +298,36 @@ const completedFeudsDisplay = useMemo(() => {
     setUploadingAvatar(true);
 
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      console.log("Uploading file:", file.name);
-      const uploaded = await feudGamingPlatformUploadPOST({ data: formData });
-      console.log("Upload response:", uploaded);
+      const uploaded = await uploadFile(file);
+      const rawUpload =
+        uploaded?.uploaded ||
+        uploaded?.data?.uploaded ||
+        uploaded?.data ||
+        uploaded?.response?.result ||
+        uploaded?.result ||
+        uploaded;
+      const raw = Array.isArray(rawUpload) ? rawUpload[0] : rawUpload;
 
-      // Xano returns the attachment object directly
-      const raw = uploaded;
-      const url = raw?.url || raw?.path;
-      console.log("Extracted URL:", url);
-      
-      if (!url) {
-        throw new Error("Upload failed - no URL returned. Response: " + JSON.stringify(uploaded));
-      }
-
-      // Build attachment object for storage
-      const attachment = {
+      const resolvedUrl = resolveImageUrl(raw?.url || raw?.path || raw?.Location || raw?.signed_url || raw?.signedUrl || raw);
+      const attachment = normalizeAttachment({
+        ...raw,
         access: raw?.access || "public",
-        path: raw?.path || url,
-        name: raw?.name || file.name,
-        type: raw?.type || "image",
-        size: raw?.size || file.size,
-        mime: raw?.mime || file.type || "image/jpeg",
-        meta: raw?.meta || {},
-        url: url,
-      };
-      console.log("Built attachment:", attachment);
+        path: raw?.path || raw?.url || raw?.Location,
+        name: raw?.name || raw?.filename || file.name,
+        type: raw?.type || (file.type?.startsWith("image/") ? "image" : "file"),
+        size: raw?.size ?? raw?.fileSize ?? raw?.filesize ?? raw?.length ?? file.size,
+        mime: raw?.mime || raw?.mimetype || file.type || "image/jpeg",
+        meta: typeof raw?.meta === "object" && raw?.meta !== null ? raw.meta : {},
+        url: resolvedUrl || raw?.url || raw?.path || raw?.Location,
+      });
+
+      if (!attachment || (!attachment.url && !attachment.path)) {
+        throw new Error("Upload failed - no URL/path returned.");
+      }
 
       // Update profile with new picture
       const payload = buildProfilePayloadFromUser(user, { profile_picture: attachment });
-      console.log("Profile update payload:", payload);
       const updateResult = await authenticationUserUpdateProfilePATCH({ data: payload });
-      console.log("Profile update result:", updateResult);
       
       // Optimistic update
       if (setUser) {
