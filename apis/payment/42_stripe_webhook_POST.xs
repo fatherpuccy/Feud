@@ -251,6 +251,48 @@ query stripe_webhook verb=POST {
           }
         }
       
+        // Update feud's players_count and revenue totals
+        db.get feud {
+          field_name = "id"
+          field_value = $feud_id
+        } as $feud_record
+      
+        // Count all paid players for this feud
+        db.query feud_entry {
+          where = $db.feud_entry.feud_id == $feud_id && $db.feud_entry.status == "paid"
+          return = {type: "count"}
+        } as $paid_player_count
+      
+        // Calculate total revenue for this feud in its entry fee currency
+        db.query feud_payment {
+          where = $db.feud_payment.feud_id == $feud_id && ($db.feud_payment.status == "held" || $db.feud_payment.status == "released")
+          return = {type: "list", paging: {page: 1, per_page: 1000}}
+        } as $all_payments
+      
+        var $total_feud_revenue {
+          value = 0
+        }
+      
+        foreach ($all_payments.items ?? $all_payments ?? []) {
+          each as $pmt {
+            var.update $total_feud_revenue {
+              value = $total_feud_revenue + ($pmt.amount|first_notnull:0)
+            }
+          }
+        }
+      
+        // Update feud with new player count and revenue
+        // Use feud's entry_fee_currency since all players pay in that currency
+        db.edit feud {
+          field_name = "id"
+          field_value = $feud_id
+          data = {
+            players_count   : $paid_player_count
+            revenue_amount  : $total_feud_revenue
+            revenue_currency: $feud_record.entry_fee_currency|first_notnull:$currency_info.currency
+          }
+        } as $updated_feud
+      
         return {
           value = "Payment recorded successfully."
         }
