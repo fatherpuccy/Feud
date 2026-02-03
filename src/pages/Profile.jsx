@@ -185,8 +185,6 @@ export default function Profile() {
   const buildProfilePayloadFromUser = (u, overrides = {}) => {
     if (!u) return { ...overrides };
     return {
-      email: u.email ?? "",
-      username: u.username ?? "",
       first_name: u.first_name ?? "",
       last_name: u.last_name ?? "",
       phone: u.phone ?? "",
@@ -196,6 +194,7 @@ export default function Profile() {
       city: u.city ?? "",
       state_region: u.state_region ?? "",
       postal_code: u.postal_code ?? "",
+      about_me: u.about_me ?? "",
       profile_picture: u.profile_picture ?? null,
       ...overrides,
     };
@@ -281,6 +280,7 @@ const completedFeudsDisplay = useMemo(() => {
       const formData = new FormData();
       formData.append("file", file);
       const uploaded = await feudGamingPlatformUploadPOST({ data: formData });
+      console.log("Upload response:", uploaded);
 
       // Xano image fields expect a full attachment object
       const rawUpload =
@@ -291,6 +291,7 @@ const completedFeudsDisplay = useMemo(() => {
         uploaded?.result ||
         uploaded;
       const raw = Array.isArray(rawUpload) ? rawUpload[0] : rawUpload;
+      console.log("Raw attachment:", raw);
 
       const path = raw?.path || raw?.url || raw?.Location || raw?.Key;
       const attachment = {
@@ -303,13 +304,16 @@ const completedFeudsDisplay = useMemo(() => {
         meta: typeof raw?.meta === "object" && raw?.meta !== null ? raw.meta : {},
         url: raw?.url || raw?.path || raw?.Location,
       };
+      console.log("Built attachment:", attachment);
 
       if (!attachment.path) {
         throw new Error("Upload response missing path");
       }
 
       const payload = buildProfilePayloadFromUser(user, { profile_picture: attachment });
-      await authenticationUserUpdateProfilePATCH({ data: payload });
+      console.log("Profile update payload:", payload);
+      const updateResult = await authenticationUserUpdateProfilePATCH({ data: payload });
+      console.log("Profile update result:", updateResult);
       // optimistic update so avatar updates instantly in UI
       try {
         if (setUser) {
@@ -318,7 +322,7 @@ const completedFeudsDisplay = useMemo(() => {
       } catch (_) {}
       await refresh();
     } catch (e) {
-      console.error(e);
+      console.error("Avatar update error:", e);
       setAvatarError(e?.message || "Failed to update profile picture");
     } finally {
       setUploadingAvatar(false);
@@ -509,7 +513,10 @@ const completedFeudsDisplay = useMemo(() => {
         };
 
         const allStatuses = Array.from(new Set([...ACTIVE_STATUSES, ...CLOSED_STATUSES]));
-        const statusPromises = allStatuses.map((status) => feudGetList({ user_id: user.id, status, page: 1, per_page: 100 }));
+        // Use Promise.allSettled to avoid failing on individual status query errors
+        const statusPromises = allStatuses.map((status) => 
+          feudGetList({ user_id: user.id, status, page: 1, per_page: 100 }).catch(() => [])
+        );
         const totalCountPromise = feudGetList({ user_id: user.id, page: 1, per_page: 1 }).catch(() => null);
 
         const [results, totalResponse] = await Promise.all([
@@ -583,7 +590,7 @@ const completedFeudsDisplay = useMemo(() => {
 
         let visits = [];
         try {
-        const resVisits = await feudGetVisitSummary({ user_id: user.id });
+          const resVisits = await feudGetVisitSummary({ user_id: user.id });
           const rows = Array.isArray(resVisits) ? resVisits : resVisits?.items ?? [];
           visits = rows.map((row) => {
             const feudId = row.feud_id || row.id;
@@ -593,7 +600,9 @@ const completedFeudsDisplay = useMemo(() => {
               `Feud #${feudId || row.id || ""}`;
             return { feud_id: feudId, visits: visitsCount, title };
           });
-        } catch (_) {
+        } catch (visitError) {
+          // Silently handle visit summary errors - don't fail the whole analytics
+          console.warn("Failed to load visit summary:", visitError);
           visits = [];
         }
 
@@ -1207,7 +1216,7 @@ const completedFeudsDisplay = useMemo(() => {
                           <div className="mt-1 flex flex-wrap gap-4 text-xs font-medium">
                               <span className="text-blue-700">Players: {feud.players_count ?? 0}</span>
                               <span className="text-green-700">
-                                Revenue: {formatMoney(feud.revenue_amount ?? 0, feud.revenue_currency || "usd")}
+                                Revenue: {formatMoney(feud.revenue_amount ?? 0, feud.revenue_currency || feud.entry_fee_currency || "usd")}
                               </span>
                             </div>
                           {filter.id === "active" && (
