@@ -86,7 +86,7 @@ Tracks money movement for a feud entry.
 - feud_id (FK -> Feud)
 - entry_id (FK -> FeudEntry)
 - user_id (FK -> UserProfile)
-- amount_usd (decimal, default 6.00)
+- amount (decimal)
 - status (enum: authorized, held, released, refunded, failed)
 - provider (string, default: stripe_connect)
 - provider_ref (string)
@@ -97,9 +97,9 @@ Tracks money movement for a feud entry.
 - id
 - feud_id (FK -> Feud)
 - seller_user_id (FK -> UserProfile)
-- total_collected_usd (decimal)
-- platform_fee_usd (decimal)
-- seller_amount_usd (decimal)
+- total_collected (decimal)
+- platform_fee (decimal)
+- seller_amount (decimal)
 - status (enum: pending, released, failed)
 - provider (string, default: stripe_connect)
 - provider_ref (string)
@@ -119,7 +119,7 @@ Opened by winner if item not delivered or dispute raised.
 
 ## Derived / Computed Fields
 - Feud.end_time = Feud.start_time + PLAY_WINDOW_HOURS
-- Feud.total_collected_usd = sum(FeudPayment.amount_usd where status in [held, released])
+- Feud.total_collected = sum(FeudPayment.amount where status in [held, released])
 - FeudEntry.best_time_ms = min(FeudAttempt.time_ms for that entry)
 - Feud.winner_user_id = user with lowest best_time_ms after end_time
 

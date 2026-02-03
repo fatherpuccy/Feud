@@ -107,33 +107,11 @@ query finalize_game_prizes verb=POST {
         source    : "feud_platform_fee"
       }
     } as $platform_revenue_record
-  
-    var $total_collected_usd_value {
-      value = null
-    }
-  
-    var $platform_cut_usd_value {
-      value = null
-    }
-  
-    conditional {
-      if ($currency_info.currency == "usd") {
-        var.update $total_collected_usd_value {
-          value = $total_collected
-        }
-      
-        var.update $platform_cut_usd_value {
-          value = $platform_cut
-        }
-      }
-    }
   }
 
   response = {
     feud_id                   : $feud.id
-    total_collected_usd       : $total_collected_usd_value
     platform_fee_percent      : $fee_percent
-    platform_cut_usd          : $platform_cut_usd_value
     total_collected           : $total_collected
     platform_cut              : $platform_cut
     currency                  : $currency_info.currency

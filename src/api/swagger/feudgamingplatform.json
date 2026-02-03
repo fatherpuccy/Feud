@@ -1006,10 +1006,6 @@
                                                                                                                                                                                      "format":  "int64",
                                                                                                                                                                                      "description":  ""
                                                                                                                                                                                  },
-                                                                                                                                                               "revenue_usd":  {
-                                                                                                                                                                                   "type":  "number",
-                                                                                                                                                                                   "description":  ""
-                                                                                                                                                                               },
                                                                                                                                                                "revenue_amount":  {
                                                                                                                                                                                        "type":  "number",
                                                                                                                                                                                        "description":  ""
@@ -1572,10 +1568,6 @@
                                                                                                                                                                                                                           "format":  "int64",
                                                                                                                                                                                                                           "description":  ""
                                                                                                                                                                                                                       },
-                                                                                                                                                                                                    "revenue_usd":  {
-                                                                                                                                                                                                                        "type":  "number",
-                                                                                                                                                                                                                        "description":  ""
-                                                                                                                                                                                                                    },
                                                                                                                                                                                                     "revenue_amount":  {
                                                                                                                                                                                                                             "type":  "number",
                                                                                                                                                                                                                             "description":  ""

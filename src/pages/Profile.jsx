@@ -19,14 +19,48 @@ const STATUS_FILTERS = [
   { id: "analytics", label: "Analytics", statuses: [] },
 ];
 
-const getEndTimeMs = (feud) => {
-  if (!feud?.end_time) return null;
-  const numeric = Number(feud.end_time);
+const parseTimeMs = (value) => {
+  if (value == null) return null;
+  const numeric = Number(value);
   if (!Number.isNaN(numeric) && numeric > 0) {
     return numeric > 1e12 ? numeric : numeric * 1000;
   }
-  const parsed = new Date(feud.end_time).getTime();
+  const parsed = new Date(value).getTime();
   return Number.isNaN(parsed) ? null : parsed;
+};
+
+const getEndTimeMs = (feud) => parseTimeMs(feud?.end_time);
+
+const getCreatedTimeMs = (feud) => {
+  if (!feud) return 0;
+  const candidates = [feud.created_at, feud.start_time, feud.updated_at, feud.published_at, feud.created];
+  for (const value of candidates) {
+    const parsed = parseTimeMs(value);
+    if (parsed != null) return parsed;
+  }
+  const fallbackId = Number(feud.id);
+  return Number.isNaN(fallbackId) ? 0 : fallbackId;
+};
+
+const getClosedTimeMs = (feud) => {
+  if (!feud) return 0;
+  const candidates = [
+    feud.completed_at,
+    feud.cancelled_at,
+    feud.ended_at,
+    feud.closed_at,
+    feud.completed_time,
+    feud.cancelled_time,
+  ];
+  for (const value of candidates) {
+    const parsed = parseTimeMs(value);
+    if (parsed != null) return parsed;
+  }
+  const endMs = getEndTimeMs(feud);
+  if (endMs != null) return endMs;
+  const updatedMs = parseTimeMs(feud.updated_at);
+  if (updatedMs != null) return updatedMs;
+  return getCreatedTimeMs(feud);
 };
 
 const normalizeStatus = (status) => (status || "").toLowerCase();
@@ -171,8 +205,7 @@ export default function Profile() {
   const revenueTotalsByCurrency = useMemo(() => {
     const stored = user?.total_revenue_by_currency;
     if (stored && typeof stored === "object") return stored;
-    const fallbackUsd = Number(user?.total_revenue_usd ?? user?.total_revenue ?? 0);
-    return { usd: fallbackUsd };
+    return {};
   }, [user]);
   const totalRevenueUsd = useMemo(
     () => Number(revenueTotalsByCurrency?.usd ?? 0),
@@ -447,7 +480,12 @@ const completedFeudsDisplay = useMemo(() => {
           // Filter out any locally-hidden IDs so deleted items remain hidden across reloads
           const hidden = readHiddenIds();
           const filtered = nextFeuds.filter((f) => !(f && f.id != null && hidden.has(String(f.id))));
-          setFeuds(filtered);
+          const sorted = [...filtered].sort((a, b) => {
+            if (filter.id === "closed") return getClosedTimeMs(b) - getClosedTimeMs(a);
+            if (filter.id === "active") return getCreatedTimeMs(b) - getCreatedTimeMs(a);
+            return 0;
+          });
+          setFeuds(sorted);
         }
       } catch (err) {
         if (!cancelled) setError(err);
@@ -486,19 +524,13 @@ const completedFeudsDisplay = useMemo(() => {
         const totalRevenue = merged.reduce((sum, f) => {
           const currency = normalizeCurrency(f.revenue_currency || "usd");
           if (currency !== "usd") return sum;
-          return sum + (Number(f.revenue_amount ?? f.revenue_usd) || 0);
+        return sum + (Number(f.revenue_amount) || 0);
         }, 0);
         const totalPlayers = merged.reduce((sum, f) => sum + (Number(f.players_count) || 0), 0);
-        const totalAds = merged.reduce((sum, f) => sum + (Number(f.ad_revenue_usd || f.ads_revenue) || 0), 0);
+        const totalAds = merged.reduce((sum, f) => sum + (Number(f.ads_revenue) || 0), 0);
 
         const originalPrices = merged
-          .map((f) => {
-            const currency = normalizeCurrency(f.entry_fee_currency || "usd");
-            if (currency !== "usd") return null;
-            return Number(
-              f.original_price_usd || f.price_usd || f.item_price_usd || f.entry_fee_amount || 0
-            );
-          })
+          .map((f) => Number(f.entry_fee_amount || 0))
           .filter(Boolean);
         const avgOriginalPrice = originalPrices.length ? originalPrices.reduce((s, v) => s + v, 0) / originalPrices.length : 0;
 
@@ -524,9 +556,9 @@ const completedFeudsDisplay = useMemo(() => {
           const created = f.created_at || f.start_time || f.updated_at || f.published_at;
           const d = created ? new Date(created) : null;
           const revenueCurrency = normalizeCurrency(f.revenue_currency || "usd");
-          const revenue = revenueCurrency === "usd" ? Number(f.revenue_amount ?? f.revenue_usd) || 0 : 0;
+          const revenue = revenueCurrency === "usd" ? Number(f.revenue_amount) || 0 : 0;
           const players = Number(f.players_count) || 0;
-          const ads = Number(f.ad_revenue_usd || f.ads_revenue) || 0;
+          const ads = Number(f.ads_revenue) || 0;
           if (d && !Number.isNaN(d.getTime())) {
             const monthKey = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
             monthMap[monthKey] = monthMap[monthKey] || { revenue: 0, feuds: 0, players: 0, ads: 0, label: d.toLocaleString(undefined, { month: "short", year: "numeric" }) };
@@ -1180,7 +1212,7 @@ const completedFeudsDisplay = useMemo(() => {
                           <div className="mt-1 flex flex-wrap gap-4 text-xs font-medium">
                               <span className="text-blue-700">Players: {feud.players_count ?? 0}</span>
                               <span className="text-green-700">
-                                Revenue: {formatMoney(feud.revenue_amount ?? feud.revenue_usd ?? 0, feud.revenue_currency || "usd")}
+                                Revenue: {formatMoney(feud.revenue_amount ?? 0, feud.revenue_currency || "usd")}
                               </span>
                             </div>
                           {filter.id === "active" && (
