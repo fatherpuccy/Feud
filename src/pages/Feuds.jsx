@@ -4,6 +4,7 @@ import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { feudGetList, gameLibraryList } from "../api/feudMarketplaceService";
 import resolveImageUrl from "../lib/resolveImageUrl";
+import { formatMoney } from "../lib/money";
 
 const formatDateTime = (value) => {
   if (!value) return "TBA";
@@ -180,7 +181,10 @@ export default function Feuds() {
                   <div className="text-sm text-gray-600 line-clamp-2 mt-1">{feud?.description || "No description yet."}</div>
                   <div className="mt-4 flex items-center justify-between text-xs text-gray-500">
                     <span>Starts: {formatDateTime(feud?.start_time)}</span>
-                    <span>Entry: ${Number(feud?.entry_fee_usd ?? 6).toFixed(2)}</span>
+                    <span>
+                      Entry:{" "}
+                      {formatMoney(feud?.entry_fee_amount ?? 0, feud?.entry_fee_currency || "usd")}
+                    </span>
                   </div>
                 </div>
               </Link>

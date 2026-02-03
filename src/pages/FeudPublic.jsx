@@ -29,6 +29,7 @@ import AuroraBackground from "../components/AuroraBackground";
 import { HoverBorderGradient } from "../components/ui/hover-border-gradient";
 import { HorizontalImageStack } from "../components/ui/horizontal-image-stack";
 import { InfiniteGridBackground } from "../components/ui/infinite-grid-background";
+import { formatMoney, normalizeCurrency } from "../lib/money";
 
 
 const formatDateTime = (value) => {
@@ -916,7 +917,7 @@ export default function FeudPublic() {
                       </div>
                       <div className="text-center">
                         <div className="text-2xl font-bold text-emerald-600">
-                          ${Number(feud?.entry_fee_usd || 0).toLocaleString()}
+                          {formatMoney(feud?.entry_fee_amount ?? 0, feud?.entry_fee_currency || "usd")}
                         </div>
                         <div className="text-xs text-gray-500 uppercase tracking-wide mt-1">Entry Fee</div>
                       </div>
@@ -1280,7 +1281,7 @@ export default function FeudPublic() {
                     {!registrationSummary && (
                       <div className="inline-flex items-center gap-3 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-5 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-emerald-200">
                         <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                        Entry Fee ${Number(feud?.entry_fee_usd || 0).toLocaleString()}
+                        Entry Fee {formatMoney(feud?.entry_fee_amount ?? 0, feud?.entry_fee_currency || "usd")}
                       </div>
                     )}
 
@@ -1710,7 +1711,8 @@ export default function FeudPublic() {
         open={checkoutOpen}
         onClose={() => setCheckoutOpen(false)}
         feudId={feud?.id}
-        entryFee={feud?.entry_fee_usd}
+        entryFee={feud?.entry_fee_amount}
+        entryFeeCurrency={normalizeCurrency(feud?.entry_fee_currency || "usd")}
         registrationDetails={registration}
         onPurchased={handlePurchaseSuccess}
       />

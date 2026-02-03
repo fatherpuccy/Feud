@@ -67,6 +67,34 @@ query stripe_webhook verb=POST {
           value = $intent.metadata.referrer_code_used
         }
       
+        function.run "payment/normalize_currency" {
+          input = {currency: $intent.currency}
+        } as $currency_info
+      
+        var $currency_multiplier {
+          value = 100
+        }
+      
+        conditional {
+          if ($currency_info.exponent == 0) {
+            var.update $currency_multiplier {
+              value = 1
+            }
+          }
+        }
+      
+        var $amount_major {
+          value = $intent.amount / $currency_multiplier
+        }
+      
+        conditional {
+          if ($currency_info.exponent == 2) {
+            var.update $amount_major {
+              value = ($intent.amount / $currency_multiplier)|round:2
+            }
+          }
+        }
+      
         db.get feud_payment {
           field_name = "provider_ref"
           field_value = $intent.id
@@ -79,7 +107,8 @@ query stripe_webhook verb=POST {
                 feud_id           : $feud_id
                 entry_id          : $entry_id
                 feud_player_id    : $feud_player_id
-                amount_usd        : $intent.amount / 100
+                amount            : $amount_major
+                currency          : $currency_info.currency
                 status            : "held"
                 provider_ref      : $intent.id
                 full_name         : $meta_full_name
@@ -99,7 +128,8 @@ query stripe_webhook verb=POST {
               field_value = $payment_record.id
               data = {
                 status            : "held"
-                amount_usd        : $intent.amount / 100
+                amount            : $amount_major
+                currency          : $currency_info.currency
                 full_name         : $meta_full_name
                 email             : $meta_email
                 address           : $meta_address

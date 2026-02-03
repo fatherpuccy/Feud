@@ -9,7 +9,8 @@ function "feud/update_feud" {
     json item_specifics?
     int game_id?
     timestamp end_time?
-    decimal entry_fee_usd? filters=min:0
+    decimal entry_fee_amount? filters=min:0
+    text entry_fee_currency? filters=trim
     enum status? {
       values = ["active", "completed", "cancelled"]
     }
@@ -63,8 +64,12 @@ function "feud/update_feud" {
       value = $feud.end_time
     }
   
-    var $next_entry_fee_usd {
-      value = $feud.entry_fee_usd
+    var $next_entry_fee_amount {
+      value = $feud.entry_fee_amount
+    }
+  
+    var $next_entry_fee_currency {
+      value = $feud.entry_fee_currency|first_notnull:"usd"
     }
   
     conditional {
@@ -117,16 +122,64 @@ function "feud/update_feud" {
     }
   
     conditional {
-      if ($input.entry_fee_usd != null) {
-        var.update $next_entry_fee_usd {
-          value = $input.entry_fee_usd|to_decimal
+      if ($input.entry_fee_amount != null) {
+        var.update $next_entry_fee_amount {
+          value = $input.entry_fee_amount|to_decimal
         }
       }
     }
   
-    precondition ($next_entry_fee_usd != null) {
+    // If currency is being changed, ensure no payments exist
+    var $payment_count {
+      value = 0
+    }
+  
+    db.query feud_payment {
+      where = $db.feud_payment.feud_id == $feud.id
+      return = {type: "count"}
+    } as $payment_count
+  
+    conditional {
+      if ($input.entry_fee_currency != null && $input.entry_fee_currency != "") {
+        function.run "payment/normalize_currency" {
+          input = {currency: $input.entry_fee_currency}
+        } as $currency_info
+      
+        var $requested_currency {
+          value = $currency_info.currency
+        }
+      
+        conditional {
+          if ($requested_currency != $next_entry_fee_currency) {
+            precondition ($payment_count == 0) {
+              error_type = "inputerror"
+              error = "Currency cannot be changed after payments exist"
+            }
+          
+            var.update $next_entry_fee_currency {
+              value = $requested_currency
+            }
+          }
+        }
+      }
+    }
+  
+    precondition ($next_entry_fee_amount != null) {
       error_type = "inputerror"
       error = "Entry fee must be numeric"
+    }
+  
+    function.run "payment/normalize_currency" {
+      input = {currency: $next_entry_fee_currency}
+    } as $next_currency_info
+  
+    var $next_entry_fee_amount_rounded {
+      value = $next_entry_fee_amount|round:0
+    }
+  
+    precondition ($next_currency_info.exponent != 0 || $next_entry_fee_amount == $next_entry_fee_amount_rounded) {
+      error_type = "inputerror"
+      error = "Entry fee must be a whole number for JPY"
     }
   
     db.get user {
@@ -201,16 +254,17 @@ function "feud/update_feud" {
       field_name = "id"
       field_value = $feud_id
       data = {
-        title         : $next_title
-        description   : $next_description
-        item_specifics: $next_item_specifics
-        item_media    : $next_item_media
-        game_id       : $next_game_id
-        start_time    : $feud.start_time
-        end_time      : $next_end_time
-        status        : $status
-        entry_fee_usd : $next_entry_fee_usd
-        slug          : $slug
+        title             : $next_title
+        description       : $next_description
+        item_specifics    : $next_item_specifics
+        item_media        : $next_item_media
+        game_id           : $next_game_id
+        start_time        : $feud.start_time
+        end_time          : $next_end_time
+        status            : $status
+        entry_fee_amount  : $next_entry_fee_amount
+        entry_fee_currency: $next_entry_fee_currency
+        slug              : $slug
       }
     } as $updated
   }

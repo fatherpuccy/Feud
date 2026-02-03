@@ -6,6 +6,7 @@ import { Loading } from '../components/Loading';
 import { feudCreate, feudGetById, feudUpdate, gameLibraryList, uploadFile } from '../api/feudMarketplaceService';
 import { useAuth } from '../hooks/useAuth';
 import resolveImageUrl from '../lib/resolveImageUrl';
+import { CURRENCY_OPTIONS, DEFAULT_CURRENCY, currencyHasMinorUnits, formatMoney, normalizeCurrency } from '../lib/money';
 import {
   Stepper,
   StepperDescription,
@@ -116,6 +117,7 @@ export default function CreateFeud() {
   // Step 2: Schedule & entry fee
   const [endDate, setEndDate] = useState('');
   const [entryFee, setEntryFee] = useState('');
+  const [entryFeeCurrency, setEntryFeeCurrency] = useState(DEFAULT_CURRENCY);
 
   // Step 3: (Template selection removed)
 
@@ -152,7 +154,9 @@ export default function CreateFeud() {
     const parsedEnd = data?.end_time ? new Date(data.end_time) : null;
     const endValue = parsedEnd && !Number.isNaN(parsedEnd.getTime()) ? parsedEnd.toISOString().slice(0, 16) : '';
     setEndDate(endValue);
-    setEntryFee(data?.entry_fee_usd != null ? String(data.entry_fee_usd) : '');
+    const feeAmount = data?.entry_fee_amount;
+    setEntryFee(feeAmount != null ? String(feeAmount) : '');
+    setEntryFeeCurrency(normalizeCurrency(data?.entry_fee_currency || DEFAULT_CURRENCY));
 
     const specifics = Array.isArray(data?.item_specifics) ? data.item_specifics : [];
     const normalizedSpecifics =
@@ -187,7 +191,9 @@ export default function CreateFeud() {
         const endValue =
           parsedEnd && !Number.isNaN(parsedEnd.getTime()) ? parsedEnd.toISOString().slice(0, 16) : '';
         setEndDate(endValue);
-        setEntryFee(data?.entry_fee_usd != null ? String(data.entry_fee_usd) : '');
+        const feeAmount = data?.entry_fee_amount;
+        setEntryFee(feeAmount != null ? String(feeAmount) : '');
+        setEntryFeeCurrency(normalizeCurrency(data?.entry_fee_currency || DEFAULT_CURRENCY));
         setImageFiles([]);
         setVideoFiles([]);
 
@@ -260,7 +266,16 @@ export default function CreateFeud() {
   }, [gameId]);
 
   const entryFeeValue = parseEntryFeeValue(entryFee);
-  const isEntryFeeValid = entryFeeValue != null && entryFeeValue > 0;
+  const entryFeeCurrencyNormalized = useMemo(
+    () => normalizeCurrency(entryFeeCurrency || DEFAULT_CURRENCY),
+    [entryFeeCurrency]
+  );
+  const requiresIntegerFee = useMemo(
+    () => !currencyHasMinorUnits(entryFeeCurrencyNormalized),
+    [entryFeeCurrencyNormalized]
+  );
+  const isEntryFeeValid =
+    entryFeeValue != null && entryFeeValue > 0 && (!requiresIntegerFee || Number.isInteger(entryFeeValue));
 
   const canProceedSchedule = useMemo(() => {
     return Boolean(endDate) && isEntryFeeValid && acceptedTerms;
@@ -275,12 +290,22 @@ export default function CreateFeud() {
 
   const handleEntryFeeChange = (event) => {
     const nextValue = normalizeDecimalInput(event.target.value);
+    if (requiresIntegerFee && nextValue.includes('.')) {
+      setEntryFee(nextValue.split('.')[0]);
+      return;
+    }
     setEntryFee(nextValue);
   };
 
   const canSubmit = useMemo(() => {
     return Boolean(endDate) && isEntryFeeValid && acceptedTerms && !saving;
   }, [acceptedTerms, endDate, isEntryFeeValid, saving]);
+  const entryFeeErrorMessage = useMemo(() => {
+    if (requiresIntegerFee) {
+      return `Please enter a whole-number entry fee greater than 0 (${entryFeeCurrencyNormalized.toUpperCase()}).`;
+    }
+    return `Please enter a valid entry fee greater than ${formatMoney(0, entryFeeCurrencyNormalized)}.`;
+  }, [entryFeeCurrencyNormalized, requiresIntegerFee]);
 
   const handleImageFiles = (event) => {
     const next = Array.from(event.target.files || []);
@@ -373,7 +398,7 @@ export default function CreateFeud() {
       return;
     }
     if (!isEntryFeeValid) {
-      setError(new Error('Please enter a valid entry fee greater than $0.'));
+      setError(new Error(entryFeeErrorMessage));
       setStep(2);
       return;
     }
@@ -412,7 +437,8 @@ export default function CreateFeud() {
         title: title.trim(),
         description: description,
         game_id: Number(gameId),
-        entry_fee_usd: entryFeeValue,
+        entry_fee_amount: entryFeeValue,
+        entry_fee_currency: entryFeeCurrencyNormalized,
         end_time: endTimestamp.toISOString(),
         item_specifics: itemSpecifics,
         item_media: [...existingMedia, ...uploadedMedia].map(normalizeAttachment).filter(Boolean),
@@ -841,17 +867,34 @@ export default function CreateFeud() {
             </div>
 
             <div>
-              <label className='block text-sm font-medium text-gray-700'>Entry fee (USD)</label>
-              <input
-                type='number'
-                min='1'
-                step='0.01'
-                value={entryFee}
-                onChange={handleEntryFeeChange}
-                className='mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400'
-                required
-              />
-              <p className='mt-1 text-xs text-gray-500'>Entry fee must be greater than $0.00.</p>
+              <label className='block text-sm font-medium text-gray-700'>Entry fee</label>
+              <div className='mt-1 grid gap-3 sm:grid-cols-[2fr_1fr]'>
+                <input
+                  type='number'
+                  min='1'
+                  step={requiresIntegerFee ? '1' : '0.01'}
+                  value={entryFee}
+                  onChange={handleEntryFeeChange}
+                  className='w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400'
+                  required
+                />
+                <select
+                  value={entryFeeCurrencyNormalized}
+                  onChange={(event) => setEntryFeeCurrency(event.target.value)}
+                  className='w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400'
+                >
+                  {CURRENCY_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <p className='mt-1 text-xs text-gray-500'>
+                {requiresIntegerFee
+                  ? `Entry fee must be a whole number in ${entryFeeCurrencyNormalized.toUpperCase()}.`
+                  : `Entry fee must be greater than ${formatMoney(0, entryFeeCurrencyNormalized)}.`}
+              </p>
             </div>
 
             <div className='border-t border-gray-200 pt-4'>

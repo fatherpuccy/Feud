@@ -988,10 +988,14 @@
                                                                                                                                                                                 "format":  "timestamptz",
                                                                                                                                                                                 "description":  ""
                                                                                                                                                                             },
-                                                                                                                                                               "entry_fee_usd":  {
-                                                                                                                                                                                     "type":  "number",
-                                                                                                                                                                                     "description":  ""
-                                                                                                                                                                                 },
+                                                                                                                                                               "entry_fee_amount":  {
+                                                                                                                                                                                         "type":  "number",
+                                                                                                                                                                                         "description":  ""
+                                                                                                                                                                                     },
+                                                                                                                                                               "entry_fee_currency":  {
+                                                                                                                                                                                          "type":  "string",
+                                                                                                                                                                                          "description":  ""
+                                                                                                                                                                                      },
                                                                                                                                                                "platform_fee_percent":  {
                                                                                                                                                                                             "type":  "number",
                                                                                                                                                                                             "description":  "",
@@ -1006,6 +1010,14 @@
                                                                                                                                                                                    "type":  "number",
                                                                                                                                                                                    "description":  ""
                                                                                                                                                                                },
+                                                                                                                                                               "revenue_amount":  {
+                                                                                                                                                                                       "type":  "number",
+                                                                                                                                                                                       "description":  ""
+                                                                                                                                                                                   },
+                                                                                                                                                               "revenue_currency":  {
+                                                                                                                                                                                        "type":  "string",
+                                                                                                                                                                                        "description":  ""
+                                                                                                                                                                                    },
                                                                                                                                                                "status":  {
                                                                                                                                                                               "type":  "string",
                                                                                                                                                                               "description":  "",
@@ -1188,10 +1200,22 @@
                                                                                                                                                                         "format":  "timestamptz",
                                                                                                                                                                         "description":  "Feud end time"
                                                                                                                                                                     },
-                                                                                                                                                       "entry_fee_usd":  {
-                                                                                                                                                                             "type":  "number",
-                                                                                                     "description":  "Entry fee in USD"
-                                                                                                                                                                         },
+                                                                                                                                             "entry_fee_amount":  {
+                                                                                                                                                                       "type":  "number",
+                                                                                                                                                                       "description":  "Entry fee amount"
+                                                                                                                                                                   },
+                                                                                                                                             "entry_fee_currency":  {
+                                                                                                                                                                         "type":  "string",
+                                                                                                                                                                         "description":  "Entry fee currency (ISO 4217)"
+                                                                                                                                                                     },
+                                                                                                                                                       "entry_fee_amount":  {
+                                                                                                                                                                                 "type":  "number",
+                                                                                                                                                                                 "description":  "Entry fee amount"
+                                                                                                                                                                             },
+                                                                                                                                                       "entry_fee_currency":  {
+                                                                                                                                                                                   "type":  "string",
+                                                                                                                                                                                   "description":  "Entry fee currency (ISO 4217)"
+                                                                                                                                                                               },
                                                                                                                                                        "item_media":  {
                                                                                                                                                                           "type":  "array",
                                                                                                                                                                           "items":  {
@@ -1248,7 +1272,8 @@
                                                                                                                                                      "description",
                                                                                                                                                      "game_id",
                                                                                                                                                      "end_time",
-                                                                                                                                                     "entry_fee_usd"
+                                                                                                                                                     "entry_fee_amount",
+                                                                                                                                                     "entry_fee_currency"
                                                                                                                                                  ]
                                                                                                                                 }
                                                                                                                  },
@@ -1279,10 +1304,14 @@
                                                                                                                                                                            "format":  "timestamptz",
                                                                                                                                                                            "description":  "Feud end time"
                                                                                                                                                                        },
-                                                                                                                                                          "entry_fee_usd":  {
-                                                                                                                                                                                "type":  "number",
-                                                                                                        "description":  "Entry fee in USD"
-                                                                                                                                                                            },
+                                                                                                                                                          "entry_fee_amount":  {
+                                                                                                                                                                                    "type":  "number",
+                                                                                                                                                                                    "description":  "Entry fee amount"
+                                                                                                                                                                                },
+                                                                                                                                                          "entry_fee_currency":  {
+                                                                                                                                                                                      "type":  "string",
+                                                                                                                                                                                      "description":  "Entry fee currency (ISO 4217)"
+                                                                                                                                                                                  },
                                                                                                                                                           "item_media":  {
                                                                                                                                                                              "type":  "array",
                                                                                                                                                                              "items":  {
@@ -1339,7 +1368,8 @@
                                                                                                                                                         "description",
                                                                                                                                                         "game_id",
                                                                                                                                                         "end_time",
-                                                                                                                                                        "entry_fee_usd"
+                                                                                                                                                        "entry_fee_amount",
+                                                                                                                                                        "entry_fee_currency"
                                                                                                                                                     ]
                                                                                                                                    }
                                                                                                                     }
@@ -1524,10 +1554,14 @@
                                                                                                                                                                                                                      "format":  "timestamptz",
                                                                                                                                                                                                                      "description":  ""
                                                                                                                                                                                                                  },
-                                                                                                                                                                                                    "entry_fee_usd":  {
-                                                                                                                                                                                                                          "type":  "number",
-                                                                                                                                                                                                                          "description":  ""
-                                                                                                                                                                                                                      },
+                                                                                                                                                                                                    "entry_fee_amount":  {
+                                                                                                                                                                                                                              "type":  "number",
+                                                                                                                                                                                                                              "description":  ""
+                                                                                                                                                                                                                          },
+                                                                                                                                                                                                    "entry_fee_currency":  {
+                                                                                                                                                                                                                               "type":  "string",
+                                                                                                                                                                                                                               "description":  ""
+                                                                                                                                                                                                                           },
                                                                                                                                                                                                     "platform_fee_percent":  {
                                                                                                                                                                                                                                  "type":  "number",
                                                                                                                                                                                                                                  "description":  "",
@@ -1542,6 +1576,14 @@
                                                                                                                                                                                                                         "type":  "number",
                                                                                                                                                                                                                         "description":  ""
                                                                                                                                                                                                                     },
+                                                                                                                                                                                                    "revenue_amount":  {
+                                                                                                                                                                                                                            "type":  "number",
+                                                                                                                                                                                                                            "description":  ""
+                                                                                                                                                                                                                        },
+                                                                                                                                                                                                    "revenue_currency":  {
+                                                                                                                                                                                                                             "type":  "string",
+                                                                                                                                                                                                                             "description":  ""
+                                                                                                                                                                                                                         },
                                                                                                                                                                                                     "status":  {
                                                                                                                                                                                                                    "type":  "string",
                                                                                                                                                                                                                    "description":  "",
@@ -1718,10 +1760,14 @@
                                                                                                                                                              "format":  "timestamptz",
                                                                                                                                                              "description":  "Feud end time"
                                                                                                                                                          },
-                                                                                                                                            "entry_fee_usd":  {
-                                                                                                                                                                  "type":  "number",
-                                                                                          "description":  "Entry fee in USD"
-                                                                                                                                                              },
+                                                                                                                                            "entry_fee_amount":  {
+                                                                                                                                                                      "type":  "number",
+                                                                                                                                                                      "description":  "Entry fee amount"
+                                                                                                                                                                  },
+                                                                                                                                            "entry_fee_currency":  {
+                                                                                                                                                                        "type":  "string",
+                                                                                                                                                                        "description":  "Entry fee currency (ISO 4217)"
+                                                                                                                                                                    },
                                                                                                                                             "item_media":  {
                                                                                                                                                                "type":  "array",
                                                                                                                                                                "items":  {
@@ -1778,7 +1824,8 @@
                                                                                                                                           "description",
                                                                                                                                           "game_id",
                                                                                                                                           "end_time",
-                                                                                                                                          "entry_fee_usd"
+                                                                                                                                          "entry_fee_amount",
+                                                                                                                                          "entry_fee_currency"
                                                                                                                                       ]
                                                                                                                      }
                                                                                                       },
@@ -1809,10 +1856,14 @@
                                                                                                                                                                 "format":  "timestamptz",
                                                                                                                                                                 "description":  "Feud end time"
                                                                                                                                                             },
-                                                                                                                                               "entry_fee_usd":  {
-                                                                                                                                                                     "type":  "number",
-                                                                                             "description":  "Entry fee in USD"
-                                                                                                                                                                 },
+                                                                                                                                               "entry_fee_amount":  {
+                                                                                                                                                                         "type":  "number",
+                                                                                                                                                                         "description":  "Entry fee amount"
+                                                                                                                                                                     },
+                                                                                                                                               "entry_fee_currency":  {
+                                                                                                                                                                           "type":  "string",
+                                                                                                                                                                           "description":  "Entry fee currency (ISO 4217)"
+                                                                                                                                                                       },
                                                                                                                                                "item_media":  {
                                                                                                                                                                   "type":  "array",
                                                                                                                                                                   "items":  {
@@ -1869,7 +1920,8 @@
                                                                                                                                              "description",
                                                                                                                                              "game_id",
                                                                                                                                              "end_time",
-                                                                                                                                             "entry_fee_usd"
+                                                                                                                                             "entry_fee_amount",
+                                                                                                                                             "entry_fee_currency"
                                                                                                                                          ]
                                                                                                                         }
                                                                                                          }

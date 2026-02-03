@@ -16,6 +16,8 @@ table platform_revenue {
   
     // type of revenue
     text source? filters=trim
+  
+    text currency? filters=trim
   }
 
   index = [

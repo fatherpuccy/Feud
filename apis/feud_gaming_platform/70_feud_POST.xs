@@ -18,8 +18,11 @@ query feud verb=POST {
     // End time of the feud
     timestamp end_time
   
-    // Entry fee in USD
-    decimal entry_fee_usd? filters=min:0
+    // Entry fee amount (in selected currency)
+    decimal entry_fee_amount? filters=min:0
+  
+    // Entry fee currency (ISO 4217, lowercase)
+    text entry_fee_currency? filters=trim
   
     // Optional item specifics
     json item_specifics?
@@ -31,14 +34,15 @@ query feud verb=POST {
   stack {
     function.run "feud/create_feud" {
       input = {
-        user_id       : $auth.id
-        title         : $input.title
-        description   : $input.description
-        item_media    : $input.item_media
-        item_specifics: $input.item_specifics
-        game_id       : $input.game_id
-        end_time      : $input.end_time
-        entry_fee_usd : $input.entry_fee_usd
+        user_id           : $auth.id
+        title             : $input.title
+        description       : $input.description
+        item_media        : $input.item_media
+        item_specifics    : $input.item_specifics
+        game_id           : $input.game_id
+        end_time          : $input.end_time
+        entry_fee_amount  : $input.entry_fee_amount
+        entry_fee_currency: $input.entry_fee_currency
       }
     } as $feud
   }

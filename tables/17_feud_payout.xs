@@ -21,6 +21,10 @@ table feud_payout {
   
     text provider?="stripe_connect" filters=trim
     text provider_ref? filters=trim
+    decimal total_collected? filters=min:0
+    decimal platform_fee? filters=min:0
+    decimal seller_amount? filters=min:0
+    text currency?=usd filters=trim
   }
 
   index = [
