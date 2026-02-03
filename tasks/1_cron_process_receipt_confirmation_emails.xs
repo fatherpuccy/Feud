@@ -76,8 +76,8 @@ task "cron/process_receipt_confirmation_emails" {
                 }
               }
             
-              // Email 2: 24h after last email
               elseif ($count == 1 && $last_ms != null && $now_ms >= ($last_ms + 86400000)) {
+                // Email 2: 24h after last email
                 var.update $should_send {
                   value = true
                 }
@@ -87,8 +87,8 @@ task "cron/process_receipt_confirmation_emails" {
                 }
               }
             
-              // Email 3: 24h after last email
               elseif ($count == 2 && $last_ms != null && $now_ms >= ($last_ms + 86400000)) {
+                // Email 3: 24h after last email
                 var.update $should_send {
                   value = true
                 }

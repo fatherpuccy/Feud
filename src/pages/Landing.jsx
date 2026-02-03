@@ -708,7 +708,7 @@ export default function Landing() {
         <div className="relative mx-auto max-w-6xl px-6 space-y-12 text-white">
           <div className="grid gap-6 md:grid-cols-[1.1fr_0.9fr] md:items-center">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-semibold leading-tight text-white">
-              See how your FEUDs are performing
+              See how your FEUDs are performing, manage your business more efficiently
             </h2>
             <p className="text-base sm:text-lg text-neutral-300 md:text-right">
               Monitor FEUD count, revenue, per FEUD, total earnings, and traffic from one dashboard.
@@ -996,35 +996,35 @@ export default function Landing() {
               {[
                 {
                   title: "Skill-based games only",
-                  body: "All games on Feud are 100% skill-based. Every player starts with the same level and conditionsÔÇöno pay-to-win, no stat advantages.",
+                  body: "All games on Feud are entirely skill-based, ensuring a fair and competitive environment for every participant. Every player begins on equal footing, with the exact same conditions, tools, and opportunities from the start. There are no pay-to-win mechanics, no hidden boosts, and no stat-based advantages. Success is determined solely by a player’s ability, precision, and performance.",
                 },
                 {
                   title: "Win by best completion time",
-                  body: "Each game is a race for the best completion time. The player with the fastest valid completion is declared the winner.",
+                  body: "Each game is structured as a time-based competition where players race to achieve the fastest possible completion. Every attempt is measured with precision, and only valid completions are taken into account. At the end of the competition, the player who records the fastest valid completion time is declared the winner.",
                 },
                 {
                   title: "Seller shipping responsibility",
-                  body: "Sellers are solely responsible for shipping the prize item to the winner, including any handling and delivery arrangements.",
+                  body: "Sellers are fully and solely responsible for shipping the prize item to the designated winner. This responsibility includes all aspects of handling, packaging, and delivery arrangements, ensuring the item is properly prepared and successfully delivered to the winner in a timely manner.",
                 },
                 {
                   title: "Funds held until receipt",
-                  body: "All funds are held in escrow until the winner confirms receipt of the item. Payouts occur only after confirmation.",
+                  body: "All funds are securely held in escrow until the winner confirms successful receipt of the prize item. Payouts to the seller are released only after this confirmation is completed, ensuring protection and transparency for all parties involved.",
                 },
                 {
                   title: "Cancellation and refunds",
-                  body: "Feuds can be cancelled at any time. All players who purchased a game pass will receive a refund if a feud is cancelled.",
+                  body: "Feuds may be cancelled at any time at the platform’s discretion. In the event of a cancellation, all players who purchased a game pass for that feud will automatically receive a full refund, ensuring that no participant is financially disadvantaged.",
                 },
                 {
                   title: "Immediate start, seller-set end time",
-                  body: "Feuds go live the moment they are created. Sellers choose the end time and can adjust it while the feud is active.",
+                  body: "Feuds become live immediately upon creation and are accessible to players right away. Sellers select the end time when setting up a feud and retain the ability to adjust this end time while the feud remains active, allowing flexibility in how the competition is managed.",
                 },
                 {
                   title: "Editing active feuds",
-                  body: "Active feuds allow edits to title, description, item specifics, images, videos, and the end time. There is no upcoming mode.",
+                  body: "While a feud is active, sellers are permitted to edit key listing details, including the title, description, item specifics, images, videos, and the scheduled end time. Feuds do not have an “upcoming” or pre-launch phase—once created, they are immediately live and available to players.",
                 },
                 {
                   title: "Cloning feuds",
-                  body: "Cloning creates a new feud with the same information. It does not restore or revert a previous feud.",
+                  body: "Cloning a feud creates an entirely new feud using the same information and configuration as the original. This action does not restore, reopen, or revert any previous feud, and the cloned feud functions independently as a new listing.",
                 },
                 {
                   title: "Prohibited items",
@@ -1032,7 +1032,7 @@ export default function Landing() {
                 },
                 {
                   title: "Not gambling",
-                  body: "Feud is a skill-based competition platform, not a gambling company.",
+                  body: "Feud is a skill-based competition platform and is not a gambling company. All games on the platform are 100% skill-based and are designed so that outcomes are determined solely by player ability, performance, and execution. No game includes elements of chance, luck, or randomness—results are entirely driven by skill.",
                 },
                 {
                   title: "Platform commission",
