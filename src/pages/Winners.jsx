@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import resolveImageUrl from "../lib/resolveImageUrl";
+import { formatMoney } from "../lib/money";
 import {
   feudGetList,
   feudUpdate,
@@ -528,12 +529,15 @@ export default function Winners() {
                         </span>
                       )}
                       <span>
-                        <span className="font-semibold text-gray-700">Entry:</span> ${feud.entry_fee_usd ?? "0"}
+                        <span className="font-semibold text-gray-700">Entry:</span>{" "}
+                        {formatMoney(feud.entry_fee_amount ?? 0, feud.entry_fee_currency || "usd")}
                       </span>
                     </div>
                     <div className="mt-1 flex flex-wrap gap-4 text-xs font-medium">
                       <span className="text-blue-700">Players: {feud.players_count ?? 0}</span>
-                      <span className="text-green-700">Revenue: ${feud.revenue_usd ?? "0"}</span>
+                      <span className="text-green-700">
+                        Revenue: {formatMoney(feud.revenue_amount ?? feud.revenue_usd ?? 0, feud.revenue_currency || "usd")}
+                      </span>
                     </div>
                     <div className="mt-2 text-xs text-gray-500">
                       {remaining != null && remaining > 0

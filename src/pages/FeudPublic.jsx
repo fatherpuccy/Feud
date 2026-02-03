@@ -24,7 +24,6 @@ import { cn } from "../lib/utils";
 import { useAuth } from "../hooks/useAuth";
 import { getPlayUrl } from "../lib/gamePlayUrl";
 
-
 const formatTimeMs = (value) => {
   const n = Number(value);
   if (!Number.isFinite(n) || n <= 0) return "--";
@@ -141,7 +140,7 @@ export default function FeudPublic() {
         });
         if (res?.success) {
           setHasActiveRetry(true);
-          setPlayNotice("Retry granted â€” you can play now.");
+          setPlayNotice("Retry granted — you can play now.");
           // Update local state with new retries count
           setRegistrationSummary((prev) => ({
             ...prev,
@@ -155,8 +154,6 @@ export default function FeudPublic() {
       }
     })();
   };
-
-  // Dark-mode detection removed (not used by current overlay)
 
   useEffect(() => {
     const root = document.documentElement;
@@ -175,8 +172,6 @@ export default function FeudPublic() {
   }, [user?.email, chatEmail]);
 
   useEffect(() => {
-    // Reset all player state when navigating to a different feud
-    // This ensures a player registered in one Feud cannot access another
     setRegistrationSummary(null);
     setPlayNotice("");
     setVisitRecorded(false);
@@ -208,7 +203,6 @@ export default function FeudPublic() {
 
   const fetchLeaderboard = useCallback(async (refOverride) => {
     setLeaderboardLoading(true);
-    // Use slug for the top_players endpoint (it accepts text feud_ref)
     const feudRef = refOverride ?? feud?.slug ?? slug;
     if (!feudRef) {
       setLeaderboardLoading(false);
@@ -247,7 +241,6 @@ export default function FeudPublic() {
   }, [fetchFeud, fetchLeaderboard]);
 
   useEffect(() => {
-    // Only start polling once we have the feud slug
     if (!feud?.slug || feud.status !== "active") return undefined;
     const intervalId = setInterval(() => {
       fetchLeaderboard(feud.slug).catch(() => {});
@@ -284,14 +277,11 @@ export default function FeudPublic() {
     }
   }, [feud?.title]);
 
-  // Handle game completion messages from iframe
   useEffect(() => {
     const handleGameMessage = async (event) => {
-      // Parse completion time from game iframe
       const timeMs = event.data?.timeMs || event.data?.time_ms || event.data?.time || event.data?.duration;
       if (!Number.isFinite(timeMs) || timeMs <= 0) return;
 
-      // Find player's rank in the leaderboard
       const playerRank = leaderboard.findIndex((p) => p.id === registrationSummary?.player_id) + 1;
       
       setGameResult({
@@ -309,7 +299,7 @@ export default function FeudPublic() {
   useEffect(() => {
     if (visitRecorded || loading) return undefined;
     const ref = feud?.slug ?? slug;
-    if (!ref) return undefined; // API expects feud_ref (slug); skip until available
+    if (!ref) return undefined;
     let cancelled = false;
     const sessionId = getVisitSessionId();
     feudTrackVisit(ref, sessionId ? { session_id: sessionId } : {})
@@ -339,10 +329,6 @@ export default function FeudPublic() {
       .filter(Boolean);
   }, [feud?.item_media]);
 
-  useEffect(() => {
-    // Color extraction disabled - using static elegant design
-  }, [mediaItems, currentImageIndex]);
-
   const playersCount = useMemo(() => {
     if (leaderboardMeta.total) return leaderboardMeta.total;
     if (typeof feud?.players_count === "number") return feud.players_count;
@@ -362,8 +348,6 @@ export default function FeudPublic() {
       {};
     const sellerId = sellerObj?.id ?? (typeof feud?.user_id === "number" ? feud.user_id : null);
 
-    // If the currently authenticated user is the seller, prefer the live `user` object
-    // Otherwise prefer a freshly fetched public seller profile when available
     const source = user && sellerId != null && Number(user.id) === Number(sellerId) ? user : (sellerPublic || sellerObj);
 
     const avatarRaw = source?.profile_picture;
@@ -373,9 +357,6 @@ export default function FeudPublic() {
     const username = usernameRaw ? `@${String(usernameRaw).replace(/^@/, "")}` : "";
     const name = source?.username || source?.name || "";
 
-    // prefer explicit about/bio from the source; if the source is the currently
-    // authenticated user and no about is present, fall back to the local cached
-    // Settings form to show the user's saved "About you" immediately.
     let about = source?.about_me || source?.bio || "";
     if ((!about || String(about).trim() === "") && user && Number(user.id) === Number(sellerId)) {
       try {
@@ -392,8 +373,6 @@ export default function FeudPublic() {
     return { avatar, name, username, id: sellerId, about };
   }, [feud?.seller_user, feud?.user, feud?.user_id, user, sellerPublic]);
 
-  // If the viewer is not the seller and the fetched feud object lacks up-to-date seller info,
-  // try to fetch the public user profile by id and use it to display avatar/username.
   useEffect(() => {
     let cancelled = false;
     async function fetchSeller() {
@@ -402,12 +381,10 @@ export default function FeudPublic() {
           feud?.seller_user?.user || feud?.seller_user || feud?.user || (typeof feud?.user_id === "object" ? feud.user_id : null);
         const sellerId = sellerObj?.id ?? (typeof feud?.user_id === "number" ? feud.user_id : null);
         if (!sellerId) return;
-        // If current sellerProfile already has an avatar and username, skip fetch
         if (sellerProfile?.avatar && sellerProfile?.username) return;
         const res = await feudGamingPlatformGetUserByIdGET({ pathParams: { user_id: sellerId } }).catch(() => null);
         if (cancelled) return;
         if (res) {
-          // Cache fetched public seller profile for display
           setSellerPublic(res);
         }
       } catch (_) {}
@@ -439,10 +416,7 @@ export default function FeudPublic() {
     setPlayVisible(true);
   };
 
-  // Removed unused template configuration props
-
   const validateRegistrationFields = () => {
-    // For player registration we only require basic player contact fields.
     const missing = ["name", "email", "address", "phone"].filter((field) => !registration[field]?.trim());
     if (missing.length > 0) {
       setRegistrationError(new Error("Please fill all required fields before continuing."));
@@ -457,9 +431,7 @@ export default function FeudPublic() {
     setPlayNotice("");
     if (!validateRegistrationFields()) return;
 
-    // Basic client-side uniqueness check: ensure the chosen username
-    // does not already exist in the currently loaded leaderboard.
-    // Final uniqueness must be enforced server-side on account creation.
+    // Client-side uniqueness check
     const desired = String(registration.username || "").trim().toLowerCase();
     if (desired) {
       const conflict = leaderboard.some((e) => String(e.username || "").toLowerCase() === desired);
@@ -469,7 +441,6 @@ export default function FeudPublic() {
       }
     }
 
-    // Server-side username availability check (preferred to client-side leaderboard check)
     try {
       const desiredUsername = String(registration.username || "").trim();
       if (desiredUsername) {
@@ -480,18 +451,9 @@ export default function FeudPublic() {
         }
       }
     } catch (err) {
-      // If the API does not exist or errors, fall back to the client-side leaderboard check
-      const desired = String(registration.username || "").trim().toLowerCase();
-      if (desired) {
-        const conflict = leaderboard.some((e) => String(e.username || "").toLowerCase() === desired);
-        if (conflict) {
-          setRegistrationError(new Error("Username already taken. Please choose another."));
-          return;
-        }
-      }
+      // Fallback
     }
 
-    // If the player provided a referral code, validate it with the backend
     const refCode = String(registration.referral_code || "").trim();
     if (hasReferrerCode && refCode) {
       try {
@@ -502,12 +464,9 @@ export default function FeudPublic() {
         return;
       }
     }
-    // Proceed to purchase flow. Creating an auth account is optional and
-    // must be done explicitly by the user via a separate "Create account" action.
+    
     setRegistrationSubmitting(true);
     try {
-      // Register the player FIRST to ensure data is collected in the table
-      // before proceeding to payment.
       try {
         const playerRes = await feudGamingPlatformFeudFeudIdRegisterPlayerPOST({
           pathParams: { feud_id: feud?.id },
@@ -521,21 +480,12 @@ export default function FeudPublic() {
           },
         });
         
-        // Pass the new player ID to the checkout modal via registration state
-        // Note: The structure of `playerRes` depends on the API return. 
-        // Assuming it returns the player object or similar. 
-        // We'll store it in a temporary property on the registration object 
-        // just for the checkout modal to use.
         const playerId = playerRes?.id || playerRes?.result?.id || playerRes?.player?.id;
         
         if (playerId) {
-           // Update registration state with ID so checkout modal can access it
-           // This is safe because we are about to open the modal which reads this state
            Object.assign(registration, { player_id: playerId });
         }
       } catch (err) {
-        // If registration fails, display error and stop
-        // We do not want to take payment if we can't register the player record
         setRegistrationError(new Error(err?.message || "Registration failed. Please try again."));
         return;
       }
@@ -550,11 +500,8 @@ export default function FeudPublic() {
     const summary = {
       ...registration,
       referral_code_self: registration.username,
-      // Include the player_id that was set during registration
       player_id: registration.player_id,
-      // Initialize retries to 0 (will be updated when referrals are processed)
       retries_available: 0,
-      // Store the referrer code used for display purposes
       referrer_code_used: registration.referral_code,
       password: undefined,
     };
@@ -564,31 +511,22 @@ export default function FeudPublic() {
     try {
       await refresh();
     } catch (_) {
-      // ignore refresh errors; UI will fall back to existing user state
     }
-    // If the registrant used a referral code, notify the backend so the referrer
-    // can receive an immediate retry. Errors here are non-fatal.
     try {
       const ref = String(registration.referral_code || "").trim();
       if (ref) {
         await feudGamingPlatformReferralPOST({ data: { referral_code: ref, referred_username: registration.username, feud_id: feud?.id } });
       }
     } catch (_) {
-      // ignore errors from referral notification
     }
   };
 
-  // handleLoginAsRegistered removed â€” player is auto-logged-in after registration success
-
-  // Returning player access: sets a local player session (does not call global login)
   const handleReturningAccessSubmit = async (e) => {
     e && e.preventDefault();
     setReturningError(null);
     if (!returningEmail) return setReturningError("Please enter your email.");
     setReturningLoading(true);
     try {
-      // Set local player session tied to this specific Feud
-      // In a full implementation this would verify against a player-specific endpoint
       setRegistrationSummary({ email: returningEmail, name: "", address: "", phone: "", username: "" });
       setShowReturningAccess(false);
       setReturningEmail("");
@@ -600,11 +538,6 @@ export default function FeudPublic() {
     }
   };
 
-  // handleLoginWithForm removed â€” not needed for player-only flows
-
-  // handleLogoutClick removed â€” players use handlePlayerLogout which doesn't affect creator auth
-
-  // Logout the local player session (does not clear global auth tokens for the app creator)
   const handleTestRegistration = async () => {
     setRegistrationError(null);
     setPlayNotice("");
@@ -613,7 +546,6 @@ export default function FeudPublic() {
     }
     setRegistrationSubmitting(true);
     try {
-      // Persist registration via server register endpoint so test-bypass creates a feud_player row
       try {
         await feudGamingPlatformFeudFeudIdRegisterPlayerPOST({
           pathParams: { feud_id: feud?.id },
@@ -627,7 +559,6 @@ export default function FeudPublic() {
           },
         });
       } catch (err) {
-        // If server call fails, surface the error but continue to show local summary
         setRegistrationError(err?.message || "Unable to persist test registration");
       }
 
@@ -647,7 +578,6 @@ export default function FeudPublic() {
     setCurrentImageIndex((prev) => (prev === 0 ? mediaItems.length - 1 : prev - 1));
   };
   
-  // Handle closed FEUD display
   if (feud?.status === "closed") {
     return (
       <div className="relative overflow-hidden min-h-screen bg-[#050505] flex flex-col items-center justify-center p-6">
@@ -667,7 +597,7 @@ export default function FeudPublic() {
   }
 
   const currentMedia = mediaItems[currentImageIndex];
-  const isDescriptionLong = feud?.description && (feud?.description?.length > 200 || (feud?.description?.match(/\n/g) || []).length > 5);
+  const isDescriptionLong = feud?.description && (feud?.description?.length > 200 || (feud?.description?.match(/\\n/g) || []).length > 5);
 
   return (
     <div className="relative min-h-screen bg-[#050505] text-white selection:bg-white selection:text-black font-sans antialiased">
@@ -824,11 +754,11 @@ export default function FeudPublic() {
                    <div className="grid grid-cols-2 gap-px bg-white/10 rounded-lg overflow-hidden border border-white/5 mb-10">
                      <div className="bg-[#0A0A0A] p-6 text-center hover:bg-[#0F0F0F] transition-colors">
                        <span className="text-xs uppercase tracking-widest text-white/40 block mb-2">Entry Fee</span>
-                       <span className="text-3xl font-light text-white">${Number(feud.entry_fee_usd || 0).toLocaleString()}</span>
+                       <span className="text-3xl font-light text-white">${Number(feud.entry_fee_amount || 0).toLocaleString()}</span>
                      </div>
                      <div className="bg-[#0A0A0A] p-6 text-center hover:bg-[#0F0F0F] transition-colors">
                        <span className="text-xs uppercase tracking-widest text-white/40 block mb-2">Best Time</span>
-                       <span className="text-3xl font-light text-white">{bestEntry ? formatTimeMs(bestEntry.best_time) : "--"}</span>
+                       <span className="text-3xl font-light text-white">{bestEntry ? formatTimeMs(bestEntry.best_time_ms) : "--"}</span>
                      </div>
                    </div>
 
@@ -864,7 +794,7 @@ export default function FeudPublic() {
                        Enter Competition
                      </button>
                      <p className="text-center text-[10px] text-white/30 mt-4 uppercase tracking-wider">
-                       Secure entry â€¢ Instant access
+                       Secure entry • Instant access
                      </p>
                    </div>
                  </motion.div>
@@ -1208,7 +1138,7 @@ export default function FeudPublic() {
                               {entry.username || "Anonymous"}
                             </td>
                             <td className="py-4 px-6 text-right">
-                              <span className="font-mono text-emerald-400 text-sm">{formatTimeMs(entry.best_time)}</span>
+                              <span className="font-mono text-emerald-400 text-sm">{formatTimeMs(entry.best_time_ms)}</span>
                             </td>
                           </tr>
                         ))}
@@ -1227,7 +1157,7 @@ export default function FeudPublic() {
                <img src="/feud-logo.png" alt="Feud" className="h-4 w-auto invert" />
             </div>
             <p className="text-[10px] text-white/20 uppercase tracking-widest">
-               Â© 2026 Feud Platform. All rights reserved.
+               © 2026 Feud Platform. All rights reserved.
             </p>
           </footer>
         </main>
@@ -1255,124 +1185,121 @@ export default function FeudPublic() {
                    <X className="w-6 h-6" />
                 </button>
                 <h3 className="text-2xl font-light text-white mb-6 uppercase tracking-wide">{feud?.title}</h3>
-                <div className="max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
-                   <p className="text-white/60 whitespace-pre-wrap leading-relaxed text-sm">
-                      {feud?.description}
-                   </p>
+                <div className="text-white/70 leading-relaxed font-light whitespace-pre-wrap max-h-[60vh] overflow-y-auto pr-4 custom-scrollbar">
+                   {feud.description}
                 </div>
              </motion.div>
           </div>
         )}
       </AnimatePresence>
+      
+      {instructionsOpen && (
+        <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 px-4"
+            onClick={() => setInstructionsOpen(false)}
+        >
+            <div
+                className="relative w-full max-w-lg rounded-sm border border-white/10 bg-[#0A0A0A] p-8 text-left text-white shadow-2xl"
+                onClick={(event) => event.stopPropagation()}
+            >
+                <div className="flex items-start justify-between gap-4 mb-6">
+                    <div>
+                        <h3 className="text-xl font-light">Instructions</h3>
+                        <p className="mt-1 text-xs uppercase tracking-widest text-white/40">{game?.title || "Game"}</p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setInstructionsOpen(false)}
+                        className="text-white/30 hover:text-white transition-colors"
+                    >
+                        <X className="w-5 h-5" />
+                    </button>
+                </div>
+                <div className="text-sm font-light text-white/70 leading-relaxed whitespace-pre-line max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar">
+                    {game?.instructions || game?.instruction || "No instructions are available for this game yet."}
+                </div>
+            </div>
+        </div>
+      )}
 
-      {/* Instructions Modal */}
-      <AnimatePresence>
-        {instructionsOpen && (
-          <div 
-             className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 px-6 backdrop-blur-sm" 
-             onClick={() => setInstructionsOpen(false)}
-          >
-             <motion.div 
-               initial={{ opacity: 0, scale: 0.95 }}
-               animate={{ opacity: 1, scale: 1 }}
-               exit={{ opacity: 0, scale: 0.95 }}
-               className="bg-[#0A0A0A] p-8 sm:p-12 max-w-xl w-full border border-white/10 relative shadow-2xl" 
-               onClick={e => e.stopPropagation()}
+      {/* Game Modal */}
+      {playVisible && playUrl && (
+        <div className="fixed inset-0 z-[150] bg-black">
+          <div className="absolute top-4 right-4 z-[160]">
+             <button
+               onClick={() => setPlayVisible(false)}
+               className="bg-black/50 backdrop-blur-md text-white border border-white/10 px-4 py-2 rounded-full text-xs font-bold uppercase tracking-widest hover:bg-white hover:text-black transition-colors"
              >
-                <button 
-                   onClick={() => setInstructionsOpen(false)}
-                   className="absolute top-6 right-6 text-white/30 hover:text-white transition-colors"
-                >
-                   <X className="w-6 h-6" />
-                </button>
-                <h3 className="text-xl font-light text-white mb-6 uppercase tracking-wide">Game Instructions</h3>
-                <div className="max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar text-sm text-white/60 leading-relaxed whitespace-pre-line">
-                   {game?.instructions || game?.instruction || "No instructions available."}
-                </div>
-             </motion.div>
+               Exit Game
+             </button>
           </div>
-        )}
-      </AnimatePresence>
+          <iframe
+            src={`${playUrl}?playerId=${registrationSummary?.player_id || ''}&feudId=${feud?.id || ''}`}
+            className="w-full h-full border-none"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            title="Feud Game"
+          />
+        </div>
+      )}
+      
+      {/* Game Result Modal */}
+      {showGameResult && gameResult && (
+        <div className="fixed inset-0 z-[170] flex items-center justify-center bg-black/95 px-6 backdrop-blur-md">
+           <motion.div 
+             initial={{ opacity: 0, scale: 0.9 }}
+             animate={{ opacity: 1, scale: 1 }}
+             className="bg-[#0A0A0A] border border-white/10 p-12 text-center max-w-lg w-full"
+           >
+              <div className="mx-auto w-16 h-16 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 mb-6">
+                 <Trophy className="w-8 h-8" />
+              </div>
+              <h2 className="text-3xl font-light text-white mb-2">Run Completed</h2>
+              <div className="text-5xl font-mono text-white mb-4 tracking-tight">{formatTimeMs(gameResult.completionTime)}</div>
+              
+              {gameResult.rank && (
+                 <div className="inline-block px-4 py-1 bg-white/5 border border-white/5 rounded-full text-xs uppercase tracking-widest text-white/60 mb-8">
+                    Rank #{gameResult.rank}
+                 </div>
+              )}
+              
+              <div className="grid gap-3">
+                 <button 
+                    onClick={() => {
+                        setShowGameResult(false);
+                        setPlayVisible(false); // Close game to see leaderboard
+                        fetchLeaderboard(); // Update leaderboard
+                    }}
+                    className="w-full py-4 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors"
+                 >
+                    View Leaderboard
+                 </button>
+                 {registrationSummary?.retries_available > 0 && (
+                    <button 
+                        onClick={() => {
+                           setShowGameResult(false);
+                           handleUseRetry(); 
+                        }}
+                        className="w-full py-4 bg-transparent border border-white/10 text-white text-xs font-bold uppercase tracking-widest hover:bg-white/5 transition-colors"
+                    >
+                       Play Again ({registrationSummary.retries_available})
+                    </button>
+                 )}
+              </div>
+           </motion.div>
+        </div>
+      )}
 
       <FeudCheckoutModal
         open={checkoutOpen}
         onClose={() => setCheckoutOpen(false)}
-        feudId={feud?.id}
-        entryFee={feud?.entry_fee_usd}
-        registrationDetails={registration}
-        onPurchased={handlePurchaseSuccess}
+        feud={feud}
+        registration={{
+            ...registration,
+            // ensure player_id is passed if available
+            player_id: registration.player_id 
+        }}
+        onSuccess={handlePurchaseSuccess}
       />
-
-      {/* GAME PLAYER OVERLAY */}
-      {playVisible && (
-        <div className="fixed inset-0 z-50 bg-[#050505]">
-          <div className="relative w-full h-full flex flex-col">
-            <div className="absolute top-0 w-full p-4 flex justify-between items-center z-20 pointer-events-none">
-               <span className="text-white/20 text-xs uppercase tracking-widest font-bold ml-4">Play Mode</span>
-               <button
-                 type="button"
-                 onClick={() => setPlayVisible(false)}
-                 className="pointer-events-auto bg-white/10 hover:bg-white text-white hover:text-black rounded-full p-3 transition-colors backdrop-blur-md"
-               >
-                 <X size={20} />
-               </button>
-            </div>
-            
-            {playUrl && !playError ? (
-              <iframe
-                title="feud-game-fullscreen"
-                src={playUrl}
-                className="w-full h-full border-0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center">
-                <div className="text-center px-4">
-                   <div className="text-red-400 mb-2 font-mono">Error: Invalid Game URL</div>
-                   <button onClick={() => setPlayVisible(false)} className="text-white/50 underline text-sm">Go Back</button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* RESULTS OVERLAY */}
-      {showGameResult && gameResult && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/95 backdrop-blur-md px-4">
-          <div className="bg-[#0A0A0A] border border-white/10 p-10 max-w-md w-full text-center relative shadow-2xl">
-            <div className="mx-auto w-16 h-16 bg-gradient-to-br from-amber-400 to-amber-600 rounded-full flex items-center justify-center text-black mb-8 shadow-lg shadow-amber-500/20">
-              <Trophy className="w-8 h-8" />
-            </div>
-            
-            <h2 className="text-3xl font-light text-white mb-2">Run Complete</h2>
-            <p className="text-white/40 text-sm mb-8 uppercase tracking-widest">Performance Summary</p>
-
-            <div className="grid grid-cols-2 gap-4 mb-8">
-               <div className="p-4 bg-white/[0.02] border border-white/5">
-                  <div className="text-[10px] text-white/30 uppercase tracking-widest mb-1">Time</div>
-                  <div className="text-2xl font-mono text-emerald-400">{formatTimeMs(gameResult.completionTime)}</div>
-               </div>
-               <div className="p-4 bg-white/[0.02] border border-white/5">
-                  <div className="text-[10px] text-white/30 uppercase tracking-widest mb-1">Rank</div>
-                  <div className="text-2xl font-mono text-amber-400">#{gameResult.rank || "-"}</div>
-               </div>
-            </div>
-
-            <button
-              onClick={() => {
-                setShowGameResult(false);
-                setPlayVisible(false);
-                setGameResult(null);
-              }}
-              className="w-full py-4 bg-white text-black font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors"
-            >
-              Continue
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

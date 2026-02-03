@@ -7,6 +7,7 @@ import { feudCreate, feudGetById, feudUpdate, gameLibraryList, uploadFile } from
 import { paymentStripeConnectOnboardingPOST, paymentStripeConnectStatusGET } from '../api/paymentService';
 import { useAuth } from '../hooks/useAuth';
 import resolveImageUrl from '../lib/resolveImageUrl';
+import { DEFAULT_CURRENCY, currencyHasMinorUnits, formatMoney, normalizeCurrency } from '../lib/money';
 import {
   Stepper,
   StepperDescription,
@@ -102,6 +103,7 @@ export default function CreateFeud() {
   // Step 2: Schedule & entry fee
   const [endDate, setEndDate] = useState('');
   const [entryFee, setEntryFee] = useState('');
+  const [entryFeeCurrency, setEntryFeeCurrency] = useState(DEFAULT_CURRENCY);
 
   // Step 3: Template selection
   const [selectedTemplate, setSelectedTemplate] = useState('classic');
@@ -168,6 +170,7 @@ export default function CreateFeud() {
     gameId,
     endDate,
     entryFee,
+    entryFeeCurrency,
     existingMedia,
     selectedTemplate,
     ...overrides,
@@ -189,7 +192,9 @@ export default function CreateFeud() {
     const parsedEnd = data?.end_time ? new Date(data.end_time) : null;
     const endValue = parsedEnd && !Number.isNaN(parsedEnd.getTime()) ? parsedEnd.toISOString().slice(0, 16) : '';
     setEndDate(endValue);
-    setEntryFee(data?.entry_fee_usd != null ? String(data.entry_fee_usd) : '');
+    const feeAmount = data?.entry_fee_amount;
+    setEntryFee(feeAmount != null ? String(feeAmount) : '');
+    setEntryFeeCurrency(normalizeCurrency(data?.entry_fee_currency || DEFAULT_CURRENCY));
 
     const specifics = Array.isArray(data?.item_specifics) ? data.item_specifics : [];
     const normalizedSpecifics =
@@ -225,6 +230,7 @@ export default function CreateFeud() {
           setGameId(draft.gameId || '');
           setEndDate(draft.endDate || '');
           setEntryFee(draft.entryFee || '');
+          setEntryFeeCurrency(normalizeCurrency(draft.entryFeeCurrency || DEFAULT_CURRENCY));
           setExistingMedia(Array.isArray(draft.existingMedia) ? draft.existingMedia : []);
           setSelectedTemplate(draft.selectedTemplate || 'classic');
           setStep(Number.isInteger(draft.step) ? draft.step : 0);
@@ -262,7 +268,9 @@ export default function CreateFeud() {
         const endValue =
           parsedEnd && !Number.isNaN(parsedEnd.getTime()) ? parsedEnd.toISOString().slice(0, 16) : '';
         setEndDate(endValue);
-        setEntryFee(data?.entry_fee_usd != null ? String(data.entry_fee_usd) : '');
+        const feeAmount = data?.entry_fee_amount;
+        setEntryFee(feeAmount != null ? String(feeAmount) : '');
+        setEntryFeeCurrency(normalizeCurrency(data?.entry_fee_currency || DEFAULT_CURRENCY));
         setImageFiles([]);
         setVideoFiles([]);
 
@@ -341,7 +349,18 @@ export default function CreateFeud() {
   }, [gameId]);
 
   const entryFeeValue = Number(entryFee);
-  const isEntryFeeValid = !Number.isNaN(entryFeeValue) && entryFeeValue > 0;
+  const entryFeeCurrencyNormalized = useMemo(
+    () => normalizeCurrency(entryFeeCurrency || DEFAULT_CURRENCY),
+    [entryFeeCurrency]
+  );
+  const requiresIntegerFee = useMemo(
+    () => !currencyHasMinorUnits(entryFeeCurrencyNormalized),
+    [entryFeeCurrencyNormalized]
+  );
+  const isEntryFeeValid =
+    Number.isFinite(entryFeeValue) &&
+    entryFeeValue > 0 &&
+    (!requiresIntegerFee || Number.isInteger(entryFeeValue));
 
   const requiresPayout = !isEditing && !cloneFrom;
   const payoutReady = connectCompleted;
@@ -360,13 +379,24 @@ export default function CreateFeud() {
   }, [canProceedListing, canProceedGame, canProceedSchedule]);
 
   const handleEntryFeeChange = (event) => {
-    setEntryFee(event.target.value);
+    const nextValue = event.target.value;
+    if (requiresIntegerFee && nextValue.includes('.')) {
+      setEntryFee(nextValue.split('.')[0]);
+      return;
+    }
+    setEntryFee(nextValue);
   };
 
   const canSubmit = useMemo(() => {
     const payoutOk = requiresPayout ? payoutReady : true;
     return Boolean(endDate) && isEntryFeeValid && payoutOk && acceptedTerms && !saving;
   }, [acceptedTerms, endDate, isEntryFeeValid, payoutReady, requiresPayout, saving]);
+  const entryFeeErrorMessage = useMemo(() => {
+    if (requiresIntegerFee) {
+      return `Please enter a whole-number entry fee greater than 0 (${entryFeeCurrencyNormalized.toUpperCase()}).`;
+    }
+    return `Please enter a valid entry fee greater than ${formatMoney(0, entryFeeCurrencyNormalized)}.`;
+  }, [entryFeeCurrencyNormalized, requiresIntegerFee]);
 
   const handleImageFiles = (event) => {
     const next = Array.from(event.target.files || []);
@@ -503,7 +533,7 @@ export default function CreateFeud() {
       return;
     }
     if (!isEntryFeeValid) {
-      setError(new Error('Please enter a valid entry fee greater than $0.'));
+      setError(new Error(entryFeeErrorMessage));
       setStep(2);
       return;
     }
@@ -547,7 +577,8 @@ export default function CreateFeud() {
         title: title.trim(),
         description: description,
         game_id: Number(gameId),
-        entry_fee_usd: entryFeeValue,
+        entry_fee_amount: entryFeeValue,
+        entry_fee_currency: entryFeeCurrencyNormalized,
         start_time: new Date().toISOString(),
         end_time: endTimestamp.toISOString(),
         item_specifics: itemSpecifics,

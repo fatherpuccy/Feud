@@ -8,6 +8,7 @@ import { feudCancel, feudGetList, feudGetVisitSummary, feudUpdate, feudDelete, g
 import { authenticationUserUpdateProfilePATCH } from "../api/authenticationService";
 import { feudGamingPlatformUploadPOST } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
+import { formatMoney, normalizeCurrency } from "../lib/money";
 
 const ACTIVE_STATUSES = ["active"];
 const CLOSED_STATUSES = ["completed", "cancelled", "ended"];
@@ -167,7 +168,16 @@ export default function Profile() {
   };
 
   const totalFeudsDisplay = useMemo(() => analyticsData?.totalFeuds ?? user?.total_feuds ?? 0, [analyticsData?.totalFeuds, user?.total_feuds]);
-  const totalRevenueDisplay = useMemo(() => Number(user?.total_revenue_usd ?? user?.total_revenue ?? 0), [user?.total_revenue_usd, user?.total_revenue]);
+  const revenueTotalsByCurrency = useMemo(() => {
+    const stored = user?.total_revenue_by_currency;
+    if (stored && typeof stored === "object") return stored;
+    const fallbackUsd = Number(user?.total_revenue_usd ?? user?.total_revenue ?? 0);
+    return { usd: fallbackUsd };
+  }, [user]);
+  const totalRevenueUsd = useMemo(
+    () => Number(revenueTotalsByCurrency?.usd ?? 0),
+    [revenueTotalsByCurrency]
+  );
   const totalPlayersDisplay = useMemo(() => {
     const storedPlayers = user?.total_players != null ? Number(user.total_players) : 0;
     if (analyticsData?.totalPlayers != null) {
@@ -182,12 +192,31 @@ export default function Profile() {
     return 0;
   }, [visitSummary]);
 
+  const renderRevenueTotals = useCallback(
+    (totalsMap) => {
+      const entries = Object.entries(totalsMap || {}).filter(([, value]) => Number(value) !== 0);
+      if (entries.length === 0) {
+        return <div className="text-sm text-gray-500">—</div>;
+      }
+      if (entries.length === 1) {
+        const [currency, value] = entries[0];
+        return <div className="text-3xl font-bold text-gray-900">{formatMoney(value, currency)}</div>;
+      }
+      return entries.map(([currency, value]) => (
+        <div key={currency} className="text-sm text-gray-900">
+          {formatMoney(value, currency)}
+        </div>
+      ));
+    },
+    []
+  );
+
   const avgProfitPerFeudDisplay = useMemo(() => {
     const feuds = Number(totalFeudsDisplay) || 0;
     if (!feuds) return 0;
-    const revenue = Number(totalRevenueDisplay) || 0;
+    const revenue = Number(totalRevenueUsd) || 0;
     return revenue / feuds;
-  }, [totalFeudsDisplay, totalRevenueDisplay]);
+  }, [totalFeudsDisplay, totalRevenueUsd]);
 
   const avgPlayersPerFeudDisplay = useMemo(() => {
     const feuds = Number(totalFeudsDisplay) || 0;
@@ -454,12 +483,22 @@ const completedFeudsDisplay = useMemo(() => {
         ]);
         const merged = results.flatMap((res) => (Array.isArray(res) ? res : res?.items ?? []));
         const totalFeuds = parseTotalFeuds(totalResponse) ?? merged.length;
-        const totalRevenue = merged.reduce((sum, f) => sum + (Number(f.revenue_usd) || 0), 0);
+        const totalRevenue = merged.reduce((sum, f) => {
+          const currency = normalizeCurrency(f.revenue_currency || "usd");
+          if (currency !== "usd") return sum;
+          return sum + (Number(f.revenue_amount ?? f.revenue_usd) || 0);
+        }, 0);
         const totalPlayers = merged.reduce((sum, f) => sum + (Number(f.players_count) || 0), 0);
         const totalAds = merged.reduce((sum, f) => sum + (Number(f.ad_revenue_usd || f.ads_revenue) || 0), 0);
 
         const originalPrices = merged
-          .map((f) => Number(f.original_price_usd || f.price_usd || f.item_price_usd || f.entry_fee_usd || 0))
+          .map((f) => {
+            const currency = normalizeCurrency(f.entry_fee_currency || "usd");
+            if (currency !== "usd") return null;
+            return Number(
+              f.original_price_usd || f.price_usd || f.item_price_usd || f.entry_fee_amount || 0
+            );
+          })
           .filter(Boolean);
         const avgOriginalPrice = originalPrices.length ? originalPrices.reduce((s, v) => s + v, 0) / originalPrices.length : 0;
 
@@ -484,7 +523,8 @@ const completedFeudsDisplay = useMemo(() => {
         merged.forEach((f) => {
           const created = f.created_at || f.start_time || f.updated_at || f.published_at;
           const d = created ? new Date(created) : null;
-          const revenue = Number(f.revenue_usd) || 0;
+          const revenueCurrency = normalizeCurrency(f.revenue_currency || "usd");
+          const revenue = revenueCurrency === "usd" ? Number(f.revenue_amount ?? f.revenue_usd) || 0 : 0;
           const players = Number(f.players_count) || 0;
           const ads = Number(f.ad_revenue_usd || f.ads_revenue) || 0;
           if (d && !Number.isNaN(d.getTime())) {
@@ -856,7 +896,7 @@ const completedFeudsDisplay = useMemo(() => {
                     <div className="flex items-center justify-between">
                       <div>
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Net Revenue</div>
-                        <div className="mt-3 text-3xl font-bold text-gray-900">${totalRevenueDisplay.toLocaleString()}</div>
+                        <div className="mt-3">{renderRevenueTotals(revenueTotalsByCurrency)}</div>
                       </div>
                     </div>
                   </div>
@@ -964,7 +1004,9 @@ const completedFeudsDisplay = useMemo(() => {
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                   <div className="rounded-xl bg-white p-6 shadow-sm">
                     <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Avg Profit per FEUD</div>
-                    <div className="mt-3 text-2xl font-bold text-gray-900">${avgProfitPerFeudDisplay.toFixed(2)}</div>
+                    <div className="mt-3 text-2xl font-bold text-gray-900">
+                      {formatMoney(avgProfitPerFeudDisplay, "usd")}
+                    </div>
                   </div>
                   <div className="rounded-xl bg-white p-6 shadow-sm">
                     <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Avg Players per FEUD</div>
@@ -993,7 +1035,7 @@ const completedFeudsDisplay = useMemo(() => {
                     <div className="flex items-center justify-between">
                       <div>
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Net Revenue</div>
-                        <div className="mt-3 text-3xl font-bold text-gray-900">${totalRevenueDisplay.toLocaleString()}</div>
+                        <div className="mt-3">{renderRevenueTotals(revenueTotalsByCurrency)}</div>
                       </div>
                     </div>
                   </div>
@@ -1047,7 +1089,9 @@ const completedFeudsDisplay = useMemo(() => {
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                   <div className="rounded-xl bg-white p-6 shadow-sm">
                     <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Avg Profit per FEUD</div>
-                    <div className="mt-3 text-2xl font-bold text-gray-900">${avgProfitPerFeudDisplay.toFixed(2)}</div>
+                    <div className="mt-3 text-2xl font-bold text-gray-900">
+                      {formatMoney(avgProfitPerFeudDisplay, "usd")}
+                    </div>
                   </div>
                   <div className="rounded-xl bg-white p-6 shadow-sm">
                     <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Avg Players per FEUD</div>
@@ -1129,12 +1173,15 @@ const completedFeudsDisplay = useMemo(() => {
                               <span className="font-semibold text-gray-700">Game:</span> {gameTitle}
                             </span>
                             <span>
-                              <span className="font-semibold text-gray-700">Entry:</span> ${feud.entry_fee_usd ?? "0"}
+                              <span className="font-semibold text-gray-700">Entry:</span>{" "}
+                              {formatMoney(feud.entry_fee_amount ?? 0, feud.entry_fee_currency || "usd")}
                             </span>
                           </div>
                           <div className="mt-1 flex flex-wrap gap-4 text-xs font-medium">
                               <span className="text-blue-700">Players: {feud.players_count ?? 0}</span>
-                              <span className="text-green-700">Revenue: ${feud.revenue_usd ?? "0"}</span>
+                              <span className="text-green-700">
+                                Revenue: {formatMoney(feud.revenue_amount ?? feud.revenue_usd ?? 0, feud.revenue_currency || "usd")}
+                              </span>
                             </div>
                           {filter.id === "active" && (
                             <div className="mt-3 flex items-center gap-3">

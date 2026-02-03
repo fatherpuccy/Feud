@@ -4,6 +4,7 @@ import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { feudGetList } from "../api/feudMarketplaceService";
 import { useAuth } from "../hooks/useAuth";
+import { formatMoney, normalizeCurrency } from "../lib/money";
 
 const formatDateTime = (value) => {
   if (!value) return "TBA";
@@ -93,6 +94,14 @@ export default function SellerDashboard({ embedded = false }) {
     return matchStatus && matchSearch;
   });
 
+  const addCurrencyValue = (map, currency, amount) => {
+    if (!currency) return;
+    const safeAmount = Number(amount) || 0;
+    if (!Number.isFinite(safeAmount) || safeAmount === 0) return;
+    const existing = map[currency] || 0;
+    map[currency] = existing + safeAmount;
+  };
+
   const totals = items.reduce(
     (acc, feud) => {
       const payout = resolvePayoutStatus(feud);
@@ -100,9 +109,17 @@ export default function SellerDashboard({ embedded = false }) {
       if (feud.status === "completed") acc.completed += 1;
       if (payout === "pending" || payout === "on_hold") acc.pendingPayout += 1;
       if (payout === "released") acc.released += 1;
-      acc.gross += Number(feud.total_collected_usd ?? 0) || 0;
-      acc.platformFees += Number(feud.platform_fee_usd ?? feud.payout?.platform_fee_usd ?? 0) || 0;
-      acc.sellerNet += Number(feud.seller_amount_usd ?? feud.payout?.seller_amount_usd ?? 0) || 0;
+
+      const currency = normalizeCurrency(feud?.payout?.currency || feud?.entry_fee_currency || "usd");
+      const grossAmount = Number(feud.total_collected ?? feud.total_collected_usd ?? 0) || 0;
+      const platformAmount =
+        Number(feud.platform_fee ?? feud.platform_fee_usd ?? feud.payout?.platform_fee ?? feud.payout?.platform_fee_usd ?? 0) || 0;
+      const sellerAmount =
+        Number(feud.seller_amount ?? feud.seller_amount_usd ?? feud.payout?.seller_amount ?? feud.payout?.seller_amount_usd ?? 0) || 0;
+
+      addCurrencyValue(acc.gross, currency, grossAmount);
+      addCurrencyValue(acc.platformFees, currency, platformAmount);
+      addCurrencyValue(acc.sellerNet, currency, sellerAmount);
       return acc;
     },
     {
@@ -110,13 +127,23 @@ export default function SellerDashboard({ embedded = false }) {
       completed: 0,
       pendingPayout: 0,
       released: 0,
-      gross: 0,
-      platformFees: 0,
-      sellerNet: 0,
+      gross: {},
+      platformFees: {},
+      sellerNet: {},
     }
   );
 
-  const formatUsd = (value) => `$${Number(value || 0).toFixed(2)}`;
+  const renderCurrencyTotals = (totalsMap) => {
+    const entries = Object.entries(totalsMap || {}).filter(([, value]) => Number(value) !== 0);
+    if (entries.length === 0) {
+      return <div className="text-sm text-gray-500">—</div>;
+    }
+    return entries.map(([currency, value]) => (
+      <div key={currency} className="text-sm text-gray-900">
+        {formatMoney(value, currency)}
+      </div>
+    ));
+  };
 
   const containerClass = embedded
     ? "w-full"
@@ -158,15 +185,15 @@ export default function SellerDashboard({ embedded = false }) {
             </div>
             <div className="rounded-xl border border-gray-200 bg-white px-4 py-3">
               <div className="text-xs uppercase tracking-[0.2em] text-gray-500">Total collected</div>
-              <div className="text-2xl font-semibold text-gray-900 mt-1">{formatUsd(totals.gross)}</div>
+              <div className="mt-1">{renderCurrencyTotals(totals.gross)}</div>
             </div>
             <div className="rounded-xl border border-gray-200 bg-white px-4 py-3">
               <div className="text-xs uppercase tracking-[0.2em] text-gray-500">Platform fees</div>
-              <div className="text-2xl font-semibold text-gray-900 mt-1">{formatUsd(totals.platformFees)}</div>
+              <div className="mt-1">{renderCurrencyTotals(totals.platformFees)}</div>
             </div>
             <div className="rounded-xl border border-gray-200 bg-white px-4 py-3">
               <div className="text-xs uppercase tracking-[0.2em] text-gray-500">Seller net</div>
-              <div className="text-2xl font-semibold text-gray-900 mt-1">{formatUsd(totals.sellerNet)}</div>
+              <div className="mt-1">{renderCurrencyTotals(totals.sellerNet)}</div>
             </div>
           </div>
 
@@ -229,7 +256,9 @@ export default function SellerDashboard({ embedded = false }) {
                 </div>
                 <div>{formatDateTime(feud.start_time)}</div>
                 <div>{formatDateTime(feud.end_time)}</div>
-                <div>${Number(feud.entry_fee_usd ?? 6).toFixed(2)}</div>
+                <div>
+                  {formatMoney(feud.entry_fee_amount ?? 0, feud.entry_fee_currency || "usd")}
+                </div>
                 <div>
                   <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${payoutStyles[payoutStatus] || payoutStyles.pending}`}>
                     {toLabel(payoutStatus)}

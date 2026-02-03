@@ -5,7 +5,7 @@ FEUD marketplace pivot (single-winner, item-based feuds). Identity verification
 is removed. All fields and rules are ASCII-only.
 
 ## Global Constants
-- ENTRY_FEE_USD: 6.00
+- DEFAULT_CURRENCY: USD
 - PLATFORM_FEE_PERCENT: 6
 - PLAY_WINDOW_HOURS: 24
 
@@ -50,7 +50,8 @@ A seller-created listing that uses a chosen game.
 - game_id (FK -> GameLibrary)
 - start_time (datetime, required to publish)
 - end_time (datetime, computed = start_time + PLAY_WINDOW_HOURS)
-- entry_fee_usd (decimal, default 6.00)
+- entry_fee_amount (decimal)
+- entry_fee_currency (string, default "usd")
 - platform_fee_percent (decimal, default 6)
 - status (enum: draft, scheduled, active, ended, pending_confirmation, completed, cancelled, disputed, refunded)
 - winner_user_id (FK -> UserProfile, nullable)

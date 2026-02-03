@@ -4,6 +4,7 @@ import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-
 import { loadStripe } from "@stripe/stripe-js";
 import { ErrorAlert } from "./ErrorAlert";
 import { paymentPaymentCheckoutPOST } from "../api/paymentService";
+import { formatMoney, normalizeCurrency } from "../lib/money";
 
 const stripePromise = loadStripe(
   (() => {
@@ -75,7 +76,15 @@ function FeudPaymentSheet({ clientSecret, onSuccess, onCancel, amountLabel = "Pa
   );
 }
 
-export default function FeudCheckoutModal({ open, onClose, feudId, onPurchased, entryFee, registrationDetails }) {
+export default function FeudCheckoutModal({
+  open,
+  onClose,
+  feudId,
+  onPurchased,
+  entryFee,
+  entryFeeCurrency,
+  registrationDetails,
+}) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [clientSecret, setClientSecret] = useState(null);
@@ -86,14 +95,11 @@ export default function FeudCheckoutModal({ open, onClose, feudId, onPurchased, 
     return Number.isFinite(n) && n > 0 ? n : null;
   }, [entryFee]);
 
+  const currency = useMemo(() => normalizeCurrency(entryFeeCurrency || "usd"), [entryFeeCurrency]);
   const entryFeeLabel = useMemo(() => {
     if (!Number.isFinite(entryFeeValue)) return null;
-    const hasCents = Math.abs(entryFeeValue % 1) > 0;
-    return `$${entryFeeValue.toLocaleString(undefined, {
-      minimumFractionDigits: hasCents ? 2 : 0,
-      maximumFractionDigits: 2,
-    })}`;
-  }, [entryFeeValue]);
+    return formatMoney(entryFeeValue, currency);
+  }, [currency, entryFeeValue]);
 
   const payLabel = useMemo(() => (entryFeeLabel ? `Pay ${entryFeeLabel}` : "Pay"), [entryFeeLabel]);
 
@@ -135,7 +141,6 @@ export default function FeudCheckoutModal({ open, onClose, feudId, onPurchased, 
         data: {
           feud_id: Number(feudId),
           feud_player_id: registrationDetails.player_id ? Number(registrationDetails.player_id) : undefined,
-          entry_fee_usd: entryFeeValue,
           full_name: registrationDetails.name,
           email: registrationDetails.email,
           address: registrationDetails.address,
