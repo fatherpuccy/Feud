@@ -22,7 +22,6 @@ table user {
     image profile_picture?
     text stripe_account_id? filters=trim
     int total_feuds? filters=min:0
-    decimal total_revenue_usd? filters=min:0
     int total_players? filters=min:0
   
     // Text field for the user to share information about themselves.

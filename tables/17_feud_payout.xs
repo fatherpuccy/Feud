@@ -12,9 +12,6 @@ table feud_payout {
       table = "user"
     }
   
-    decimal total_collected_usd filters=min:0
-    decimal platform_fee_usd filters=min:0
-    decimal seller_amount_usd filters=min:0
     enum status {
       values = ["pending", "released", "failed"]
     }

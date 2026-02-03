@@ -111,11 +111,11 @@ export default function SellerDashboard({ embedded = false }) {
       if (payout === "released") acc.released += 1;
 
       const currency = normalizeCurrency(feud?.payout?.currency || feud?.entry_fee_currency || "usd");
-      const grossAmount = Number(feud.total_collected ?? feud.total_collected_usd ?? 0) || 0;
+      const grossAmount = Number(feud.total_collected ?? 0) || 0;
       const platformAmount =
-        Number(feud.platform_fee ?? feud.platform_fee_usd ?? feud.payout?.platform_fee ?? feud.payout?.platform_fee_usd ?? 0) || 0;
+        Number(feud.platform_fee ?? feud.payout?.platform_fee ?? 0) || 0;
       const sellerAmount =
-        Number(feud.seller_amount ?? feud.seller_amount_usd ?? feud.payout?.seller_amount ?? feud.payout?.seller_amount_usd ?? 0) || 0;
+        Number(feud.seller_amount ?? feud.payout?.seller_amount ?? 0) || 0;
 
       addCurrencyValue(acc.gross, currency, grossAmount);
       addCurrencyValue(acc.platformFees, currency, platformAmount);

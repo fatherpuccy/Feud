@@ -6,18 +6,30 @@ function "feud/visit_summary" {
   }
 
   stack {
+    // Determine seller ID from input or auth
     var $seller_id {
-      value = $input.user_id
+      value = null
     }
   
+    // Try user_id first
     conditional {
-      if ($seller_id == null) {
+      if ($input.user_id != null && $input.user_id > 0) {
+        var.update $seller_id {
+          value = $input.user_id
+        }
+      }
+    }
+  
+    // Try seller_user_id second
+    conditional {
+      if ($seller_id == null && $input.seller_user_id != null && $input.seller_user_id > 0) {
         var.update $seller_id {
           value = $input.seller_user_id
         }
       }
     }
   
+    // Fall back to authenticated user
     conditional {
       if ($seller_id == null && $auth.id != null) {
         var.update $seller_id {

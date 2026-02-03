@@ -145,47 +145,16 @@ function "payment/release_feud_payout" {
       }
     }
   
-    var $total_collected_usd_value {
-      value = null
-    }
-  
-    var $platform_fee_usd_value {
-      value = null
-    }
-  
-    var $seller_amount_usd_value {
-      value = null
-    }
-  
-    conditional {
-      if ($currency_info.currency == "usd") {
-        var.update $total_collected_usd_value {
-          value = $total_collected
-        }
-      
-        var.update $platform_fee_usd_value {
-          value = $platform_fee
-        }
-      
-        var.update $seller_amount_usd_value {
-          value = $seller_amount
-        }
-      }
-    }
-  
     db.add feud_payout {
       data = {
-        feud_id            : $feud.id
-        seller_user_id     : $feud.seller_user_id
-        total_collected_usd: $total_collected_usd_value
-        platform_fee_usd   : $platform_fee_usd_value
-        seller_amount_usd  : $seller_amount_usd_value
-        total_collected    : $total_collected
-        platform_fee       : $platform_fee
-        seller_amount      : $seller_amount
-        currency           : $currency_info.currency
-        status             : "released"
-        provider_ref       : $stripe_response.response.result.id
+        feud_id        : $feud.id
+        seller_user_id : $feud.seller_user_id
+        total_collected: $total_collected
+        platform_fee   : $platform_fee
+        seller_amount  : $seller_amount
+        currency       : $currency_info.currency
+        status         : "released"
+        provider_ref   : $stripe_response.response.result.id
       }
     } as $payout
   

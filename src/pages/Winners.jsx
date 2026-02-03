@@ -536,7 +536,7 @@ export default function Winners() {
                     <div className="mt-1 flex flex-wrap gap-4 text-xs font-medium">
                       <span className="text-blue-700">Players: {feud.players_count ?? 0}</span>
                       <span className="text-green-700">
-                        Revenue: {formatMoney(feud.revenue_amount ?? feud.revenue_usd ?? 0, feud.revenue_currency || "usd")}
+                        Revenue: {formatMoney(feud.revenue_amount ?? 0, feud.revenue_currency || "usd")}
                       </span>
                     </div>
                     <div className="mt-2 text-xs text-gray-500">

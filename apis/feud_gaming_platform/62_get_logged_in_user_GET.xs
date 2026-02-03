@@ -25,10 +25,6 @@ query get_logged_in_user verb=GET {
       return = {type: "list", paging: {page: 1, per_page: 1000}}
     } as $user_feuds
   
-    var $total_revenue_usd {
-      value = 0
-    }
-  
     var $total_revenue_eur {
       value = 0
     }
@@ -60,22 +56,12 @@ query get_logged_in_user verb=GET {
     foreach ($user_feuds.items ?? []) {
       each as $feud {
         var $feud_revenue_amount {
-          value = $feud.revenue_amount
-            |first_notnull:$feud.revenue_usd
-            |first_notnull:0
+          value = $feud.revenue_amount|first_notnull:0
         }
       
         function.run "payment/normalize_currency" {
           input = {currency: $feud.revenue_currency}
         } as $revenue_currency_info
-      
-        conditional {
-          if ($revenue_currency_info.currency == "usd") {
-            var.update $total_revenue_usd {
-              value = $total_revenue_usd + $feud_revenue_amount
-            }
-          }
-        }
       
         conditional {
           if ($revenue_currency_info.currency == "eur") {
@@ -138,7 +124,6 @@ query get_logged_in_user verb=GET {
     // Persist totals (profile_picture remains untouched because we only write totals fields)
     var $total_revenue_by_currency {
       value = {
-        usd: $total_revenue_usd
         eur: $total_revenue_eur
         gbp: $total_revenue_gbp
         cad: $total_revenue_cad
@@ -153,7 +138,6 @@ query get_logged_in_user verb=GET {
       field_value = $auth.id
       data = {
         total_feuds              : $total_feuds
-        total_revenue_usd        : $total_revenue_usd
         total_revenue_by_currency: $total_revenue_by_currency
         total_players            : $total_players
       }
@@ -168,7 +152,6 @@ query get_logged_in_user verb=GET {
 
   response = $user_profile
     |set:"total_feuds":$total_feuds
-    |set:"total_revenue_usd":$total_revenue_usd
     |set:"total_revenue_by_currency":$total_revenue_by_currency
     |set:"total_players":$total_players
 }
