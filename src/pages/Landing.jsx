@@ -1,5 +1,5 @@
 ﻿/* eslint-disable unicode-bom */
-import { useEffect, useMemo, useState, useRef, useCallback, memo } from "react";
+import { useEffect, useState, useRef, useCallback, memo } from "react";
 import { Link } from "react-router-dom";
 // Landing page hero and sections
 import { AnimatePresence, motion, useAnimation } from "framer-motion";
@@ -18,23 +18,11 @@ import {
   Mail,
   Info,
   LogOut,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "../components/ui/accordion";
-import { gameLibraryGetById } from "../api/feudMarketplaceService";
-import resolveImageUrl from "../lib/resolveImageUrl";
 import { Footer } from "../components/ui/footer";
 import { Button } from "../components/ui/button";
 import { cn } from "../lib/utils";
-import GetStartedButton from "../components/GetStartedButton";
-import { HoverBorderGradient } from "../components/ui/hover-border-gradient";
-import { InfiniteGridBackground } from "../components/ui/infinite-grid-background";
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 16 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
-};
 
 const ButtonColorful = ({ className, label = "Explore Components", ...props }) => (
   <Button
@@ -61,12 +49,6 @@ const ButtonColorful = ({ className, label = "Explore Components", ...props }) =
     </span>
   </Button>
 );
-
-const resolveVideoUrl = (video) => {
-  if (!video) return null;
-  if (typeof video === "string") return resolveImageUrl(video);
-  return resolveImageUrl(video?.url || video?.path || video?.src);
-};
 
 const AuroraBackground = ({ isDarkMode }) => {
   const lightGradient = `
@@ -690,26 +672,7 @@ function AnimatedProductHero() {
 }
 
 export default function Landing() {
-  const [activeMediaIndex, setActiveMediaIndex] = useState(0);
-  const [mockGame, setMockGame] = useState(null);
   const [isDarkMode, setIsDarkMode] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function loadGame() {
-      try {
-        const game = await gameLibraryGetById(1);
-        if (!cancelled) setMockGame(game || null);
-      } catch (_) {
-        if (!cancelled) setMockGame(null);
-      }
-    }
-    loadGame();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     const checkDark = () =>
@@ -731,351 +694,14 @@ export default function Landing() {
     return () => observer?.disconnect();
   }, []);
 
-  useEffect(() => {
-    const updateIsMobile = () => {
-      if (typeof window === "undefined") return;
-      setIsMobile(window.matchMedia("(max-width: 639px)").matches);
-    };
-
-    updateIsMobile();
-    window.addEventListener("resize", updateIsMobile);
-    return () => window.removeEventListener("resize", updateIsMobile);
-  }, []);
-
-  const viewportConfig = useMemo(
-    () => ({
-      once: false,
-      amount: isMobile ? 0.05 : 0.2,
-    }),
-    [isMobile]
-  );
-
-  const mockMedia = useMemo(
-    () => [
-      { type: "image", label: "Main", src: "/images/BIKE1.PNG" },
-      { type: "image", label: "Side", src: "/images/BIKE2.PNG" },
-      { type: "image", label: "Detail", src: "/images/BIKE3.PNG" },
-      { type: "image", label: "Accessories", src: "/images/BIKE4.PNG" },
-    ],
-    []
-  );
-  const mockItemSpecs = useMemo(
-    () => [
-      { label: "Condition", value: "Excellent" },
-      { label: "Range", value: "Up to 80 miles" },
-      { label: "Motor", value: "750W hub" },
-      { label: "Battery", value: "48V 14Ah" },
-      { label: "Delivery", value: "Seller arranged" },
-    ],
-    []
-  );
-  const mockFeudMeta = useMemo(
-    () => ({
-      players: 3420,
-      entryFeeUsd: 6,
-      endsAt: new Date(Date.now() + 86400000 * 7),
-      seller: "@fatherpuccy",
-    }),
-    []
-  );
-  const mockLeaderboard = useMemo(
-    () => [
-      { username: "speedster", bestTime: "44.21s" },
-      { username: "ebikequeen", bestTime: "46.98s" },
-      { username: "trailblazer", bestTime: "48.03s" },
-    ],
-    []
-  );
-  const previewVideoUrl = useMemo(
-    () => resolveVideoUrl(mockGame?.preview_video),
-    [mockGame?.preview_video]
-  );
-
   return (
     <div className="relative overflow-hidden min-h-screen">
       <AuroraBackground isDarkMode={isDarkMode} />
 
       <div className="relative z-10">
         <AnimatedProductHero />
-
-      <motion.section
-        className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-20"
-        variants={fadeUp}
-        initial="hidden"
-        whileInView="show"
-        viewport={viewportConfig}
-      >
-          <motion.div
-            className="relative overflow-hidden rounded-[32px] border border-transparent bg-white/70 shadow-2xl backdrop-blur-xl dark:border-transparent dark:bg-neutral-950/80"
-            style={{ fontFamily: "'Inter', sans-serif" }}
-            variants={fadeUp}
-            initial="hidden"
-            whileInView="show"
-            viewport={viewportConfig}
-          >
-            <div className="pointer-events-none absolute inset-0">
-              <div className="absolute -left-16 -top-16 h-64 w-64 rounded-full bg-emerald-300/20 blur-3xl" />
-              <div className="absolute right-0 top-10 h-72 w-72 rounded-full bg-purple-300/15 blur-3xl" />
-              <div className="absolute bottom-0 left-12 h-64 w-64 rounded-full bg-orange-300/10 blur-3xl" />
-            </div>
-
-            {/* Item Preview Section */}
-            <section className="p-6">
-              <div className="grid gap-10 items-start lg:grid-cols-[1.15fr_0.85fr]">
-                <div className="space-y-6">
-
-                  <div className="relative overflow-hidden rounded-2xl border border-transparent bg-white/80 shadow-xl dark:border-transparent dark:bg-white/5">
-                    <img
-                      src={mockMedia[activeMediaIndex]?.src}
-                      alt="Item media"
-                      className="w-full aspect-square object-contain bg-gradient-to-b from-white via-white to-slate-100 dark:from-neutral-900 dark:via-neutral-900 dark:to-neutral-950"
-                    />
-                    {mockMedia.length > 1 && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setActiveMediaIndex(
-                              activeMediaIndex === 0 ? mockMedia.length - 1 : activeMediaIndex - 1
-                            )
-                          }
-                          className="absolute left-3 top-1/2 -translate-y-1/2 z-10 rounded-full bg-white/80 p-2 text-gray-900 shadow-lg transition hover:bg-white dark:bg-white/10 dark:text-white"
-                          aria-label="Previous media"
-                        >
-                          <ChevronLeft size={18} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setActiveMediaIndex(
-                              activeMediaIndex === mockMedia.length - 1 ? 0 : activeMediaIndex + 1
-                            )
-                          }
-                          className="absolute right-3 top-1/2 -translate-y-1/2 z-10 rounded-full bg-white/80 p-2 text-gray-900 shadow-lg transition hover:bg-white dark:bg-white/10 dark:text-white"
-                          aria-label="Next media"
-                        >
-                          <ChevronRight size={18} />
-                        </button>
-                      </>
-                    )}
-                  </div>
-
-                  {mockMedia.length > 1 && (
-                    <div className="grid grid-cols-5 gap-3">
-                      {mockMedia.map((media, idx) => (
-                        <button
-                          type="button"
-                          key={idx}
-                          onClick={() => setActiveMediaIndex(idx)}
-                          className={cn(
-                            "relative overflow-hidden rounded-lg bg-white/80 shadow-sm transition aspect-square border border-transparent",
-                            idx === activeMediaIndex
-                              ? "ring-2 ring-emerald-300"
-                              : "hover:ring-2 hover:ring-emerald-200",
-                            "dark:bg-white/5"
-                          )}
-                        >
-                          <img src={media.src} alt="Thumbnail" className="h-full w-full object-cover" />
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="relative">
-                  <InfiniteGridBackground className="rounded-2xl border border-transparent bg-white/85 p-6 shadow-xl backdrop-blur-xl dark:border-transparent dark:bg-neutral-900/85">
-                    <div className="flex flex-col gap-6">
-                      <div className="space-y-3 text-center lg:text-left">
-                        <h2 className="text-3xl sm:text-4xl font-semibold text-neutral-900 leading-tight dark:text-white">
-                          Carbon Frame Electric Bike
-                        </h2>
-                        <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-300 leading-relaxed">
-                          Lightweight commuter e-bike with 80 mile range, hydraulic brakes, and fast charging. Styled to match the live Feud page.
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div className="rounded-xl border border-transparent bg-white/80 p-4 text-center shadow-sm dark:border-transparent dark:bg-white/5">
-                          <div className="text-xs uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Players</div>
-                          <div className="mt-1 text-2xl font-bold text-neutral-900 dark:text-white">
-                            {mockFeudMeta.players.toLocaleString()}
-                          </div>
-                        </div>
-                        <div className="rounded-xl border border-transparent bg-white/80 p-4 text-center shadow-sm dark:border-transparent dark:bg-white/5">
-                          <div className="text-xs uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Entry Fee</div>
-                          <div className="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-300">
-                            ${mockFeudMeta.entryFeeUsd.toFixed(2)}
-                          </div>
-                        </div>
-                        <div className="rounded-xl border border-transparent bg-white/80 p-4 text-center shadow-sm dark:border-transparent dark:bg-white/5">
-                          <div className="text-xs uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Ends</div>
-                          <div className="mt-1 text-sm font-semibold text-neutral-900 dark:text-white">
-                            {mockFeudMeta.endsAt.toLocaleString()}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="space-y-4">
-                        <h3 className="text-sm font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                          Specifications
-                        </h3>
-                        <div className="grid grid-cols-2 gap-3">
-                          {mockItemSpecs.map((item, idx) => (
-                            <div
-                              key={idx}
-                              className="rounded-xl border border-transparent bg-white/70 p-3 shadow-sm dark:border-transparent dark:bg-white/5"
-                            >
-                              <div className="text-xs font-medium text-neutral-500 dark:text-neutral-400 mb-1">
-                                {item.label}
-                              </div>
-                              <div className="text-sm font-semibold text-neutral-900 dark:text-white">{item.value}</div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm text-neutral-600 dark:text-neutral-300">
-                        <div className="flex items-center gap-2">
-                          <ShieldCheck className="h-4 w-4 text-emerald-500" />
-                          <span>Secure checkout</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <PlusCircle className="h-4 w-4 text-amber-500" />
-                          <span>Referral retries</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <User className="h-4 w-4 text-sky-500" />
-                          <span>Hosted by seller</span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-4 rounded-xl border border-transparent bg-white/70 p-4 shadow-sm dark:border-transparent dark:bg-white/5">
-                        <div className="h-12 w-12 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 text-white font-bold flex items-center justify-center shadow-lg">
-                          F
-                        </div>
-                        <div className="flex-1">
-                          <div className="text-xs text-neutral-500 dark:text-neutral-400">Hosted by</div>
-                          <div className="text-sm font-semibold text-neutral-900 dark:text-white">{mockFeudMeta.seller}</div>
-                        </div>
-                      </div>
-
-                      {/* CTA buttons removed per request */}
-                    </div>
-                  </InfiniteGridBackground>
-                </div>
-              </div>
-            </section>
-
-            {/* Dark cinematic game + leaderboard preview */}
-            <div className="relative z-10 mt-12 overflow-hidden rounded-b-[28px] rounded-t-none border border-transparent bg-gradient-to-b from-neutral-950 via-neutral-950 to-black shadow-inner">
-              <div className="absolute inset-0">
-                {previewVideoUrl ? (
-                  <video
-                    src={previewVideoUrl}
-                    className="h-full w-full object-cover opacity-70"
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                  />
-                ) : (
-                  <div className="h-full w-full bg-gradient-to-br from-neutral-900 via-neutral-950 to-black" />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/60 to-neutral-900/70" />
-              </div>
-
-              <div className="relative grid gap-10 p-6 sm:p-8 lg:p-12 lg:grid-cols-[1.1fr_0.9fr] text-white">
-                <div className="space-y-6">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span className="text-xs font-semibold tracking-[0.28em] uppercase text-emerald-200">
-                      Featured challenge
-                    </span>
-                  </div>
-                  <h3 className="text-3xl sm:text-4xl font-black tracking-tight drop-shadow-xl">
-                    {mockGame?.title || "ASTRAY"}
-                  </h3>
-                  <p className="text-base text-white/80 leading-relaxed">
-                    {mockGame?.description ||
-                      "Beat the clock, climb the leaderboard, and claim the prize. This is the in-game view players see on the public Feud page."}
-                  </p>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                  <div className="rounded-xl border border-transparent bg-white/5 p-4 shadow-sm">
-                      <div className="text-xs uppercase tracking-wide text-white/70">Players</div>
-                      <div className="mt-1 text-2xl font-bold">{mockFeudMeta.players.toLocaleString()}</div>
-                    </div>
-                    <div className="rounded-xl border border-transparent bg-white/5 p-4 shadow-sm">
-                      <div className="text-xs uppercase tracking-wide text-white/70">Best time</div>
-                      <div className="mt-1 text-2xl font-bold">44.21s</div>
-                    </div>
-                    <div className="rounded-xl border border-transparent bg-white/5 p-4 shadow-sm">
-                      <div className="text-xs uppercase tracking-wide text-white/70">Levels</div>
-                      <div className="mt-1 text-2xl font-bold">{mockGame?.levels_count ?? 12}</div>
-                    </div>
-                    <div className="rounded-xl border border-transparent bg-white/5 p-4 shadow-sm">
-                      <div className="text-xs uppercase tracking-wide text-white/70">Avg time</div>
-                      <div className="mt-1 text-2xl font-bold">
-                        {mockGame?.avg_duration_minutes ?? mockGame?.average_duration_minutes ?? 8}m
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-3">
-                    <HoverBorderGradient
-                      as="a"
-                      href="https://feudgames.com/feud/2019%20Mercedes-Benz%20GLC%20300%204MATIC"
-                      target="_blank"
-                      rel="noreferrer"
-                      containerClassName="inline-flex"
-                      className="bg-emerald-500 text-white px-6 py-3 text-sm font-semibold rounded-[inherit] hover:bg-emerald-400"
-                    >
-                      See a Live example
-                    </HoverBorderGradient>
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-4 rounded-2xl border border-white/15 bg-white/5 p-6 shadow-lg backdrop-blur-sm">
-                  <div className="flex items-center justify-between">
-                    <div className="text-sm font-semibold text-white">Top attempts (mock)</div>
-                    <div className="text-xs text-white/60">Showing 3 of {mockFeudMeta.players.toLocaleString()}</div>
-                  </div>
-                  <div className="rounded-lg border border-transparent bg-white/5 px-4 py-3 flex items-center justify-between">
-                    <div>
-                      <p className="text-[10px] uppercase tracking-[0.2em] text-emerald-200">Current winner</p>
-                      <p className="text-lg font-semibold text-white">@seedburner_01</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-[11px] text-white/60">Best time</p>
-                      <p className="text-2xl font-bold text-white">44.21s</p>
-                    </div>
-                  </div>
-                  <div className="divide-y divide-white/10 rounded-lg border border-transparent bg-white/5">
-                    {mockLeaderboard.map((entry, idx) => (
-                      <div
-                        key={entry.username}
-                        className="grid grid-cols-[0.8fr_1.4fr_auto] px-4 py-3 text-sm text-white"
-                      >
-                        <div className="text-white/70">#{idx + 1}</div>
-                        <div className="font-semibold">{entry.username}</div>
-                        <div className="text-right text-emerald-300">{entry.bestTime}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-          </motion.div>
-      </motion.section>
-
-
-      <motion.section
+        <motion.section
         className="relative overflow-hidden bg-neutral-950 py-16 md:py-28"
-        variants={fadeUp}
-        initial="hidden"
-        whileInView="show"
-        viewport={viewportConfig}
         style={{ fontFamily: "'Inter', sans-serif" }}
       >
         <div className="absolute inset-0 bg-gradient-to-b from-[#0a0e18] via-[#05070f] to-[#04050c]" />
@@ -1334,7 +960,7 @@ export default function Landing() {
 
             <div className="relative mt-10 grid grid-cols-1 gap-6 text-sm text-neutral-200 sm:grid-cols-2 lg:grid-cols-4">
               {[
-                { icon: Sparkles, title: "Faaaast", text: "Launch, track, and manage FEUDs without friction from setup to payout" },
+                { icon: Sparkles, title: "Fast", text: "Launch, track, and manage FEUDs without friction from setup to payout" },
                 { icon: ShieldCheck, title: "Powerful", text: "Get clear insights on FEUD volume, revenue per FEUD, players, and traffic" },
                 { icon: Lock, title: "Security", text: "Built with secure payments, protected data, and reliable payout flows." },
                 { icon: Cpu, title: "Scalable", text: "Built to handle growth from a single FEUD to thousands of players" },
@@ -1356,93 +982,7 @@ export default function Landing() {
 
 
       <motion.section
-        className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-16"
-        style={{ fontFamily: "'Inter', sans-serif" }}
-        variants={fadeUp}
-        initial="hidden"
-        whileInView="show"
-        viewport={viewportConfig}
-      >
-        <div className="flex items-center gap-4">
-          <div className="text-xs uppercase tracking-[0.25em] text-neutral-500 dark:text-neutral-400">Referrals</div>
-          <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-700" />
-        </div>
-          <div className="mt-6 grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-800 dark:border-emerald-400/40 dark:bg-emerald-500/10 dark:text-emerald-200">
-                Free retry reward
-              </div>
-              <h2 className="text-3xl sm:text-4xl font-semibold text-neutral-900 dark:text-neutral-100" style={{ fontFamily: "'Vollkorn', serif" }}>
-                Turn invites into real entry credit.
-              </h2>
-              <p className="mt-4 text-base sm:text-lg text-neutral-600 dark:text-neutral-300 leading-relaxed">
-                Every member gets a personalized referral link. When someone joins through your link and completes their
-                first paid entry, the system records a verified referral. Each successful referral grants a free retry so
-                you can keep playing after paid attempts. You can follow each invite from click to signup, and your rewards
-                unlock as soon as the entry is confirmed.
-              </p>
-              <div className="mt-6 grid gap-4 sm:grid-cols-3">
-              {[
-                {
-                  step: "01",
-                  title: "Share your link",
-                  text: "Send a unique URL from your dashboard or invite straight from a Feud page.",
-                },
-                {
-                  step: "02",
-                  title: "Friends compete",
-                  text: "Referrals count once they verify their account and enter their first Feud.",
-                },
-                {
-                  step: "03",
-                  title: "Credits unlock",
-                  text: "Successful referrals grant a free retry so players can keep pushing after paid attempts.",
-                },
-              ].map((item) => (
-                <div key={item.step} className="rounded-xl sm:rounded-2xl border border-neutral-200 bg-neutral-50 p-3 sm:p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-900/60">
-                  <div className="text-xs font-semibold tracking-[0.3em] text-neutral-500 dark:text-neutral-400">{item.step}</div>
-                  <div className="mt-2 sm:mt-3 text-sm sm:text-base font-semibold text-neutral-900 dark:text-neutral-100">{item.title}</div>
-                  <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-neutral-600 dark:text-neutral-300">{item.text}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="mt-8 sm:mt-10 lg:mt-16 border-l border-neutral-300/70 pl-4 sm:pl-6 text-neutral-900 dark:border-neutral-700 dark:text-neutral-100">
-            <div className="text-xs sm:text-sm uppercase tracking-[0.3em] text-neutral-500 dark:text-neutral-400">How it works</div>
-            <ul className="mt-3 sm:mt-4 space-y-4 sm:space-y-5 lg:space-y-7 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300">
-                <li className="flex gap-3">
-                  <span className="mt-1 h-2 w-2 rounded-full bg-orange-400" />
-                  <span>Track every referral in your dashboard with a live status timeline.</span>
-                </li>
-                <li className="flex gap-3">
-                  <span className="mt-1 h-2 w-2 rounded-full bg-emerald-400" />
-                  <span>Rewards trigger after the first verified entry to keep the system fair.</span>
-                </li>
-                <li className="flex gap-3">
-                  <span className="mt-1 h-2 w-2 rounded-full bg-amber-400" />
-                  <span>Each successful referral adds a free retry after paid attempts, usable any time before the creator-specified end date.</span>
-                </li>
-                <li className="flex gap-3">
-                  <span className="mt-1 h-2 w-2 rounded-full bg-orange-400" />
-                  <span>FEUDs are live immediately upon creation, and players can compete anytime until the end date set by the Feud creator.</span>
-                </li>
-              </ul>
-              <div className="mt-4 sm:mt-5 lg:mt-6 rounded-lg sm:rounded-xl border border-neutral-200 bg-white/80 p-3 sm:p-4 text-xs sm:text-sm text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900/70 dark:text-neutral-200">
-                Share responsibly: referrals should be personal invites to players who will actually compete.
-              </div>
-          </div>
-        </div>
-      </motion.section>
-
-
-      
-
-      <motion.section
         className="relative w-full bg-white dark:bg-neutral-900 py-16 sm:py-24"
-        variants={fadeUp}
-        initial="hidden"
-        whileInView="show"
-        viewport={viewportConfig}
         style={{ fontFamily: "'Inter', sans-serif" }}
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -1548,26 +1088,6 @@ export default function Landing() {
 
 
       
-
-      <motion.section
-        className="relative mx-auto mt-4 sm:mt-6 max-w-7xl px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24 lg:pb-32"
-        variants={fadeUp}
-        initial="hidden"
-        whileInView="show"
-        viewport={viewportConfig}
-      >
-        <div className="mt-6 sm:mt-8 flex flex-col items-center text-center">
-          <p className="mb-5 sm:mb-6 max-w-2xl text-lg sm:text-xl lg:text-2xl text-neutral-700 dark:text-neutral-200">
-            Players, jump into amazing challenges. Sellers, put your best items on a Feud and let the competition begin !
-          </p>
-          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}>
-            <Link to="/login">
-              <GetStartedButton label="Get started" />
-            </Link>
-          </motion.div>
-        </div>
-      </motion.section>
-
 
       <Footer
         logo={<img src="/favicon.ico" alt="Feud favicon" className="h-20 w-auto" />}
