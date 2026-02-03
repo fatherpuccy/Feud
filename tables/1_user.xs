@@ -27,6 +27,8 @@ table user {
   
     // Text field for the user to share information about themselves.
     text about_me? filters=trim
+  
+    json total_revenue_by_currency?
   }
 
   index = [

@@ -1,7 +1,6 @@
-
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { X, Trophy, Users, Gamepad2, Timer, Play, Lock, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
@@ -24,7 +23,6 @@ import resolveImageUrl from "../lib/resolveImageUrl";
 import { cn } from "../lib/utils";
 import { useAuth } from "../hooks/useAuth";
 import { getPlayUrl } from "../lib/gamePlayUrl";
-import AuroraBackground from "../components/AuroraBackground";
 
 
 const formatTimeMs = (value) => {
@@ -50,133 +48,6 @@ const resolveVideoUrl = (video) => {
   if (typeof video === "string") return resolveImageUrl(video);
   return resolveImageUrl(video?.url || video?.path);
 };
-
-// --- Image color helpers (used to derive aurora CSS vars) ---
-async function getImageAverageColor(url) {
-  return new Promise((resolve) => {
-    if (!url || typeof window === "undefined") return resolve(null);
-    const img = new Image();
-    img.crossOrigin = "Anonymous";
-    img.onload = () => {
-      try {
-        const canvas = document.createElement("canvas");
-        const w = Math.min(240, img.width || 240);
-        const h = Math.min(240, img.height || 240);
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, w, h);
-        const data = ctx.getImageData(0, 0, w, h).data;
-        const candidates = [];
-        let rSum = 0,
-          gSum = 0,
-          bSum = 0,
-          count = 0;
-        for (let i = 0; i < data.length; i += 8) {
-          const r = data[i];
-          const g = data[i + 1];
-          const b = data[i + 2];
-          const a = data[i + 3];
-          if (!a) continue;
-          const hsl = rgbToHsl(r, g, b);
-          const sat = hsl.s;
-          const lum = hsl.l;
-          const score = sat * (100 - Math.abs(50 - lum));
-          candidates.push({ r, g, b, score });
-          rSum += r;
-          gSum += g;
-          bSum += b;
-          count += 1;
-        }
-        if (candidates.length > 0) {
-          candidates.sort((a, b) => b.score - a.score);
-          const take = Math.max(1, Math.floor(candidates.length * 0.08));
-          const top = candidates.slice(0, take);
-          let tr = 0,
-            tg = 0,
-            tb = 0;
-          top.forEach((p) => {
-            tr += p.r;
-            tg += p.g;
-            tb += p.b;
-          });
-          const n = top.length;
-          return resolve({ r: Math.round(tr / n), g: Math.round(tg / n), b: Math.round(tb / n) });
-        }
-        if (count === 0) return resolve(null);
-        resolve({ r: Math.round(rSum / count), g: Math.round(gSum / count), b: Math.round(bSum / count) });
-      } catch (e) {
-        resolve(null);
-      }
-    };
-    img.onerror = () => resolve(null);
-    img.src = url;
-  });
-}
-
-function rgbToHsl(r, g, b) {
-  r /= 255;
-  g /= 255;
-  b /= 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
-  let h, s;
-  const l = (max + min) / 2;
-  if (max === min) {
-    h = s = 0;
-  } else {
-    const d = max - min;
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    switch (max) {
-      case r:
-        h = (g - b) / d + (g < b ? 6 : 0);
-        break;
-      case g:
-        h = (b - r) / d + 2;
-        break;
-      default:
-        h = (r - g) / d + 4;
-    }
-    h /= 6;
-  }
-  return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
-}
-
-function hslToCss(h, s, l, a = 1) {
-  if (a === 1) return `hsl(${Math.round(h)}, ${Math.round(s)}%, ${Math.round(l)}%)`;
-  return `hsla(${Math.round(h)}, ${Math.round(s)}%, ${Math.round(l)}%, ${a})`;
-}
-
-function deriveAuroraVarsFromRgb(rgb) {
-  if (!rgb) return null;
-  const { r, g, b } = rgb;
-  const base = rgbToHsl(r, g, b);
-  const clamp = (v, a, z) => Math.max(a, Math.min(z, v));
-  
-  // Keep colors minimalistic - use lower saturation for subtle effect
-  const minSat = 25; // Minimal saturation for subtle aurora
-  const s = Math.max(base.s * 0.5, minSat); // Reduce original saturation by 50%
-  
-  // Create subtle hue variations (smaller spread)
-  const h1 = base.h;
-  const h2 = (base.h + 15) % 360;  // Subtle spread
-  const h3 = (base.h + 30) % 360;  // Subtle spread
-  const h4 = (base.h + 45) % 360;  // Subtle spread
-  
-  // Use muted saturation with brighter luminosity for visibility
-  const vars = {
-    "--blue-500": hslToCss(h1, s, clamp(base.l * 0.8, 35, 50)),
-    "--indigo-300": hslToCss(h2, s, clamp(base.l * 0.9, 40, 55)),
-    "--blue-300": hslToCss(h3, s, clamp(base.l * 0.85, 38, 52)),
-    "--violet-200": hslToCss(h4, s, clamp(base.l * 0.95, 42, 58)),
-    "--blue-400": hslToCss((base.h + 8) % 360, s, clamp(base.l * 0.85, 38, 53)),
-    "--white": hslToCss(base.h, 15, 90, 0.15),
-    "--transparent": "transparent",
-    "--black": "black",
-  };
-
-  return vars;
-}
-
 
 const VISIT_SESSION_KEY = "feud_visit_session_id";
 
@@ -233,7 +104,6 @@ export default function FeudPublic() {
   const [playError, setPlayError] = useState(false);
   const [visitRecorded, setVisitRecorded] = useState(false);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
-  const [auroraStyle, setAuroraStyle] = useState(null);
   const [sellerPublic, setSellerPublic] = useState(null);
   const playUrl = useMemo(() => getPlayUrl(game), [game]);
   const [hasActiveRetry, setHasActiveRetry] = useState(false);
@@ -271,7 +141,7 @@ export default function FeudPublic() {
         });
         if (res?.success) {
           setHasActiveRetry(true);
-          setPlayNotice("Retry granted — you can play now.");
+          setPlayNotice("Retry granted â€” you can play now.");
           // Update local state with new retries count
           setRegistrationSummary((prev) => ({
             ...prev,
@@ -470,50 +340,7 @@ export default function FeudPublic() {
   }, [feud?.item_media]);
 
   useEffect(() => {
-    let cancelled = false;
-    async function updateAurora() {
-      // Minimalistic fallback colors (subtle blues/grays)
-      const vibrantFallback = {
-        "--blue-500": "hsl(220, 25%, 40%)",    // Subtle blue
-        "--indigo-300": "hsl(230, 25%, 45%)",  // Subtle blue-gray
-        "--blue-300": "hsl(210, 25%, 43%)",    // Subtle slate
-        "--violet-200": "hsl(240, 22%, 48%)",  // Subtle purple-gray
-        "--blue-400": "hsl(215, 23%, 42%)",    // Subtle blue
-        "--white": "rgba(200, 210, 220, 0.15)",
-        "--transparent": "transparent",
-        "--black": "black",
-      };
-
-      if (!mediaItems || mediaItems.length === 0) {
-        if (!cancelled) setAuroraStyle(vibrantFallback);
-        return;
-      }
-
-      // Sample current image for dynamic colors
-      const currentUrl = mediaItems[currentImageIndex]?.url;
-      if (!currentUrl) {
-        if (!cancelled) setAuroraStyle(vibrantFallback);
-        return;
-      }
-
-      try {
-        const rgb = await getImageAverageColor(currentUrl);
-        if (cancelled) return;
-        
-        if (rgb) {
-          const vars = deriveAuroraVarsFromRgb(rgb);
-          if (!cancelled) setAuroraStyle(vars || vibrantFallback);
-        } else {
-          if (!cancelled) setAuroraStyle(vibrantFallback);
-        }
-      } catch (_) {
-        if (!cancelled) setAuroraStyle(vibrantFallback);
-      }
-    }
-    updateAurora();
-    return () => {
-      cancelled = true;
-    };
+    // Color extraction disabled - using static elegant design
   }, [mediaItems, currentImageIndex]);
 
   const playersCount = useMemo(() => {
@@ -751,7 +578,7 @@ export default function FeudPublic() {
     }
   };
 
-  // handleLoginAsRegistered removed — player is auto-logged-in after registration success
+  // handleLoginAsRegistered removed â€” player is auto-logged-in after registration success
 
   // Returning player access: sets a local player session (does not call global login)
   const handleReturningAccessSubmit = async (e) => {
@@ -773,9 +600,9 @@ export default function FeudPublic() {
     }
   };
 
-  // handleLoginWithForm removed — not needed for player-only flows
+  // handleLoginWithForm removed â€” not needed for player-only flows
 
-  // handleLogoutClick removed — players use handlePlayerLogout which doesn't affect creator auth
+  // handleLogoutClick removed â€” players use handlePlayerLogout which doesn't affect creator auth
 
   // Logout the local player session (does not clear global auth tokens for the app creator)
   const handleTestRegistration = async () => {
@@ -823,13 +650,17 @@ export default function FeudPublic() {
   // Handle closed FEUD display
   if (feud?.status === "closed") {
     return (
-      <div className="relative overflow-hidden min-h-screen">
-        <AuroraBackground className="opacity-70 z-0" />
-        <div className="relative z-10 flex flex-col items-center justify-center min-h-screen w-full px-4">
-          <img src="/feud-logo.png" alt="Feud logo" className="h-32 w-auto mb-8" />
-          <h1 className="text-4xl font-bold text-center text-gray-800 dark:text-gray-100">
-            This FEUD is Closed
-          </h1>
+      <div className="relative overflow-hidden min-h-screen bg-[#050505] flex flex-col items-center justify-center p-6">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white/5 via-transparent to-transparent opacity-20" />
+        <div className="relative z-10 flex flex-col items-center max-w-md w-full text-center space-y-8">
+          <img src="/feud-logo.png" alt="Feud" className="h-16 w-auto invert opacity-80" />
+          <div className="space-y-4">
+            <h1 className="text-3xl font-light tracking-wide text-white">Event Closed</h1>
+            <p className="text-white/40 leading-relaxed">This Feud has ended. Check back later for upcoming competitions and events.</p>
+          </div>
+          <a href="/" className="text-xs font-semibold uppercase tracking-widest text-white/50 hover:text-white transition-colors border-b border-white/20 hover:border-white pb-1">
+            Return Home
+          </a>
         </div>
       </div>
     );
@@ -839,402 +670,593 @@ export default function FeudPublic() {
   const isDescriptionLong = feud?.description && (feud?.description?.length > 200 || (feud?.description?.match(/\n/g) || []).length > 5);
 
   return (
-    <div className="relative overflow-hidden min-h-screen bg-black text-white selection:bg-amber-400 selection:text-black" style={auroraStyle || {}}>
+    <div className="relative min-h-screen bg-[#050505] text-white selection:bg-white selection:text-black font-sans antialiased">
       
-      {/* Background Aurora - Minimalistic subtle colors */}
-      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden" style={auroraStyle || {}}>
-         {/* Base dark layer */}
-         <div className="absolute inset-0 bg-gradient-to-br from-neutral-950 via-black to-neutral-950" />
-         
-         {/* Aurora glow layers - subtle and minimal */}
-         <div 
-           className="absolute inset-0 opacity-50 blur-3xl animate-pulse"
-           style={{
-             background: `radial-gradient(ellipse 70% 50% at 60% 30%, var(--blue-500, hsl(220, 25%, 40%)) 0%, transparent 60%),
-                          radial-gradient(ellipse 50% 40% at 30% 70%, var(--indigo-300, hsl(230, 25%, 45%)) 0%, transparent 55%)`,
-             transition: 'all 2s ease-out'
-           }}
-         />
-         <div 
-           className="absolute inset-0 opacity-35 blur-2xl"
-           style={{
-             background: `radial-gradient(ellipse 60% 40% at 40% 40%, var(--blue-300, hsl(210, 25%, 43%)) 0%, transparent 60%)`,
-             transition: 'all 2s ease-out',
-             animation: 'aurora-shift 8s ease-in-out infinite alternate'
-           }}
-         />
-         
-         {/* Subtle noise/grain texture */}
-         <div className="absolute inset-0 opacity-20 mix-blend-overlay" style={{backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'noise\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23noise)\'/%3E%3C/svg%3E")'}} />
-         
-         {/* Top vignette for readability */}
-         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/70" />
+      {/* Ambient Background */}
+      <div className="fixed inset-0 z-0 pointer-events-none bg-[#050505]">
+         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-white/[0.02] blur-[120px]" />
+         <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-white/[0.02] blur-[120px]" />
       </div>
 
-      <div className="flex flex-col min-h-screen relative z-10">
-        {/* Navigation / Top Bar - Compact & Sticky */}
-        <header className="sticky top-0 z-50 w-full transition-all duration-500">
-           <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div className="relative z-10 flex flex-col min-h-screen">
+        
+        {/* Navigation */}
+        <header className="sticky top-0 z-50 w-full bg-[#050505]/80 backdrop-blur-xl border-b border-white/[0.06]">
+           <div className="max-w-screen-2xl mx-auto px-6 h-16 flex items-center justify-between">
              <div className="flex items-center gap-4">
-                <motion.img 
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  src="/feud-logo.png" 
-                  alt="FEUD" 
-                  className="h-20 w-auto opacity-90 drop-shadow-2xl transition-all hover:scale-105" 
-                /> 
+               <a href="/" className="block group">
+                 <img src="/feud-logo.png" alt="FEUD" className="h-8 w-auto invert opacity-90 group-hover:opacity-100 transition-opacity" />
+               </a>
+               <div className="h-4 w-px bg-white/10 hidden sm:block" />
+               <span className="text-xs font-medium tracking-[0.2em] text-white/40 uppercase hidden sm:block">Official Event</span>
              </div>
              
-             {/* Live Indicator Top Right */}
-             <div className="flex items-center gap-3">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
-                </span>
-                <span className="text-[10px] font-bold tracking-[0.25em] uppercase text-amber-500/90 drop-shadow-lg">
-                  Live Now
-                </span>
+             <div className="flex items-center gap-6">
+                {feud?.status === 'active' && (
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.03] border border-white/5">
+                    <span className="relative flex h-1.5 w-1.5">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+                    </span>
+                    <span className="text-[10px] font-bold tracking-widest uppercase text-white/70">Live</span>
+                  </div>
+                )}
              </div>
            </div>
         </header>
 
-        {/* ═══════════════════════════════════════════════════════════════════════
-            THE FLOATING THEATER - A Unique Showcase Experience
-            Combines: Luxury product display + Gaming energy + E-commerce clarity
-        ═══════════════════════════════════════════════════════════════════════ */}
-        <section className="relative flex-1 w-full min-h-[90vh] flex flex-col justify-center overflow-hidden">
+        {loading ? (
+             <div className="flex-1 flex items-center justify-center min-h-[60vh]"><Loading /></div>
+        ) : error ? (
+             <div className="flex-1 w-full max-w-7xl mx-auto px-6 py-20"><ErrorAlert error={error} /></div>
+        ) : feud && (
+        <main className="flex-1 w-full">
           
-           {loading ? (
-             <div className="w-full h-[500px] flex items-center justify-center"><Loading /></div>
-           ) : error ? (
-             <div className="w-full max-w-7xl mx-auto px-6"><ErrorAlert error={error} /></div>
-           ) : feud && (
-             <div className="relative w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
+          {/* HERO SECTION */}
+          <section className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20">
+             <div className="grid lg:grid-cols-[1.2fr_1fr] gap-12 lg:gap-24 items-start">
                
-               {/* Floating organic shapes - ambient depth */}
-               <div className="absolute inset-0 pointer-events-none overflow-hidden">
+               {/* LEFT: Gallery */}
+               <div className="relative group select-none">
                  <motion.div 
-                   animate={{ 
-                     x: [0, 30, 0], 
-                     y: [0, -20, 0],
-                     scale: [1, 1.1, 1] 
-                   }}
-                   transition={{ duration: 20, repeat: Infinity, ease: "easeInOut" }}
-                   className="absolute -top-20 -right-20 w-96 h-96 rounded-full opacity-20 blur-3xl"
-                   style={{ background: `var(--blue-500, hsl(220, 25%, 40%))` }}
-                 />
-                 <motion.div 
-                   animate={{ 
-                     x: [0, -20, 0], 
-                     y: [0, 30, 0],
-                     scale: [1, 1.15, 1] 
-                   }}
-                   transition={{ duration: 25, repeat: Infinity, ease: "easeInOut" }}
-                   className="absolute -bottom-32 -left-32 w-[500px] h-[500px] rounded-full opacity-15 blur-3xl"
-                   style={{ background: `var(--indigo-300, hsl(230, 25%, 45%))` }}
-                 />
-               </div>
-
-               {/* THE STAGE - Central floating product showcase */}
-               <div className="relative flex flex-col lg:flex-row items-center lg:items-stretch gap-8 lg:gap-0">
-                 
-                 {/* ═══ LEFT: THE FLOATING DISPLAY CASE ═══ */}
-                 <div className="relative w-full lg:w-[55%] flex items-center justify-center py-8 lg:py-12">
-                   
-                   {/* Outer glow ring */}
-                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                     <motion.div 
-                       animate={{ rotate: 360 }}
-                       transition={{ duration: 60, repeat: Infinity, ease: "linear" }}
-                       className="w-[90%] h-[90%] rounded-full opacity-30"
-                       style={{
-                         background: `conic-gradient(from 0deg, transparent, var(--blue-300, hsl(210, 25%, 43%)) 20%, transparent 40%, var(--violet-200, hsl(240, 22%, 48%)) 60%, transparent 80%, var(--blue-500, hsl(220, 25%, 40%)))`
-                       }}
-                     />
-                   </div>
-
-                   {/* THE DISPLAY CASE */}
-                   <motion.div 
-                     initial={{ opacity: 0, y: 40 }}
-                     animate={{ opacity: 1, y: 0 }}
-                     transition={{ duration: 0.8, ease: "easeOut" }}
-                     className="relative w-full max-w-[550px] aspect-square group"
-                   >
-                     {/* Glass frame with depth */}
-                     <div className="absolute inset-4 rounded-3xl bg-gradient-to-br from-white/[0.08] to-white/[0.02] backdrop-blur-sm border border-white/10 shadow-2xl" />
-                     
-                     {/* Inner reflection line */}
-                     <div className="absolute top-4 left-4 right-4 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
-                     
-                     {/* The product image */}
-                     <div className="absolute inset-8 rounded-2xl overflow-hidden">
-                       <AnimatePresence mode="popLayout">
-                         {currentMedia ? (
-                           <motion.div
-                             key={currentMedia.key}
-                             initial={{ opacity: 0, scale: 1.1 }}
-                             animate={{ opacity: 1, scale: 1 }}
-                             exit={{ opacity: 0, scale: 0.95 }}
-                             transition={{ duration: 0.8, ease: "easeOut" }}
-                             className="absolute inset-0 flex items-center justify-center"
-                           >
-                             {currentMedia.isVideo ? (
-                               <video src={currentMedia.url} className="w-full h-full object-contain drop-shadow-2xl" autoPlay loop muted playsInline />
-                             ) : (
-                               <img src={currentMedia.url} className="w-full h-full object-contain drop-shadow-2xl" alt="Feud Prize" />
-                             )}
-                           </motion.div>
-                         ) : (
-                           <div className="absolute inset-0 bg-neutral-900/50 flex items-center justify-center text-white/30 text-sm">No Media</div>
-                         )}
-                       </AnimatePresence>
-                       
-                       {/* Spotlight overlay */}
-                       <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
-                     </div>
-                     
-                     {/* Gallery navigation dots */}
-                     {mediaItems.length > 1 && (
-                       <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20">
-                         {mediaItems.slice(0, 5).map((_, idx) => (
-                           <button
-                             key={idx}
-                             onClick={() => setCurrentImageIndex(idx)}
-                             className={`transition-all duration-300 rounded-full ${
-                               idx === currentImageIndex 
-                                 ? 'w-6 h-2 bg-white' 
-                                 : 'w-2 h-2 bg-white/30 hover:bg-white/50'
-                             }`}
+                   initial={{ opacity: 0, scale: 0.98 }}
+                   animate={{ opacity: 1, scale: 1 }}
+                   transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+                   className="relative aspect-square lg:aspect-[4/5] w-full overflow-hidden bg-[#0A0A0A] rounded-sm ring-1 ring-white/10"
+                 >
+                   <AnimatePresence mode="popLayout">
+                     {currentMedia ? (
+                       <motion.div
+                         key={currentMedia.key}
+                         initial={{ opacity: 0 }}
+                         animate={{ opacity: 1 }}
+                         exit={{ opacity: 0 }}
+                         transition={{ duration: 0.5 }}
+                         className="absolute inset-0 flex items-center justify-center p-8 active:cursor-grabbing cursor-grab"
+                       >
+                         {currentMedia.isVideo ? (
+                           <video 
+                             src={currentMedia.url} 
+                             className="w-full h-full object-contain" 
+                             autoPlay loop muted playsInline 
                            />
-                         ))}
-                       </div>
+                         ) : (
+                           <img 
+                             src={currentMedia.url} 
+                             className="w-full h-full object-contain" 
+                             alt="Feud Item" 
+                           />
+                         )}
+                       </motion.div>
+                     ) : (
+                       <div className="absolute inset-0 flex items-center justify-center text-white/20 text-sm tracking-widest uppercase">No Visuals</div>
                      )}
-                     
-                     {/* Left/Right arrows on hover */}
-                     {mediaItems.length > 1 && (
-                       <>
+                   </AnimatePresence>
+
+                   {/* Gallery Controls */}
+                   {mediaItems.length > 1 && (
+                     <>
+                       <div className="absolute inset-0 flex items-center justify-between p-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
                          <button 
                            onClick={handlePrevImage}
-                           className="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/30 backdrop-blur-md flex items-center justify-center text-white/50 hover:text-white hover:bg-black/50 transition-all opacity-0 group-hover:opacity-100 z-20"
+                           className="w-12 h-12 flex items-center justify-center rounded-full bg-black/50 backdrop-blur-md text-white border border-white/10 hover:bg-white hover:text-black hover:border-white transition-all pointer-events-auto transform hover:scale-110 active:scale-95"
                          >
                            <ChevronLeft className="w-5 h-5" />
                          </button>
                          <button 
                            onClick={handleNextImage}
-                           className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/30 backdrop-blur-md flex items-center justify-center text-white/50 hover:text-white hover:bg-black/50 transition-all opacity-0 group-hover:opacity-100 z-20"
+                           className="w-12 h-12 flex items-center justify-center rounded-full bg-black/50 backdrop-blur-md text-white border border-white/10 hover:bg-white hover:text-black hover:border-white transition-all pointer-events-auto transform hover:scale-110 active:scale-95"
                          >
                            <ChevronRight className="w-5 h-5" />
                          </button>
-                       </>
-                     )}
-                   </motion.div>
+                       </div>
+                       
+                       {/* Pagination Dots */}
+                       <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-3 bg-black/30 backdrop-blur px-4 py-2 rounded-full border border-white/5">
+                         {mediaItems.map((_, idx) => (
+                           <button
+                             key={idx}
+                             onClick={() => setCurrentImageIndex(idx)}
+                             className={`transition-all duration-300 rounded-full ${
+                               idx === currentImageIndex 
+                                 ? 'w-2 h-2 bg-white' 
+                                 : 'w-1.5 h-1.5 bg-white/30 hover:bg-white/60'
+                             }`}
+                           />
+                         ))}
+                       </div>
+                     </>
+                   )}
+                 </motion.div>
+               </div>
 
-                   {/* FLOATING SPEC BADGES - orbit around the product */}
-                   {feud.item_specifics?.slice(0, 3).map((spec, i) => {
-                     const positions = [
-                       { top: '5%', left: '0%', delay: 0 },
-                       { top: '70%', left: '-5%', delay: 0.1 },
-                       { top: '85%', right: '10%', delay: 0.2 }
-                     ];
-                     const pos = positions[i] || positions[0];
-                     return (
-                       <motion.div
-                         key={i}
-                         initial={{ opacity: 0, scale: 0.8 }}
-                         animate={{ opacity: 1, scale: 1 }}
-                         transition={{ delay: 0.5 + (pos.delay || 0), duration: 0.5 }}
-                         className="absolute hidden lg:flex flex-col gap-0.5 px-4 py-2 bg-black/40 backdrop-blur-xl rounded-xl border border-white/10 shadow-xl"
-                         style={pos}
-                       >
-                         <span className="text-[9px] uppercase tracking-widest text-white/50 font-medium">{spec.label}</span>
-                         <span className="text-sm text-white font-bold">{spec.value}</span>
-                       </motion.div>
-                     );
-                   })}
-                 </div>
-
-                 {/* ═══ DIAGONAL DIVIDER - The unique touch ═══ */}
-                 <div className="hidden lg:block absolute left-[52%] top-[10%] bottom-[10%] w-px">
-                   <div className="relative h-full">
-                     {/* Gradient line */}
-                     <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/20 to-transparent" />
-                     {/* Glow */}
-                     <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/10 to-transparent blur-sm" />
-                     {/* Center diamond accent */}
-                     <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-3 rotate-45 bg-white/20 border border-white/30" />
-                   </div>
-                 </div>
-
-                 {/* ═══ RIGHT: THE INFO PANEL ═══ */}
-                 <motion.div 
-                   initial={{ opacity: 0, x: 40 }}
-                   animate={{ opacity: 1, x: 0 }}
-                   transition={{ duration: 0.8, delay: 0.2 }}
-                   className="relative w-full lg:w-[45%] lg:pl-16 flex flex-col justify-center py-8 lg:py-12"
+               {/* RIGHT: Details */}
+               <div className="flex flex-col h-full pt-4">
+                 <motion.div
+                   initial={{ opacity: 0, y: 20 }}
+                   animate={{ opacity: 1, y: 0 }}
+                   transition={{ duration: 0.8, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
                  >
+                   <div className="flex items-center justify-between mb-8 pb-8 border-b border-white/[0.06]">
+                      <div className="flex items-center gap-3">
+                         {sellerProfile?.avatar ? (
+                           <img src={sellerProfile.avatar} alt={sellerProfile.username} className="w-10 h-10 rounded-full object-cover ring-2 ring-black" />
+                         ) : (
+                           <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-xs font-bold ring-2 ring-black">
+                             {(sellerProfile?.username || "A")[0].toUpperCase()}
+                           </div>
+                         )}
+                         <div>
+                           <div className="text-[10px] uppercase tracking-widest text-white/40 mb-0.5">Host</div>
+                           <div className="text-sm font-medium text-white">{sellerProfile?.username}</div>
+                         </div>
+                      </div>
+                      <div className="text-right">
+                         <div className="text-[10px] uppercase tracking-widest text-white/40 mb-0.5">Participants</div>
+                         <div className="text-sm font-medium text-white">{playersCount} Joined</div>
+                      </div>
+                   </div>
+
+                   <h1 className="text-5xl sm:text-6xl lg:text-7xl font-sans font-medium tracking-tight text-white leading-[0.9] mb-8">
+                     {feud.title || "The Event"}
+                   </h1>
+
+                   <div className="grid grid-cols-2 gap-px bg-white/10 rounded-lg overflow-hidden border border-white/5 mb-10">
+                     <div className="bg-[#0A0A0A] p-6 text-center hover:bg-[#0F0F0F] transition-colors">
+                       <span className="text-xs uppercase tracking-widest text-white/40 block mb-2">Entry Fee</span>
+                       <span className="text-3xl font-light text-white">${Number(feud.entry_fee_usd || 0).toLocaleString()}</span>
+                     </div>
+                     <div className="bg-[#0A0A0A] p-6 text-center hover:bg-[#0F0F0F] transition-colors">
+                       <span className="text-xs uppercase tracking-widest text-white/40 block mb-2">Best Time</span>
+                       <span className="text-3xl font-light text-white">{bestEntry ? formatTimeMs(bestEntry.best_time) : "--"}</span>
+                     </div>
+                   </div>
+
+                   <p className={`text-lg text-white/60 leading-relaxed font-light mb-8 ${!descriptionModalOpen ? 'line-clamp-4' : ''}`}>
+                     {feud.description}
+                   </p>
+                   {isDescriptionLong && (
+                     <button 
+                       onClick={() => setDescriptionModalOpen(true)}
+                       className="text-white text-xs font-bold uppercase tracking-widest hover:underline decoration-white/30 underline-offset-4 mb-10 block"
+                     >
+                       Read Full Details
+                     </button>
+                   )}
                    
-                   {/* Status indicator */}
-                   {feud.status !== 'active' && (
-                     <div className="mb-4">
-                       <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-amber-500/20 text-amber-400 border border-amber-500/30">
-                         {feud.status}
-                       </span>
+                   {/* Specs Checklist */}
+                   {feud.item_specifics?.length > 0 && (
+                     <div className="grid grid-cols-2 gap-y-4 gap-x-8 mb-10 py-8 border-t border-white/[0.06]">
+                        {feud.item_specifics.slice(0, 4).map((spec, i) => (
+                           <div key={i}>
+                              <div className="text-[10px] uppercase tracking-widest text-white/30 mb-1">{spec.label}</div>
+                              <div className="text-sm text-white/90">{spec.value}</div>
+                           </div>
+                        ))}
                      </div>
                    )}
 
-                   {/* THE TITLE - Editorial style */}
-                   <div className="mb-6">
-                     <motion.h1 
-                       initial={{ opacity: 0, y: 20 }}
-                       animate={{ opacity: 1, y: 0 }}
-                       transition={{ delay: 0.3 }}
-                       className="text-4xl sm:text-5xl lg:text-6xl font-black text-white leading-[0.95] tracking-tight mb-4"
+                   <div className="mt-auto">
+                     <button
+                       onClick={handlePlayNowClick}
+                       className="w-full py-5 bg-white text-black text-sm font-bold uppercase tracking-[0.15em] hover:bg-neutral-200 transition-colors rounded-sm"
                      >
-                       {feud.title || "Untitled Feud"}
-                     </motion.h1>
-                     
-                     {/* Description */}
-                     <motion.div 
-                       initial={{ opacity: 0 }}
-                       animate={{ opacity: 1 }}
-                       transition={{ delay: 0.4 }}
-                       className="relative"
-                     >
-                       <p className={`text-base text-white/60 leading-relaxed max-w-md ${!descriptionModalOpen ? 'line-clamp-3' : ''}`}>
-                         {feud.description || "An exclusive competitive event."}
-                       </p>
-                       {isDescriptionLong && (
-                         <button 
-                           onClick={() => setDescriptionModalOpen(true)}
-                           className="mt-2 text-white/80 hover:text-white text-xs font-medium flex items-center gap-1 transition-colors"
-                         >
-                           <Plus className="w-3 h-3" /> Read more
-                         </button>
-                       )}
-                     </motion.div>
+                       Enter Competition
+                     </button>
+                     <p className="text-center text-[10px] text-white/30 mt-4 uppercase tracking-wider">
+                       Secure entry â€¢ Instant access
+                     </p>
                    </div>
-
-                   {/* HOSTED BY - Seller profile */}
-                   <motion.div 
-                     initial={{ opacity: 0 }}
-                     animate={{ opacity: 1 }}
-                     transition={{ delay: 0.45 }}
-                     className="flex items-center gap-4 mb-8 pb-6 border-b border-white/10"
-                   >
-                     <div className="relative">
-                       {sellerProfile?.avatar ? (
-                         <img src={sellerProfile.avatar} alt="Host" className="w-14 h-14 rounded-full object-cover ring-2 ring-white/20" />
-                       ) : (
-                         <div className="w-14 h-14 rounded-full bg-gradient-to-br from-white/20 to-white/5 flex items-center justify-center text-white text-lg font-bold border border-white/20">
-                           {(sellerProfile?.username || "H")[0].toUpperCase()}
-                         </div>
-                       )}
-                       <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-black flex items-center justify-center">
-                         <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                           <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                         </svg>
-                       </div>
-                     </div>
-                     <div className="flex-1">
-                       <div className="text-[10px] uppercase tracking-widest text-white/40 mb-0.5">Hosted by</div>
-                       <div className="text-white font-semibold">{sellerProfile?.username || "Anonymous"}</div>
-                       {sellerProfile?.about && (
-                         <p className="text-xs text-white/40 mt-0.5">{sellerProfile.about}</p>
-                       )}
-                     </div>
-                   </motion.div>
-
-                   {/* THE TICKET STUB - Entry section (unique e-commerce feel) */}
-                   <motion.div 
-                     initial={{ opacity: 0, y: 20 }}
-                     animate={{ opacity: 1, y: 0 }}
-                     transition={{ delay: 0.5 }}
-                     className="relative mb-8"
-                   >
-                     <div className="relative bg-gradient-to-r from-white/[0.08] to-white/[0.03] rounded-2xl border border-white/10 overflow-hidden">
-                       {/* Ticket perforated edge effect */}
-                       <div className="absolute top-0 bottom-0 left-[70%] w-px border-l border-dashed border-white/20" />
-                       
-                       <div className="flex items-stretch">
-                         {/* Left: Price & Players */}
-                         <div className="flex-1 p-5 flex items-center gap-6">
-                           <div>
-                             <div className="text-[10px] uppercase tracking-widest text-white/40 mb-1">Entry Fee</div>
-                             <div className="text-3xl font-black text-white tracking-tight">
-                               ${Number(feud.entry_fee_usd || 0).toLocaleString()}
-                             </div>
-                           </div>
-                           <div className="w-px h-12 bg-white/10" />
-                           <div>
-                             <div className="text-[10px] uppercase tracking-widest text-white/40 mb-1">Competing</div>
-                             <div className="text-3xl font-black text-white tracking-tight">{playersCount}</div>
-                           </div>
-                         </div>
-                         
-                         {/* Right: CTA */}
-                         <div className="w-[30%] p-4 flex items-center justify-center bg-white/5">
-                           <motion.button
-                             whileHover={{ scale: 1.05 }}
-                             whileTap={{ scale: 0.98 }}
-                             onClick={handlePlayNowClick}
-                             className="w-full py-3 px-4 bg-white text-black text-xs font-bold uppercase tracking-widest rounded-lg hover:bg-white/90 transition-all shadow-lg"
-                           >
-                             Enter
-                           </motion.button>
-                         </div>
-                       </div>
-                       
-                       {/* Decorative corner cuts */}
-                       <div className="absolute top-0 right-[30%] w-3 h-3 bg-black rounded-br-full" />
-                       <div className="absolute bottom-0 right-[30%] w-3 h-3 bg-black rounded-tr-full" />
-                     </div>
-                   </motion.div>
-
-                   {/* SPECS - Mobile only (desktop has floating badges) */}
-                   <motion.div 
-                     initial={{ opacity: 0 }}
-                     animate={{ opacity: 1 }}
-                     transition={{ delay: 0.6 }}
-                     className="lg:hidden grid grid-cols-2 gap-3"
-                   >
-                     {feud.item_specifics?.slice(0, 4).map((spec, i) => (
-                       <div key={i} className="px-4 py-3 bg-white/5 rounded-xl border border-white/10">
-                         <div className="text-[9px] uppercase tracking-widest text-white/40 mb-0.5">{spec.label}</div>
-                         <div className="text-sm text-white font-semibold">{spec.value}</div>
-                       </div>
-                     ))}
-                   </motion.div>
-
                  </motion.div>
                </div>
              </div>
-           )}
-        </section>
+          </section>
+
+          {/* GAME PREVIEW (Full Width) */}
+          <motion.section
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ amount: 0.1, once: false }}
+            transition={{ duration: 1, ease: "easeOut" }}
+            className="w-full relative bg-neutral-900 overflow-hidden"
+          >
+             <div className="relative w-full aspect-video lg:aspect-[21/9] max-h-[80vh]">
+               {gamePreviewUrl ? (
+                 <video
+                   src={gamePreviewUrl}
+                   className="absolute inset-0 w-full h-full object-cover opacity-60 mix-blend-screen"
+                   autoPlay muted loop playsInline
+                 />
+               ) : (
+                 <div className="absolute inset-0 flex items-center justify-center bg-[#080808]">
+                    <Gamepad2 className="w-12 h-12 text-white/10" />
+                 </div>
+               )}
+               
+               {/* Cinematic Overlay */}
+               <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/20 to-transparent" />
+               <div className="absolute inset-0 bg-gradient-to-r from-[#050505] via-transparent to-[#050505]" />
+               
+               <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-8 z-10">
+                 <span className="px-4 py-1.5 rounded-full border border-white/10 bg-black/40 backdrop-blur text-[10px] font-bold uppercase tracking-widest text-white/80 mb-6">
+                   Active Challenge
+                 </span>
+                 <h2 className="text-4xl sm:text-6xl font-sans font-medium text-white mb-6">
+                   {game?.title || "The Challenge"}
+                 </h2>
+                 <p className="max-w-xl text-white/60 text-lg font-light leading-relaxed mb-10">
+                   {game?.description || "Push your limits. Beat the clock. Claim the prize."}
+                 </p>
+                 
+                 <div className="flex flex-col sm:flex-row items-center gap-6">
+                 {canPlayGame ? (
+                   <button
+                     onClick={() => setPlayVisible(true)}
+                     className="group relative inline-flex items-center gap-4 px-10 py-4 bg-white text-black rounded-full overflow-hidden transition-transform hover:scale-105"
+                   >
+                     <span className="relative z-10 text-sm font-bold uppercase tracking-widest">Start Game</span>
+                     <Play className="w-4 h-4 fill-current relative z-10" />
+                   </button>
+                 ) : (
+                   <button
+                     onClick={handlePlayNowClick}
+                     className="inline-flex items-center gap-3 px-8 py-3 rounded-full bg-white/10 backdrop-blur border border-white/10 text-white/60 hover:text-white hover:bg-white/20 transition-all text-xs font-bold uppercase tracking-widest cursor-pointer"
+                   >
+                     <Lock className="w-3 h-3" />
+                     Registration Required
+                   </button>
+                 )}
+                 
+                 <button 
+                    onClick={() => setInstructionsOpen(true)}
+                    className="px-8 py-4 rounded-full border border-white/10 hover:bg-white/5 text-xs font-bold uppercase tracking-widest text-white/70 hover:text-white transition-colors"
+                 >
+                    How to Play
+                 </button>
+                 </div>
+               </div>
+             </div>
+          </motion.section>
+
+          {/* REGISTRATION & LEADERBOARD */}
+          <section className="relative z-10 w-full py-24 lg:py-32 bg-[#050505]">
+            <div className="max-w-5xl mx-auto px-6">
+              
+              <div ref={registrationSectionRef} className="grid lg:grid-cols-[1fr_1.2fr] gap-16 lg:gap-24 mb-24 pb-24 border-b border-white/[0.06]">
+                
+                {/* Left: Motivation */}
+                <div className="space-y-8">
+                  <div className="inline-block">
+                    <h3 className="text-3xl font-light text-white mb-2">Registration</h3>
+                    <div className="h-0.5 w-12 bg-white/20" />
+                  </div>
+                  
+                  <p className="text-xl text-white/60 font-light leading-relaxed">
+                     Secure your spot in the competition. All entries are verified and monitored for fair play.
+                  </p>
+
+                  <div className="space-y-6 pt-4">
+                     {[
+                        { title: "Fair Play Verified", desc: "Anti-cheat monitoring active" },
+                        { title: "Secure Transactions", desc: "Encrypted payment processing" },
+                        { title: "Global Ranking", desc: "Real-time leaderboard updates" }
+                     ].map((item, i) => (
+                        <div key={i} className="flex gap-4">
+                           <div className="mt-1 h-1.5 w-1.5 rounded-full bg-white/20" />
+                           <div>
+                              <div className="text-sm font-medium text-white mb-1">{item.title}</div>
+                              <div className="text-xs text-white/40 uppercase tracking-wider">{item.desc}</div>
+                           </div>
+                        </div>
+                     ))}
+                  </div>
+                </div>
+
+                {/* Right: Form */}
+                <div className="bg-[#0A0A0A] border border-white/5 p-8 sm:p-10 rounded-sm">
+                   {/* Form Header */}
+                   <div className="flex items-center justify-between mb-8 pb-8 border-b border-white/5">
+                      <span className="text-sm font-medium text-white">
+                         {registrationSummary ? "Status" : "Player Details"}
+                      </span>
+                      {registrationSummary ? (
+                         <span className="text-emerald-400 text-xs font-bold uppercase tracking-widest">Active</span>
+                      ) : (
+                         <span className="text-white/40 text-xs font-bold uppercase tracking-widest">Step 1 of 2</span>
+                      )}
+                   </div>
+
+                   {/* Error/Notice */}
+                   {!registrationSummary && playNotice && (
+                      <div className="mb-6 px-4 py-3 bg-amber-900/10 border border-amber-500/20 text-amber-200 text-sm">
+                         {playNotice}
+                      </div>
+                   )}
+
+                   {/* Returning User Toggle */}
+                   {!registrationSummary && (
+                      <div className="mb-6 flex justify-end">
+                         <button
+                           type="button"
+                           onClick={() => setShowReturningAccess((s) => !s)}
+                           className="text-xs text-white/40 hover:text-white transition uppercase tracking-wider font-semibold"
+                         >
+                           {showReturningAccess ? "Register New Player" : "Already Registered?"}
+                         </button>
+                      </div>
+                   )}
+
+                   {/* Returning Form */}
+                   {showReturningAccess && (
+                      <form onSubmit={handleReturningAccessSubmit} className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300">
+                         <div className="space-y-4">
+                           <div>
+                              <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Your Email</label>
+                              <input
+                                 type="email"
+                                 value={returningEmail}
+                                 onChange={(e) => setReturningEmail(e.target.value)}
+                                 className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
+                                 required
+                              />
+                           </div>
+                           <div>
+                              <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Password</label>
+                              <input
+                                 type="password"
+                                 value={returningPassword}
+                                 onChange={(e) => setReturningPassword(e.target.value)}
+                                 className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
+                                 required
+                              />
+                           </div>
+                         </div>
+                         <button type="submit" disabled={returningLoading} className="w-full py-4 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200">
+                           {returningLoading ? "Checking..." : "Access Entry"}
+                         </button>
+                         {returningError && <div className="text-xs text-red-400 text-center">{String(returningError)}</div>}
+                      </form>
+                   )}
+
+                   {/* New Registration Form */}
+                   {!registrationSummary && !showReturningAccess && (
+                      <form onSubmit={handleRegistrationSubmit} className="space-y-6">
+                         <div className="grid grid-cols-2 gap-4">
+                           <div className="col-span-2">
+                              <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Full Name</label>
+                              <input
+                                 ref={(el) => (registrationInputRefs.current.name = el)}
+                                 type="text"
+                                 value={registration.name}
+                                 onChange={(e) => setRegistration((r) => ({ ...r, name: e.target.value }))}
+                                 className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
+                                 required
+                              />
+                           </div>
+                           <div className="col-span-2 sm:col-span-1">
+                              <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Email</label>
+                              <input
+                                 ref={(el) => (registrationInputRefs.current.email = el)}
+                                 type="email"
+                                 value={registration.email}
+                                 onChange={(e) => setRegistration((r) => ({ ...r, email: e.target.value }))}
+                                 className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
+                                 required
+                              />
+                           </div>
+                           <div className="col-span-2 sm:col-span-1">
+                              <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Username</label>
+                              <input
+                                 ref={(el) => (registrationInputRefs.current.username = el)}
+                                 type="text"
+                                 value={registration.username}
+                                 onChange={(e) => setRegistration((r) => ({ ...r, username: e.target.value }))}
+                                 className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
+                                 required
+                              />
+                           </div>
+                           <div className="col-span-2">
+                              <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Address</label>
+                              <input
+                                 ref={(el) => (registrationInputRefs.current.address = el)}
+                                 type="text"
+                                 value={registration.address}
+                                 onChange={(e) => setRegistration((r) => ({ ...r, address: e.target.value }))}
+                                 className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
+                                 required
+                              />
+                           </div>
+                           <div className="col-span-2 flex gap-3">
+                              <div className="w-24">
+                                <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Code</label>
+                                <select
+                                   value={registration.phone_country}
+                                   onChange={(e) => setRegistration((r) => ({ ...r, phone_country: e.target.value }))}
+                                   className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none"
+                                >
+                                   {["+1", "+44", "+33", "+49", "+39", "+34", "+31", "+91", "+61", "+81"].map(c => (
+                                      <option key={c} value={c}>{c}</option>
+                                   ))}
+                                </select>
+                              </div>
+                              <div className="flex-1">
+                                <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Phone</label>
+                                <input
+                                 ref={(el) => (registrationInputRefs.current.phone = el)}
+                                 type="tel"
+                                 value={registration.phone}
+                                 onChange={(e) => setRegistration((r) => ({ ...r, phone: e.target.value }))}
+                                 className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
+                                 required
+                                />
+                              </div>
+                           </div>
+                           <div className="col-span-2">
+                              <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Password</label>
+                              <input
+                                 ref={(el) => (registrationInputRefs.current.password = el)}
+                                 type="password"
+                                 value={registration.password}
+                                 onChange={(e) => setRegistration((r) => ({ ...r, password: e.target.value }))}
+                                 className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
+                                 required
+                              />
+                           </div>
+                           {hasReferrerCode && (
+                             <div className="col-span-2">
+                                <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Referral</label>
+                                <input
+                                   type="text"
+                                   value={registration.referral_code}
+                                   onChange={(e) => setRegistration((r) => ({ ...r, referral_code: e.target.value }))}
+                                   className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
+                                />
+                             </div>
+                           )}
+                         </div>
+
+                         {registrationError && (
+                            <div className="px-4 py-3 bg-red-900/10 border border-red-500/20 text-red-200 text-xs mt-4">
+                               {registrationError.message || String(registrationError)}
+                            </div>
+                         )}
+
+                         <button
+                           type="submit"
+                           disabled={registrationSubmitting}
+                           className="w-full py-4 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors disabled:opacity-50"
+                         >
+                           {registrationSubmitting ? "Processing..." : "Proceed to Payment"}
+                         </button>
+                      </form>
+                   )}
+
+                   {/* POST-REGISTRATION SUMMARY */}
+                   {registrationSummary && (
+                      <div className="text-center py-8 space-y-4">
+                         <div className="mx-auto w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400">
+                           <Trophy className="w-6 h-6" />
+                         </div>
+                         <h4 className="text-white text-lg">You are registered</h4>
+                         <p className="text-white/40 text-sm">Welcome, <span className="text-white">{registrationSummary.username}</span>.</p>
+                         <button
+                           onClick={() => setPlayVisible(true)}
+                           className="inline-block mt-4 px-8 py-3 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200"
+                         >
+                           Play Now
+                         </button>
+                      </div>
+                   )}
+                </div>
+              </div>
+
+              {/* Leaderboard */}
+              <div>
+                <div className="flex items-end justify-between mb-8">
+                  <h3 className="text-3xl font-light text-white">Leaderboard</h3>
+                  <div className="text-right">
+                    <div className="text-[10px] uppercase tracking-widest text-white/40">Total Entries</div>
+                    <div className="text-xl font-medium text-white">{leaderboard.length}</div>
+                  </div>
+                </div>
+
+                <div className="border border-white/5 rounded-sm overflow-hidden bg-[#0A0A0A]">
+                  {leaderboardLoading ? (
+                    <div className="py-20 text-center text-white/20 text-sm uppercase tracking-widest">Loading data...</div>
+                  ) : leaderboard.length === 0 ? (
+                    <div className="py-20 text-center text-white/20 text-sm uppercase tracking-widest">No entries recorded</div>
+                  ) : (
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-white/5 bg-white/[0.02]">
+                          <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-white/30 font-medium">Rank</th>
+                          <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-white/30 font-medium w-full">Player Name</th>
+                          <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-white/30 font-medium text-right">Time</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {leaderboard.slice(0, 50).map((entry, idx) => (
+                          <tr key={entry.id || idx} className="border-b border-white/5 hover:bg-white/[0.02] transition-colors group">
+                            <td className="py-4 px-6">
+                              <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold ${
+                                idx < 3 ? 'bg-white text-black' : 'bg-white/10 text-white/50'
+                              }`}>
+                                {idx + 1}
+                              </span>
+                            </td>
+                            <td className="py-4 px-6 text-sm font-medium text-white/80 group-hover:text-white transition-colors">
+                              {entry.username || "Anonymous"}
+                            </td>
+                            <td className="py-4 px-6 text-right">
+                              <span className="font-mono text-emerald-400 text-sm">{formatTimeMs(entry.best_time)}</span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </div>
+
+            </div>
+          </section>
+
+          {/* Footer */}
+          <footer className="py-12 border-t border-white/[0.06] bg-[#050505] text-center">
+            <div className="flex items-center justify-center gap-2 mb-6 opacity-40">
+               <img src="/feud-logo.png" alt="Feud" className="h-4 w-auto invert" />
+            </div>
+            <p className="text-[10px] text-white/20 uppercase tracking-widest">
+               Â© 2026 Feud Platform. All rights reserved.
+            </p>
+          </footer>
+        </main>
+        )}
       </div>
 
-      {/* Description Modal Popup */}
+      {/* MODALS */}
       <AnimatePresence>
         {descriptionModalOpen && (
           <div 
-             className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 px-4 backdrop-blur-sm" 
+             className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 px-6 backdrop-blur-sm" 
              onClick={() => setDescriptionModalOpen(false)}
           >
              <motion.div 
                initial={{ opacity: 0, scale: 0.95 }}
                animate={{ opacity: 1, scale: 1 }}
                exit={{ opacity: 0, scale: 0.95 }}
-               className="bg-neutral-900/90 p-8 rounded-2xl max-w-2xl w-full border border-white/10 shadow-2xl relative overflow-hidden" 
+               className="bg-[#0A0A0A] p-8 sm:p-12 max-w-2xl w-full border border-white/10 relative shadow-2xl" 
                onClick={e => e.stopPropagation()}
              >
                 <button 
                    onClick={() => setDescriptionModalOpen(false)}
-                   className="absolute top-4 right-4 text-white/50 hover:text-white"
+                   className="absolute top-6 right-6 text-white/30 hover:text-white transition-colors"
                 >
                    <X className="w-6 h-6" />
                 </button>
-                <h3 className="text-3xl font-sans font-bold text-white mb-6 border-b border-white/10 pb-4">{feud?.title}</h3>
+                <h3 className="text-2xl font-light text-white mb-6 uppercase tracking-wide">{feud?.title}</h3>
                 <div className="max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
-                   <p className="text-neutral-300 whitespace-pre-wrap leading-relaxed text-lg font-normal font-sans">
+                   <p className="text-white/60 whitespace-pre-wrap leading-relaxed text-sm">
                       {feud?.description}
                    </p>
                 </div>
@@ -1243,782 +1265,34 @@ export default function FeudPublic() {
         )}
       </AnimatePresence>
 
-      {!loading && feud && (
-        <>
-          {/* ═══════════════════════════════════════════════════════════════════════
-              THE GAME ARENA - Floating Theater Style
-          ═══════════════════════════════════════════════════════════════════════ */}
-          <section className="relative w-full min-h-screen bg-black overflow-hidden" style={auroraStyle || {}}>
-            
-            {/* Floating organic shapes */}
-            <div className="absolute inset-0 pointer-events-none overflow-hidden">
-              <motion.div 
-                animate={{ x: [0, -40, 0], y: [0, 30, 0], scale: [1, 1.2, 1] }}
-                transition={{ duration: 30, repeat: Infinity, ease: "easeInOut" }}
-                className="absolute top-1/4 -right-32 w-[600px] h-[600px] rounded-full opacity-20 blur-3xl"
-                style={{ background: `var(--blue-500, hsl(220, 25%, 40%))` }}
-              />
-              <motion.div 
-                animate={{ x: [0, 30, 0], y: [0, -40, 0], scale: [1, 1.15, 1] }}
-                transition={{ duration: 25, repeat: Infinity, ease: "easeInOut" }}
-                className="absolute bottom-1/4 -left-32 w-[500px] h-[500px] rounded-full opacity-15 blur-3xl"
-                style={{ background: `var(--indigo-300, hsl(230, 25%, 45%))` }}
-              />
-            </div>
-
-            <motion.div 
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              viewport={{ once: false, amount: 0.3 }}
-              transition={{ duration: 0.8 }}
-              className="relative w-full min-h-screen flex items-center justify-center py-24"
-            >
-              
-              {/* THE GAME DISPLAY CASE */}
-              <div className="relative w-full max-w-6xl mx-auto px-6">
-                
-                {/* Rotating conic gradient ring - behind the video */}
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <motion.div 
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 80, repeat: Infinity, ease: "linear" }}
-                    className="w-[110%] h-[110%] rounded-full opacity-20"
-                    style={{
-                      background: `conic-gradient(from 0deg, transparent, var(--blue-300, hsl(210, 25%, 43%)) 25%, transparent 50%, var(--violet-200, hsl(240, 22%, 48%)) 75%, transparent)`
-                    }}
-                  />
-                </div>
-
-                {/* Glass case frame */}
-                <div className="relative rounded-3xl overflow-hidden border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent backdrop-blur-sm shadow-2xl">
-                  
-                  {/* Top reflection line */}
-                  <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent z-10" />
-                  
-                  {/* Video Background */}
-                  <div className="relative aspect-video">
-                    {gamePreviewUrl ? (
-                      <video
-                        src={gamePreviewUrl}
-                        className="h-full w-full object-cover"
-                        autoPlay
-                        muted
-                        loop
-                        playsInline
-                      />
-                    ) : (
-                      <div className="absolute inset-0 bg-gradient-to-br from-neutral-900 to-black flex items-center justify-center">
-                        <Gamepad2 className="w-20 h-20 text-white/10" />
-                      </div>
-                    )}
-                    
-                    {/* Overlay gradient */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
-                    
-                    {/* Content overlay */}
-                    <div className="absolute inset-0 flex flex-col items-center justify-end p-8 sm:p-12 text-center">
-                      
-                      {/* Badge */}
-                      <motion.div 
-                        initial={{ y: 20, opacity: 0 }}
-                        whileInView={{ y: 0, opacity: 1 }}
-                        transition={{ delay: 0.2 }}
-                        className="mb-6 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20"
-                      >
-                        <span className="relative flex h-2 w-2">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                          <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                        </span>
-                        <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/90">
-                          Featured Challenge
-                        </span>
-                      </motion.div>
-
-                      {/* Title */}
-                      <motion.h2 
-                        initial={{ y: 20, opacity: 0 }}
-                        whileInView={{ y: 0, opacity: 1 }}
-                        transition={{ delay: 0.3 }}
-                        className="mb-4 text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white"
-                      >
-                        {game?.title || "Game Title"}
-                      </motion.h2>
-
-                      {/* Description */}
-                      <motion.p 
-                        initial={{ y: 20, opacity: 0 }}
-                        whileInView={{ y: 0, opacity: 1 }}
-                        transition={{ delay: 0.4 }}
-                        className="mb-8 max-w-xl text-base sm:text-lg text-white/70 leading-relaxed"
-                      >
-                        {game?.description || "Master the game, beat the clock, and claim your victory."}
-                      </motion.p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Stats floating below - like floating spec badges */}
-                <motion.div 
-                  initial={{ y: 40, opacity: 0 }}
-                  whileInView={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.5 }}
-                  className="relative -mt-8 mx-4 sm:mx-8"
+      {/* Instructions Modal */}
+      <AnimatePresence>
+        {instructionsOpen && (
+          <div 
+             className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 px-6 backdrop-blur-sm" 
+             onClick={() => setInstructionsOpen(false)}
+          >
+             <motion.div 
+               initial={{ opacity: 0, scale: 0.95 }}
+               animate={{ opacity: 1, scale: 1 }}
+               exit={{ opacity: 0, scale: 0.95 }}
+               className="bg-[#0A0A0A] p-8 sm:p-12 max-w-xl w-full border border-white/10 relative shadow-2xl" 
+               onClick={e => e.stopPropagation()}
+             >
+                <button 
+                   onClick={() => setInstructionsOpen(false)}
+                   className="absolute top-6 right-6 text-white/30 hover:text-white transition-colors"
                 >
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    {[
-                      { icon: Users, value: playersCount, label: "Contenders", color: "text-emerald-400" },
-                      { icon: Trophy, value: bestEntry ? formatTimeMs(bestEntry.best_time_ms) : "--", label: "Record", color: "text-amber-400" },
-                      { icon: Gamepad2, value: game?.levels_count ?? game?.level_count ?? "∞", label: "Levels", color: "text-purple-400" },
-                      { icon: Timer, value: `${game?.avg_duration_minutes ?? "--"}m`, label: "Avg Run", color: "text-rose-400" }
-                    ].map((stat, i) => (
-                      <div 
-                        key={i}
-                        className="flex flex-col items-center gap-2 px-4 py-5 bg-black/60 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl"
-                      >
-                        <stat.icon className={`w-5 h-5 ${stat.color}`} />
-                        <span className="text-2xl sm:text-3xl font-black text-white">{stat.value}</span>
-                        <span className="text-[10px] uppercase tracking-widest text-white/50">{stat.label}</span>
-                      </div>
-                    ))}
-                  </div>
-                </motion.div>
-
-                {/* CTA - Ticket stub style */}
-                <motion.div 
-                  initial={{ y: 40, opacity: 0 }}
-                  whileInView={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.6 }}
-                  className="mt-8 flex flex-col items-center gap-4"
-                >
-                  {gameError ? (
-                    <div className="text-sm text-red-300 font-medium bg-red-900/40 border border-red-500/30 px-4 py-2 rounded-xl backdrop-blur-md">
-                      Unable to load game details.
-                    </div>
-                  ) : (
-                    <div className="flex flex-col sm:flex-row items-center gap-3">
-                      {!userHasAttempt ? (
-                        <motion.button
-                          whileHover={{ scale: 1.03 }}
-                          whileTap={{ scale: 0.98 }}
-                          onClick={handlePlayNowClick}
-                          disabled={!canPlayGame}
-                          className={cn(
-                            "relative flex items-center gap-3 px-8 py-4 rounded-xl font-bold uppercase tracking-widest text-sm transition-all overflow-hidden",
-                            canPlayGame
-                              ? "bg-white text-black hover:bg-white/90 shadow-[0_0_30px_rgba(255,255,255,0.2)]"
-                              : "bg-white/10 text-white/40 cursor-not-allowed border border-white/10"
-                          )}
-                        >
-                          {canPlayGame ? (
-                            <>
-                              <span>Start Attempt</span>
-                              <Play className="w-4 h-4 fill-black" />
-                            </>
-                          ) : (
-                            <>
-                              <span>Locked</span>
-                              <Lock className="w-4 h-4" />
-                            </>
-                          )}
-                        </motion.button>
-                      ) : (
-                        <>
-                          <motion.button
-                            whileHover={{ scale: 1.03 }}
-                            whileTap={{ scale: 0.98 }}
-                            onClick={handleBuyTicket}
-                            className="px-6 py-3 bg-white text-black rounded-xl text-sm font-bold uppercase tracking-widest hover:bg-white/90 transition-all"
-                          >
-                            Buy Entry Ticket
-                          </motion.button>
-                          <motion.button
-                            whileHover={{ scale: 1.03 }}
-                            whileTap={{ scale: 0.98 }}
-                            onClick={handleUseRetry}
-                            disabled={!(registrationSummary?.retries_available > 0)}
-                            className={cn(
-                              "px-6 py-3 rounded-xl text-sm font-semibold border border-white/20 bg-white/5 text-white transition-all",
-                              !(registrationSummary?.retries_available > 0) && "opacity-50 cursor-not-allowed"
-                            )}
-                          >
-                            Use Retry ({registrationSummary?.retries_available ?? 0})
-                          </motion.button>
-                        </>
-                      )}
-                      
-                      <button
-                        type="button"
-                        onClick={() => setInstructionsOpen(true)}
-                        className="px-6 py-3 rounded-xl border border-white/20 bg-white/5 text-xs font-semibold uppercase tracking-widest text-white/70 hover:bg-white/10 transition-all"
-                      >
-                        Instructions
-                      </button>
-                    </div>
-                  )}
-
-                  {!canPlayGame && (
-                    <div className="flex items-center gap-2 text-xs text-white/50 mt-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      <span>Registration required to access</span>
-                    </div>
-                  )}
-                </motion.div>
-              </div>
-            </motion.div>
-
-            {/* Transition gradient to next section */}
-            <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-black to-transparent pointer-events-none" />
-          </section>
-
-          {instructionsOpen && (
-            <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4"
-              onClick={() => setInstructionsOpen(false)}
-            >
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="relative w-full max-w-lg rounded-2xl border border-white/10 bg-black/90 backdrop-blur-xl p-6 text-left text-white shadow-2xl"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
-                <div className="flex items-start justify-between gap-4 mb-4">
-                  <div>
-                    <h3 className="text-xl font-bold text-white">Instructions</h3>
-                    <p className="mt-1 text-sm text-white/50">{game?.title || "Game"}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setInstructionsOpen(false)}
-                    className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white/50 hover:text-white hover:bg-white/20 transition-all"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                   <X className="w-6 h-6" />
+                </button>
+                <h3 className="text-xl font-light text-white mb-6 uppercase tracking-wide">Game Instructions</h3>
+                <div className="max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar text-sm text-white/60 leading-relaxed whitespace-pre-line">
+                   {game?.instructions || game?.instruction || "No instructions available."}
                 </div>
-                <div className="max-h-[50vh] overflow-y-auto whitespace-pre-line text-sm text-white/70 leading-relaxed">
-                  {game?.instructions || game?.instruction || "No instructions are available for this game yet."}
-                </div>
-              </motion.div>
-            </div>
-          )}
-          {/* ═══════════════════════════════════════════════════════════════════════
-              THE ARENA LOBBY - Registration & Leaderboard (Floating Theater Style)
-          ═══════════════════════════════════════════════════════════════════════ */}
-          <div className="relative w-full bg-black text-white" style={auroraStyle || {}}>
-            
-            {/* Floating organic shapes */}
-            <div className="absolute inset-0 pointer-events-none overflow-hidden">
-              <motion.div 
-                animate={{ x: [0, 20, 0], y: [0, -30, 0], scale: [1, 1.1, 1] }}
-                transition={{ duration: 35, repeat: Infinity, ease: "easeInOut" }}
-                className="absolute top-[20%] right-[10%] w-[400px] h-[400px] rounded-full opacity-15 blur-3xl"
-                style={{ background: `var(--blue-500, hsl(220, 25%, 40%))` }}
-              />
-              <motion.div 
-                animate={{ x: [0, -30, 0], y: [0, 20, 0], scale: [1, 1.15, 1] }}
-                transition={{ duration: 40, repeat: Infinity, ease: "easeInOut" }}
-                className="absolute bottom-[30%] left-[5%] w-[500px] h-[500px] rounded-full opacity-10 blur-3xl"
-                style={{ background: `var(--indigo-300, hsl(230, 25%, 45%))` }}
-              />
-              <motion.div 
-                animate={{ x: [0, 15, 0], y: [0, 25, 0] }}
-                transition={{ duration: 30, repeat: Infinity, ease: "easeInOut" }}
-                className="absolute top-[60%] right-[20%] w-[300px] h-[300px] rounded-full opacity-10 blur-3xl"
-                style={{ background: `var(--violet-200, hsl(240, 22%, 48%))` }}
-              />
-            </div>
-
-            <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-24 space-y-24">
-              
-              {/* ═══ REGISTRATION DISPLAY CASE ═══ */}
-              <motion.div 
-                ref={registrationSectionRef}
-                initial={{ opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6 }}
-                viewport={{ once: true }}
-                className="relative"
-              >
-                {/* Rotating ring behind */}
-                <div className="absolute -inset-8 flex items-center justify-center pointer-events-none opacity-30">
-                  <motion.div 
-                    animate={{ rotate: -360 }}
-                    transition={{ duration: 100, repeat: Infinity, ease: "linear" }}
-                    className="w-full h-full rounded-full"
-                    style={{
-                      background: `conic-gradient(from 180deg, transparent 60%, var(--blue-300, hsl(210, 25%, 43%)) 80%, transparent)`
-                    }}
-                  />
-                </div>
-
-                {/* Glass case */}
-                <div className="relative rounded-3xl overflow-hidden border border-white/10 bg-gradient-to-br from-white/[0.06] to-white/[0.02] backdrop-blur-xl shadow-2xl">
-                  
-                  {/* Top reflection */}
-                  <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent" />
-                  
-                  {/* Diagonal divider line */}
-                  <div className="hidden lg:block absolute left-[45%] top-[10%] bottom-[10%] w-px">
-                    <div className="relative h-full">
-                      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/20 to-transparent" />
-                      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rotate-45 bg-white/30 border border-white/40" />
-                    </div>
-                  </div>
-
-                  <div className="relative grid gap-12 px-6 py-12 sm:px-10 lg:grid-cols-[1fr_1.2fr] lg:gap-16 lg:px-14 lg:py-16">
-                    
-                    {/* LEFT: Copy */}
-                    <div className="flex flex-col justify-center">
-                      <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} transition={{ delay: 0.2 }}>
-                        
-                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 mb-6">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                          <span className="text-[10px] font-bold uppercase tracking-widest text-white/80">
-                            {registrationSummary ? "Registered" : "Your Turn"}
-                          </span>
-                        </div>
-                        
-                        <h3 className="text-4xl sm:text-5xl font-black text-white leading-[0.95] mb-4">
-                          {registrationSummary ? (
-                            <>You're <span className="text-emerald-400">In!</span></>
-                          ) : (
-                            <>Join the <span className="text-white/70">Feud</span></>
-                          )}
-                        </h3>
-                        
-                        <p className="text-base text-white/50 leading-relaxed max-w-md mb-8">
-                          {registrationSummary
-                            ? "Your entry is locked in. Time to show your skills and claim the prize."
-                            : "Register in seconds and compete with players worldwide."}
-                        </p>
-
-                        {!registrationSummary && (
-                          <div className="space-y-2">
-                            {["⚡ Instant registration", "🏆 Real-time leaderboard", "💎 Secure payment"].map((feature, idx) => (
-                              <div key={idx} className="flex items-center gap-3 text-sm text-white/40">
-                                <div className="w-1 h-1 rounded-full bg-white/30" />
-                                {feature}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </motion.div>
-                    </div>
-
-                    {/* RIGHT: Form */}
-                    <motion.div
-                      initial={{ opacity: 0, x: 20 }}
-                      whileInView={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.3, duration: 0.6 }}
-                      className="space-y-5"
-                    >
-                      {/* Entry fee ticket stub */}
-                      {!registrationSummary && (
-                        <div className="relative bg-white/5 rounded-2xl border border-white/10 overflow-hidden">
-                          <div className="absolute top-0 bottom-0 right-[30%] w-px border-l border-dashed border-white/20" />
-                          <div className="flex items-stretch">
-                            <div className="flex-1 p-4 flex items-center gap-4">
-                              <div>
-                                <div className="text-[9px] uppercase tracking-widest text-white/40 mb-0.5">Entry Fee</div>
-                                <div className="text-2xl font-black text-white">${Number(feud?.entry_fee_usd || 0).toLocaleString()}</div>
-                              </div>
-                            </div>
-                            <div className="w-[30%] p-3 flex items-center justify-center bg-white/5">
-                              <div className="text-center">
-                                <div className="text-[9px] uppercase tracking-widest text-white/40">Secure</div>
-                                <div className="text-xs text-white/60">Verified</div>
-                              </div>
-                            </div>
-                          </div>
-                          <div className="absolute top-0 right-[30%] w-2 h-2 bg-black rounded-br-full" />
-                          <div className="absolute bottom-0 right-[30%] w-2 h-2 bg-black rounded-tr-full" />
-                        </div>
-                      )}
-
-                      {!registrationSummary && playNotice && (
-                        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
-                          {playNotice}
-                        </div>
-                      )}
-
-                      {!registrationSummary && (
-                        <button
-                          type="button"
-                          onClick={() => setShowReturningAccess((s) => !s)}
-                          className="text-sm text-white/40 hover:text-white/60 transition"
-                        >
-                          Already registered? <span className="underline underline-offset-2">Access here</span>
-                        </button>
-                      )}
-
-                      {showReturningAccess && (
-                        <motion.form
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: "auto" }}
-                          onSubmit={handleReturningAccessSubmit}
-                          className="space-y-3 rounded-xl border border-white/10 bg-white/5 p-4"
-                          autoComplete="off"
-                        >
-                          <input type="text" name="__autocomplete_username_hint" autoComplete="username" value="" style={{ display: "none" }} readOnly />
-                          <input type="password" name="__autocomplete_password_hint" autoComplete="new-password" value="" style={{ display: "none" }} readOnly />
-                          <input
-                            type="email"
-                            autoComplete="off"
-                            placeholder="Email"
-                            value={returningEmail}
-                            onChange={(e) => setReturningEmail(e.target.value)}
-                            className="w-full rounded-xl px-4 py-3 bg-black/40 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-white/30 transition-all text-sm"
-                            required
-                          />
-                          <input
-                            type="password"
-                            autoComplete="off"
-                            placeholder="Password"
-                            value={returningPassword}
-                            onChange={(e) => setReturningPassword(e.target.value)}
-                            className="w-full rounded-xl px-4 py-3 bg-black/40 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-white/30 transition-all text-sm"
-                            required
-                          />
-                          <div className="flex items-center gap-2">
-                            <button type="submit" disabled={returningLoading} className="flex-1 rounded-xl bg-white text-black px-4 py-2.5 text-sm font-bold transition-colors disabled:opacity-50">
-                              {returningLoading ? "Signing in..." : "Access"}
-                            </button>
-                            <button type="button" onClick={() => setShowReturningAccess(false)} className="px-4 py-2.5 text-sm text-white/50 hover:text-white transition">
-                              Cancel
-                            </button>
-                          </div>
-                          {returningError && <div className="text-xs text-red-400">{String(returningError)}</div>}
-                        </motion.form>
-                      )}
-
-                      {!registrationSummary && (
-                        <form autoComplete="off" className="space-y-3" onSubmit={handleRegistrationSubmit}>
-                          <input type="text" name="__autocomplete_username_hint" autoComplete="username" value="" style={{ display: "none" }} readOnly />
-                          <input type="password" name="__autocomplete_password_hint" autoComplete="new-password" value="" style={{ display: "none" }} readOnly />
-
-                          <div className="grid grid-cols-2 gap-3">
-                            <input
-                              name="player_name"
-                              ref={(el) => (registrationInputRefs.current.name = el)}
-                              autoComplete="off"
-                              className="col-span-2 rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-white/30 transition-all"
-                              placeholder="Full name"
-                              value={registration.name}
-                              onChange={(e) => updateRegistration("name", e.target.value)}
-                              required
-                            />
-                            <input
-                              name="player_email"
-                              ref={(el) => (registrationInputRefs.current.email = el)}
-                              autoComplete="off"
-                              className="col-span-2 rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-white/30 transition-all"
-                              placeholder="Email address"
-                              type="email"
-                              value={registration.email}
-                              onChange={(e) => updateRegistration("email", e.target.value)}
-                              required
-                            />
-                            <input
-                              name="player_address"
-                              ref={(el) => (registrationInputRefs.current.address = el)}
-                              autoComplete="off"
-                              className="col-span-2 rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-white/30 transition-all"
-                              placeholder="Address"
-                              value={registration.address}
-                              onChange={(e) => updateRegistration("address", e.target.value)}
-                              required
-                            />
-                            <select
-                              name="player_phone_country"
-                              value={registration.phone_country}
-                              onChange={(e) => updateRegistration("phone_country", e.target.value)}
-                              className="rounded-xl border border-white/10 bg-white px-3 py-3 text-sm text-black focus:outline-none focus:ring-1 focus:ring-white/30 transition-all"
-                              aria-label="Phone country code"
-                            >
-                              <option value="+1">US (+1)</option>
-                              <option value="+44">UK (+44)</option>
-                              <option value="+33">FR (+33)</option>
-                              <option value="+49">DE (+49)</option>
-                              <option value="+39">IT (+39)</option>
-                              <option value="+34">ES (+34)</option>
-                              <option value="+31">NL (+31)</option>
-                              <option value="+91">IN (+91)</option>
-                              <option value="+61">AU (+61)</option>
-                              <option value="+81">JP (+81)</option>
-                              <option value="+82">KR (+82)</option>
-                              <option value="+86">CN (+86)</option>
-                              <option value="+55">BR (+55)</option>
-                              <option value="+971">UAE (+971)</option>
-                              <option value="+389">MK (+389)</option>
-                            </select>
-                            <input
-                              name="player_phone"
-                              ref={(el) => (registrationInputRefs.current.phone = el)}
-                              autoComplete="off"
-                              className="rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-white/30 transition-all"
-                              placeholder="Phone"
-                              value={registration.phone}
-                              onChange={(e) => updateRegistration("phone", e.target.value)}
-                              required
-                            />
-                            <input
-                              name="player_username"
-                              ref={(el) => (registrationInputRefs.current.username = el)}
-                              autoComplete="off"
-                              className="rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-white/30 transition-all"
-                              placeholder="Username"
-                              value={registration.username}
-                              onChange={(e) => updateRegistration("username", e.target.value)}
-                              required
-                            />
-                            <input
-                              name="player_password"
-                              ref={(el) => (registrationInputRefs.current.password = el)}
-                              autoComplete="new-password"
-                              type="password"
-                              className="rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-white/30 transition-all"
-                              placeholder="Password"
-                              value={registration.password}
-                              onChange={(e) => updateRegistration("password", e.target.value)}
-                              required
-                            />
-                            <label className="col-span-2 inline-flex items-center gap-3 text-sm text-white/50">
-                              <input
-                                type="checkbox"
-                                checked={hasReferrerCode}
-                                onChange={(e) => setHasReferrerCode(e.target.checked)}
-                                className="w-4 h-4 rounded border-white/20 bg-black/40"
-                              />
-                              <span>I have a referral code</span>
-                            </label>
-                            {hasReferrerCode && (
-                              <input
-                                name="player_referral_code"
-                                ref={(el) => (registrationInputRefs.current.referral_code = el)}
-                                autoComplete="off"
-                                className="col-span-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-1 focus:ring-emerald-400/50 transition-all"
-                                placeholder="Referral code"
-                                value={registration.referral_code}
-                                onChange={(e) => updateRegistration("referral_code", e.target.value)}
-                              />
-                            )}
-                          </div>
-
-                          {registrationError && (
-                            <div className="col-span-2">
-                              <ErrorAlert error={registrationError} />
-                            </div>
-                          )}
-
-                          <div className="col-span-2 flex flex-col gap-2 pt-2">
-                            <motion.button
-                              whileHover={{ scale: 1.02 }}
-                              whileTap={{ scale: 0.98 }}
-                              type="submit"
-                              disabled={registrationSubmitting}
-                              className="w-full bg-white text-black px-6 py-3.5 text-sm font-bold uppercase tracking-widest rounded-xl transition-all disabled:opacity-50 shadow-lg"
-                            >
-                              {registrationSubmitting ? "Validating..." : "Register & Play"}
-                            </motion.button>
-                            <button
-                              type="button"
-                              onClick={handleTestRegistration}
-                              disabled={registrationSubmitting}
-                              className="w-full rounded-xl bg-white/5 border border-white/10 text-white/70 px-6 py-3 text-xs font-semibold uppercase tracking-wide transition-all disabled:opacity-50 hover:bg-white/10"
-                            >
-                              Test Mode
-                            </button>
-                          </div>
-                        </form>
-                      )}
-
-                      {registrationSummary && (
-                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
-                          {registrationError && <ErrorAlert error={registrationError} />}
-                          <div className="grid grid-cols-2 gap-3">
-                            <div className="col-span-2 rounded-xl bg-black/40 border border-white/10 p-4">
-                              <div className="text-[9px] uppercase tracking-widest text-white/40 mb-1">Your Referral Code</div>
-                              <div className="text-xl font-bold text-emerald-400">{registrationSummary?.username}</div>
-                              <p className="text-[10px] text-white/30 mt-1">Share to earn free retries</p>
-                            </div>
-                            {registrationSummary?.referrer_code_used && (
-                              <div className="rounded-xl bg-black/40 border border-white/10 p-4">
-                                <div className="text-[9px] uppercase tracking-widest text-white/40 mb-1">Referral Used</div>
-                                <div className="text-lg font-semibold text-white">{registrationSummary.referrer_code_used}</div>
-                              </div>
-                            )}
-                            <div className="rounded-xl bg-black/40 border border-white/10 p-4">
-                              <div className="text-[9px] uppercase tracking-widest text-white/40 mb-1">Retries</div>
-                              <div className="text-3xl font-black text-white">{registrationSummary?.retries_available ?? 0}</div>
-                            </div>
-                          </div>
-                        </motion.div>
-                      )}
-                    </motion.div>
-                  </div>
-                </div>
-              </motion.div>
-
-              {/* ═══ LEADERBOARD DISPLAY CASE ═══ */}
-              <motion.div 
-                initial={{ opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.7, delay: 0.1 }}
-                viewport={{ once: true }}
-                className="relative"
-              >
-                {/* Glass case */}
-                <div className="relative rounded-3xl overflow-hidden border border-white/10 bg-gradient-to-br from-white/[0.06] to-white/[0.02] backdrop-blur-xl shadow-2xl">
-                  
-                  {/* Top reflection */}
-                  <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent" />
-
-                  <div className="relative p-8 sm:p-10 lg:p-12">
-                    
-                    {/* Header */}
-                    <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} transition={{ delay: 0.2 }} className="mb-10">
-                      <div className="flex items-center gap-3 mb-3">
-                        <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center">
-                          <Trophy className="w-5 h-5 text-amber-400" />
-                        </div>
-                        <div>
-                          <h2 className="text-2xl sm:text-3xl font-black text-white">Leaderboard</h2>
-                          <p className="text-xs text-white/40">Top 10 • Live updates</p>
-                        </div>
-                      </div>
-                    </motion.div>
-
-                    {/* Leader Spotlight */}
-                    {bestEntry && (
-                      <motion.div
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        whileInView={{ opacity: 1, scale: 1 }}
-                        transition={{ delay: 0.3 }}
-                        className="mb-8 relative overflow-hidden rounded-2xl p-5 sm:p-6 border border-amber-500/20 bg-gradient-to-r from-amber-500/10 to-transparent"
-                      >
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none" />
-                        <div className="relative flex items-center justify-between gap-4">
-                          <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-black text-xl">
-                              🥇
-                            </div>
-                            <div>
-                              <div className="text-[10px] uppercase tracking-widest text-amber-400/70 mb-0.5">Current Leader</div>
-                              <p className="text-xl font-bold text-white">{bestEntry.username || "Player"}</p>
-                            </div>
-                          </div>
-                          <div className="text-right">
-                            <div className="text-[10px] uppercase tracking-widest text-white/40 mb-0.5">Best Time</div>
-                            <p className="text-2xl sm:text-3xl font-black text-amber-400">{formatTimeMs(bestEntry.score_time_ms)}</p>
-                          </div>
-                        </div>
-                      </motion.div>
-                    )}
-
-                    {/* Leaderboard list */}
-                    {leaderboardLoading ? (
-                      <div className="py-12"><Loading /></div>
-                    ) : leaderboard.length === 0 ? (
-                      <div className="py-12 text-center">
-                        <div className="w-16 h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mx-auto mb-4">
-                          <Gamepad2 className="w-8 h-8 text-white/20" />
-                        </div>
-                        <p className="text-white/40">No attempts yet. Be the first!</p>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        {leaderboard.map((entry, idx) => {
-                          const isTop3 = idx < 3;
-                          const medals = ['🥇', '🥈', '🥉'];
-                          return (
-                            <motion.div
-                              key={entry.id || idx}
-                              initial={{ opacity: 0, x: -20 }}
-                              whileInView={{ opacity: 1, x: 0 }}
-                              transition={{ delay: 0.05 * Math.min(idx, 5) }}
-                              whileHover={{ x: 4 }}
-                              className={`group relative overflow-hidden rounded-xl p-4 transition-all duration-300 ${
-                                isTop3 
-                                  ? 'bg-white/[0.04] border border-white/10' 
-                                  : 'bg-transparent border border-transparent hover:border-white/5 hover:bg-white/[0.02]'
-                              }`}
-                            >
-                              <div className="relative flex items-center gap-4">
-                                {/* Rank */}
-                                <div className="w-12 flex items-center justify-center">
-                                  {isTop3 ? (
-                                    <span className="text-2xl">{medals[idx]}</span>
-                                  ) : (
-                                    <span className="text-lg font-bold text-white/30">#{entry.rank || idx + 1}</span>
-                                  )}
-                                </div>
-
-                                {/* Player */}
-                                <div className="flex-1 min-w-0">
-                                  <p className="font-semibold text-white truncate">{entry.username || "Player"}</p>
-                                  <p className="text-[10px] text-white/30">Feud Player</p>
-                                </div>
-
-                                {/* Time */}
-                                <div className="text-right">
-                                  <p className={`font-mono font-bold ${isTop3 ? 'text-amber-400' : 'text-emerald-400/80'}`}>
-                                    {formatTimeMs(entry.score_time_ms)}
-                                  </p>
-                                </div>
-                              </div>
-                            </motion.div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </motion.div>
-
-              {/* ═══ CTA SECTION ═══ */}
-              <motion.div
-                initial={{ opacity: 0 }}
-                whileInView={{ opacity: 1 }}
-                transition={{ delay: 0.4 }}
-                viewport={{ once: true }}
-                className="relative rounded-2xl overflow-hidden border border-white/10 bg-gradient-to-r from-white/[0.04] to-white/[0.02]"
-              >
-                <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-6 p-8">
-                  <div>
-                    <h3 className="text-xl font-bold text-white mb-1">Ready to create your own FEUD?</h3>
-                    <p className="text-sm text-white/40">Give your audience an unforgettable competition</p>
-                  </div>
-                  <motion.a
-                    href="/"
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="flex-none px-8 py-3 bg-white text-black text-sm font-bold uppercase tracking-widest rounded-xl hover:bg-white/90 transition-all shadow-lg"
-                  >
-                    Start a Feud
-                  </motion.a>
-                </div>
-              </motion.div>
-
-              {/* ═══ FOOTER ═══ */}
-              <div className="pt-12 border-t border-white/5">
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <img src="/favicon.ico" alt="Feud" className="h-8 w-auto opacity-50 invert" />
-                    <span className="text-sm font-bold text-white/30 tracking-widest">FEUD</span>
-                  </div>
-                  <p className="text-xs text-white/20">© 2026 FEUD • All rights reserved</p>
-                  {!user && (
-                    <a href="/" className="text-xs text-white/30 hover:text-white/50 transition">
-                      Want to start a Feud?
-                    </a>
-                  )}
-                </div>
-              </div>
-            </div>
+             </motion.div>
           </div>
-        </>
-      )}
+        )}
+      </AnimatePresence>
 
       <FeudCheckoutModal
         open={checkoutOpen}
@@ -2029,29 +1303,34 @@ export default function FeudPublic() {
         onPurchased={handlePurchaseSuccess}
       />
 
+      {/* GAME PLAYER OVERLAY */}
       {playVisible && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="relative w-full h-full max-w-6xl max-h-screen flex flex-col">
-            <button
-              type="button"
-              onClick={() => setPlayVisible(false)}
-              className="absolute top-4 right-4 z-10 bg-white/10 hover:bg-white/20 text-gray-900 rounded-full p-2 transition"
-              aria-label="Close game"
-            >
-              <X size={24} />
-            </button>
+        <div className="fixed inset-0 z-50 bg-[#050505]">
+          <div className="relative w-full h-full flex flex-col">
+            <div className="absolute top-0 w-full p-4 flex justify-between items-center z-20 pointer-events-none">
+               <span className="text-white/20 text-xs uppercase tracking-widest font-bold ml-4">Play Mode</span>
+               <button
+                 type="button"
+                 onClick={() => setPlayVisible(false)}
+                 className="pointer-events-auto bg-white/10 hover:bg-white text-white hover:text-black rounded-full p-3 transition-colors backdrop-blur-md"
+               >
+                 <X size={20} />
+               </button>
+            </div>
+            
             {playUrl && !playError ? (
               <iframe
                 title="feud-game-fullscreen"
                 src={playUrl}
-                className="w-full h-full border-0 rounded-lg"
+                className="w-full h-full border-0"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center bg-transparent rounded-lg">
-                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                  Game URL is missing or invalid. Please contact support.
+              <div className="w-full h-full flex items-center justify-center">
+                <div className="text-center px-4">
+                   <div className="text-red-400 mb-2 font-mono">Error: Invalid Game URL</div>
+                   <button onClick={() => setPlayVisible(false)} className="text-white/50 underline text-sm">Go Back</button>
                 </div>
               </div>
             )}
@@ -2059,83 +1338,41 @@ export default function FeudPublic() {
         </div>
       )}
 
+      {/* RESULTS OVERLAY */}
       {showGameResult && gameResult && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70">
-          <motion.div
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.3 }}
-            className="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-2xl border border-emerald-500/30 p-8 sm:p-12 max-w-md w-full mx-4 shadow-2xl"
-          >
-            {/* Close button */}
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/95 backdrop-blur-md px-4">
+          <div className="bg-[#0A0A0A] border border-white/10 p-10 max-w-md w-full text-center relative shadow-2xl">
+            <div className="mx-auto w-16 h-16 bg-gradient-to-br from-amber-400 to-amber-600 rounded-full flex items-center justify-center text-black mb-8 shadow-lg shadow-amber-500/20">
+              <Trophy className="w-8 h-8" />
+            </div>
+            
+            <h2 className="text-3xl font-light text-white mb-2">Run Complete</h2>
+            <p className="text-white/40 text-sm mb-8 uppercase tracking-widest">Performance Summary</p>
+
+            <div className="grid grid-cols-2 gap-4 mb-8">
+               <div className="p-4 bg-white/[0.02] border border-white/5">
+                  <div className="text-[10px] text-white/30 uppercase tracking-widest mb-1">Time</div>
+                  <div className="text-2xl font-mono text-emerald-400">{formatTimeMs(gameResult.completionTime)}</div>
+               </div>
+               <div className="p-4 bg-white/[0.02] border border-white/5">
+                  <div className="text-[10px] text-white/30 uppercase tracking-widest mb-1">Rank</div>
+                  <div className="text-2xl font-mono text-amber-400">#{gameResult.rank || "-"}</div>
+               </div>
+            </div>
+
             <button
-              type="button"
               onClick={() => {
                 setShowGameResult(false);
                 setPlayVisible(false);
+                setGameResult(null);
               }}
-              className="absolute top-4 right-4 text-gray-400 hover:text-white transition"
-              aria-label="Close"
+              className="w-full py-4 bg-white text-black font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors"
             >
-              <X size={24} />
+              Continue
             </button>
-
-            {/* Result Content */}
-            <div className="text-center space-y-6">
-              {/* Trophy Icon */}
-              <div className="flex justify-center">
-                <Trophy className="h-16 w-16 text-amber-400 stroke-[1.5]" />
-              </div>
-
-              {/* Title */}
-              <div>
-                <h2 className="text-2xl font-bold text-white mb-2">Attempt Complete!</h2>
-                <p className="text-gray-400">Great effort, {gameResult.username}!</p>
-              </div>
-
-              {/* Stats */}
-              <div className="space-y-4">
-                {/* Completion Time */}
-                <div className="rounded-lg bg-white/5 border border-white/10 p-4">
-                  <p className="text-xs uppercase tracking-widest text-gray-500 mb-2">Completion Time</p>
-                  <p className="text-3xl font-bold text-emerald-400">{formatTimeMs(gameResult.completionTime)}</p>
-                </div>
-
-                {/* Rank */}
-                {gameResult.rank ? (
-                  <div className="rounded-lg bg-white/5 border border-white/10 p-4">
-                    <p className="text-xs uppercase tracking-widest text-gray-500 mb-2">Your Rank</p>
-                    <p className="text-3xl font-bold text-orange-400">#{gameResult.rank}</p>
-                  </div>
-                ) : (
-                  <div className="rounded-lg bg-white/5 border border-white/10 p-4">
-                    <p className="text-xs uppercase tracking-widest text-gray-500 mb-2">Status</p>
-                    <p className="text-lg text-gray-400">Leaderboard updating...</p>
-                  </div>
-                )}
-              </div>
-
-              {/* Done Button */}
-              <button
-                onClick={() => {
-                  setShowGameResult(false);
-                  setPlayVisible(false);
-                  setGameResult(null);
-                }}
-                className="w-full rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-semibold py-3 transition-all shadow-lg"
-              >
-                Done
-              </button>
-            </div>
-          </motion.div>
+          </div>
         </div>
       )}
     </div>
   );
 }
-
-
-
-
-
-

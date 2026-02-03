@@ -84,13 +84,37 @@ query payment_checkout verb=POST {
       }
     }
   
-    var $entry_fee {
-      value = $feud.entry_fee_usd
+    var $entry_fee_amount {
+      value = $feud.entry_fee_amount
     }
   
-    precondition ($entry_fee != null && $entry_fee > 0) {
+    precondition ($entry_fee_amount != null && $entry_fee_amount > 0) {
       error_type = "inputerror"
       error = "Entry fee must be greater than 0"
+    }
+  
+    function.run "payment/normalize_currency" {
+      input = {currency: $feud.entry_fee_currency}
+    } as $currency_info
+  
+    var $entry_fee_currency {
+      value = $currency_info.currency
+    }
+  
+    var $currency_multiplier {
+      value = 100
+    }
+  
+    conditional {
+      if ($currency_info.exponent == 0) {
+        var.update $currency_multiplier {
+          value = 1
+        }
+      }
+    }
+  
+    var $amount_minor {
+      value = ($entry_fee_amount * $currency_multiplier)|round|to_int
     }
   
     var $player_username {
@@ -150,13 +174,12 @@ query payment_checkout verb=POST {
           url = "https://api.stripe.com/v1/payment_intents"
           method = "POST"
           params = {}
-            |set:"amount":$entry_fee * 100
-            |round
-            |to_int
-            |set:"currency":"usd"
+            |set:"amount":$amount_minor
+            |set:"currency":$entry_fee_currency
             |set:"metadata[feud_player_id]":$player_record.id
             |set:"metadata[feud_id]":$feud.id
             |set:"metadata[entry_id]":$entry.id
+            |set:"metadata[currency]":$entry_fee_currency
             |set:"metadata[full_name]":$input.full_name
             |set:"metadata[email]":$input.email
             |set:"metadata[address]":$input.address
@@ -188,7 +211,8 @@ query payment_checkout verb=POST {
             feud_id           : $feud.id
             entry_id          : $entry.id
             feud_player_id    : $feud_player_id
-            amount_usd        : $entry_fee
+            amount            : $entry_fee_amount
+            currency          : $entry_fee_currency
             status            : "authorized"
             provider_ref      : $stripe_response.body.id
             full_name         : $input.full_name

@@ -442,7 +442,10 @@ const completedFeudsDisplay = useMemo(() => {
         };
 
         const allStatuses = Array.from(new Set([...ACTIVE_STATUSES, ...CLOSED_STATUSES]));
-        const statusPromises = allStatuses.map((status) => feudGetList({ user_id: user.id, status, page: 1, per_page: 100 }));
+        // Use Promise.allSettled to avoid failing on individual status query errors
+        const statusPromises = allStatuses.map((status) => 
+          feudGetList({ user_id: user.id, status, page: 1, per_page: 100 }).catch(() => [])
+        );
         const totalCountPromise = feudGetList({ user_id: user.id, page: 1, per_page: 1 }).catch(() => null);
 
         const [results, totalResponse] = await Promise.all([
@@ -511,7 +514,7 @@ const completedFeudsDisplay = useMemo(() => {
 
         let visits = [];
         try {
-        const resVisits = await feudGetVisitSummary({ user_id: user.id });
+          const resVisits = await feudGetVisitSummary({ user_id: user.id });
           const rows = Array.isArray(resVisits) ? resVisits : resVisits?.items ?? [];
           visits = rows.map((row) => {
             const feudId = row.feud_id || row.id;
@@ -521,7 +524,9 @@ const completedFeudsDisplay = useMemo(() => {
               `Feud #${feudId || row.id || ""}`;
             return { feud_id: feudId, visits: visitsCount, title };
           });
-        } catch (_) {
+        } catch (visitError) {
+          // Silently handle visit summary errors - don't fail the whole analytics
+          console.warn("Failed to load visit summary:", visitError);
           visits = [];
         }
 

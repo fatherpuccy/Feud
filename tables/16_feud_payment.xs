@@ -17,7 +17,6 @@ table feud_payment {
       table = "feud_player"
     }
   
-    decimal amount_usd? filters=min:0
     text full_name?
     text email?
     text address?
@@ -31,6 +30,8 @@ table feud_payment {
   
     text provider?="stripe_connect" filters=trim
     text provider_ref? filters=trim
+    decimal amount? filters=min:0
+    text currency?=usd filters=trim
   }
 
   index = [

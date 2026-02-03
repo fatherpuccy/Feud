@@ -24,7 +24,6 @@ table feud {
   
     timestamp start_time
     timestamp end_time
-    decimal entry_fee_usd? filters=min:0
     decimal platform_fee_percent?=6 filters=min:0
     int players_count? filters=min:0
     decimal revenue_usd? filters=min:0
@@ -38,6 +37,10 @@ table feud {
     }
   
     int winner_time_ms?
+    decimal entry_fee_amount? filters=min:0
+    text entry_fee_currency?=usd filters=trim
+    decimal revenue_amount? filters=min:0
+    text revenue_currency? filters=trim
   }
 
   index = [
