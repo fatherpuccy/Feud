@@ -1,14 +1,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Pencil, X, Trophy, Users, Gamepad2, Timer, Play, Lock } from "lucide-react";
+import { X, Trophy, Users, Gamepad2, Timer, Play, Lock } from "lucide-react";
 import { motion } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import FeudCheckoutModal from "../components/FeudCheckoutModal";
 import {
   feudGetByRef,
-  feudGetLeaderboard,
   feudGetTopPlayers,
   feudTrackVisit,
   feudValidateReferral,
@@ -235,7 +234,6 @@ export default function FeudPublic() {
   const registrationSectionRef = useRef(null);
   const [playNotice, setPlayNotice] = useState("");
   const registrationInputRefs = useRef({});
-  const [editingField, setEditingField] = useState(null);
   const editFieldRef = useRef(null);
   const [playVisible, setPlayVisible] = useState(false);
   const [playError, setPlayError] = useState(false);
@@ -336,12 +334,6 @@ export default function FeudPublic() {
     }
   }, [registrationSummary]);
 
-  useEffect(() => {
-    if (editingField && editFieldRef.current) {
-      editFieldRef.current.focus();
-      editFieldRef.current.scrollIntoView?.({ behavior: "smooth", block: "center" });
-    }
-  }, [editingField]);
 
   const fetchFeud = useCallback(async () => {
     const data = await feudGetByRef(slug);
@@ -781,27 +773,6 @@ export default function FeudPublic() {
   // handleLogoutClick removed — players use handlePlayerLogout which doesn't affect creator auth
 
   // Logout the local player session (does not clear global auth tokens for the app creator)
-  const handlePlayerLogout = () => {
-    try {
-      setRegistrationSummary(null);
-      setShowReturningAccess(false);
-      setCheckoutOpen(false);
-      setPlayVisible(false);
-      setHasActiveRetry(false);
-      setRegistration({
-        name: "",
-        email: "",
-        address: "",
-        phone: "",
-        phone_country: "+1",
-        username: "",
-        password: "",
-        referral_code: "",
-      });
-      registrationSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    } catch (_) {}
-  };
-
   const handleTestRegistration = async () => {
     setRegistrationError(null);
     setPlayNotice("");
@@ -832,42 +803,6 @@ export default function FeudPublic() {
     } finally {
       setRegistrationSubmitting(false);
     }
-  };
-
-  const handleEditField = (field) => {
-    setRegistrationError(null);
-    setCheckoutOpen(false);
-    setPlayNotice("");
-    if (registrationSummary) {
-      setRegistration((prev) => ({ ...prev, ...registrationSummary }));
-    }
-    setEditingField(field);
-  };
-
-  const handleSaveEditedField = () => {
-    if (!editingField) return;
-    const rawValue = registration[editingField];
-    const trimmedValue = typeof rawValue === "string" ? rawValue.trim() : rawValue ?? "";
-    const required = ["name", "email", "address", "phone", "username"];
-    if (required.includes(editingField) && !trimmedValue) {
-      setRegistrationError(new Error("Please fill all required fields before continuing."));
-      return;
-    }
-    setRegistration((prev) => ({ ...prev, [editingField]: trimmedValue }));
-    setRegistrationSummary((prev) => {
-      if (!prev) return prev;
-      return { ...prev, [editingField]: trimmedValue };
-    });
-    setEditingField(null);
-    setRegistrationError(null);
-  };
-
-  const handleCancelEdit = () => {
-    if (editingField && registrationSummary) {
-      setRegistration((prev) => ({ ...prev, [editingField]: registrationSummary[editingField] || "" }));
-    }
-    setEditingField(null);
-    setRegistrationError(null);
   };
 
   // Handle closed FEUD display
