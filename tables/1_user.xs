@@ -19,7 +19,7 @@ table user {
     text city filters=trim
     text state_region filters=trim
     text postal_code filters=trim
-    image profile_picture?
+    json profile_picture?
     text stripe_account_id? filters=trim
     int total_feuds? filters=min:0
     int total_players? filters=min:0
