@@ -8,7 +8,6 @@ import { Loading } from "../components/Loading";
 import FeudCheckoutModal from "../components/FeudCheckoutModal";
 import {
   feudGetByRef,
-  feudGetLeaderboard,
   feudGetTopPlayers,
   feudTrackVisit,
   feudValidateReferral,
@@ -25,17 +24,8 @@ import resolveImageUrl from "../lib/resolveImageUrl";
 import { cn } from "../lib/utils";
 import { useAuth } from "../hooks/useAuth";
 import { getPlayUrl } from "../lib/gamePlayUrl";
-import { Footer } from "../components/ui/footer";
 import AuroraBackground from "../components/AuroraBackground";
-import { HoverBorderGradient } from "../components/ui/hover-border-gradient";
 
-
-const formatDateTime = (value) => {
-  if (!value) return "TBA";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "TBA";
-  return d.toLocaleString();
-};
 
 const formatTimeMs = (value) => {
   const n = Number(value);
@@ -788,27 +778,6 @@ export default function FeudPublic() {
   // handleLogoutClick removed — players use handlePlayerLogout which doesn't affect creator auth
 
   // Logout the local player session (does not clear global auth tokens for the app creator)
-  const handlePlayerLogout = () => {
-    try {
-      setRegistrationSummary(null);
-      setShowReturningAccess(false);
-      setCheckoutOpen(false);
-      setPlayVisible(false);
-      setHasActiveRetry(false);
-      setRegistration({
-        name: "",
-        email: "",
-        address: "",
-        phone: "",
-        phone_country: "+1",
-        username: "",
-        password: "",
-        referral_code: "",
-      });
-      registrationSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    } catch (_) {}
-  };
-
   const handleTestRegistration = async () => {
     setRegistrationError(null);
     setPlayNotice("");
