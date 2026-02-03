@@ -234,7 +234,6 @@ export default function FeudPublic() {
   const registrationSectionRef = useRef(null);
   const [playNotice, setPlayNotice] = useState("");
   const registrationInputRefs = useRef({});
-  const editFieldRef = useRef(null);
   const [playVisible, setPlayVisible] = useState(false);
   const [playError, setPlayError] = useState(false);
   const [visitRecorded, setVisitRecorded] = useState(false);
