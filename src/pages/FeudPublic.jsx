@@ -1,6 +1,6 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
@@ -20,7 +20,6 @@ import {
   feudGamingPlatformFeudFeudIdPlayerPlayerIdUseRetryPOST,
 } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
-import { cn } from "../lib/utils";
 import { useAuth } from "../hooks/useAuth";
 import { getPlayUrl } from "../lib/gamePlayUrl";
 
@@ -75,7 +74,6 @@ export default function FeudPublic() {
   const [error, setError] = useState(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [game, setGame] = useState(null);
-  const [gameError, setGameError] = useState(null);
   const [registration, setRegistration] = useState({
     name: "",
     email: "",
@@ -86,7 +84,7 @@ export default function FeudPublic() {
     password: "",
     referral_code: "",
   });
-  const [hasReferrerCode, setHasReferrerCode] = useState(false);
+  const [hasReferrerCode] = useState(false);
   const [registrationError, setRegistrationError] = useState(null);
   const [registrationSubmitting, setRegistrationSubmitting] = useState(false);
   const [registrationSummary, setRegistrationSummary] = useState(null);
@@ -100,7 +98,6 @@ export default function FeudPublic() {
   const [playNotice, setPlayNotice] = useState("");
   const registrationInputRefs = useRef({});
   const [playVisible, setPlayVisible] = useState(false);
-  const [playError, setPlayError] = useState(false);
   const [visitRecorded, setVisitRecorded] = useState(false);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
   const [sellerPublic, setSellerPublic] = useState(null);
@@ -112,19 +109,6 @@ export default function FeudPublic() {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   const canPlayGame = Boolean(registrationSummary) || Boolean(hasActiveRetry);
-  const userHasAttempt = useMemo(() => {
-    if (!user) return false;
-    try {
-      return leaderboard.some((e) => Number(e.user_id) === Number(user.id));
-    } catch (_) {
-      return false;
-    }
-  }, [leaderboard, user]);
-
-  const handleBuyTicket = () => {
-    setCheckoutOpen(true);
-  };
-
   const handleUseRetry = () => {
     (async () => {
       setPlayNotice("");
@@ -255,12 +239,10 @@ export default function FeudPublic() {
     }
     let cancelled = false;
     async function loadGame() {
-      setGameError(null);
       try {
         const data = await gameLibraryGetById(feud.game_id);
         if (!cancelled) setGame(data);
       } catch (e) {
-        if (!cancelled) setGameError(e);
       }
     }
     loadGame();
@@ -395,10 +377,6 @@ export default function FeudPublic() {
     };
   }, [feud?.seller_user, feud?.user, feud?.user_id, sellerProfile]);
 
-  const updateRegistration = (field, value) => {
-    setRegistration((prev) => ({ ...prev, [field]: value }));
-  };
-
   const handlePlayNowClick = () => {
     if (!registrationSummary) {
       setPlayNotice("Please register below to take part in this Feud before playing.");
@@ -407,12 +385,10 @@ export default function FeudPublic() {
     }
 
     if (!playUrl) {
-      setPlayError(true);
       setPlayNotice("Game is missing a playable URL. Please contact support.");
       return;
     }
 
-    setPlayError(false);
     setPlayVisible(true);
   };
 
@@ -535,36 +511,6 @@ export default function FeudPublic() {
       setReturningError(err?.message || "Access failed");
     } finally {
       setReturningLoading(false);
-    }
-  };
-
-  const handleTestRegistration = async () => {
-    setRegistrationError(null);
-    setPlayNotice("");
-    if (!validateRegistrationFields()) {
-      return;
-    }
-    setRegistrationSubmitting(true);
-    try {
-      try {
-        await feudGamingPlatformFeudFeudIdRegisterPlayerPOST({
-          pathParams: { feud_id: feud?.id },
-          data: {
-            full_name: registration.name,
-            email: registration.email,
-            address: registration.address,
-            phone: registration.phone,
-            username: registration.username,
-            referral_code: registration.referral_code,
-          },
-        });
-      } catch (err) {
-        setRegistrationError(err?.message || "Unable to persist test registration");
-      }
-
-      await handlePurchaseSuccess();
-    } finally {
-      setRegistrationSubmitting(false);
     }
   };
 
