@@ -92,6 +92,22 @@ html.dark-mode {
   }
 }
 
+/* Smooth aurora color shift animation */
+@keyframes aurora-shift {
+  0% {
+    transform: scale(1) translate(0, 0);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(1.1) translate(5%, -3%);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1) translate(-3%, 5%);
+    opacity: 0.6;
+  }
+}
+
 /* Elegant card borders matching the ThemeToggle style */
 /* Applies to typical card containers sitewide without touching utility borders (e.g., border-l) */
 @layer base {
