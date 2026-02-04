@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { MoreVertical, ExternalLink, Copy, Check } from "lucide-react";
+import { MoreVertical, ExternalLink, Copy, Check, X, Pencil, Trash2, Upload } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
-import { feudCancel, feudGetList, feudGetVisitSummary, feudUpdate, feudDelete, gameLibraryGetById, gameLibraryList } from "../api/feudMarketplaceService";
+import { feudCancel, feudGetList, feudGetVisitSummary, feudUpdate, feudDelete, gameLibraryGetById, gameLibraryList, uploadFile } from "../api/feudMarketplaceService";
 import { authenticationUserUpdateProfilePATCH } from "../api/authenticationService";
-import { feudGamingPlatformUploadPOST } from "../api/feudgamingplatformService";
+import { feudGamingPlatformUploadPOST, feudGamingPlatformUserUpdateProfilePATCH } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { formatMoney, normalizeCurrency } from "../lib/money";
 
@@ -65,6 +65,17 @@ const getClosedTimeMs = (feud) => {
 
 const normalizeStatus = (status) => (status || "").toLowerCase();
 
+const normalizeAttachment = (attachment) => {
+  if (!attachment || typeof attachment !== "object") return null;
+  const next = { ...attachment };
+  if (next.size != null) {
+    const rawSize = String(next.size).replace(/,/g, "").trim();
+    const sizeValue = Number(rawSize);
+    next.size = Number.isFinite(sizeValue) ? sizeValue : 0;
+  }
+  return next;
+};
+
 export default function Profile() {
   const navigate = useNavigate();
   const { user, loading, refresh, setUser } = useAuth();
@@ -82,9 +93,29 @@ export default function Profile() {
   const [canceling, setCanceling] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarError, setAvatarError] = useState(null);
+  const [showAvatarModal, setShowAvatarModal] = useState(false);
+  const [deletingAvatar, setDeletingAvatar] = useState(false);
   const avatarInputRef = useRef(null);
   const copyTimeoutRef = useRef(null);
   const [copiedFeudId, setCopiedFeudId] = useState(null);
+
+  const uploadFile = useCallback(async (file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return await feudGamingPlatformUploadPOST({ data: formData });
+  }, []);
+
+  const updateProfile = useCallback(async (payload) => {
+    try {
+      return await authenticationUserUpdateProfilePATCH({ data: payload });
+    } catch (authError) {
+      try {
+        return await feudGamingPlatformUserUpdateProfilePATCH({ data: payload });
+      } catch (_) {
+        throw authError;
+      }
+    }
+  }, []);
 
   const scheduleDeleteAt = (days = 30) => {
     try {
@@ -265,24 +296,27 @@ const completedFeudsDisplay = useMemo(() => {
   return 0;
 }, [analyticsData?.byStatus]);
 
+  // Handle clicking on profile picture
   const handleAvatarClick = () => {
     setAvatarError(null);
-    avatarInputRef.current?.click();
+    if (profileImage) {
+      // If there's already a picture, open modal to view it
+      setShowAvatarModal(true);
+    } else {
+      // If no picture, trigger upload
+      avatarInputRef.current?.click();
+    }
   };
 
-  const handleAvatarChange = async (event) => {
+  // Handle uploading a new avatar
+  const handleAvatarUpload = async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
     setAvatarError(null);
     setUploadingAvatar(true);
 
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const uploaded = await feudGamingPlatformUploadPOST({ data: formData });
-      console.log("Upload response:", uploaded);
-
-      // Xano image fields expect a full attachment object
+      const uploaded = await uploadFile(file);
       const rawUpload =
         uploaded?.uploaded ||
         uploaded?.data?.uploaded ||
@@ -291,45 +325,86 @@ const completedFeudsDisplay = useMemo(() => {
         uploaded?.result ||
         uploaded;
       const raw = Array.isArray(rawUpload) ? rawUpload[0] : rawUpload;
-      console.log("Raw attachment:", raw);
 
-      const path = raw?.path || raw?.url || raw?.Location || raw?.Key;
-      const attachment = {
-        access: raw?.access || "public",
-        path,
-        name: raw?.name || raw?.filename || file.name,
-        type: raw?.type || (file.type?.startsWith("image/") ? "image" : "file"),
-        size: raw?.size ?? raw?.fileSize ?? raw?.filesize ?? raw?.length ?? file.size,
-        mime: raw?.mime || raw?.mimetype || file.type || "image/jpeg",
-        meta: typeof raw?.meta === "object" && raw?.meta !== null ? raw.meta : {},
-        url: raw?.url || raw?.path || raw?.Location,
-      };
-      console.log("Built attachment:", attachment);
-
-      if (!attachment.path) {
-        throw new Error("Upload response missing path");
+      if (!raw || typeof raw !== "object") {
+        throw new Error("Upload failed - invalid response format.");
       }
 
+      const resolvedUrl = resolveImageUrl(
+        raw?.url ||
+          raw?.path ||
+          raw?.Location ||
+          raw?.signed_url ||
+          raw?.signedUrl ||
+          raw?.public_url ||
+          raw?.publicUrl ||
+          raw
+      );
+
+      const attachment = normalizeAttachment({
+        ...raw,
+        path: raw?.path || raw?.url || raw?.Location,
+        url: resolvedUrl || raw?.url || raw?.path || raw?.Location,
+      });
+
+      if (!attachment || (!attachment.url && !attachment.path)) {
+        throw new Error("Upload failed - no URL/path returned.");
+      }
+
+      // Update profile with new picture
       const payload = buildProfilePayloadFromUser(user, { profile_picture: attachment });
-      console.log("Profile update payload:", payload);
-      const updateResult = await authenticationUserUpdateProfilePATCH({ data: payload });
-      console.log("Profile update result:", updateResult);
-      // optimistic update so avatar updates instantly in UI
-      try {
-        if (setUser) {
-          setUser((prev) => ({ ...(prev || {}), profile_picture: attachment }));
-        }
-      } catch (_) {}
+      const updateResult = await updateProfile(payload);
+      if (updateResult?.error) {
+        throw new Error(updateResult.error || "Profile update failed");
+      }
+
+      // Optimistic update
+      if (setUser) {
+        setUser((prev) => ({ ...(prev || {}), profile_picture: attachment }));
+      }
+
+      setShowAvatarModal(false);
       await refresh();
     } catch (e) {
-      console.error("Avatar update error:", e);
-      setAvatarError(e?.message || "Failed to update profile picture");
+      console.error("Avatar upload error:", e);
+      setAvatarError(e?.message || "Failed to upload profile picture");
     } finally {
       setUploadingAvatar(false);
       if (avatarInputRef.current) {
         avatarInputRef.current.value = "";
       }
     }
+  };
+
+  // Handle deleting the avatar
+  const handleAvatarDelete = async () => {
+    setAvatarError(null);
+    setDeletingAvatar(true);
+
+    try {
+      // Update profile with delete flag
+      const payload = buildProfilePayloadFromUser(user, { delete_profile_picture: true });
+      console.log("Delete profile picture payload:", payload);
+      await updateProfile(payload);
+      
+      // Optimistic update
+      if (setUser) {
+        setUser((prev) => ({ ...(prev || {}), profile_picture: null }));
+      }
+      
+      setShowAvatarModal(false);
+      await refresh();
+    } catch (e) {
+      console.error("Avatar delete error:", e);
+      setAvatarError(e?.message || "Failed to delete profile picture");
+    } finally {
+      setDeletingAvatar(false);
+    }
+  };
+
+  // Trigger file input from modal
+  const handleEditAvatarClick = () => {
+    avatarInputRef.current?.click();
   };
 
   useEffect(() => {
@@ -631,7 +706,12 @@ const completedFeudsDisplay = useMemo(() => {
     };
   }, [user, filter, hideId]);
 
-  const profileImage = useMemo(() => resolveImageUrl(user?.profile_picture), [user?.profile_picture]);
+  const profileImage = useMemo(() => {
+    const resolved = resolveImageUrl(user?.profile_picture);
+    console.log("Profile picture data:", user?.profile_picture);
+    console.log("Resolved profile image URL:", resolved);
+    return resolved;
+  }, [user?.profile_picture]);
   const username = useMemo(() => user?.username || user?.email || "", [user]);
   const displayUsername = useMemo(() => {
     if (!user) return "";
@@ -850,34 +930,43 @@ const completedFeudsDisplay = useMemo(() => {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center justify-between gap-6">
             <div className="flex items-center gap-4">
-              <div
-                className="relative h-20 w-20 overflow-hidden rounded-full border-2 border-orange-200 bg-white shadow-md cursor-pointer"
-                role="button"
-                tabIndex={0}
-                onClick={handleAvatarClick}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    handleAvatarClick();
-                  }
-                }}
-              >
-                {profileImage ? (
-                  <img src={profileImage} alt={username || "Profile"} className="h-full w-full object-cover" />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-xs text-gray-400">No photo</div>
-                )}
-                <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 transition-opacity hover:opacity-100 focus-within:opacity-100">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-700/80 text-sm text-gray-100 shadow-sm">
-                    📷
-                  </div>
+              <div className="relative">
+                <div
+                  className="relative h-20 w-20 overflow-hidden rounded-full border-2 border-orange-200 bg-white shadow-md cursor-pointer group"
+                  role="button"
+                  tabIndex={0}
+                  onClick={handleAvatarClick}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      handleAvatarClick();
+                    }
+                  }}
+                >
+                  {uploadingAvatar ? (
+                    <div className="flex h-full w-full items-center justify-center">
+                      <div className="h-6 w-6 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+                    </div>
+                  ) : profileImage ? (
+                    <img src={profileImage} alt={username || "Profile"} className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="flex h-full w-full flex-col items-center justify-center text-gray-400 group-hover:text-orange-500 transition-colors">
+                      <Upload className="h-5 w-5 mb-1" />
+                      <span className="text-[10px]">Upload</span>
+                    </div>
+                  )}
+                  {profileImage && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition-opacity group-hover:opacity-100">
+                      <span className="text-white text-xs font-medium">View</span>
+                    </div>
+                  )}
                 </div>
                 <input
                   ref={avatarInputRef}
                   type="file"
                   accept="image/*"
                   className="hidden"
-                  onChange={handleAvatarChange}
+                  onChange={handleAvatarUpload}
                   disabled={uploadingAvatar}
                 />
               </div>
@@ -1334,6 +1423,84 @@ const completedFeudsDisplay = useMemo(() => {
         )}
       </div>
 
+      {/* Avatar View/Edit Modal */}
+      {showAvatarModal && profileImage && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            onClick={() => setShowAvatarModal(false)}
+            aria-label="Close avatar modal"
+          />
+          <div className="relative z-50 flex flex-col items-center">
+            {/* Large profile image */}
+            <div className="relative mb-6">
+              <img
+                src={profileImage}
+                alt={username || "Profile"}
+                className="max-h-[70vh] max-w-[90vw] rounded-2xl shadow-2xl object-contain"
+              />
+              {/* Close button */}
+              <button
+                type="button"
+                onClick={() => setShowAvatarModal(false)}
+                className="absolute -top-3 -right-3 flex h-10 w-10 items-center justify-center rounded-full bg-white text-gray-600 shadow-lg hover:bg-gray-100 transition-colors"
+                aria-label="Close"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            
+            {/* Action buttons */}
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={handleEditAvatarClick}
+                disabled={uploadingAvatar}
+                className="flex items-center gap-2 rounded-lg bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-60 disabled:cursor-not-allowed transition-colors shadow-lg"
+              >
+                {uploadingAvatar ? (
+                  <>
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    Uploading...
+                  </>
+                ) : (
+                  <>
+                    <Pencil className="h-4 w-4" />
+                    Change Photo
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={handleAvatarDelete}
+                disabled={deletingAvatar || uploadingAvatar}
+                className="flex items-center gap-2 rounded-lg bg-red-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-600 disabled:opacity-60 disabled:cursor-not-allowed transition-colors shadow-lg"
+              >
+                {deletingAvatar ? (
+                  <>
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    Deleting...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="h-4 w-4" />
+                    Delete Photo
+                  </>
+                )}
+              </button>
+            </div>
+            
+            {avatarError && (
+              <div className="mt-4 rounded-lg bg-red-100 px-4 py-2 text-sm text-red-700">
+                {avatarError}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Cancel Confirmation Modal */}
       {cancelTarget && (
         <div className="fixed inset-0 z-40 flex items-center justify-center p-4">
           <button

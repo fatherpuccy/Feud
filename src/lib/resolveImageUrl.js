@@ -37,7 +37,24 @@ export function resolveImageUrl(input) {
     }
     if (typeof val === "object") {
       // Common shapes from backends (e.g., Xano file objects)
-      const candidate = val.url || val.href || val.src || val.link || val.path || val.file || val.Location;
+      const candidate =
+        val.url ||
+        val.href ||
+        val.src ||
+        val.link ||
+        val.path ||
+        val.file ||
+        val.Location ||
+        val.signedUrl ||
+        val.signed_url ||
+        val.publicUrl ||
+        val.public_url ||
+        val.downloadUrl ||
+        val.download_url ||
+        val.previewUrl ||
+        val.preview_url ||
+        val.key ||
+        val.Key;
       return pick(candidate);
     }
     return null;
