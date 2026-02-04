@@ -30,6 +30,19 @@ table feud {
       values = ["active", "completed", "cancelled"]
     }
   
+    // Moderation fields
+    enum moderation_status?="pending_review" {
+      values = ["pending_review", "approved", "removed"]
+    }
+  
+    timestamp reviewed_at?
+    int reviewed_by_admin_id? {
+      table = ""
+    }
+  
+    timestamp removed_at?
+    text removal_reason? filters=trim
+  
     // Winning player
     int winner_feud_player_id? {
       table = "feud_player"
@@ -40,6 +53,9 @@ table feud {
     text entry_fee_currency?=usd filters=trim
     decimal revenue_amount? filters=min:0
     text revenue_currency? filters=trim
+  
+    // Scheduled deletion timestamp (30 days after closure)
+    timestamp delete_at?
   }
 
   index = [
@@ -49,5 +65,6 @@ table feud {
     {type: "btree", field: [{name: "status", op: "asc"}]}
     {type: "btree", field: [{name: "start_time", op: "asc"}]}
     {type: "btree", field: [{name: "end_time", op: "asc"}]}
+    {type: "btree", field: [{name: "delete_at", op: "asc"}]}
   ]
 }

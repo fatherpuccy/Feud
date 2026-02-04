@@ -25,7 +25,7 @@ query feud verb=GET {
 
   stack {
     db.query feud {
-      where = $db.feud.status ==? $input.status && $db.feud.user_id ==? $input.user_id && $db.feud.game_id ==? $input.game_id
+      where = $db.feud.status ==? $input.status && $db.feud.user_id ==? $input.user_id && $db.feud.game_id ==? $input.game_id && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
       sort = {feud.start_time: "asc"}
       return = {
         type  : "list"

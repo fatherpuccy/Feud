@@ -13,7 +13,7 @@ function "feud/get_by_ref" {
   
     // Try exact slug match first
     db.query feud {
-      where = $db.feud.slug == $ref_text
+      where = $db.feud.slug == $ref_text && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
       return = {type: "single"}
     } as $feud
   
@@ -25,7 +25,7 @@ function "feud/get_by_ref" {
         }
       
         db.query feud {
-          where = $db.feud.slug == $prefixed_ref
+          where = $db.feud.slug == $prefixed_ref && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
           return = {type: "single"}
         } as $feud
       }
@@ -40,7 +40,7 @@ function "feud/get_by_ref" {
         }
       
         db.query feud {
-          where = $db.feud.slug == $stripped_ref
+          where = $db.feud.slug == $stripped_ref && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
           return = {type: "single"}
         } as $feud
       }
@@ -66,7 +66,7 @@ function "feud/get_by_ref" {
     conditional {
       if ($feud == null && $ref_id != null) {
         db.query feud {
-          where = $db.feud.id == $ref_id
+          where = $db.feud.id == $ref_id && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
           return = {type: "single"}
         } as $feud
       }
