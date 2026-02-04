@@ -14,6 +14,9 @@ function "feud/update_feud" {
     enum status? {
       values = ["active", "completed", "cancelled"]
     }
+  
+    // Scheduled deletion timestamp
+    timestamp delete_at?
   }
 
   stack {
@@ -250,6 +253,18 @@ function "feud/update_feud" {
       }
     }
   
+    var $next_delete_at {
+      value = $feud.delete_at
+    }
+  
+    conditional {
+      if ($input.delete_at != null) {
+        var.update $next_delete_at {
+          value = $input.delete_at
+        }
+      }
+    }
+  
     db.edit feud {
       field_name = "id"
       field_value = $feud_id
@@ -265,6 +280,7 @@ function "feud/update_feud" {
         entry_fee_amount  : $next_entry_fee_amount
         entry_fee_currency: $next_entry_fee_currency
         slug              : $slug
+        delete_at         : $next_delete_at
       }
     } as $updated
   }

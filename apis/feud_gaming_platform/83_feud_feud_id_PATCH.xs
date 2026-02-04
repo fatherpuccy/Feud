@@ -45,6 +45,9 @@ query "feud/{feud_id}" verb=PATCH {
       ]
     
     }
+  
+    // Scheduled deletion timestamp
+    timestamp delete_at?
   }
 
   stack {
@@ -61,6 +64,7 @@ query "feud/{feud_id}" verb=PATCH {
         entry_fee_amount  : $input.entry_fee_amount
         entry_fee_currency: $input.entry_fee_currency
         status            : $input.status
+        delete_at         : $input.delete_at
       }
     } as $feud
   }
