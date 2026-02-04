@@ -50,7 +50,7 @@ query get_referral verb=GET {
     }
   
     db.query referral {
-      where = `$base_query_conditions`
+      where = `$base_query_conditions` == true
       return = {type: "list"}
     } as $model
   }

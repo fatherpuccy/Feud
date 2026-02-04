@@ -21,7 +21,9 @@ import {
 } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { useAuth } from "../hooks/useAuth";
+import { useDominantColor } from "../hooks/useDominantColor";
 import { getPlayUrl } from "../lib/gamePlayUrl";
+import { formatMoney } from "../lib/money";
 
 const formatTimeMs = (value) => {
   const n = Number(value);
@@ -524,6 +526,9 @@ export default function FeudPublic() {
     setCurrentImageIndex((prev) => (prev === 0 ? mediaItems.length - 1 : prev - 1));
   };
   
+  const currentMedia = mediaItems[currentImageIndex];
+  const dominantColor = useDominantColor(currentMedia?.isVideo ? null : currentMedia?.url);
+
   if (feud?.status === "closed") {
     return (
       <div className="relative overflow-hidden min-h-screen bg-[#050505] flex flex-col items-center justify-center p-6">
@@ -542,14 +547,21 @@ export default function FeudPublic() {
     );
   }
 
-  const currentMedia = mediaItems[currentImageIndex];
+  const bgStyle = {
+    backgroundColor: dominantColor
+      ? `rgb(${dominantColor.r * 0.15}, ${dominantColor.g * 0.15}, ${dominantColor.b * 0.15})`
+      : '#050505',
+    transition: 'background-color 1.5s ease',
+    willChange: 'background-color',
+  };
+
   const isDescriptionLong = feud?.description && (feud?.description?.length > 200 || (feud?.description?.match(/\\n/g) || []).length > 5);
 
   return (
-    <div className="relative min-h-screen bg-[#050505] text-white selection:bg-white selection:text-black font-sans antialiased">
+    <div className="relative min-h-screen text-white selection:bg-white selection:text-black font-sans antialiased">
       
       {/* Ambient Background */}
-      <div className="fixed inset-0 z-0 pointer-events-none bg-[#050505]">
+      <div className="fixed inset-0 z-0 pointer-events-none" style={bgStyle}>
          <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-white/[0.02] blur-[120px]" />
          <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-white/[0.02] blur-[120px]" />
       </div>
@@ -558,10 +570,10 @@ export default function FeudPublic() {
         
         {/* Navigation */}
         <header className="sticky top-0 z-50 w-full bg-[#050505]/80 backdrop-blur-xl border-b border-white/[0.06]">
-           <div className="max-w-screen-2xl mx-auto px-6 h-16 flex items-center justify-between">
+           <div className="max-w-screen-2xl mx-auto px-6 h-20 flex items-center justify-between">
              <div className="flex items-center gap-4">
                <a href="/" className="block group">
-                 <img src="/feud-logo.png" alt="FEUD" className="h-8 w-auto invert opacity-90 group-hover:opacity-100 transition-opacity" />
+                 <img src="/feud-logo.png" alt="FEUD" className="h-16 w-auto invert opacity-90 group-hover:opacity-100 transition-opacity" />
                </a>
                <div className="h-4 w-px bg-white/10 hidden sm:block" />
                <span className="text-xs font-medium tracking-[0.2em] text-white/40 uppercase hidden sm:block">Official Event</span>
@@ -676,15 +688,20 @@ export default function FeudPublic() {
                    <div className="flex items-center justify-between mb-8 pb-8 border-b border-white/[0.06]">
                       <div className="flex items-center gap-3">
                          {sellerProfile?.avatar ? (
-                           <img src={sellerProfile.avatar} alt={sellerProfile.username} className="w-10 h-10 rounded-full object-cover ring-2 ring-black" />
+                           <img src={sellerProfile.avatar} alt={sellerProfile.username} className="w-16 h-16 rounded-full object-cover ring-2 ring-black" />
                          ) : (
-                           <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-xs font-bold ring-2 ring-black">
+                           <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center text-xl font-bold ring-2 ring-black">
                              {(sellerProfile?.username || "A")[0].toUpperCase()}
                            </div>
                          )}
                          <div>
                            <div className="text-[10px] uppercase tracking-widest text-white/40 mb-0.5">Host</div>
                            <div className="text-sm font-medium text-white">{sellerProfile?.username}</div>
+                           {sellerProfile?.about && (
+                              <p className="text-lg font-handwriting text-white/60 mt-2 max-w-[200px] leading-tight line-clamp-3">
+                                &ldquo;{sellerProfile.about}&rdquo;
+                              </p>
+                           )}
                          </div>
                       </div>
                       <div className="text-right">
@@ -700,7 +717,7 @@ export default function FeudPublic() {
                    <div className="grid grid-cols-2 gap-px bg-white/10 rounded-lg overflow-hidden border border-white/5 mb-10">
                      <div className="bg-[#0A0A0A] p-6 text-center hover:bg-[#0F0F0F] transition-colors">
                        <span className="text-xs uppercase tracking-widest text-white/40 block mb-2">Entry Fee</span>
-                       <span className="text-3xl font-light text-white">${Number(feud.entry_fee_amount || 0).toLocaleString()}</span>
+                       <span className="text-3xl font-light text-white">{formatMoney(feud.entry_fee_amount, feud.entry_fee_currency)}</span>
                      </div>
                      <div className="bg-[#0A0A0A] p-6 text-center hover:bg-[#0F0F0F] transition-colors">
                        <span className="text-xs uppercase tracking-widest text-white/40 block mb-2">Best Time</span>
@@ -916,13 +933,14 @@ export default function FeudPublic() {
 
                    {/* New Registration Form */}
                    {!registrationSummary && !showReturningAccess && (
-                      <form onSubmit={handleRegistrationSubmit} className="space-y-6">
+                      <form onSubmit={handleRegistrationSubmit} className="space-y-6" autoComplete="off">
                          <div className="grid grid-cols-2 gap-4">
                            <div className="col-span-2">
                               <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Full Name</label>
                               <input
                                  ref={(el) => (registrationInputRefs.current.name = el)}
                                  type="text"
+                                 autoComplete="off"
                                  value={registration.name}
                                  onChange={(e) => setRegistration((r) => ({ ...r, name: e.target.value }))}
                                  className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
@@ -934,6 +952,7 @@ export default function FeudPublic() {
                               <input
                                  ref={(el) => (registrationInputRefs.current.email = el)}
                                  type="email"
+                                 autoComplete="off"
                                  value={registration.email}
                                  onChange={(e) => setRegistration((r) => ({ ...r, email: e.target.value }))}
                                  className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
@@ -945,6 +964,7 @@ export default function FeudPublic() {
                               <input
                                  ref={(el) => (registrationInputRefs.current.username = el)}
                                  type="text"
+                                 autoComplete="off"
                                  value={registration.username}
                                  onChange={(e) => setRegistration((r) => ({ ...r, username: e.target.value }))}
                                  className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
@@ -956,6 +976,7 @@ export default function FeudPublic() {
                               <input
                                  ref={(el) => (registrationInputRefs.current.address = el)}
                                  type="text"
+                                 autoComplete="off"
                                  value={registration.address}
                                  onChange={(e) => setRegistration((r) => ({ ...r, address: e.target.value }))}
                                  className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
@@ -980,6 +1001,7 @@ export default function FeudPublic() {
                                 <input
                                  ref={(el) => (registrationInputRefs.current.phone = el)}
                                  type="tel"
+                                 autoComplete="off"
                                  value={registration.phone}
                                  onChange={(e) => setRegistration((r) => ({ ...r, phone: e.target.value }))}
                                  className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
@@ -992,6 +1014,7 @@ export default function FeudPublic() {
                               <input
                                  ref={(el) => (registrationInputRefs.current.password = el)}
                                  type="password"
+                                 autoComplete="new-password"
                                  value={registration.password}
                                  onChange={(e) => setRegistration((r) => ({ ...r, password: e.target.value }))}
                                  className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"

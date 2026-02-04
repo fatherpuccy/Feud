@@ -10,7 +10,27 @@ query "auth/me" verb=GET {
     db.get user {
       field_name = "id"
       field_value = $auth.id
-      output = ["id", "created_at", "username", "email"]
+      output = [
+        "id"
+        "created_at"
+        "username"
+        "email"
+        "first_name"
+        "last_name"
+        "phone"
+        "country_of_residence"
+        "address_line1"
+        "address_line2"
+        "city"
+        "state_region"
+        "postal_code"
+        "profile_picture"
+        "stripe_account_id"
+        "total_feuds"
+        "total_players"
+        "about_me"
+        "total_revenue_by_currency"
+      ]
     } as $user
   }
 
