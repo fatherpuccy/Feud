@@ -1,0 +1,145 @@
+// Request a password reset email (unauthenticated)
+query "auth/forgot_password" verb=POST {
+  api_group = "Email"
+
+  input {
+    email email filters=trim|lower
+  }
+
+  stack {
+    db.get user {
+      field_name = "email"
+      field_value = $input.email
+    } as $user
+  
+    // Always return ok even if user doesn't exist
+    conditional {
+      if ($user == null) {
+        var $out {
+          value = {ok: true}
+        }
+      
+        return {
+          value = $out
+        }
+      }
+    }
+  
+    function.run generate_password_reset_token {
+      input = {user_id: $user.id, email: $user.email}
+    } as $token_data
+  
+    var $token_raw {
+      value = $token_data.token
+    }
+  
+    var $token_hash {
+      value = $token_data.token_hash
+    }
+  
+    // Expires in 1 hour
+    var $now_ms {
+      value = "now"|to_ms
+    }
+  
+    var $expires_ms {
+      value = $now_ms + 3600000
+    }
+  
+    var $expires_at {
+      value = $expires_ms|to_timestamp
+    }
+  
+    db.add password_reset_token {
+      data = {
+        user_id   : $user.id
+        token_hash: $token_hash
+        expires_at: $expires_at
+        created_at: "now"
+      }
+    } as $reset_record
+  
+    var $base_url {
+      value = $env.FRONTEND_BASE_URL
+        |first_notnull:"https://feudgames.com"
+    }
+  
+    var $reset_link {
+      value = $base_url ~ "/reset-password?token=" ~ ($token_raw|trim)
+    }
+  
+    var $to_email {
+      value = $user.email|trim
+    }
+  
+    var $to_name {
+      value = ($user.first_name|trim)|first_notempty:$to_email
+    }
+  
+    var $subject {
+      value = "Reset your FEUD password"
+    }
+  
+    var $btn_html {
+      value = "<a href=\"" ~ $reset_link ~ "\" style=\"display:inline-block;padding:12px 18px;background:#FF6A00;color:#ffffff;text-decoration:none;border-radius:10px;font-weight:700;\">Reset password</a>"
+    }
+  
+    var $htmlbody {
+      value = "<p>Hi " ~ $to_name ~ ",</p><p>We received a request to reset your FEUD password.</p><p>Click the button below to set a new password. This link expires in 1 hour.</p>" ~ $btn_html ~ "<p>If the button doesn't work, use this link: " ~ $reset_link ~ "</p><p>If you didn't request this, you can ignore this email.</p><p>-- FEUD</p>"
+    }
+  
+    var $textbody {
+      value = "Hi " ~ $to_name ~ ",\n\nWe received a request to reset your FEUD password.\n\nReset your password here (link expires in 1 hour):\n" ~ $reset_link ~ "\n\nIf you didn't request this, you can ignore this email.\n\n-- FEUD"
+    }
+  
+    var $payload {
+      value = {
+        from    : {
+          address: $env.ZEPTO_FROM_EMAIL
+          name   : $env.ZEPTO_FROM_NAME
+        }
+        to      : [
+          {
+            email_address: {
+              address: $to_email
+              name   : $to_name
+            }
+          }
+        ]
+        subject : $subject
+        htmlbody: $htmlbody
+        textbody: $textbody
+      }
+    }
+  
+    api.request {
+      url = "https://api.zeptomail.ca/v1.1/email"
+      method = "POST"
+      params = $payload
+      headers = []
+        |push:"Authorization: " ~ $env.ZEPTO_API_KEY
+        |push:"Content-Type: application/json"
+        |push:"Accept: application/json"
+    } as $api_response
+  
+    conditional {
+      if ($api_response.response.status >= 200 && $api_response.response.status <= 299) {
+        // success
+      }
+    
+      else {
+        throw {
+          name = "servererror"
+          value = "ZeptoMail send failed: " ~ ($api_response.response.result|json_encode)
+        }
+      }
+    }
+  
+    var $out {
+      value = {ok: true}
+    }
+  }
+
+  response = $out
+  tags = ["auth", "password_reset"]
+}

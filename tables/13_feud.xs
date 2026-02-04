@@ -40,6 +40,9 @@ table feud {
     text entry_fee_currency?=usd filters=trim
     decimal revenue_amount? filters=min:0
     text revenue_currency? filters=trim
+  
+    // Scheduled deletion timestamp (30 days after closure)
+    timestamp delete_at?
   }
 
   index = [
@@ -49,5 +52,6 @@ table feud {
     {type: "btree", field: [{name: "status", op: "asc"}]}
     {type: "btree", field: [{name: "start_time", op: "asc"}]}
     {type: "btree", field: [{name: "end_time", op: "asc"}]}
+    {type: "btree", field: [{name: "delete_at", op: "asc"}]}
   ]
 }
