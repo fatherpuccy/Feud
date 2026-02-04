@@ -3,6 +3,8 @@ import { handleApiError } from "./errors";
 
 // Resolved auth base (from env, falls back to FEUD_API base)
 const resolvedBase = (process.env.REACT_APP_XANO_AUTH_BASE_URL || process.env.REACT_APP_FEUD_API_BASE_URL || "").replace(/\/$/, "");
+// Optional email API base (used when forgot_password lives in Email group)
+const resolvedEmailBase = (process.env.REACT_APP_XANO_EMAIL_BASE_URL || "").replace(/\/$/, "");
 
 // Login
 export async function authenticationAuthLoginPOST(options = {}) {
@@ -74,6 +76,37 @@ export async function authenticationAuthSignupPOST(options = {}) {
   }
 }
 
+// Forgot password (request reset link)
+export async function authenticationAuthForgotPasswordPOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+
+  let url = "/auth/forgot_password";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+
+  try {
+    const baseURL = resolvedEmailBase || resolvedBase || undefined;
+    const res = await apiClient.request({ baseURL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+// Reset password (token + new password)
+export async function authenticationAuthResetPasswordPOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+
+  let url = "/auth/reset_password";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+
+  try {
+    const res = await apiClient.request({ baseURL: resolvedBase || undefined, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
 // Update profile (route lives in the Authentication API group)
 export async function authenticationUserUpdateProfilePATCH(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
@@ -92,6 +125,8 @@ const authenticationService = {
   authenticationAuthMeGET,
   authenticationUserUpdateProfilePATCH,
   authenticationAuthSignupPOST,
+  authenticationAuthForgotPasswordPOST,
+  authenticationAuthResetPasswordPOST,
 };
 
 export default authenticationService;

@@ -35,6 +35,12 @@ query "auth/login" verb=POST {
       }
     }
   
+    // Block closed accounts
+    precondition ($user.moderation_status == null || $user.moderation_status != "closed") {
+      error_type = "accessdenied"
+      error = "Account is closed."
+    }
+  
     security.create_auth_token {
       table = "user"
       extras = {}

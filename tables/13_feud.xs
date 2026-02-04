@@ -30,6 +30,19 @@ table feud {
       values = ["active", "completed", "cancelled"]
     }
   
+    // Moderation fields
+    enum moderation_status?="pending_review" {
+      values = ["pending_review", "approved", "removed"]
+    }
+  
+    timestamp reviewed_at?
+    int reviewed_by_admin_id? {
+      table = ""
+    }
+  
+    timestamp removed_at?
+    text removal_reason? filters=trim
+  
     // Winning player
     int winner_feud_player_id? {
       table = "feud_player"

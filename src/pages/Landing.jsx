@@ -619,7 +619,7 @@ function AnimatedProductHero() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.6 }}
             >
-              <Link to="/login">
+              <Link to="/signup">
                 <ButtonColorful label="Try It Free" className="text-lg h-auto px-8 py-3 font-semibold shadow-lg hover:shadow-xl" />
               </Link>
             </motion.div>

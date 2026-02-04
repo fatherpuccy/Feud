@@ -24,6 +24,15 @@ table user {
     int total_feuds? filters=min:0
     int total_players? filters=min:0
   
+    // Moderation status for sellers
+    enum moderation_status?=active {
+      values = ["active", "flagged", "closed"]
+    }
+  
+    int flag_count? filters=min:0
+    timestamp last_flagged_at?
+    timestamp closed_at?
+  
     // Text field for the user to share information about themselves.
     text about_me? filters=trim
   

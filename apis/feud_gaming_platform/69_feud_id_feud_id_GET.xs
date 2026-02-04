@@ -16,7 +16,7 @@ query "feud/id/{feud_id}" verb=GET {
         user        : {table: "user", where: $db.feud.user_id == $db.user.id}
       }
     
-      where = $db.feud.id == $input.feud_id
+      where = $db.feud.id == $input.feud_id && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
       return = {type: "single"}
     } as $feud
   
