@@ -6,7 +6,7 @@ import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
 import { feudCancel, feudGetList, feudGetVisitSummary, feudUpdate, feudDelete, gameLibraryGetById, gameLibraryList, uploadFile } from "../api/feudMarketplaceService";
 import { authenticationUserUpdateProfilePATCH } from "../api/authenticationService";
-import { feudGamingPlatformUploadPOST } from "../api/feudgamingplatformService";
+import { feudGamingPlatformUploadPOST, feudGamingPlatformUserUpdateProfilePATCH } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { formatMoney, normalizeCurrency } from "../lib/money";
 
@@ -98,6 +98,24 @@ export default function Profile() {
   const avatarInputRef = useRef(null);
   const copyTimeoutRef = useRef(null);
   const [copiedFeudId, setCopiedFeudId] = useState(null);
+
+  const uploadFile = useCallback(async (file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return await feudGamingPlatformUploadPOST({ data: formData });
+  }, []);
+
+  const updateProfile = useCallback(async (payload) => {
+    try {
+      return await authenticationUserUpdateProfilePATCH({ data: payload });
+    } catch (authError) {
+      try {
+        return await feudGamingPlatformUserUpdateProfilePATCH({ data: payload });
+      } catch (_) {
+        throw authError;
+      }
+    }
+  }, []);
 
   const scheduleDeleteAt = (days = 30) => {
     try {
@@ -308,16 +326,24 @@ const completedFeudsDisplay = useMemo(() => {
         uploaded;
       const raw = Array.isArray(rawUpload) ? rawUpload[0] : rawUpload;
 
-      const resolvedUrl = resolveImageUrl(raw?.url || raw?.path || raw?.Location || raw?.signed_url || raw?.signedUrl || raw);
+      if (!raw || typeof raw !== "object") {
+        throw new Error("Upload failed - invalid response format.");
+      }
+
+      const resolvedUrl = resolveImageUrl(
+        raw?.url ||
+          raw?.path ||
+          raw?.Location ||
+          raw?.signed_url ||
+          raw?.signedUrl ||
+          raw?.public_url ||
+          raw?.publicUrl ||
+          raw
+      );
+
       const attachment = normalizeAttachment({
         ...raw,
-        access: raw?.access || "public",
         path: raw?.path || raw?.url || raw?.Location,
-        name: raw?.name || raw?.filename || file.name,
-        type: raw?.type || (file.type?.startsWith("image/") ? "image" : "file"),
-        size: raw?.size ?? raw?.fileSize ?? raw?.filesize ?? raw?.length ?? file.size,
-        mime: raw?.mime || raw?.mimetype || file.type || "image/jpeg",
-        meta: typeof raw?.meta === "object" && raw?.meta !== null ? raw.meta : {},
         url: resolvedUrl || raw?.url || raw?.path || raw?.Location,
       });
 
@@ -327,13 +353,16 @@ const completedFeudsDisplay = useMemo(() => {
 
       // Update profile with new picture
       const payload = buildProfilePayloadFromUser(user, { profile_picture: attachment });
-      const updateResult = await authenticationUserUpdateProfilePATCH({ data: payload });
-      
+      const updateResult = await updateProfile(payload);
+      if (updateResult?.error) {
+        throw new Error(updateResult.error || "Profile update failed");
+      }
+
       // Optimistic update
       if (setUser) {
         setUser((prev) => ({ ...(prev || {}), profile_picture: attachment }));
       }
-      
+
       setShowAvatarModal(false);
       await refresh();
     } catch (e) {
@@ -356,7 +385,7 @@ const completedFeudsDisplay = useMemo(() => {
       // Update profile with delete flag
       const payload = buildProfilePayloadFromUser(user, { delete_profile_picture: true });
       console.log("Delete profile picture payload:", payload);
-      await authenticationUserUpdateProfilePATCH({ data: payload });
+      await updateProfile(payload);
       
       // Optimistic update
       if (setUser) {
