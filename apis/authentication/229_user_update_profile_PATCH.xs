@@ -15,6 +15,7 @@ query "user/update_profile" verb=PATCH {
     text postal_code? filters=trim
     text about_me? filters=trim
     json profile_picture?
+    bool delete_profile_picture?
   }
 
   stack {
@@ -22,6 +23,29 @@ query "user/update_profile" verb=PATCH {
       field_name = "id"
       field_value = $auth.id
     } as $existing_user
+  
+    // Determine the profile picture value
+    // If delete_profile_picture is true, set to null
+    // Otherwise use input or existing value
+    var $final_profile_picture {
+      value = $existing_user.profile_picture
+    }
+  
+    conditional {
+      if ($input.delete_profile_picture) {
+        var.update $final_profile_picture {
+          value = null
+        }
+      }
+    }
+  
+    conditional {
+      if ($input.delete_profile_picture != true && $input.profile_picture != null) {
+        var.update $final_profile_picture {
+          value = $input.profile_picture
+        }
+      }
+    }
   
     db.edit user {
       field_name = "id"
@@ -37,7 +61,7 @@ query "user/update_profile" verb=PATCH {
         state_region        : $input.state_region|first_notnull:$existing_user.state_region
         postal_code         : $input.postal_code|first_notnull:$existing_user.postal_code
         about_me            : $input.about_me|first_notnull:$existing_user.about_me
-        profile_picture     : $input.profile_picture|first_notnull:$existing_user.profile_picture
+        profile_picture     : $final_profile_picture
       }
     } as $user
   }

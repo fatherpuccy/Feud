@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Mail } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { useAuth } from "../../hooks/useAuth";
+import { authenticationAuthForgotPasswordPOST } from "../../api/authenticationService";
 
 const AuroraBackground = ({ isDarkMode }) => {
   const lightGradient = `
@@ -180,6 +181,9 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [resetMessage, setResetMessage] = useState("");
+  const [resetError, setResetError] = useState("");
+  const [resetLoading, setResetLoading] = useState(false);
   const [mouseX, setMouseX] = useState(0);
   const [mouseY, setMouseY] = useState(0);
   const [isPurpleBlinking, setIsPurpleBlinking] = useState(false);
@@ -188,6 +192,7 @@ export default function Login() {
   const [isLookingAtEachOther, setIsLookingAtEachOther] = useState(false);
   const [isPurplePeeking, setIsPurplePeeking] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
+  const [isForgotMode, setIsForgotMode] = useState(false);
   const purpleRef = useRef(null);
   const blackRef = useRef(null);
   const yellowRef = useRef(null);
@@ -317,6 +322,12 @@ export default function Login() {
   const onSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setResetMessage("");
+    setResetError("");
+    if (isForgotMode) {
+      handleForgotPassword();
+      return;
+    }
     setIsLoading(true);
     try {
       // send both fields so backend can accept either email or username
@@ -330,6 +341,42 @@ export default function Login() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleForgotPassword = async () => {
+    const userEmail = String(email || "").trim().toLowerCase();
+    setError("");
+    setResetMessage("");
+    setResetError("");
+
+    if (!userEmail) {
+      setResetError("Enter your email address first.");
+      return;
+    }
+
+    setResetLoading(true);
+    try {
+      await authenticationAuthForgotPasswordPOST({ data: { email: userEmail } });
+      setResetMessage("If an account exists, a reset link has been sent.");
+    } catch (err) {
+      setResetError(err?.message || "Unable to send reset email.");
+    } finally {
+      setResetLoading(false);
+    }
+  };
+
+  const switchToForgotMode = () => {
+    setIsForgotMode(true);
+    setError("");
+    setResetError("");
+    setResetMessage("");
+  };
+
+  const switchToLoginMode = () => {
+    setIsForgotMode(false);
+    setError("");
+    setResetError("");
+    setResetMessage("");
   };
 
   return (
@@ -618,39 +665,47 @@ export default function Login() {
                   </div>
                 </div>
 
-                <div className="space-y-1.5 sm:space-y-2">
-                  <label htmlFor="password" className="text-xs sm:text-sm font-medium text-gray-900">
-                    Password
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="Enter your password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      className="h-11 sm:h-12 w-full rounded-md border border-border/60 bg-white px-3 pr-10 text-sm text-gray-900 focus:border-primary focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      {showPassword ? <EyeOff className="size-4 sm:size-5" /> : <Eye className="size-4 sm:size-5" />}
-                    </button>
-                  </div>
-                </div>
+                {!isForgotMode && (
+                  <>
+                    <div className="space-y-1.5 sm:space-y-2">
+                      <label htmlFor="password" className="text-xs sm:text-sm font-medium text-gray-900">
+                        Password
+                      </label>
+                      <div className="relative">
+                        <input
+                          id="password"
+                          type={showPassword ? "text" : "password"}
+                          placeholder="Enter your password"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          required
+                          className="h-11 sm:h-12 w-full rounded-md border border-border/60 bg-white px-3 pr-10 text-sm text-gray-900 focus:border-primary focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                        >
+                          {showPassword ? <EyeOff className="size-4 sm:size-5" /> : <Eye className="size-4 sm:size-5" />}
+                        </button>
+                      </div>
+                    </div>
 
-                <div className="flex items-center justify-between text-xs sm:text-sm">
-                  <label className="flex items-center space-x-2 cursor-pointer select-none">
-                    <input type="checkbox" className="h-4 w-4 rounded border border-border/60 text-primary focus:ring-primary" />
-                    <span className="font-normal text-xs sm:text-sm text-gray-900">Remember for 30 days</span>
-                  </label>
-                  <button type="button" className="text-primary hover:underline font-medium text-xs sm:text-sm">
-                    Forgot password?
-                  </button>
-                </div>
+                    <div className="flex items-center justify-between text-xs sm:text-sm">
+                      <label className="flex items-center space-x-2 cursor-pointer select-none">
+                        <input type="checkbox" className="h-4 w-4 rounded border border-border/60 text-primary focus:ring-primary" />
+                        <span className="font-normal text-xs sm:text-sm text-gray-900">Remember for 30 days</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={switchToForgotMode}
+                        className="text-primary hover:underline font-medium text-xs sm:text-sm"
+                      >
+                        Forgot password?
+                      </button>
+                    </div>
+                  </>
+                )}
 
               {error && (
                 <div className="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg">
@@ -658,17 +713,45 @@ export default function Login() {
                 </div>
               )}
 
-              <Button type="submit" className="w-full h-11 sm:h-12 text-sm sm:text-base font-medium" size="md" disabled={isLoading}>
-                {isLoading ? "Signing in..." : "Log in"}
+              {resetError && (
+                <div className="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg">
+                  {resetError}
+                </div>
+              )}
+
+              {resetMessage && (
+                <div className="p-3 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg">
+                  {resetMessage}
+                </div>
+              )}
+
+              <Button
+                type="submit"
+                className="w-full h-11 sm:h-12 text-sm sm:text-base font-medium"
+                size="md"
+                disabled={isLoading || resetLoading}
+              >
+                {isForgotMode
+                  ? (resetLoading ? "Sending..." : "Send reset link")
+                  : (isLoading ? "Signing in..." : "Log in")}
               </Button>
             </form>
 
-            <div className="text-center text-xs sm:text-sm text-gray-600 mt-6 sm:mt-8">
-              Don't have an account?{" "}
-              <Link to="/signup" className="text-foreground font-medium hover:underline">
-                Sign Up
-              </Link>
-            </div>
+            {!isForgotMode ? (
+              <div className="text-center text-xs sm:text-sm text-gray-600 mt-6 sm:mt-8">
+                Don't have an account?{" "}
+                <Link to="/signup" className="text-foreground font-medium hover:underline">
+                  Sign Up
+                </Link>
+              </div>
+            ) : (
+              <div className="text-center text-xs sm:text-sm text-gray-600 mt-6 sm:mt-8">
+                Remembered your password?{" "}
+                <button type="button" onClick={switchToLoginMode} className="text-foreground font-medium hover:underline">
+                  Back to login
+                </button>
+              </div>
+            )}
             </div>
           </div>
         </div>

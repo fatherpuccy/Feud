@@ -11,6 +11,7 @@ import FeudDesign from './pages/FeudDesign';
 import Winners from './pages/Winners';
 import Login from './pages/Auth/Login';
 import Signup from './pages/Auth/Signup';
+import ResetPassword from './pages/Auth/ResetPassword';
 import Disclaimer from './pages/Disclaimer';
 import Contact from './pages/Contact';
 import { AuthProvider } from './hooks/useAuth';
@@ -101,7 +102,7 @@ function AppSidebar() {
 
 function AppShell() {
   const location = useLocation();
-  const hideNav = location.pathname === '/login' || location.pathname === '/signup';
+  const hideNav = location.pathname === '/login' || location.pathname === '/signup' || location.pathname === '/reset-password';
   const disableMobileNotice = process.env.REACT_APP_DISABLE_MOBILE_NOTICE === 'true';
   const isMobileNotice = !disableMobileNotice && location.pathname === '/mobile-desktop';
   const isLanding = location.pathname === '/';
@@ -228,6 +229,7 @@ function AppShell() {
       />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/mobile-desktop" element={mobileNoticeElement} />
       <Route path="/disclaimer" element={<Disclaimer />} />
       <Route path="/legacy-landing" element={<Navigate to="/" replace />} />

@@ -51,7 +51,7 @@ query "feud/{feud_id}/player/{player_id}/use_retry" verb=POST {
   
     // Mark any pending referral as used (for auditing)
     db.query referral {
-      where = $db.referral.referrer_player_id == $player.id && $db.referral.retry_granted && $db.referral.retry_used != true
+      where = $db.referral.referrer_player_id == $player.id && $db.referral.retry_granted == true && $db.referral.retry_used != true
       return = {type: "list"}
     } as $unused_referrals
   
