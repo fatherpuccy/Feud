@@ -12,6 +12,9 @@ import Winners from './pages/Winners';
 import Login from './pages/Auth/Login';
 import Signup from './pages/Auth/Signup';
 import ResetPassword from './pages/Auth/ResetPassword';
+import AdminLogin from './pages/Admin/AdminLogin';
+import AdminDashboard from './pages/Admin/AdminDashboard';
+import AdminAuthGuard from './components/AdminAuthGuard';
 import Disclaimer from './pages/Disclaimer';
 import Contact from './pages/Contact';
 import { AuthProvider } from './hooks/useAuth';
@@ -102,7 +105,8 @@ function AppSidebar() {
 
 function AppShell() {
   const location = useLocation();
-  const hideNav = location.pathname === '/login' || location.pathname === '/signup' || location.pathname === '/reset-password';
+  const isAdminRoute = location.pathname.startsWith('/admin');
+  const hideNav = location.pathname === '/login' || location.pathname === '/signup' || location.pathname === '/reset-password' || isAdminRoute;
   const disableMobileNotice = process.env.REACT_APP_DISABLE_MOBILE_NOTICE === 'true';
   const isMobileNotice = !disableMobileNotice && location.pathname === '/mobile-desktop';
   const isLanding = location.pathname === '/';
@@ -230,6 +234,15 @@ function AppShell() {
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/admin/login" element={<AdminLogin />} />
+      <Route
+        path="/admin/dashboard"
+        element={(
+          <AdminAuthGuard>
+            <AdminDashboard />
+          </AdminAuthGuard>
+        )}
+      />
       <Route path="/mobile-desktop" element={mobileNoticeElement} />
       <Route path="/disclaimer" element={<Disclaimer />} />
       <Route path="/legacy-landing" element={<Navigate to="/" replace />} />
@@ -255,7 +268,7 @@ function AppShell() {
         </>
       )}
       {/* Global discreet dark mode toggle */}
-      {!isPublicFeud && !isMobileNotice && <ThemeToggle />}
+      {!isPublicFeud && !isMobileNotice && !isAdminRoute && <ThemeToggle />}
     </div>
   );
 }
