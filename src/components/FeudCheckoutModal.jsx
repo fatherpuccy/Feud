@@ -122,17 +122,19 @@ export default function FeudCheckoutModal({
       setError(new Error("Entry fee is unavailable. Please reload the page and try again."));
       return;
     }
-    if (
-      !registrationDetails ||
-      !registrationDetails.name ||
-      !registrationDetails.email ||
-      !registrationDetails.address ||
-      !registrationDetails.phone ||
-      !registrationDetails.username ||
-      !registrationDetails.password
-    ) {
-      setError(new Error("Please complete registration details before checkout."));
-      return;
+    // For post-registration purchases, we only need player_id (player already created)
+    if (!registrationDetails?.player_id) {
+      if (
+        !registrationDetails ||
+        !registrationDetails.name ||
+        !registrationDetails.email ||
+        !registrationDetails.address ||
+        !registrationDetails.phone ||
+        !registrationDetails.username
+      ) {
+        setError(new Error("Please complete registration details before checkout."));
+        return;
+      }
     }
     setLoading(true);
     setError(null);
@@ -146,7 +148,6 @@ export default function FeudCheckoutModal({
           address: registrationDetails.address,
           phone: registrationDetails.phone,
           username: registrationDetails.username,
-          password: registrationDetails.password,
           referral_code: registrationDetails.referral_code,
         },
       });
@@ -189,14 +190,14 @@ export default function FeudCheckoutModal({
           >
             <div className="h-full bg-white/70 backdrop-blur-md border-l border-white/40 shadow-xl p-5">
               <div className="flex items-center justify-between">
-                <h3 className="text-xl font-semibold text-gray-900">Join Feud</h3>
+                <h3 className="text-xl font-semibold text-gray-900">Buy Attempt</h3>
                 <button className="text-gray-500 hover:text-gray-700" onClick={onClose}>Close</button>
               </div>
 
               <div className="mt-4 space-y-3">
                 {error && <ErrorAlert error={error} />}
                 <p className="text-gray-700">
-                  {entryFeeLabel ? `Pay ${entryFeeLabel} to enter this feud.` : "Entry fee unavailable."}
+                  {entryFeeLabel ? `Pay ${entryFeeLabel} for one game attempt.` : "Entry fee unavailable."}
                 </p>
                 <button
                   onClick={handleCheckout}

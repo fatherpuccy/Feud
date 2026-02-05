@@ -109,7 +109,7 @@ export default function FeudPublic() {
   const [descriptionModalOpen, setDescriptionModalOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
-  const canPlayGame = Boolean(registrationSummary) || Boolean(hasActiveRetry);
+  const canPlayGame = Boolean(registrationSummary) && ((registrationSummary?.attempts_available ?? 0) > 0 || Boolean(hasActiveRetry));
   const handleUseRetry = () => {
     (async () => {
       setPlayNotice("");
@@ -385,6 +385,12 @@ export default function FeudPublic() {
       return;
     }
 
+    if ((registrationSummary?.attempts_available ?? 0) <= 0) {
+      setPlayNotice("You need to purchase an attempt or earn one through referrals to play.");
+      registrationSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+
     if (!playUrl) {
       setPlayNotice("Game is missing a playable URL. Please contact support.");
       return;
@@ -433,58 +439,56 @@ export default function FeudPublic() {
 
     setRegistrationSubmitting(true);
     try {
-      try {
-        const playerRes = await feudGamingPlatformFeudFeudIdRegisterPlayerPOST({
-          pathParams: { feud_id: feud?.id },
-          data: {
-            full_name: registration.name,
-            email: registration.email,
-            address: registration.address,
-            phone: registration.phone,
-            username: registration.username,
-            referral_code: registration.referral_code,
-          },
-        });
-        
-        const playerId = playerRes?.id || playerRes?.result?.id || playerRes?.player?.id;
-        
-        if (playerId) {
-           Object.assign(registration, { player_id: playerId });
-        }
-      } catch (err) {
-        setRegistrationError(new Error(err?.message || "Registration failed. Please try again."));
-        return;
-      }
+      const playerRes = await feudGamingPlatformFeudFeudIdRegisterPlayerPOST({
+        pathParams: { feud_id: feud?.id },
+        data: {
+          full_name: registration.name,
+          email: registration.email,
+          address: registration.address,
+          phone: registration.phone,
+          username: registration.username,
+          referral_code: registration.referral_code,
+        },
+      });
       
-      setCheckoutOpen(true);
+      const playerId = playerRes?.id || playerRes?.result?.id || playerRes?.player?.id;
+      
+      // Registration is free; set summary immediately
+      const summary = {
+        ...registration,
+        referral_code_self: registration.username,
+        player_id: playerId,
+        attempts_available: 0,
+        referrer_code_used: registration.referral_code,
+        password: undefined,
+      };
+      setRegistrationSummary(summary);
+      setRegistrationError(null);
+      
+      // Process referral if provided
+      try {
+        const ref = String(registration.referral_code || "").trim();
+        if (ref) {
+          await feudGamingPlatformReferralPOST({ data: { referral_code: ref, referred_username: registration.username, feud_id: feud?.id } });
+        }
+      } catch (_) {
+        // Referral tracking is optional
+      }
+    } catch (err) {
+      setRegistrationError(new Error(err?.message || "Registration failed. Please try again."));
     } finally {
       setRegistrationSubmitting(false);
     }
   };
 
   const handlePurchaseSuccess = async () => {
-    const summary = {
-      ...registration,
-      referral_code_self: registration.username,
-      player_id: registration.player_id,
-      attempts_available: 0,
-      referrer_code_used: registration.referral_code,
-      password: undefined,
-    };
-    setRegistrationSummary(summary);
+    // Increment attempts after successful purchase
+    setRegistrationSummary((prev) => ({
+      ...prev,
+      attempts_available: (prev?.attempts_available ?? 0) + 1,
+    }));
     setCheckoutOpen(false);
-    setRegistrationError(null);
-    try {
-      await refresh();
-    } catch (_) {
-    }
-    try {
-      const ref = String(registration.referral_code || "").trim();
-      if (ref) {
-        await feudGamingPlatformReferralPOST({ data: { referral_code: ref, referred_username: registration.username, feud_id: feud?.id } });
-      }
-    } catch (_) {
-    }
+    setPlayNotice("Attempt purchased! You can now play.");
   };
 
   const handleReturningAccessSubmit = async (e) => {
@@ -1050,7 +1054,7 @@ export default function FeudPublic() {
                            disabled={registrationSubmitting}
                            className="w-full py-4 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors disabled:opacity-50"
                          >
-                           {registrationSubmitting ? "Processing..." : "Proceed to Payment"}
+                           {registrationSubmitting ? "Processing..." : "Register"}
                          </button>
                       </form>
                    )}
@@ -1063,12 +1067,25 @@ export default function FeudPublic() {
                          </div>
                          <h4 className="text-white text-lg">You are registered</h4>
                          <p className="text-white/40 text-sm">Welcome, <span className="text-white">{registrationSummary.username}</span>.</p>
-                         <button
-                           onClick={() => setPlayVisible(true)}
-                           className="inline-block mt-4 px-8 py-3 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200"
-                         >
-                           Play Now
-                         </button>
+                         <p className="text-white/30 text-xs">Attempts available: <span className="text-white">{registrationSummary.attempts_available ?? 0}</span></p>
+                         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-4">
+                           {(registrationSummary.attempts_available ?? 0) > 0 ? (
+                             <button
+                               onClick={() => setPlayVisible(true)}
+                               className="px-8 py-3 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200"
+                             >
+                               Play Now
+                             </button>
+                           ) : (
+                             <button
+                               onClick={() => setCheckoutOpen(true)}
+                               className="px-8 py-3 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200"
+                             >
+                               Buy Attempt
+                             </button>
+                           )}
+                         </div>
+                         <p className="text-white/20 text-[10px] uppercase tracking-widest pt-2">Refer friends to earn free attempts</p>
                       </div>
                    )}
                 </div>
@@ -1266,13 +1283,20 @@ export default function FeudPublic() {
       <FeudCheckoutModal
         open={checkoutOpen}
         onClose={() => setCheckoutOpen(false)}
-        feud={feud}
-        registration={{
-            ...registration,
-            // ensure player_id is passed if available
-            player_id: registration.player_id 
+        feudId={feud?.id}
+        entryFee={feud?.entry_fee_amount}
+        entryFeeCurrency={feud?.entry_fee_currency}
+        registrationDetails={{
+            name: registrationSummary?.name || registration.name,
+            email: registrationSummary?.email || registration.email,
+            address: registrationSummary?.address || registration.address,
+            phone: registrationSummary?.phone || registration.phone,
+            username: registrationSummary?.username || registration.username,
+            referral_code: registrationSummary?.referrer_code_used || registration.referral_code,
+            // Use player_id from registrationSummary (set after free registration)
+            player_id: registrationSummary?.player_id || registration.player_id 
         }}
-        onSuccess={handlePurchaseSuccess}
+        onPurchased={handlePurchaseSuccess}
       />
     </div>
   );
