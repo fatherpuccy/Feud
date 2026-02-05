@@ -95,6 +95,11 @@ export default function FeudPublic() {
   const [returningLoading, setReturningLoading] = useState(false);
   const [returningError, setReturningError] = useState(null);
   const [chatEmail, setChatEmail] = useState("");
+  const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
+  const [forgotPasswordEmail, setForgotPasswordEmail] = useState("");
+  const [forgotPasswordLoading, setForgotPasswordLoading] = useState(false);
+  const [forgotPasswordSuccess, setForgotPasswordSuccess] = useState(false);
+  const [forgotPasswordError, setForgotPasswordError] = useState(null);
   const registrationSectionRef = useRef(null);
   const [playNotice, setPlayNotice] = useState("");
   const registrationInputRefs = useRef({});
@@ -508,6 +513,30 @@ export default function FeudPublic() {
     }
   };
 
+  const handleForgotPasswordSubmit = async (e) => {
+    e && e.preventDefault();
+    setForgotPasswordError(null);
+    setForgotPasswordSuccess(false);
+    if (!forgotPasswordEmail) {
+      setForgotPasswordError("Please enter your email.");
+      return;
+    }
+    setForgotPasswordLoading(true);
+    try {
+      const res = await fetch(`${process.env.REACT_APP_API_BASE_URL || ''}/feud/${feud?.id}/player/forgot_password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: forgotPasswordEmail }),
+      });
+      if (!res.ok) throw new Error('Failed to send reset email');
+      setForgotPasswordSuccess(true);
+    } catch (err) {
+      setForgotPasswordError(err?.message || "Failed to send reset email. Please try again.");
+    } finally {
+      setForgotPasswordLoading(false);
+    }
+  };
+
   const handleNextImage = (e) => {
     e?.stopPropagation();
     setCurrentImageIndex((prev) => (prev + 1) % mediaItems.length);
@@ -910,12 +939,14 @@ export default function FeudPublic() {
 
                    {/* Returning Form */}
                    {showReturningAccess && (
-                      <form onSubmit={handleReturningAccessSubmit} className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300">
+                      <form onSubmit={handleReturningAccessSubmit} className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300" autoComplete="off">
                          <div className="space-y-4">
                            <div>
                               <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Your Email</label>
                               <input
                                  type="email"
+                                 name="returning_email_noautofill"
+                                 autoComplete="off"
                                  value={returningEmail}
                                  onChange={(e) => setReturningEmail(e.target.value)}
                                  className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
@@ -926,6 +957,8 @@ export default function FeudPublic() {
                               <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Password</label>
                               <input
                                  type="password"
+                                 name="returning_password_noautofill"
+                                 autoComplete="new-password"
                                  value={returningPassword}
                                  onChange={(e) => setReturningPassword(e.target.value)}
                                  className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
@@ -937,6 +970,16 @@ export default function FeudPublic() {
                            {returningLoading ? "Checking..." : "Access Entry"}
                          </button>
                          {returningError && <div className="text-xs text-red-400 text-center">{String(returningError)}</div>}
+                         <button
+                           type="button"
+                           onClick={() => {
+                             setForgotPasswordEmail(returningEmail);
+                             setForgotPasswordOpen(true);
+                           }}
+                           className="w-full text-center text-xs text-white/40 hover:text-white transition mt-2"
+                         >
+                           Forgot your password?
+                         </button>
                       </form>
                    )}
 
@@ -1298,6 +1341,75 @@ export default function FeudPublic() {
         }}
         onPurchased={handlePurchaseSuccess}
       />
+
+      {/* Forgot Password Modal */}
+      {forgotPasswordOpen && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 px-4"
+          onClick={() => setForgotPasswordOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-sm border border-white/10 bg-[#0A0A0A] p-8 text-left text-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 mb-6">
+              <div>
+                <h3 className="text-xl font-light">Reset Password</h3>
+                <p className="mt-1 text-xs text-white/40">We'll send you a reset link</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setForgotPasswordOpen(false)}
+                className="text-white/30 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {forgotPasswordSuccess ? (
+              <div className="text-center py-4">
+                <div className="mx-auto w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4">
+                  <Check className="w-6 h-6" />
+                </div>
+                <p className="text-white/70">Check your email for a password reset link.</p>
+                <button
+                  onClick={() => {
+                    setForgotPasswordOpen(false);
+                    setForgotPasswordSuccess(false);
+                  }}
+                  className="mt-4 px-6 py-2 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200"
+                >
+                  Done
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleForgotPasswordSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Email Address</label>
+                  <input
+                    type="email"
+                    value={forgotPasswordEmail}
+                    onChange={(e) => setForgotPasswordEmail(e.target.value)}
+                    className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
+                    placeholder="your@email.com"
+                    required
+                  />
+                </div>
+                {forgotPasswordError && (
+                  <div className="text-xs text-red-400">{forgotPasswordError}</div>
+                )}
+                <button
+                  type="submit"
+                  disabled={forgotPasswordLoading}
+                  className="w-full py-4 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200 disabled:opacity-50"
+                >
+                  {forgotPasswordLoading ? "Sending..." : "Send Reset Link"}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
