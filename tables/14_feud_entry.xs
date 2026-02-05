@@ -13,10 +13,7 @@ table feud_entry {
       table = "feud_player"
     }
   
-    int payment_id? {
-      table = "feud_payment"
-    }
-  
+    // "paid" means access granted at least once (has ever paid)
     enum status {
       values = ["pending_payment", "paid", "refunded", "cancelled"]
     }

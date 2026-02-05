@@ -1,4 +1,4 @@
-// Handles Stripe webhook events for feud payments and referral retries.
+// Handles Stripe webhook events for feud payments and referral attempts.
 query stripe_webhook verb=POST {
   api_group = "Payment"
 
@@ -142,13 +142,7 @@ query stripe_webhook verb=POST {
           }
         }
       
-        db.edit feud_entry {
-          field_name = "id"
-          field_value = $entry_id
-          data = {status: "paid", payment_id: $payment_record.id}
-        } as $entry
-      
-        // Ensure feud_player is marked active with the submitted registration details
+        // Ensure feud_player exists before granting attempts
         db.query feud_player {
           where = $db.feud_player.feud_id == $feud_id && $db.feud_player.id == $feud_player_id
           return = {type: "list"}
@@ -158,40 +152,58 @@ query stripe_webhook verb=POST {
           value = $players|first
         }
       
+        var $player_missing {
+          value = false
+        }
+      
         conditional {
           if ($player == null) {
-            db.add feud_player {
-              data = {
-                feud_id           : $feud_id
-                full_name         : $meta_full_name
-                email             : $meta_email
-                address           : $meta_address
-                phone             : $meta_phone
-                username          : $meta_username
-                password_hash     : ($meta_password|first_notnull:"")|sha256
-                referral_code     : $meta_username
-                referrer_code_used: $meta_referrer_code_used
-                status            : "registered"
-              }
-            } as $player
+            var.update $player_missing {
+              value = true
+            }
           }
-        
-          else {
+        }
+      
+        conditional {
+          if ($player_missing != true) {
+            // Grant an attempt to the paying player
             db.edit feud_player {
               field_name = "id"
               field_value = $player.id
               data = {
-                full_name         : $meta_full_name
-                email             : $meta_email
-                address           : $meta_address
-                phone             : $meta_phone
-                username          : $meta_username
-                password_hash     : ($meta_password|first_notnull:"")|sha256
-                referral_code     : $meta_username
-                referrer_code_used: $meta_referrer_code_used
-                status            : "registered"
+                attempts_available: ($player.attempts_available|first_notnull:0) + 1
               }
             } as $player
+          
+            // Referral bonus: grant an attempt to the referrer based on the stored referrer code
+            var $referrer_code_used {
+              value = $player.referrer_code_used|trim
+            }
+          
+            conditional {
+              if ($referrer_code_used != null && $referrer_code_used != "") {
+                db.query feud_player {
+                  where = $db.feud_player.feud_id == $feud_id && ($db.feud_player.referral_code == $referrer_code_used || $db.feud_player.username == $referrer_code_used) && $db.feud_player.id != $player.id
+                  return = {type: "list"}
+                } as $referrer_players
+              
+                var $referrer_player {
+                  value = $referrer_players|first
+                }
+              
+                conditional {
+                  if ($referrer_player != null) {
+                    db.edit feud_player {
+                      field_name = "id"
+                      field_value = $referrer_player.id
+                      data = {
+                        attempts_available: ($referrer_player.attempts_available|first_notnull:0) + 1
+                      }
+                    } as $referrer_player
+                  }
+                }
+              }
+            }
           }
         }
       
@@ -204,50 +216,44 @@ query stripe_webhook verb=POST {
           value = $paid_history|count
         }
       
+        // Mark entry as paid only on first successful payment
+        var $entry_to_update {
+          value = null
+        }
+      
         conditional {
-          if ($paid_count == 1) {
-            // Check for player-based referrals and grant retry to referrer
-            db.query referral {
-              where = $db.referral.referred_player_id == $feud_player_id && $db.referral.retry_granted != true
+          if ($entry_id != null) {
+            db.get feud_entry {
+              field_name = "id"
+              field_value = $entry_id
+            } as $entry_lookup
+          
+            var.update $entry_to_update {
+              value = $entry_lookup
+            }
+          }
+        }
+      
+        conditional {
+          if ($entry_to_update == null) {
+            db.query feud_entry {
+              where = $db.feud_entry.feud_id == $feud_id && $db.feud_entry.feud_player_id == $feud_player_id
               return = {type: "list"}
-            } as $player_referrals
+            } as $entries_for_player
           
-            var $player_referral {
-              value = $player_referrals|first
+            var.update $entry_to_update {
+              value = $entries_for_player|first
             }
-          
-            conditional {
-              if ($player_referral != null) {
-                // Grant retry to the referrer player
-                db.edit referral {
-                  field_name = "id"
-                  field_value = $player_referral.id
-                  data = {
-                    approved     : true
-                    retry_granted: true
-                    retry_date   : "now"
-                  }
-                } as $player_referral
-              
-                // Get the referrer player and grant them a retry
-                db.get feud_player {
-                  field_name = "id"
-                  field_value = $player_referral.referrer_player_id
-                } as $referrer_player
-              
-                conditional {
-                  if ($referrer_player != null) {
-                    db.edit feud_player {
-                      field_name = "id"
-                      field_value = $referrer_player.id
-                      data = {
-                        retries_available: ($referrer_player.retries_available|first_notnull:0) + 1
-                      }
-                    } as $referrer_player
-                  }
-                }
-              }
-            }
+          }
+        }
+      
+        conditional {
+          if ($player_missing != true && $paid_count == 1 && $entry_to_update != null && $entry_to_update.status != "paid") {
+            db.edit feud_entry {
+              field_name = "id"
+              field_value = $entry_to_update.id
+              data = {status: "paid"}
+            } as $entry
           }
         }
       
@@ -293,8 +299,20 @@ query stripe_webhook verb=POST {
           }
         } as $updated_feud
       
-        return {
+        var $success_message {
           value = "Payment recorded successfully."
+        }
+      
+        conditional {
+          if ($player_missing) {
+            var.update $success_message {
+              value = "Payment recorded, but player registration was not found."
+            }
+          }
+        }
+      
+        return {
+          value = $success_message
         }
       }
     
@@ -324,11 +342,20 @@ query stripe_webhook verb=POST {
       
         conditional {
           if ($entry_id != null) {
-            db.edit feud_entry {
+            db.get feud_entry {
               field_name = "id"
               field_value = $entry_id
-              data = {status: "cancelled"}
             } as $entry
+          
+            conditional {
+              if ($entry != null && $entry.status != "paid") {
+                db.edit feud_entry {
+                  field_name = "id"
+                  field_value = $entry_id
+                  data = {status: "cancelled"}
+                } as $entry
+              }
+            }
           }
         }
       

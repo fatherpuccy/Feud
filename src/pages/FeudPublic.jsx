@@ -119,23 +119,23 @@ export default function FeudPublic() {
         return;
       }
       try {
-        setPlayNotice("Consuming retry...");
+        setPlayNotice("Consuming attempt...");
         const res = await feudGamingPlatformFeudFeudIdPlayerPlayerIdUseRetryPOST({
           pathParams: { feud_id: feud?.id, player_id: playerId },
         });
         if (res?.success) {
           setHasActiveRetry(true);
-          setPlayNotice("Retry granted — you can play now.");
-          // Update local state with new retries count
+          setPlayNotice("Attempt granted — you can play now.");
+          // Update local state with new attempts count
           setRegistrationSummary((prev) => ({
             ...prev,
-            retries_available: res.retries_remaining ?? ((prev?.retries_available ?? 1) - 1),
+            attempts_available: res.attempts_remaining ?? ((prev?.attempts_available ?? 1) - 1),
           }));
         } else {
-          setPlayNotice(res?.message || "Unable to use retry");
+          setPlayNotice(res?.message || "Unable to use attempt");
         }
       } catch (err) {
-        setPlayNotice(err?.message || "Unable to use retry");
+        setPlayNotice(err?.message || "Unable to use attempt");
       }
     })();
   };
@@ -467,7 +467,7 @@ export default function FeudPublic() {
       ...registration,
       referral_code_self: registration.username,
       player_id: registration.player_id,
-      retries_available: 0,
+      attempts_available: 0,
       referrer_code_used: registration.referral_code,
       password: undefined,
     };
@@ -1247,7 +1247,7 @@ export default function FeudPublic() {
                  >
                     View Leaderboard
                  </button>
-                 {registrationSummary?.retries_available > 0 && (
+                  {registrationSummary?.attempts_available > 0 && (
                     <button 
                         onClick={() => {
                            setShowGameResult(false);
@@ -1255,7 +1255,7 @@ export default function FeudPublic() {
                         }}
                         className="w-full py-4 bg-transparent border border-white/10 text-white text-xs font-bold uppercase tracking-widest hover:bg-white/5 transition-colors"
                     >
-                       Play Again ({registrationSummary.retries_available})
+                      Play Again ({registrationSummary.attempts_available})
                     </button>
                  )}
               </div>

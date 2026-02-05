@@ -19,18 +19,18 @@ query use_retry verb=POST {
       error = "User not found"
     }
   
-    // Ensure retries are available
-    precondition (($me.retries_available|first_notnull:0) > 0) {
+    // Ensure attempts are available
+    precondition (($me.attempts_available|first_notnull:0) > 0) {
       error_type = "inputerror"
-      error = "No retries available"
+      error = "No attempts available"
     }
   
-    // Decrement retries and optionally record usage
+    // Decrement attempts and optionally record usage
     db.edit user {
       field_name = "id"
       field_value = $me.id
       data = {
-        retries_available: ($me.retries_available|first_notnull:0) - 1
+        attempts_available: ($me.attempts_available|first_notnull:0) - 1
       }
     } as $updated
   
@@ -45,8 +45,8 @@ query use_retry verb=POST {
   
     var $resp {
       value = {
-        success          : true
-        retries_remaining: $updated.retries_available
+        success           : true
+        attempts_remaining: $updated.attempts_available
       }
     }
   }

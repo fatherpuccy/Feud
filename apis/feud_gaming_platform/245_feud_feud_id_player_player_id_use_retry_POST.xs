@@ -34,18 +34,18 @@ query "feud/{feud_id}/player/{player_id}/use_retry" verb=POST {
       error = "Player not found"
     }
   
-    // Ensure retries are available
-    precondition (($player.retries_available|first_notnull:0) > 0) {
+    // Ensure attempts are available
+    precondition (($player.attempts_available|first_notnull:0) > 0) {
       error_type = "inputerror"
-      error = "No retries available"
+      error = "No attempts available"
     }
   
-    // Decrement retries
+    // Decrement attempts
     db.edit feud_player {
       field_name = "id"
       field_value = $player.id
       data = {
-        retries_available: ($player.retries_available|first_notnull:0) - 1
+        attempts_available: ($player.attempts_available|first_notnull:0) - 1
       }
     } as $updated_player
   
@@ -71,8 +71,8 @@ query "feud/{feud_id}/player/{player_id}/use_retry" verb=POST {
   
     var $resp {
       value = {
-        success          : true
-        retries_remaining: $updated_player.retries_available|first_notnull:0
+        success           : true
+        attempts_remaining: $updated_player.attempts_available|first_notnull:0
       }
     }
   }

@@ -52,11 +52,20 @@ function "payment/refund_feud_payments" {
       
         conditional {
           if ($payment.entry_id != null) {
-            db.edit feud_entry {
+            db.get feud_entry {
               field_name = "id"
               field_value = $payment.entry_id
-              data = {status: "refunded"}
             } as $entry
+          
+            conditional {
+              if ($entry != null && $entry.status != "paid") {
+                db.edit feud_entry {
+                  field_name = "id"
+                  field_value = $payment.entry_id
+                  data = {status: "refunded"}
+                } as $entry
+              }
+            }
           }
         }
       }

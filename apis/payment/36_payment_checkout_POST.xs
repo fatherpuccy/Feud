@@ -65,21 +65,14 @@ query payment_checkout verb=POST {
       value = $entries|first
     }
   
+    var $entry_id {
+      value = null
+    }
+  
     conditional {
-      if ($entry == null) {
-        db.add feud_entry {
-          data = {
-            feud_id       : $input.feud_id
-            feud_player_id: $feud_player_id
-            status        : "pending_payment"
-          }
-        } as $entry
-      }
-    
-      elseif ($entry.status == "paid") {
-        throw {
-          name = "PaymentError"
-          value = "Entry already paid"
+      if ($entry != null) {
+        var.update $entry_id {
+          value = $entry.id
         }
       }
     }
@@ -130,7 +123,7 @@ query payment_checkout verb=POST {
       error = "Username is required"
     }
   
-    // Upsert player registration details tied to this feud
+    // Ensure player exists for this feud
     db.query feud_player {
       where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.id == $feud_player_id
       return = {type: "list"}
@@ -144,21 +137,6 @@ query payment_checkout verb=POST {
       error_type = "notfound"
       error = "Player registration not found for this feud. Please register first."
     }
-  
-    db.edit feud_player {
-      field_name = "id"
-      field_value = $player_record.id
-      data = {
-        full_name         : $input.full_name
-        email             : $input.email
-        address           : $input.address
-        phone             : $input.phone
-        username          : $input.username
-        referral_code     : $player_referral_code
-        referrer_code_used: $input.referral_code
-        status            : "registered"
-      }
-    } as $player_record
   
     var $stripe_response {
       value = {}
@@ -178,7 +156,7 @@ query payment_checkout verb=POST {
             |set:"currency":$entry_fee_currency
             |set:"metadata[feud_player_id]":$player_record.id
             |set:"metadata[feud_id]":$feud.id
-            |set:"metadata[entry_id]":$entry.id
+            |set:"metadata[entry_id]":$entry_id
             |set:"metadata[currency]":$entry_fee_currency
             |set:"metadata[full_name]":$input.full_name
             |set:"metadata[email]":$input.email
@@ -209,7 +187,7 @@ query payment_checkout verb=POST {
         db.add feud_payment {
           data = {
             feud_id           : $feud.id
-            entry_id          : $entry.id
+            entry_id          : $entry_id
             feud_player_id    : $feud_player_id
             amount            : $entry_fee_amount
             currency          : $entry_fee_currency
@@ -224,15 +202,6 @@ query payment_checkout verb=POST {
             referrer_code_used: $input.referral_code
           }
         } as $payment_record
-      
-        db.edit feud_entry {
-          field_name = "id"
-          field_value = $entry.id
-          data = {
-            payment_id: $payment_record.id
-            status    : "pending_payment"
-          }
-        } as $entry
       }
     
       catch {
@@ -253,18 +222,17 @@ query payment_checkout verb=POST {
 
   response = {
     client_secret : $stripe_response.body.client_secret
-    payment_id    : $payment_record.id
-    entry_id      : $entry.id
+    entry_id      : $entry_id
     feud_player_id: $player_record.id
     registration  : ```
       {
-        full_name         : $player_record.full_name
-        email             : $player_record.email
-        address           : $player_record.address
-        phone             : $player_record.phone
-        username          : $player_record.username
-        referral_code     : $player_record.referral_code
-        referrer_code_used: $player_record.referrer_code_used
+        full_name         : $input.full_name
+        email             : $input.email
+        address           : $input.address
+        phone             : $input.phone
+        username          : $input.username
+        referral_code     : $player_referral_code
+        referrer_code_used: $input.referral_code
         status            : $player_record.status
       }
       ```

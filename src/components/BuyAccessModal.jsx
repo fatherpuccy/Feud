@@ -157,7 +157,7 @@ export default function BuyAccessModal({ open, onClose, gameId, onPurchased }) {
                       {loading ? "Preparing checkout..." : "Pay with Card"}
                     </button>
 
-                    <p className="text-sm text-gray-600 text-center">Want free retries? Refer friends after your first run!</p>
+                    <p className="text-sm text-gray-600 text-center">Want free attempts? Refer friends after your first run!</p>
                   </>
                 ) : (
                   <div className="rounded-md bg-primary-50 border border-primary-200 p-3 text-primary-800">
