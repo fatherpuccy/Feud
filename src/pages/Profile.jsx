@@ -1325,9 +1325,15 @@ const completedFeudsDisplay = useMemo(() => {
                           )}
                             {filter.id === "closed" && (
                               (() => {
+                                const resolvedDeleteAt = (() => {
+                                  if (feud?.delete_at) return feud.delete_at;
+                                  const closedMs = getClosedTimeMs(feud);
+                                  if (!closedMs) return null;
+                                  return new Date(closedMs + 30 * 24 * 60 * 60 * 1000).toISOString();
+                                })();
                                 const remaining = (() => {
                                   try {
-                                    return feud?.delete_at ? Date.parse(feud.delete_at) - now : null;
+                                    return resolvedDeleteAt ? Date.parse(resolvedDeleteAt) - now : null;
                                   } catch (_) {
                                     return null;
                                   }
@@ -1336,7 +1342,7 @@ const completedFeudsDisplay = useMemo(() => {
                                   <div className="mt-2 text-xs text-gray-500">
                                     {remaining != null && remaining > 0
                                       ? `Removes in ${formatDuration(remaining)}`
-                                      : feud?.delete_at
+                                      : resolvedDeleteAt
                                       ? "Pending removal"
                                       : "No removal scheduled"}
                                   </div>
