@@ -34,7 +34,7 @@ query "feud/{feud_id}/player/login" verb=POST {
     }
   
     var $valid {
-      value = $player.password_hash == ($input.password|sha256)
+      value = $player.password_hash == $input.password
     }
   
     precondition ($valid) {

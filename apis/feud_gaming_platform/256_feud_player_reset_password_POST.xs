@@ -50,15 +50,10 @@ query "feud/player/reset_password" verb=POST {
       error = "Player not found."
     }
   
-    // Hash the new password
-    var $new_password_hash {
-      value = $input.password|sha256
-    }
-  
     db.edit feud_player {
       field_name = "id"
       field_value = $player.id
-      data = {password_hash: $new_password_hash}
+      data = {password_hash: $input.password}
     } as $updated_player
   
     var $now_ts {

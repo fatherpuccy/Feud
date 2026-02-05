@@ -1,4 +1,4 @@
-// Register a player for a feud and store a hashed password
+// Register a player for a feud
 query "feud/{feud_id}/register_player" verb=POST {
   api_group = "Feud Gaming Platform"
 
@@ -32,7 +32,7 @@ query "feud/{feud_id}/register_player" verb=POST {
         address           : $input.address
         phone             : $input.phone
         username          : $input.username
-        password_hash     : $input.password|sha256
+        password_hash     : $input.password
         referral_code     : $input.username
         referrer_code_used: $input.referral_code
         status            : "registered"

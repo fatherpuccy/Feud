@@ -38,7 +38,11 @@ query "feud/{feud_id}/player/forgot_password" verb=POST {
     }
   
     function.run "feud/generate_player_password_reset_token" {
-      input = {feud_player_id: $player.id, feud_id: $input.feud_id, email: $player.email}
+      input = {
+        feud_player_id: $player.id
+        feud_id       : $input.feud_id
+        email         : $player.email
+      }
     } as $token_data
   
     var $token_raw {
