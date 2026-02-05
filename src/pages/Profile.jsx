@@ -4,7 +4,7 @@ import { MoreVertical, ExternalLink, Copy, Check, X, Pencil, Trash2, Upload } fr
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
-import { feudCancel, feudGetList, feudGetVisitSummary, feudUpdate, feudDelete, gameLibraryGetById, gameLibraryList, uploadFile } from "../api/feudMarketplaceService";
+import { feudCancel, feudGetList, feudGetVisitSummary, feudUpdate, feudDelete, gameLibraryGetById, gameLibraryList } from "../api/feudMarketplaceService";
 import { authenticationUserUpdateProfilePATCH } from "../api/authenticationService";
 import { feudGamingPlatformUploadPOST, feudGamingPlatformUserUpdateProfilePATCH } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
