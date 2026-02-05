@@ -9,7 +9,6 @@ import {
   feudGetByRef,
   feudGetTopPlayers,
   feudTrackVisit,
-  feudValidateReferral,
   gameLibraryGetById,
 } from "../api/feudMarketplaceService";
 import {
@@ -432,17 +431,6 @@ export default function FeudPublic() {
       // Fallback
     }
 
-    const refCode = String(registration.referral_code || "").trim();
-    if (hasReferrerCode && refCode) {
-      try {
-        await feudValidateReferral(slug, { referral_code: refCode });
-      } catch (err) {
-        const message = err?.message || err?.response?.data?.error || "Invalid referral code";
-        setRegistrationError(new Error(message));
-        return;
-      }
-    }
-    
     setRegistrationSubmitting(true);
     try {
       try {
