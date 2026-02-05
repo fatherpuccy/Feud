@@ -128,16 +128,6 @@ export async function feudSubmitAttempt(feudRef, data) {
   return res.data;
 }
 
-export async function feudValidateReferral(feudRef, data) {
-  const res = await apiClient.request({
-    baseURL: BASE_URL,
-    url: `/feud/${encodeURIComponent(feudRef)}/validate_referral`,
-    method: "POST",
-    data,
-  });
-  return res.data;
-}
-
 export async function feudJoin(feudRef) {
   const res = await apiClient.request({
     baseURL: BASE_URL,

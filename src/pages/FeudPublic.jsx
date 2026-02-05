@@ -9,7 +9,6 @@ import {
   feudGetByRef,
   feudGetTopPlayers,
   feudTrackVisit,
-  feudValidateReferral,
   gameLibraryGetById,
 } from "../api/feudMarketplaceService";
 import {
@@ -432,17 +431,6 @@ export default function FeudPublic() {
       // Fallback
     }
 
-    const refCode = String(registration.referral_code || "").trim();
-    if (hasReferrerCode && refCode) {
-      try {
-        await feudValidateReferral(slug, { referral_code: refCode });
-      } catch (err) {
-        const message = err?.message || err?.response?.data?.error || "Invalid referral code";
-        setRegistrationError(new Error(message));
-        return;
-      }
-    }
-    
     setRegistrationSubmitting(true);
     try {
       try {
@@ -1092,7 +1080,7 @@ export default function FeudPublic() {
                   <h3 className="text-3xl font-light text-white">Leaderboard</h3>
                   <div className="text-right">
                     <div className="text-[10px] uppercase tracking-widest text-white/40">Total Entries</div>
-                    <div className="text-xl font-medium text-white">{leaderboard.length}</div>
+                    <div className="text-xl font-medium text-white">{playersCount}</div>
                   </div>
                 </div>
 
