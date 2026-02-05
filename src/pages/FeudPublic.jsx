@@ -16,6 +16,8 @@ import {
   feudGamingPlatformReferralPOST,
   feudGamingPlatformCheckUsernamePOST,
   feudGamingPlatformFeudFeudIdRegisterPlayerPOST,
+  feudGamingPlatformFeudFeudIdPlayerLoginPOST,
+  feudGamingPlatformFeudFeudIdPlayerPlayerIdGET,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdUseRetryPOST,
 } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
@@ -113,6 +115,13 @@ export default function FeudPublic() {
   const [showGameResult, setShowGameResult] = useState(false);
   const [descriptionModalOpen, setDescriptionModalOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const fetchedPlayerRef = useRef(null);
+
+  const storageKey = useMemo(() => {
+    if (feud?.id) return `feud_player_session_${feud.id}`;
+    if (slug) return `feud_player_session_${slug}`;
+    return "";
+  }, [feud?.id, slug]);
 
   const canPlayGame = Boolean(registrationSummary) && ((registrationSummary?.attempts_available ?? 0) > 0 || Boolean(hasActiveRetry));
   const handleUseRetry = () => {
@@ -178,6 +187,65 @@ export default function FeudPublic() {
       referral_code: "",
     });
   }, [slug]);
+
+  useEffect(() => {
+    if (!storageKey || registrationSummary) return;
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed?.player_id) {
+        setRegistrationSummary(parsed);
+      }
+    } catch (_) {
+      // ignore storage issues
+    }
+  }, [storageKey, registrationSummary]);
+
+  useEffect(() => {
+    if (!storageKey) return;
+    try {
+      if (registrationSummary) {
+        localStorage.setItem(storageKey, JSON.stringify(registrationSummary));
+      } else {
+        localStorage.removeItem(storageKey);
+      }
+    } catch (_) {
+      // ignore storage issues
+    }
+  }, [storageKey, registrationSummary]);
+
+  useEffect(() => {
+    if (!feud?.id || !registrationSummary?.player_id) return;
+    if (fetchedPlayerRef.current === registrationSummary.player_id) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await feudGamingPlatformFeudFeudIdPlayerPlayerIdGET({
+          pathParams: { feud_id: feud.id, player_id: registrationSummary.player_id },
+        });
+        if (cancelled || !res) return;
+        fetchedPlayerRef.current = registrationSummary.player_id;
+        setRegistrationSummary((prev) => ({
+          ...prev,
+          player_id: res.id ?? prev.player_id,
+          username: res.username ?? prev.username,
+          email: res.email ?? prev.email,
+          name: res.full_name ?? prev.name,
+          address: res.address ?? prev.address,
+          phone: res.phone ?? prev.phone,
+          referral_code_self: res.referral_code ?? prev.referral_code_self,
+          referrer_code_used: res.referrer_code_used ?? prev.referrer_code_used,
+          attempts_available: res.attempts_available ?? prev.attempts_available,
+        }));
+      } catch (_) {
+        // ignore refresh issues
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [feud?.id, registrationSummary?.player_id]);
 
   useEffect(() => {
     if (registrationSummary) {
@@ -405,7 +473,7 @@ export default function FeudPublic() {
   };
 
   const validateRegistrationFields = () => {
-    const missing = ["name", "email", "address", "phone"].filter((field) => !registration[field]?.trim());
+    const missing = ["name", "email", "address", "phone", "password"].filter((field) => !registration[field]?.trim());
     if (missing.length > 0) {
       setRegistrationError(new Error("Please fill all required fields before continuing."));
       return false;
@@ -452,6 +520,7 @@ export default function FeudPublic() {
           address: registration.address,
           phone: registration.phone,
           username: registration.username,
+          password: registration.password,
           referral_code: registration.referral_code,
         },
       });
@@ -500,9 +569,25 @@ export default function FeudPublic() {
     e && e.preventDefault();
     setReturningError(null);
     if (!returningEmail) return setReturningError("Please enter your email.");
+    if (!returningPassword) return setReturningError("Please enter your password.");
     setReturningLoading(true);
     try {
-      setRegistrationSummary({ email: returningEmail, name: "", address: "", phone: "", username: "" });
+      const res = await feudGamingPlatformFeudFeudIdPlayerLoginPOST({
+        pathParams: { feud_id: feud?.id },
+        data: { email: returningEmail, password: returningPassword },
+      });
+      if (!res?.id) throw new Error(res?.message || "Access failed");
+      setRegistrationSummary({
+        player_id: res.id,
+        username: res.username,
+        email: res.email || returningEmail,
+        name: res.full_name || "",
+        address: res.address || "",
+        phone: res.phone || "",
+        attempts_available: res.attempts_available ?? 0,
+        referral_code_self: res.referral_code || res.username,
+        referrer_code_used: res.referrer_code_used,
+      });
       setShowReturningAccess(false);
       setReturningEmail("");
       setReturningPassword("");
@@ -1111,6 +1196,14 @@ export default function FeudPublic() {
                          <h4 className="text-white text-lg">You are registered</h4>
                          <p className="text-white/40 text-sm">Welcome, <span className="text-white">{registrationSummary.username}</span>.</p>
                          <p className="text-white/30 text-xs">Attempts available: <span className="text-white">{registrationSummary.attempts_available ?? 0}</span></p>
+                         {registrationSummary.referral_code_self && (
+                           <div className="pt-2">
+                             <div className="text-[10px] uppercase tracking-widest text-white/30">Your referral code</div>
+                             <div className="mt-1 inline-flex items-center justify-center px-3 py-1.5 bg-white/5 border border-white/10 text-xs font-mono text-white/80">
+                               {registrationSummary.referral_code_self}
+                             </div>
+                           </div>
+                         )}
                          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-4">
                            {(registrationSummary.attempts_available ?? 0) > 0 ? (
                              <button
