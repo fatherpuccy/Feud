@@ -593,18 +593,20 @@ export default function FeudPublic() {
         data: { email: returningEmail, password: returningPassword },
       });
       console.log("Login response:", res);
-      if (!res?.id) throw new Error(res?.message || "Access failed");
+      if (res?.success === false) throw new Error(res?.message || "Access failed");
+      const payload = res?.player || res?.result || res;
+      if (!payload?.id) throw new Error(res?.message || payload?.message || "Access failed");
       loggedOutRef.current = false;
       setRegistrationSummary({
-        player_id: res.id,
-        username: res.username,
-        email: res.email || returningEmail,
-        name: res.full_name || "",
-        address: res.address || "",
-        phone: res.phone || "",
-        attempts_available: res.attempts_available ?? 0,
-        referral_code_self: res.referral_code || res.username,
-        referrer_code_used: res.referrer_code_used,
+        player_id: payload.id,
+        username: payload.username,
+        email: payload.email || returningEmail,
+        name: payload.full_name || "",
+        address: payload.address || "",
+        phone: payload.phone || "",
+        attempts_available: payload.attempts_available ?? 0,
+        referral_code_self: payload.referral_code || payload.username,
+        referrer_code_used: payload.referrer_code_used,
       });
       setShowReturningAccess(false);
       setReturningEmail("");
