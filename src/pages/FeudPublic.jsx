@@ -116,6 +116,7 @@ export default function FeudPublic() {
   const [descriptionModalOpen, setDescriptionModalOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const fetchedPlayerRef = useRef(null);
+  const loggedOutRef = useRef(false);
 
   const storageKey = useMemo(() => {
     if (feud?.id) return `feud_player_session_${feud.id}`;
@@ -189,7 +190,7 @@ export default function FeudPublic() {
   }, [slug]);
 
   useEffect(() => {
-    if (!storageKey || registrationSummary) return;
+    if (!storageKey || registrationSummary || loggedOutRef.current) return;
     try {
       const raw = localStorage.getItem(storageKey);
       if (!raw) return;
@@ -536,6 +537,7 @@ export default function FeudPublic() {
         referrer_code_used: registration.referral_code,
         password: undefined,
       };
+      loggedOutRef.current = false;
       setRegistrationSummary(summary);
       setRegistrationError(null);
       
@@ -565,6 +567,20 @@ export default function FeudPublic() {
     setPlayNotice("Attempt purchased! You can now play.");
   };
 
+  const handlePlayerLogout = () => {
+    loggedOutRef.current = true;
+    if (storageKey) {
+      try {
+        localStorage.removeItem(storageKey);
+      } catch (_) {}
+    }
+    setRegistrationSummary(null);
+    setPlayVisible(false);
+    setHasActiveRetry(false);
+    setPlayNotice("");
+    fetchedPlayerRef.current = null;
+  };
+
   const handleReturningAccessSubmit = async (e) => {
     e && e.preventDefault();
     setReturningError(null);
@@ -576,7 +592,9 @@ export default function FeudPublic() {
         pathParams: { feud_id: feud?.id },
         data: { email: returningEmail, password: returningPassword },
       });
+      console.log("Login response:", res);
       if (!res?.id) throw new Error(res?.message || "Access failed");
+      loggedOutRef.current = false;
       setRegistrationSummary({
         player_id: res.id,
         username: res.username,
@@ -592,6 +610,7 @@ export default function FeudPublic() {
       setReturningEmail("");
       setReturningPassword("");
     } catch (err) {
+      console.error("Login error:", err);
       setReturningError(err?.message || "Access failed");
     } finally {
       setReturningLoading(false);
@@ -1221,6 +1240,12 @@ export default function FeudPublic() {
                              </button>
                            )}
                          </div>
+                         <button
+                           onClick={handlePlayerLogout}
+                           className="mt-3 text-xs uppercase tracking-widest text-white/40 hover:text-white transition"
+                         >
+                           Log Out
+                         </button>
                          <p className="text-white/20 text-[10px] uppercase tracking-widest pt-2">Refer friends to earn free attempts</p>
                       </div>
                    )}
