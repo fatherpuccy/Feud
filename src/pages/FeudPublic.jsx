@@ -16,6 +16,8 @@ import {
   feudGamingPlatformReferralPOST,
   feudGamingPlatformCheckUsernamePOST,
   feudGamingPlatformFeudFeudIdRegisterPlayerPOST,
+  feudGamingPlatformFeudFeudIdPlayerLoginPOST,
+  feudGamingPlatformFeudFeudIdPlayerPlayerIdGET,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdUseRetryPOST,
 } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
@@ -95,6 +97,11 @@ export default function FeudPublic() {
   const [returningLoading, setReturningLoading] = useState(false);
   const [returningError, setReturningError] = useState(null);
   const [chatEmail, setChatEmail] = useState("");
+  const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
+  const [forgotPasswordEmail, setForgotPasswordEmail] = useState("");
+  const [forgotPasswordLoading, setForgotPasswordLoading] = useState(false);
+  const [forgotPasswordSuccess, setForgotPasswordSuccess] = useState(false);
+  const [forgotPasswordError, setForgotPasswordError] = useState(null);
   const registrationSectionRef = useRef(null);
   const [playNotice, setPlayNotice] = useState("");
   const registrationInputRefs = useRef({});
@@ -108,6 +115,14 @@ export default function FeudPublic() {
   const [showGameResult, setShowGameResult] = useState(false);
   const [descriptionModalOpen, setDescriptionModalOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const fetchedPlayerRef = useRef(null);
+  const loggedOutRef = useRef(false);
+
+  const storageKey = useMemo(() => {
+    if (feud?.id) return `feud_player_session_${feud.id}`;
+    if (slug) return `feud_player_session_${slug}`;
+    return "";
+  }, [feud?.id, slug]);
 
   const canPlayGame = Boolean(registrationSummary) && ((registrationSummary?.attempts_available ?? 0) > 0 || Boolean(hasActiveRetry));
   const handleUseRetry = () => {
@@ -173,6 +188,65 @@ export default function FeudPublic() {
       referral_code: "",
     });
   }, [slug]);
+
+  useEffect(() => {
+    if (!storageKey || registrationSummary || loggedOutRef.current) return;
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed?.player_id) {
+        setRegistrationSummary(parsed);
+      }
+    } catch (_) {
+      // ignore storage issues
+    }
+  }, [storageKey, registrationSummary]);
+
+  useEffect(() => {
+    if (!storageKey) return;
+    try {
+      if (registrationSummary) {
+        localStorage.setItem(storageKey, JSON.stringify(registrationSummary));
+      } else {
+        localStorage.removeItem(storageKey);
+      }
+    } catch (_) {
+      // ignore storage issues
+    }
+  }, [storageKey, registrationSummary]);
+
+  useEffect(() => {
+    if (!feud?.id || !registrationSummary?.player_id) return;
+    if (fetchedPlayerRef.current === registrationSummary.player_id) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await feudGamingPlatformFeudFeudIdPlayerPlayerIdGET({
+          pathParams: { feud_id: feud.id, player_id: registrationSummary.player_id },
+        });
+        if (cancelled || !res) return;
+        fetchedPlayerRef.current = registrationSummary.player_id;
+        setRegistrationSummary((prev) => ({
+          ...prev,
+          player_id: res.id ?? prev.player_id,
+          username: res.username ?? prev.username,
+          email: res.email ?? prev.email,
+          name: res.full_name ?? prev.name,
+          address: res.address ?? prev.address,
+          phone: res.phone ?? prev.phone,
+          referral_code_self: res.referral_code ?? prev.referral_code_self,
+          referrer_code_used: res.referrer_code_used ?? prev.referrer_code_used,
+          attempts_available: res.attempts_available ?? prev.attempts_available,
+        }));
+      } catch (_) {
+        // ignore refresh issues
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [feud?.id, registrationSummary?.player_id]);
 
   useEffect(() => {
     if (registrationSummary) {
@@ -400,7 +474,7 @@ export default function FeudPublic() {
   };
 
   const validateRegistrationFields = () => {
-    const missing = ["name", "email", "address", "phone"].filter((field) => !registration[field]?.trim());
+    const missing = ["name", "email", "address", "phone", "password"].filter((field) => !registration[field]?.trim());
     if (missing.length > 0) {
       setRegistrationError(new Error("Please fill all required fields before continuing."));
       return false;
@@ -447,6 +521,7 @@ export default function FeudPublic() {
           address: registration.address,
           phone: registration.phone,
           username: registration.username,
+          password: registration.password,
           referral_code: registration.referral_code,
         },
       });
@@ -462,6 +537,7 @@ export default function FeudPublic() {
         referrer_code_used: registration.referral_code,
         password: undefined,
       };
+      loggedOutRef.current = false;
       setRegistrationSummary(summary);
       setRegistrationError(null);
       
@@ -491,20 +567,77 @@ export default function FeudPublic() {
     setPlayNotice("Attempt purchased! You can now play.");
   };
 
+  const handlePlayerLogout = () => {
+    loggedOutRef.current = true;
+    if (storageKey) {
+      try {
+        localStorage.removeItem(storageKey);
+      } catch (_) {}
+    }
+    setRegistrationSummary(null);
+    setPlayVisible(false);
+    setHasActiveRetry(false);
+    setPlayNotice("");
+    fetchedPlayerRef.current = null;
+  };
+
   const handleReturningAccessSubmit = async (e) => {
     e && e.preventDefault();
     setReturningError(null);
     if (!returningEmail) return setReturningError("Please enter your email.");
+    if (!returningPassword) return setReturningError("Please enter your password.");
     setReturningLoading(true);
     try {
-      setRegistrationSummary({ email: returningEmail, name: "", address: "", phone: "", username: "" });
+      const res = await feudGamingPlatformFeudFeudIdPlayerLoginPOST({
+        pathParams: { feud_id: feud?.id },
+        data: { email: returningEmail, password: returningPassword },
+      });
+      console.log("Login response:", res);
+      if (!res?.id) throw new Error(res?.message || "Access failed");
+      loggedOutRef.current = false;
+      setRegistrationSummary({
+        player_id: res.id,
+        username: res.username,
+        email: res.email || returningEmail,
+        name: res.full_name || "",
+        address: res.address || "",
+        phone: res.phone || "",
+        attempts_available: res.attempts_available ?? 0,
+        referral_code_self: res.referral_code || res.username,
+        referrer_code_used: res.referrer_code_used,
+      });
       setShowReturningAccess(false);
       setReturningEmail("");
       setReturningPassword("");
     } catch (err) {
+      console.error("Login error:", err);
       setReturningError(err?.message || "Access failed");
     } finally {
       setReturningLoading(false);
+    }
+  };
+
+  const handleForgotPasswordSubmit = async (e) => {
+    e && e.preventDefault();
+    setForgotPasswordError(null);
+    setForgotPasswordSuccess(false);
+    if (!forgotPasswordEmail) {
+      setForgotPasswordError("Please enter your email.");
+      return;
+    }
+    setForgotPasswordLoading(true);
+    try {
+      const res = await fetch(`${process.env.REACT_APP_API_BASE_URL || ''}/feud/${feud?.id}/player/forgot_password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: forgotPasswordEmail }),
+      });
+      if (!res.ok) throw new Error('Failed to send reset email');
+      setForgotPasswordSuccess(true);
+    } catch (err) {
+      setForgotPasswordError(err?.message || "Failed to send reset email. Please try again.");
+    } finally {
+      setForgotPasswordLoading(false);
     }
   };
 
@@ -910,12 +1043,14 @@ export default function FeudPublic() {
 
                    {/* Returning Form */}
                    {showReturningAccess && (
-                      <form onSubmit={handleReturningAccessSubmit} className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300">
+                      <form onSubmit={handleReturningAccessSubmit} className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300" autoComplete="off">
                          <div className="space-y-4">
                            <div>
                               <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Your Email</label>
                               <input
                                  type="email"
+                                 name="returning_email_noautofill"
+                                 autoComplete="off"
                                  value={returningEmail}
                                  onChange={(e) => setReturningEmail(e.target.value)}
                                  className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
@@ -926,6 +1061,8 @@ export default function FeudPublic() {
                               <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Password</label>
                               <input
                                  type="password"
+                                 name="returning_password_noautofill"
+                                 autoComplete="new-password"
                                  value={returningPassword}
                                  onChange={(e) => setReturningPassword(e.target.value)}
                                  className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
@@ -937,6 +1074,16 @@ export default function FeudPublic() {
                            {returningLoading ? "Checking..." : "Access Entry"}
                          </button>
                          {returningError && <div className="text-xs text-red-400 text-center">{String(returningError)}</div>}
+                         <button
+                           type="button"
+                           onClick={() => {
+                             setForgotPasswordEmail(returningEmail);
+                             setForgotPasswordOpen(true);
+                           }}
+                           className="w-full text-center text-xs text-white/40 hover:text-white transition mt-2"
+                         >
+                           Forgot your password?
+                         </button>
                       </form>
                    )}
 
@@ -1068,6 +1215,14 @@ export default function FeudPublic() {
                          <h4 className="text-white text-lg">You are registered</h4>
                          <p className="text-white/40 text-sm">Welcome, <span className="text-white">{registrationSummary.username}</span>.</p>
                          <p className="text-white/30 text-xs">Attempts available: <span className="text-white">{registrationSummary.attempts_available ?? 0}</span></p>
+                         {registrationSummary.referral_code_self && (
+                           <div className="pt-2">
+                             <div className="text-[10px] uppercase tracking-widest text-white/30">Your referral code</div>
+                             <div className="mt-1 inline-flex items-center justify-center px-3 py-1.5 bg-white/5 border border-white/10 text-xs font-mono text-white/80">
+                               {registrationSummary.referral_code_self}
+                             </div>
+                           </div>
+                         )}
                          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-4">
                            {(registrationSummary.attempts_available ?? 0) > 0 ? (
                              <button
@@ -1085,6 +1240,12 @@ export default function FeudPublic() {
                              </button>
                            )}
                          </div>
+                         <button
+                           onClick={handlePlayerLogout}
+                           className="mt-3 text-xs uppercase tracking-widest text-white/40 hover:text-white transition"
+                         >
+                           Log Out
+                         </button>
                          <p className="text-white/20 text-[10px] uppercase tracking-widest pt-2">Refer friends to earn free attempts</p>
                       </div>
                    )}
@@ -1298,6 +1459,75 @@ export default function FeudPublic() {
         }}
         onPurchased={handlePurchaseSuccess}
       />
+
+      {/* Forgot Password Modal */}
+      {forgotPasswordOpen && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 px-4"
+          onClick={() => setForgotPasswordOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-sm border border-white/10 bg-[#0A0A0A] p-8 text-left text-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 mb-6">
+              <div>
+                <h3 className="text-xl font-light">Reset Password</h3>
+                <p className="mt-1 text-xs text-white/40">We'll send you a reset link</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setForgotPasswordOpen(false)}
+                className="text-white/30 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {forgotPasswordSuccess ? (
+              <div className="text-center py-4">
+                <div className="mx-auto w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4">
+                  <Check className="w-6 h-6" />
+                </div>
+                <p className="text-white/70">Check your email for a password reset link.</p>
+                <button
+                  onClick={() => {
+                    setForgotPasswordOpen(false);
+                    setForgotPasswordSuccess(false);
+                  }}
+                  className="mt-4 px-6 py-2 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200"
+                >
+                  Done
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleForgotPasswordSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Email Address</label>
+                  <input
+                    type="email"
+                    value={forgotPasswordEmail}
+                    onChange={(e) => setForgotPasswordEmail(e.target.value)}
+                    className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
+                    placeholder="your@email.com"
+                    required
+                  />
+                </div>
+                {forgotPasswordError && (
+                  <div className="text-xs text-red-400">{forgotPasswordError}</div>
+                )}
+                <button
+                  type="submit"
+                  disabled={forgotPasswordLoading}
+                  className="w-full py-4 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200 disabled:opacity-50"
+                >
+                  {forgotPasswordLoading ? "Sending..." : "Send Reset Link"}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
