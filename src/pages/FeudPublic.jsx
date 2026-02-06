@@ -1,3 +1,4 @@
+// ...existing code...
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, Check } from "lucide-react";
@@ -67,6 +68,39 @@ const getVisitSessionId = () => {
   }
 };
 
+function CountdownTimer({ endTime }) {
+  const [remaining, setRemaining] = useState(getTimeLeft(endTime));
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setRemaining(getTimeLeft(endTime));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [endTime]);
+  if (remaining.total <= 0) {
+    return (
+      <span className="px-3 py-1 rounded bg-red-700/80 text-white text-xs font-bold tracking-widest border border-red-300/30 ml-4">Ended</span>
+    );
+  }
+  return (
+    <span className="px-3 py-1 rounded bg-black/40 text-white text-xs font-bold tracking-widest border border-white/10 ml-4 flex items-center gap-1">
+      <span className="hidden sm:inline">Ends in:</span>
+      {remaining.days > 0 && <span>{remaining.days}d</span>}
+      <span>{String(remaining.hours).padStart(2, '0')}:</span>
+      <span>{String(remaining.minutes).padStart(2, '0')}:</span>
+      <span>{String(remaining.seconds).padStart(2, '0')}</span>
+    </span>
+  );
+}
+
+function getTimeLeft(endTime) {
+  const total = Math.max(0, new Date(endTime) - new Date());
+  const seconds = Math.floor((total / 1000) % 60);
+  const minutes = Math.floor((total / 1000 / 60) % 60);
+  const hours = Math.floor((total / (1000 * 60 * 60)) % 24);
+  const days = Math.floor(total / (1000 * 60 * 60 * 24));
+  return { total, days, hours, minutes, seconds };
+}
+
 export default function FeudPublic() {
   const { slug } = useParams();
   const { user } = useAuth();
@@ -76,6 +110,8 @@ export default function FeudPublic() {
   const [loading, setLoading] = useState(true);
   const [leaderboardLoading, setLeaderboardLoading] = useState(true);
   const [error, setError] = useState(null);
+  // Add state for exit confirmation modal (must be inside component)
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [game, setGame] = useState(null);
   const [registration, setRegistration] = useState({
@@ -107,6 +143,7 @@ export default function FeudPublic() {
   const [playNotice, setPlayNotice] = useState("");
   const registrationInputRefs = useRef({});
   const [playVisible, setPlayVisible] = useState(false);
+  const [isTestPlay, setIsTestPlay] = useState(false);
   const [visitRecorded, setVisitRecorded] = useState(false);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
   const [sellerPublic, setSellerPublic] = useState(null);
@@ -116,8 +153,10 @@ export default function FeudPublic() {
   const [showGameResult, setShowGameResult] = useState(false);
   const [descriptionModalOpen, setDescriptionModalOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const fetchedPlayerRef = useRef(null);
   const loggedOutRef = useRef(false);
+  const gameFrameRef = useRef(null);
   const [showSpamNotice, setShowSpamNotice] = useState(false);
   const [bestTimeMs, setBestTimeMs] = useState(null);
 
@@ -340,6 +379,27 @@ export default function FeudPublic() {
   }, [feud?.game_id]);
 
   useEffect(() => {
+    if (!playVisible && isTestPlay) {
+      setIsTestPlay(false);
+    }
+  }, [playVisible, isTestPlay]);
+
+  useEffect(() => {
+    if (!playVisible || !playUrl) return;
+    const focusTimer = setTimeout(() => {
+      const frame = gameFrameRef.current;
+      if (!frame) return;
+      try {
+        frame.focus();
+        frame.contentWindow?.focus();
+      } catch (_) {
+        // Ignore focus errors from cross-origin frames
+      }
+    }, 0);
+    return () => clearTimeout(focusTimer);
+  }, [playVisible, playUrl]);
+
+  useEffect(() => {
     if (feud?.title) {
       document.title = `${feud.title} | Feud`;
     } else {
@@ -354,23 +414,27 @@ export default function FeudPublic() {
 
       const roundedTime = Math.round(timeMs);
 
-      // Submit attempt to backend (which keeps best time automatically)
-      const playerId = registrationSummary?.player_id;
-      if (playerId && feud?.id) {
-        try {
-          await feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptPOST({
-            pathParams: { feud_id: feud.id, player_id: playerId },
-            data: { time_ms: roundedTime },
-          });
-        } catch (_) {
-          // Don't block the result modal if submission fails
-        }
-      }
+      let isNewBest = false;
 
-      // Track best time locally — only update if this run is faster
-      const isNewBest = bestTimeMs === null || roundedTime < bestTimeMs;
-      if (isNewBest) {
-        setBestTimeMs(roundedTime);
+      if (!isTestPlay) {
+        // Submit attempt to backend (which keeps best time automatically)
+        const playerId = registrationSummary?.player_id;
+        if (playerId && feud?.id) {
+          try {
+            await feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptPOST({
+              pathParams: { feud_id: feud.id, player_id: playerId },
+              data: { time_ms: roundedTime },
+            });
+          } catch (_) {
+            // Don't block the result modal if submission fails
+          }
+        }
+
+        // Track best time locally — only update if this run is faster
+        isNewBest = bestTimeMs === null || roundedTime < bestTimeMs;
+        if (isNewBest) {
+          setBestTimeMs(roundedTime);
+        }
       }
 
       const playerRank = leaderboard.findIndex((p) => p.id === registrationSummary?.player_id) + 1;
@@ -379,6 +443,7 @@ export default function FeudPublic() {
         completionTime: roundedTime,
         bestTime: isNewBest ? roundedTime : bestTimeMs,
         isNewBest,
+        isTestRun: isTestPlay,
         rank: playerRank > 0 ? playerRank : null,
         username: registrationSummary?.username,
       });
@@ -387,7 +452,7 @@ export default function FeudPublic() {
 
     window.addEventListener("message", handleGameMessage);
     return () => window.removeEventListener("message", handleGameMessage);
-  }, [leaderboard, registrationSummary, feud?.id, bestTimeMs]);
+  }, [leaderboard, registrationSummary, feud?.id, bestTimeMs, isTestPlay]);
 
   useEffect(() => {
     if (visitRecorded || loading) return undefined;
@@ -488,6 +553,8 @@ export default function FeudPublic() {
     };
   }, [feud?.seller_user, feud?.user, feud?.user_id, sellerProfile]);
 
+  const [showGameWarning, setShowGameWarning] = useState(false);
+  const [pendingPlay, setPendingPlay] = useState(false);
   const handlePlayNowClick = () => {
     if (!registrationSummary) {
       setPlayNotice("Please register below to take part in this Feud before playing.");
@@ -506,8 +573,14 @@ export default function FeudPublic() {
       return;
     }
 
-    setPlayVisible(true);
+    setShowGameWarning(true);
+    setPendingPlay(true);
   };
+  // Show warning modal before starting game
+  useEffect(() => {
+    if (!showGameWarning || !pendingPlay) return;
+    // Focus modal or do nothing
+  }, [showGameWarning, pendingPlay]);
 
   const validateRegistrationFields = () => {
     const missing = ["name", "email", "address", "phone", "password"].filter((field) => !registration[field]?.trim());
@@ -695,6 +768,17 @@ export default function FeudPublic() {
     setCurrentImageIndex((prev) => (prev === 0 ? mediaItems.length - 1 : prev - 1));
   };
   
+  useEffect(() => {
+    if (!fullscreenOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === "Escape") setFullscreenOpen(false);
+      if (e.key === "ArrowLeft") handlePrevImage();
+      if (e.key === "ArrowRight") handleNextImage();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [fullscreenOpen]);
+  
   const currentMedia = mediaItems[currentImageIndex];
   const dominantColor = useDominantColor(currentMedia?.isVideo ? null : currentMedia?.url);
 
@@ -747,7 +831,12 @@ export default function FeudPublic() {
                <div className="h-4 w-px bg-white/10 hidden sm:block" />
                <span className="text-xs font-medium tracking-[0.2em] text-white/40 uppercase hidden sm:block">Official Event</span>
              </div>
-             
+             {/* Countdown Timer */}
+             {feud?.end_time && (
+               <div className="flex-1 flex justify-center">
+                 <CountdownTimer endTime={feud.end_time} />
+               </div>
+             )}
              <div className="flex items-center gap-6">
                 {feud?.status === 'active' && (
                   <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.03] border border-white/5">
@@ -760,7 +849,15 @@ export default function FeudPublic() {
                 )}
              </div>
            </div>
-        </header>
+          </header>
+          {/* Timer absolutely centered in header */}
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex justify-center items-center pointer-events-none select-none">
+            {feud?.end_time && (
+              <CountdownTimer endTime={feud.end_time} />
+            )}
+          </div>
+
+
 
         {loading ? (
              <div className="flex-1 flex items-center justify-center min-h-[60vh]"><Loading /></div>
@@ -791,19 +888,21 @@ export default function FeudPublic() {
                          transition={{ duration: 0.5 }}
                          className="absolute inset-0 flex items-center justify-center p-0 active:cursor-grabbing cursor-grab"
                        >
-                         {currentMedia.isVideo ? (
-                           <video 
-                             src={currentMedia.url} 
-                             className="w-full h-full object-contain" 
-                             autoPlay loop muted playsInline 
-                           />
-                         ) : (
-                           <img 
-                             src={currentMedia.url} 
-                             className="w-full h-full object-contain" 
-                             alt="Feud Item" 
-                           />
-                         )}
+                           {currentMedia.isVideo ? (
+                             <video 
+                               src={currentMedia.url} 
+                               className="w-full h-full object-contain cursor-zoom-in" 
+                               autoPlay loop muted playsInline 
+                               onClick={() => setFullscreenOpen(true)}
+                             />
+                           ) : (
+                             <img 
+                               src={currentMedia.url} 
+                               className="w-full h-full object-contain cursor-zoom-in" 
+                               alt="Feud Item" 
+                               onClick={() => setFullscreenOpen(true)}
+                             />
+                           )}
                        </motion.div>
                      ) : (
                        <div className="absolute inset-0 flex items-center justify-center text-white/20 text-sm tracking-widest uppercase">No Visuals</div>
@@ -845,6 +944,54 @@ export default function FeudPublic() {
                      </>
                    )}
                  </motion.div>
+
+                {/* Fullscreen viewer */}
+                <AnimatePresence>
+                  {fullscreenOpen && currentMedia && (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-4"
+                      onClick={() => setFullscreenOpen(false)}
+                    >
+                      <div className="relative max-h-full max-w-full w-full h-full flex items-center justify-center">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setFullscreenOpen(false); }}
+                          className="absolute top-6 right-6 z-50 text-white/90 bg-black/30 rounded-full p-2 hover:bg-black/50"
+                          aria-label="Close"
+                        >
+                          <X className="w-5 h-5" />
+                        </button>
+
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handlePrevImage(); }}
+                          className="absolute left-6 z-40 text-white/90 bg-black/30 rounded-full p-2 hover:bg-black/50"
+                          aria-label="Previous"
+                        >
+                          <ChevronLeft className="w-6 h-6" />
+                        </button>
+
+                        <div onClick={(e) => e.stopPropagation()} className="flex-1 flex items-center justify-center">
+                          {currentMedia.isVideo ? (
+                            <video src={currentMedia.url} className="max-h-[90vh] max-w-[90vw] object-contain" controls autoPlay playsInline />
+                          ) : (
+                            <img src={currentMedia.url} alt={`feud-media-${currentImageIndex}`} className="max-h-[90vh] max-w-[90vw] object-contain" />
+                          )}
+                        </div>
+
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleNextImage(); }}
+                          className="absolute right-6 z-40 text-white/90 bg-black/30 rounded-full p-2 hover:bg-black/50"
+                          aria-label="Next"
+                        >
+                          <ChevronRight className="w-6 h-6" />
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
                </div>
 
                {/* RIGHT: Details */}
@@ -1267,10 +1414,21 @@ export default function FeudPublic() {
                              </div>
                            </div>
                          )}
+                         {bestTimeMs && (
+                           <div className="pt-2">
+                             <div className="text-[10px] uppercase tracking-widest text-white/30">Your Best Score</div>
+                             <div className="mt-1 inline-flex items-center justify-center px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 text-sm font-mono text-emerald-400">
+                               {formatTimeMs(bestTimeMs)}
+                             </div>
+                           </div>
+                         )}
                          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-4">
                            {(registrationSummary.attempts_available ?? 0) > 0 ? (
                              <button
-                               onClick={() => setPlayVisible(true)}
+                               onClick={() => {
+                                 setIsTestPlay(false);
+                                 setPlayVisible(true);
+                               }}
                                className="px-8 py-3 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200"
                              >
                                Play Now
@@ -1283,6 +1441,16 @@ export default function FeudPublic() {
                                Buy Attempt
                              </button>
                            )}
+                           <button
+                             onClick={() => {
+                               setIsTestPlay(true);
+                               setShowGameWarning(true);
+                               setPendingPlay(true);
+                             }}
+                             className="px-8 py-3 bg-transparent border border-white/20 text-white text-xs font-bold uppercase tracking-widest hover:bg-white/10"
+                           >
+                             Free Test
+                           </button>
                          </div>
                          <button
                            onClick={handlePlayerLogout}
@@ -1418,23 +1586,89 @@ export default function FeudPublic() {
         </div>
       )}
 
+      {/* Game Start Warning Modal */}
+      {showGameWarning && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 px-4" onClick={() => { setShowGameWarning(false); setPendingPlay(false); }}>
+          <div className="relative w-full max-w-md rounded-sm border border-white/10 bg-[#0A0A0A] p-8 text-center text-white shadow-2xl" onClick={e => e.stopPropagation()}>
+            <h3 className="text-xl font-bold mb-4">Important</h3>
+            <p className="text-base font-light mb-6">Do not close the game window until you finish the game fully or else you will lose your attempt.</p>
+            <button
+              className="mt-2 px-6 py-2 rounded-full bg-white text-black font-bold uppercase tracking-widest text-xs hover:bg-neutral-200 transition-colors"
+              onClick={() => { setShowGameWarning(false); setPendingPlay(false); setPlayVisible(true); }}
+            >
+              I Understand, Start Game
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Game Modal */}
       {playVisible && playUrl && (
         <div className="fixed inset-0 z-[150] bg-black">
-          <div className="absolute top-4 right-4 z-[160]">
-             <button
-               onClick={() => setPlayVisible(false)}
-               className="bg-black/50 backdrop-blur-md text-white border border-white/10 px-4 py-2 rounded-full text-xs font-bold uppercase tracking-widest hover:bg-white hover:text-black transition-colors"
-             >
-               Exit Game
-             </button>
+          <div className="absolute left-1/2 top-4 -translate-x-1/2 z-[160] flex justify-center w-full pointer-events-none">
+            <button
+              onClick={() => setShowExitConfirm(true)}
+              className="pointer-events-auto bg-black/50 backdrop-blur-md text-white border border-white/10 px-6 py-2 rounded-full text-xs font-bold uppercase tracking-widest hover:bg-white hover:text-black transition-colors shadow-lg"
+              style={{ minWidth: 120 }}
+            >
+              Exit Game
+            </button>
           </div>
           <iframe
+            ref={gameFrameRef}
             src={`${playUrl}?playerId=${registrationSummary?.player_id || ''}&feudId=${feud?.id || ''}`}
             className="w-full h-full border-none"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             title="Feud Game"
+            onLoad={() => {
+              const frame = gameFrameRef.current;
+              if (!frame) return;
+              try {
+                frame.focus();
+                frame.contentWindow?.focus();
+              } catch (_) {
+                // Ignore focus errors from cross-origin frames
+              }
+            }}
           />
+          {/* Exit Game Confirmation Modal */}
+          {showExitConfirm && (
+            <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 px-4" onClick={() => setShowExitConfirm(false)}>
+              <div className="relative w-full max-w-md rounded-sm border border-white/10 bg-[#0A0A0A] p-8 text-center text-white shadow-2xl" onClick={e => e.stopPropagation()}>
+                <h3 className="text-xl font-bold mb-4">Exit Game?</h3>
+                <p className="text-base font-light mb-6">Are you sure you want to exit? You may lose your attempt if you leave before finishing the game.</p>
+                <div className="flex justify-center gap-4">
+                  <button
+                    className="px-6 py-2 rounded-full bg-white text-black font-bold uppercase tracking-widest text-xs hover:bg-neutral-200 transition-colors"
+                    onClick={() => {
+                      setShowExitConfirm(false);
+                      setPlayVisible(false);
+                      setIsTestPlay(false);
+                    }}
+                  >
+                    Yes, Exit
+                  </button>
+                  <button
+                    className="px-6 py-2 rounded-full bg-black border border-white/20 text-white font-bold uppercase tracking-widest text-xs hover:bg-white/10 transition-colors"
+                    onClick={() => {
+                      setShowExitConfirm(false);
+                      // Restore focus to game iframe
+                      setTimeout(() => {
+                        if (gameFrameRef && gameFrameRef.current) {
+                          try {
+                            gameFrameRef.current.focus();
+                            gameFrameRef.current.contentWindow?.focus();
+                          } catch (_) {}
+                        }
+                      }, 100);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
       
@@ -1452,7 +1686,11 @@ export default function FeudPublic() {
               <h2 className="text-3xl font-light text-white mb-2">Run Completed</h2>
               <div className="text-5xl font-mono text-white mb-4 tracking-tight">{formatTimeMs(gameResult.completionTime)}</div>
               
-              {gameResult.isNewBest ? (
+              {gameResult.isTestRun ? (
+                <div className="text-xs uppercase tracking-widest text-white/40 mb-4">
+                  Test run only — score not recorded
+                </div>
+              ) : gameResult.isNewBest ? (
                 <div className="inline-block px-4 py-1 bg-emerald-500/20 border border-emerald-500/30 rounded-full text-xs uppercase tracking-widest text-emerald-400 mb-4">
                   New Best Time!
                 </div>
@@ -1472,6 +1710,7 @@ export default function FeudPublic() {
                  <button 
                     onClick={() => {
                         setShowGameResult(false);
+                    setIsTestPlay(false);
                         setPlayVisible(false); // Close game to see leaderboard
                         fetchLeaderboard(); // Update leaderboard
                     }}
@@ -1483,6 +1722,7 @@ export default function FeudPublic() {
                     <button 
                         onClick={() => {
                            setShowGameResult(false);
+                         setIsTestPlay(false);
                            handleUseRetry(); 
                         }}
                         className="w-full py-4 bg-transparent border border-white/10 text-white text-xs font-bold uppercase tracking-widest hover:bg-white/5 transition-colors"
