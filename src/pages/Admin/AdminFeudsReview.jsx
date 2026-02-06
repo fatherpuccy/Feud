@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 const adminBaseUrl =
   process.env.REACT_APP_XANO_ADMIN_MODERATION_BASE_URL ||
