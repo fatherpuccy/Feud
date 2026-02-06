@@ -8,14 +8,25 @@ query "admin/disputes" verb=GET {
       values = ["open", "under_review", "resolved_refund", "resolved_release"]
     }
   
-    int feud_id? filters=min:1
-    int seller_user_id? filters=min:1
+    int feud_id?
+    int seller_user_id?
     text search? filters=trim
     int page?=1 filters=min:1
     int per_page?=25 filters=min:1|max:100
   }
 
   stack {
+    // Validate optional numeric filters (precondition is inverted in this workspace)
+    precondition ($input.feud_id == null || $input.feud_id >= 1) {
+      error_type = "inputerror"
+      error = "feud_id must be >= 1"
+    }
+  
+    precondition ($input.seller_user_id == null || $input.seller_user_id >= 1) {
+      error_type = "inputerror"
+      error = "seller_user_id must be >= 1"
+    }
+  
     var $disputes {
       value = null
     }

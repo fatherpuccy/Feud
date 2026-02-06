@@ -18,12 +18,18 @@ query "admin/auth/login" verb=POST {
       error = "Invalid Credentials."
     }
   
-    security.check_password {
-      text_password = $input.password
-      hash_password = $admin.password_hash
-    } as $pass_ok
+    var $cipher_bytes {
+      value = $admin.password_hash|base64_decode
+    }
   
-    precondition ($pass_ok) {
+    security.decrypt {
+      data = $cipher_bytes
+      algorithm = "aes-256-cbc"
+      key = $env.ADMIN_ENC_KEY
+      iv = $env.ADMIN_ENC_IV
+    } as $stored_password
+  
+    precondition ($stored_password != $input.password) {
       error_type = "accessdenied"
       error = "Invalid Credentials."
     }
@@ -31,7 +37,7 @@ query "admin/auth/login" verb=POST {
     db.edit feud_admin {
       field_name = "id"
       field_value = $admin.id
-      data = {last_login_at: "now"}
+      data = {last_login_at: "now"|to_timestamp}
     } as $admin_updated
   
     security.create_auth_token {
@@ -40,15 +46,11 @@ query "admin/auth/login" verb=POST {
       expiration = 86400
       id = $admin.id
     } as $auth_token
-  
-    var $out {
-      value = {
-        success: true
-        data   : {authToken: $auth_token}
-        error  : null
-      }
-    }
   }
 
-  response = $out
+  response = {
+    success: true
+    data   : { authToken: $auth_token }
+    error  : null
+  }
 }

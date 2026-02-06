@@ -33,8 +33,9 @@ query "feud/{feud_id}/player/login" verb=POST {
       error = "Player not found"
     }
   
+    // Support both plain text and legacy SHA256-hashed passwords
     var $valid {
-      value = $player.password_hash == $input.password
+      value = $player.password_hash == $input.password || $player.password_hash == ($input.password|sha256)
     }
   
     precondition ($valid) {

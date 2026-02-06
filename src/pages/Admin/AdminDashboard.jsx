@@ -1,4 +1,10 @@
+import { useState } from "react";
+import AdminFeudsReview from "./AdminFeudsReview";
+import AdminDisputes from "./AdminDisputes";
+
 export default function AdminDashboard() {
+  const [active, setActive] = useState("feuds");
+
   return (
     <div className="min-h-screen bg-white">
       <div className="h-14 border-b border-gray-200 flex items-center px-4">
@@ -8,13 +14,29 @@ export default function AdminDashboard() {
       <div className="flex">
         <aside className="w-56 border-r border-gray-200 min-h-[calc(100vh-56px)] p-4">
           <div className="space-y-2">
-            <div className="text-sm font-medium text-gray-900">Feuds Review</div>
-            <div className="text-sm text-gray-700">Disputes</div>
+            <button
+              type="button"
+              onClick={() => setActive("feuds")}
+              className={`text-sm w-full text-left ${
+                active === "feuds" ? "font-semibold text-gray-900" : "text-gray-700"
+              }`}
+            >
+              Feuds Review
+            </button>
+            <button
+              type="button"
+              onClick={() => setActive("disputes")}
+              className={`text-sm w-full text-left ${
+                active === "disputes" ? "font-semibold text-gray-900" : "text-gray-700"
+              }`}
+            >
+              Disputes
+            </button>
           </div>
         </aside>
 
         <main className="flex-1 p-6">
-          <div className="text-sm text-gray-700">Select a section.</div>
+          {active === "feuds" ? <AdminFeudsReview /> : <AdminDisputes />}
         </main>
       </div>
     </div>
