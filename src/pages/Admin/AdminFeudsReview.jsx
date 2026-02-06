@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useState } from "react";
 
 const adminBaseUrl =
   process.env.REACT_APP_XANO_ADMIN_MODERATION_BASE_URL ||
@@ -28,7 +28,7 @@ export default function AdminFeudsReview() {
 
   const base = useMemo(() => normalizeBase(adminBaseUrl), []);
 
-  const loadFeuds = async () => {
+  const loadFeuds = useCallback(async () => {
     setLoading(true);
     setError("");
     setSuccess("");
@@ -54,11 +54,11 @@ export default function AdminFeudsReview() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [base]);
 
   useEffect(() => {
     loadFeuds();
-  }, []);
+  }, [loadFeuds]);
 
   const approveFeud = async (feudId) => {
     setError("");
@@ -121,7 +121,7 @@ export default function AdminFeudsReview() {
       {success && <div className="text-sm text-emerald-600 mb-3">{success}</div>}
 
       {loading ? (
-        <div className="text-sm text-gray-600">Loading�</div>
+        <div className="text-sm text-gray-600">Loading…</div>
       ) : items.length === 0 ? (
         <div className="text-sm text-gray-600">No pending feuds.</div>
       ) : (
@@ -163,3 +163,4 @@ export default function AdminFeudsReview() {
     </div>
   );
 }
+
