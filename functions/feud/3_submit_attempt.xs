@@ -82,6 +82,13 @@ function "feud/submit_attempt" {
             best_attempt_id: $attempt.id
           }
         } as $entry
+      
+        // Also update the player's score_time_ms to keep best score
+        db.edit feud_player {
+          field_name = "id"
+          field_value = $input.feud_player_id
+          data = {score_time_ms: $input.time_ms}
+        } as $_player
       }
     }
   }
