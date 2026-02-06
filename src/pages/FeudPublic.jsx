@@ -19,6 +19,7 @@ import {
   feudGamingPlatformFeudFeudIdPlayerLoginPOST,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdGET,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdUseRetryPOST,
+  feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptPOST,
 } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { useAuth } from "../hooks/useAuth";
@@ -68,7 +69,7 @@ const getVisitSessionId = () => {
 
 export default function FeudPublic() {
   const { slug } = useParams();
-  const { user, refresh } = useAuth();
+  const { user } = useAuth();
   const [feud, setFeud] = useState(null);
   const [leaderboard, setLeaderboard] = useState([]);
   const [leaderboardMeta, setLeaderboardMeta] = useState({ total: 0 });
@@ -117,6 +118,8 @@ export default function FeudPublic() {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const fetchedPlayerRef = useRef(null);
   const loggedOutRef = useRef(false);
+  const [showSpamNotice, setShowSpamNotice] = useState(false);
+  const [bestTimeMs, setBestTimeMs] = useState(null);
 
   const storageKey = useMemo(() => {
     if (feud?.id) return `feud_player_session_${feud.id}`;
@@ -217,6 +220,12 @@ export default function FeudPublic() {
   }, [storageKey, registrationSummary]);
 
   useEffect(() => {
+    if (registrationSummary) {
+      setShowSpamNotice(true);
+    }
+  }, [registrationSummary]);
+
+  useEffect(() => {
     if (!feud?.id || !registrationSummary?.player_id) return;
     if (fetchedPlayerRef.current === registrationSummary.player_id) return;
     let cancelled = false;
@@ -239,6 +248,10 @@ export default function FeudPublic() {
           referrer_code_used: res.referrer_code_used ?? prev.referrer_code_used,
           attempts_available: res.attempts_available ?? prev.attempts_available,
         }));
+        // Initialize best time from player's existing score
+        if (res.score_time_ms != null && res.score_time_ms > 0) {
+          setBestTimeMs((prev) => prev === null ? res.score_time_ms : Math.min(prev, res.score_time_ms));
+        }
       } catch (_) {
         // ignore refresh issues
       }
@@ -339,10 +352,33 @@ export default function FeudPublic() {
       const timeMs = event.data?.timeMs || event.data?.time_ms || event.data?.time || event.data?.duration;
       if (!Number.isFinite(timeMs) || timeMs <= 0) return;
 
+      const roundedTime = Math.round(timeMs);
+
+      // Submit attempt to backend (which keeps best time automatically)
+      const playerId = registrationSummary?.player_id;
+      if (playerId && feud?.id) {
+        try {
+          await feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptPOST({
+            pathParams: { feud_id: feud.id, player_id: playerId },
+            data: { time_ms: roundedTime },
+          });
+        } catch (_) {
+          // Don't block the result modal if submission fails
+        }
+      }
+
+      // Track best time locally — only update if this run is faster
+      const isNewBest = bestTimeMs === null || roundedTime < bestTimeMs;
+      if (isNewBest) {
+        setBestTimeMs(roundedTime);
+      }
+
       const playerRank = leaderboard.findIndex((p) => p.id === registrationSummary?.player_id) + 1;
       
       setGameResult({
-        completionTime: Math.round(timeMs),
+        completionTime: roundedTime,
+        bestTime: isNewBest ? roundedTime : bestTimeMs,
+        isNewBest,
         rank: playerRank > 0 ? playerRank : null,
         username: registrationSummary?.username,
       });
@@ -351,7 +387,7 @@ export default function FeudPublic() {
 
     window.addEventListener("message", handleGameMessage);
     return () => window.removeEventListener("message", handleGameMessage);
-  }, [leaderboard, registrationSummary]);
+  }, [leaderboard, registrationSummary, feud?.id, bestTimeMs]);
 
   useEffect(() => {
     if (visitRecorded || loading) return undefined;
@@ -579,6 +615,8 @@ export default function FeudPublic() {
     setHasActiveRetry(false);
     setPlayNotice("");
     fetchedPlayerRef.current = null;
+    setShowSpamNotice(false);
+    setBestTimeMs(null);
   };
 
   const handleReturningAccessSubmit = async (e) => {
@@ -593,19 +631,25 @@ export default function FeudPublic() {
         data: { email: returningEmail, password: returningPassword },
       });
       console.log("Login response:", res);
-      if (!res?.id) throw new Error(res?.message || "Access failed");
+      if (res?.success === false) throw new Error(res?.message || "Access failed");
+      const payload = res?.player || res?.result || res;
+      if (!payload?.id) throw new Error(res?.message || payload?.message || "Access failed");
       loggedOutRef.current = false;
       setRegistrationSummary({
-        player_id: res.id,
-        username: res.username,
-        email: res.email || returningEmail,
-        name: res.full_name || "",
-        address: res.address || "",
-        phone: res.phone || "",
-        attempts_available: res.attempts_available ?? 0,
-        referral_code_self: res.referral_code || res.username,
-        referrer_code_used: res.referrer_code_used,
+        player_id: payload.id,
+        username: payload.username,
+        email: payload.email || returningEmail,
+        name: payload.full_name || "",
+        address: payload.address || "",
+        phone: payload.phone || "",
+        attempts_available: payload.attempts_available ?? 0,
+        referral_code_self: payload.referral_code || payload.username,
+        referrer_code_used: payload.referrer_code_used,
       });
+      // Initialize best time from login response
+      if (payload.score_time_ms != null && payload.score_time_ms > 0) {
+        setBestTimeMs(payload.score_time_ms);
+      }
       setShowReturningAccess(false);
       setReturningEmail("");
       setReturningPassword("");
@@ -1408,6 +1452,16 @@ export default function FeudPublic() {
               <h2 className="text-3xl font-light text-white mb-2">Run Completed</h2>
               <div className="text-5xl font-mono text-white mb-4 tracking-tight">{formatTimeMs(gameResult.completionTime)}</div>
               
+              {gameResult.isNewBest ? (
+                <div className="inline-block px-4 py-1 bg-emerald-500/20 border border-emerald-500/30 rounded-full text-xs uppercase tracking-widest text-emerald-400 mb-4">
+                  New Best Time!
+                </div>
+              ) : (
+                <div className="text-sm text-white/50 mb-4">
+                  Your best: <span className="font-mono text-emerald-400">{formatTimeMs(gameResult.bestTime)}</span>
+                </div>
+              )}
+
               {gameResult.rank && (
                  <div className="inline-block px-4 py-1 bg-white/5 border border-white/5 rounded-full text-xs uppercase tracking-widest text-white/60 mb-8">
                     Rank #{gameResult.rank}
@@ -1528,6 +1582,36 @@ export default function FeudPublic() {
           </div>
         </div>
       )}
+
+      {/* Spam Notice (Bottom Right) */}
+      <AnimatePresence>
+        {showSpamNotice && (
+          <motion.div
+            initial={{ opacity: 0, x: 20, y: 20 }}
+            animate={{ opacity: 1, x: 0, y: 0 }}
+            exit={{ opacity: 0, x: 20, y: 20 }}
+            className="fixed bottom-4 right-4 z-[200] max-w-sm w-[calc(100%-2rem)] bg-white border border-black/10 p-4 rounded-sm shadow-2xl"
+          >
+            <div className="flex justify-between items-start gap-4">
+              <div className="flex-1">
+                <p className="text-black/80 text-xs font-light leading-relaxed mb-3">
+                  Check your spam folder for future communications from the seller, you may be the winner.
+                </p>
+                <div className="flex justify-center items-center mt-2 opacity-100">
+                   <img src="/feud-logo.png" alt="Feud" className="h-8 w-auto" />
+                </div>
+              </div>
+              <button 
+                onClick={() => setShowSpamNotice(false)}
+                className="text-black/30 hover:text-black transition-colors"
+                aria-label="Close Notice"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

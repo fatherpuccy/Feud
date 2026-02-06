@@ -28,39 +28,52 @@ query "feud/{feud_id}/player/login" verb=POST {
       value = $players|first
     }
   
-    precondition ($player != null) {
-      error_type = "notfound"
-      error = "Player not found"
-    }
-  
-    // Support both plain text and legacy SHA256-hashed passwords
-    var $valid {
-      value = $player.password_hash == $input.password || $player.password_hash == ($input.password|sha256)
-    }
-  
-    precondition ($valid) {
-      error_type = "unauthorized"
-      error = "Invalid credentials"
-    }
-  
-    var $response {
-      value = {
-        id                : $player.id
-        feud_id           : $player.feud_id
-        full_name         : $player.full_name
-        email             : $player.email
-        address           : $player.address
-        phone             : $player.phone
-        username          : $player.username
-        referral_code     : $player.referral_code
-        referrer_code_used: $player.referrer_code_used
-        attempts_available: $player.attempts_available|first_notnull:0
-        score_time_ms     : $player.score_time_ms
-        status            : $player.status
-        created_at        : $player.created_at
+    conditional {
+      if ($player == null) {
+        var $resp {
+          value = {success: false, message: "Player not found"}
+        }
+      }
+    
+      else {
+        // Support both plain text and legacy SHA256-hashed passwords
+        var $valid {
+          value = $player.password_hash == $input.password || $player.password_hash == ($input.password|sha256)
+        }
+      
+        conditional {
+          if ($valid == false) {
+            var $resp {
+              value = {success: false, message: "Invalid credentials"}
+            }
+          }
+        
+          else {
+            var $resp {
+              value = {
+                success: true
+                player : {
+                  id                : $player.id
+                  feud_id           : $player.feud_id
+                  full_name         : $player.full_name
+                  email             : $player.email
+                  address           : $player.address
+                  phone             : $player.phone
+                  username          : $player.username
+                  referral_code     : $player.referral_code
+                  referrer_code_used: $player.referrer_code_used
+                  attempts_available: $player.attempts_available|first_notnull:0
+                  score_time_ms     : $player.score_time_ms
+                  status            : $player.status
+                  created_at        : $player.created_at
+                }
+              }
+            }
+          }
+        }
       }
     }
   }
 
-  response = $response[""]
+  response = $resp
 }
