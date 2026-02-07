@@ -8,7 +8,6 @@ import FeudCheckoutModal from "../components/FeudCheckoutModal";
 import {
   feudGetByRef,
   feudGetTopPlayers,
-  feudTrackVisit,
   gameLibraryGetById,
 } from "../api/feudMarketplaceService";
 import {
@@ -51,22 +50,6 @@ const resolveVideoUrl = (video) => {
   return resolveImageUrl(video?.url || video?.path);
 };
 
-const VISIT_SESSION_KEY = "feud_visit_session_id";
-
-const getVisitSessionId = () => {
-  try {
-    const existing = localStorage.getItem(VISIT_SESSION_KEY);
-    if (existing) return existing;
-    const generated = (typeof crypto !== "undefined" && crypto.randomUUID)
-      ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-    localStorage.setItem(VISIT_SESSION_KEY, generated);
-    return generated;
-  } catch (_) {
-    return null;
-  }
-};
-
 export default function FeudPublic() {
   const { slug } = useParams();
   const { user } = useAuth();
@@ -107,7 +90,6 @@ export default function FeudPublic() {
   const [playNotice, setPlayNotice] = useState("");
   const registrationInputRefs = useRef({});
   const [playVisible, setPlayVisible] = useState(false);
-  const [visitRecorded, setVisitRecorded] = useState(false);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
   const [sellerPublic, setSellerPublic] = useState(null);
   const playUrl = useMemo(() => getPlayUrl(game), [game]);
@@ -177,7 +159,6 @@ export default function FeudPublic() {
   useEffect(() => {
     setRegistrationSummary(null);
     setPlayNotice("");
-    setVisitRecorded(false);
     setHasActiveRetry(false);
     setShowReturningAccess(false);
     setRegistration({
@@ -388,22 +369,6 @@ export default function FeudPublic() {
     window.addEventListener("message", handleGameMessage);
     return () => window.removeEventListener("message", handleGameMessage);
   }, [leaderboard, registrationSummary, feud?.id, bestTimeMs]);
-
-  useEffect(() => {
-    if (visitRecorded || loading) return undefined;
-    const ref = feud?.slug ?? slug;
-    if (!ref) return undefined;
-    let cancelled = false;
-    const sessionId = getVisitSessionId();
-    feudTrackVisit(ref, sessionId ? { session_id: sessionId } : {})
-      .then(() => {
-        if (!cancelled) setVisitRecorded(true);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [feud?.slug, slug, loading, visitRecorded]);
 
   const mediaItems = useMemo(() => {
     const items = feud?.item_media;

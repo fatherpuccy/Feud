@@ -4,18 +4,6 @@ import { handleApiError } from "./errors";
 
 export const SERVICE_BASE_URL = "https://xjis-hj9i-gafl.n7e.xano.io/api:8plt-Tpu";
 
-export async function feudGamingPlatformFeudVisitSummaryGET(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/feud/visit_summary";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
 export async function feudGamingPlatformFeudFeudIdAttemptPOST(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
   let url = "/feud/{feud_id}/attempt";
@@ -175,18 +163,6 @@ export async function feudGamingPlatformFeudFeudIdLeaderboardGET(options = {}) {
 export async function feudGamingPlatformFeudFeudIdResolveWinnerPOST(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
   let url = "/feud/{feud_id}/resolve_winner";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
-export async function feudGamingPlatformFeudFeudIdVisitPOST(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/feud/{feud_id}/visit";
   url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
   try {
     const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
@@ -554,7 +530,6 @@ export async function feudGamingPlatformWinnerPOST(options = {}) {
 }
 
 const feudGamingPlatformService = {
-  feudGamingPlatformFeudVisitSummaryGET,
   feudGamingPlatformFeudFeudIdAttemptPOST,
   feudGamingPlatformFeudFeudIdCancelPOST,
   feudGamingPlatformFeudFeudIdConfirmReceiptPOST,
@@ -564,7 +539,6 @@ const feudGamingPlatformService = {
   feudGamingPlatformFeudFeudIdJoinPOST,
   feudGamingPlatformFeudFeudIdLeaderboardGET,
   feudGamingPlatformFeudFeudIdResolveWinnerPOST,
-  feudGamingPlatformFeudFeudIdVisitPOST,
   feudGamingPlatformFeudFeudIdGET,
   feudGamingPlatformFeudFeudIdPATCH,
   feudGamingPlatformFeudGET,

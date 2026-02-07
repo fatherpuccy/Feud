@@ -179,7 +179,7 @@ export default function Guidelines() {
           </div>
           <div className="space-y-2 text-neutral-700 text-sm">
             <p>
-              The <Link className="text-orange-600 underline" to="/profile?tab=analytics">Analytics</Link> page provides users with clear, data-driven insights into how their Feuds are performing. It includes a Total Feuds tab showing the total number of Feuds created, a Net Revenue tab displaying the total revenue generated across all Feuds, a Total Players tab indicating the total number of players who have participated, and a Total Visits tab showing how many users have viewed their Feuds. Users can also access a Feud Visits breakdown that details the number of visits per individual Feud.
+              The <Link className="text-orange-600 underline" to="/profile?tab=analytics">Analytics</Link> page provides users with clear, data-driven insights into how their Feuds are performing. It includes a Total Feuds tab showing the total number of Feuds created, a Net Revenue tab displaying the total revenue generated across all Feuds, and a Total Players tab indicating the total number of players who have participated.
             </p>
             <p>
               For performance trends, the Revenue Over Time graph illustrates how revenue evolves over time, while the Players per Period graph shows changes in player participation over time. Additional insights include Average Profit per Feud, Average Players per Feud, and a Feuds Completed tab that displays the total number of Feuds successfully completed, giving users a comprehensive overview of their activity and growth on the platform.

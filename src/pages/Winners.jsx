@@ -494,13 +494,15 @@ export default function Winners() {
           const orderStatusClass =
             ORDER_STATUS_STYLES[orderStatus] || "bg-gray-50 text-gray-700 border border-gray-100";
           const isSeller = isSellerForFeud(feud);
-          const sendDisabled = orderStatus && orderStatus !== "awaiting_tracking";
-          const disabledHelper =
-            sendDisabled && orderStatus === "awaiting_confirmation"
-              ? "Tracking submitted ✅"
-              : sendDisabled
-              ? "Order already in progress"
-              : "";
+          const hasWinner = Boolean(winner);
+          const sendDisabled = !hasWinner || (orderStatus && orderStatus !== "awaiting_tracking");
+          const disabledHelper = !hasWinner
+            ? "No winner found for this Feud"
+            : sendDisabled && orderStatus === "awaiting_confirmation"
+            ? "Tracking submitted"
+            : sendDisabled
+            ? "Order already in progress"
+            : "";
 
           return (
             <div key={feud.id} className="rounded-xl bg-white p-4 shadow-sm hover:shadow-md transition-shadow relative group">

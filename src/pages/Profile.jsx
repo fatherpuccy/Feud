@@ -4,7 +4,7 @@ import { MoreVertical, ExternalLink, Copy, Check, X, Pencil, Trash2, Upload } fr
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
-import { feudCancel, feudGetList, feudGetVisitSummary, feudUpdate, feudDelete, gameLibraryGetById, gameLibraryList } from "../api/feudMarketplaceService";
+import { feudCancel, feudGetList, feudUpdate, feudDelete, gameLibraryGetById, gameLibraryList } from "../api/feudMarketplaceService";
 import { authenticationUserUpdateProfilePATCH } from "../api/authenticationService";
 import { feudGamingPlatformUploadPOST, feudGamingPlatformUserUpdateProfilePATCH } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
@@ -84,7 +84,6 @@ export default function Profile() {
   const [loadingFeuds, setLoadingFeuds] = useState(false);
   const [games, setGames] = useState([]);
   const [analyticsData, setAnalyticsData] = useState(null);
-  const [visitSummary, setVisitSummary] = useState([]);
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
   const [viewMode, setViewMode] = useState("monthly");
   const [error, setError] = useState(null);
@@ -248,12 +247,6 @@ export default function Profile() {
     }
     return storedPlayers;
   }, [analyticsData?.totalPlayers, user?.total_players]);
-  const totalVisitsDisplay = useMemo(() => {
-    if (visitSummary.length > 0) {
-      return visitSummary.reduce((sum, row) => sum + (Number(row.visits || row.count || 0)), 0);
-    }
-    return 0;
-  }, [visitSummary]);
 
   const renderRevenueTotals = useCallback(
     (totalsMap) => {
@@ -663,26 +656,6 @@ const completedFeudsDisplay = useMemo(() => {
           .sort()
           .map((k) => ({ period: k, label: weekMap[k].label, ...weekMap[k] }));
 
-        let visits = [];
-        try {
-          const resVisits = await feudGetVisitSummary({ user_id: user.id });
-          const rows = Array.isArray(resVisits) ? resVisits : resVisits?.items ?? [];
-          visits = rows.map((row) => {
-            const feudId = row.feud_id || row.id;
-            const visitsCount = Number(row.visits || row.count || 0);
-            const title =
-              merged.find((f) => Number(f.id) === Number(feudId))?.title ||
-              `Feud #${feudId || row.id || ""}`;
-            return { feud_id: feudId, visits: visitsCount, title };
-          });
-        } catch (visitError) {
-          // Silently handle visit summary errors - don't fail the whole analytics
-          console.warn("Failed to load visit summary:", visitError);
-          visits = [];
-        }
-
-        setVisitSummary(visits);
-
         if (!cancelled)
           setAnalyticsData({ totalFeuds, totalRevenue, totalPlayers, totalAds, byStatus, avgOriginalPrice, monthlySeries, weeklySeries });
       } catch (err) {
@@ -697,7 +670,6 @@ const completedFeudsDisplay = useMemo(() => {
       loadAnalytics();
     } else {
       setAnalyticsData(null);
-      setVisitSummary([]);
       loadFeuds();
     }
 
@@ -1008,7 +980,7 @@ const completedFeudsDisplay = useMemo(() => {
             {loadingAnalytics && <Loading />}
             {!loadingAnalytics && (
               <div className="space-y-6">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                   <div className="rounded-xl bg-white p-6 shadow-sm hover:shadow-md transition-shadow">
                     <div className="flex items-center justify-between">
                       <div>
@@ -1032,47 +1004,6 @@ const completedFeudsDisplay = useMemo(() => {
                         <div className="mt-3 text-3xl font-bold text-gray-900">{totalPlayersDisplay}</div>
                       </div>
                     </div>
-                  </div>
-                  <div className="rounded-xl bg-white p-6 shadow-sm hover:shadow-md transition-shadow">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Visits</div>
-                        <div className="mt-3 text-3xl font-bold text-gray-900">{totalVisitsDisplay}</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="rounded-xl bg-white p-6 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <div className="text-sm font-bold text-gray-900">FEUD visits</div>
-                    <div className="text-2xl font-bold text-gray-900">{totalVisitsDisplay}</div>
-                  </div>
-                  <div className="mt-1 text-xs text-gray-500">Total visits recorded across all your feuds.</div>
-                  <div className="mt-4">
-                    <div className="text-xs font-semibold uppercase tracking-wide text-gray-600 mb-2">By listing</div>
-                    {visitSummary.length === 0 ? (
-                      <div className="text-sm text-gray-500">No visit data yet.</div>
-                    ) : (
-                      <div className="overflow-x-auto">
-                        <table className="min-w-full divide-y divide-gray-200">
-                          <thead className="bg-gray-50">
-                            <tr>
-                              <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Feud</th>
-                              <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Visits</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-gray-100 bg-white">
-                            {visitSummary.map((row) => (
-                              <tr key={row.feud_id || row.title}>
-                                <td className="px-4 py-2 text-sm text-gray-900">{row.title || `Feud #${row.feud_id}`}</td>
-                                <td className="px-4 py-2 text-sm text-gray-900">{row.visits ?? row.count ?? 0}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
                   </div>
                 </div>
 
@@ -1147,7 +1078,7 @@ const completedFeudsDisplay = useMemo(() => {
 
             {!loadingAnalytics && !analyticsData && (
               <div className="space-y-6">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                   <div className="rounded-xl bg-white p-6 shadow-sm">
                     <div className="flex items-center justify-between">
                       <div>
@@ -1169,14 +1100,6 @@ const completedFeudsDisplay = useMemo(() => {
                       <div>
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Players</div>
                         <div className="mt-3 text-3xl font-bold text-gray-900">{totalPlayersDisplay}</div>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-white p-6 shadow-sm">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Visits</div>
-                        <div className="mt-3 text-3xl font-bold text-gray-900">{totalVisitsDisplay}</div>
                       </div>
                     </div>
                   </div>

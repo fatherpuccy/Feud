@@ -800,7 +800,7 @@ export default function Landing() {
                 </div>
 
                 <div className="flex-1 overflow-auto px-4 py-4 md:px-6 md:py-6 space-y-4 md:space-y-6">
-                  <div className="grid grid-cols-2 gap-2 md:gap-4 md:grid-cols-2 lg:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-2 md:gap-4 md:grid-cols-2 lg:grid-cols-3">
                     <div className="rounded-xl bg-white/5 p-4 md:p-6 shadow-sm border border-white/10">
                       <div className="flex items-center justify-between">
                         <div>
@@ -823,46 +823,6 @@ export default function Landing() {
                           <div className="text-xs font-semibold text-neutral-300 uppercase tracking-wide">Total Players</div>
                           <div className="mt-3 text-3xl font-bold text-white">89,140</div>
                         </div>
-                      </div>
-                    </div>
-                    <div className="rounded-xl bg-white/5 p-4 md:p-6 shadow-sm border border-white/10">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <div className="text-xs font-semibold text-neutral-300 uppercase tracking-wide">Total Visits</div>
-                          <div className="mt-3 text-3xl font-bold text-white">112,785</div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="rounded-xl bg-white/5 p-4 md:p-6 shadow-sm border border-white/10">
-                    <div className="flex items-center justify-between">
-                      <div className="text-sm font-bold text-white">FEUD visits</div>
-                      <div className="text-2xl font-bold text-white">112,785</div>
-                    </div>
-                    <div className="mt-1 text-xs text-neutral-300">Total visits recorded across all your feuds.</div>
-                    <div className="mt-4">
-                      <div className="text-xs font-semibold uppercase tracking-wide text-neutral-300 mb-2">By listing</div>
-                      <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/5">
-                        <div className="grid grid-cols-[2fr_1fr] bg-white/10 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-white/90">
-                          <span>Feud</span>
-                          <span className="text-right">Visits</span>
-                        </div>
-                        {[
-                          { title: "Carbon Framed Electric Bike", visits: 21347 },
-                          { title: "Carbon Framed Electric Bike", visits: 22891 },
-                          { title: "IPHONE 17 PRO", visits: 23456 },
-                          { title: "Lightweight Drone", visits: 22119 },
-                          { title: "Vintage Camera Lens", visits: 23172 },
-                        ].map((feud, idx) => (
-                          <div
-                            key={feud.title + idx}
-                            className="grid grid-cols-[2fr_1fr] items-center px-4 py-3 text-sm text-white border-t border-white/10"
-                          >
-                            <span>{feud.title}</span>
-                            <span className="text-right text-white/90">{feud.visits}</span>
-                          </div>
-                        ))}
                       </div>
                     </div>
                   </div>

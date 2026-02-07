@@ -23,67 +23,6 @@
                                    }
                    },
     "paths":  {
-                  "/feud/visit_summary":  {
-                                              "get":  {
-                                                          "operationId":  "Feud Gaming Platform/feud/visit_summary|GET",
-                                                          "summary":  "Get visit counts per feud for a seller",
-                                                          "description":  "Get visit counts per feud for a seller\n\u003cbr /\u003e\u003cbr /\u003e\n\u003cb\u003eAuthentication:\u003c/b\u003e required",
-                                                          "tags":  [
-                                                                       "feud"
-                                                                   ],
-                                                          "security":  [
-                                                                           {
-                                                                               "bearerAuth":  [
-
-                                                                                              ]
-                                                                           }
-                                                                       ],
-                                                          "parameters":  [
-                                                                             {
-                                                                                 "name":  "user_id",
-                                                                                 "in":  "query",
-                                                                                 "description":  "Seller user id",
-                                                                                 "required":  false,
-                                                                                 "schema":  {
-                                                                                                "type":  "integer",
-                                                                                                "format":  "int64",
-                                                                                                "default":  "0"
-                                                                                            }
-                                                                             }
-                                                                         ],
-                                                          "responses":  {
-                                                                            "200":  {
-                                                                                        "description":  "Success!",
-                                                                                        "content":  {
-                                                                                                        "application/json":  {
-                                                                                                                                 "schema":  {
-                                                                                                                                                "type":  "object",
-                                                                                                                                                "description":  ""
-                                                                                                                                            }
-                                                                                                                             }
-                                                                                                    }
-                                                                                    },
-                                                                            "400":  {
-                                                                                        "description":  "Input Error. Check the request payload for issues."
-                                                                                    },
-                                                                            "401":  {
-                                                                                        "description":  "Unauthorized"
-                                                                                    },
-                                                                            "403":  {
-                                                                                        "description":  "Access denied. Additional privileges are needed access the requested resource."
-                                                                                    },
-                                                                            "404":  {
-                                                                                        "description":  "Not Found. The requested resource does not exist."
-                                                                                    },
-                                                                            "429":  {
-                                                                                        "description":  "Rate Limited. Too many requests."
-                                                                                    },
-                                                                            "500":  {
-                                                                                        "description":  "Unexpected error"
-                                                                                    }
-                                                                        }
-                                                      }
-                                          },
                   "/feud/{feud_id}/attempt":  {
                                                   "post":  {
                                                                "operationId":  "Feud Gaming Platform/feud/{feud_id}/attempt|POST",
@@ -857,62 +796,6 @@
                                                                                     }
                                                                   }
                                                      },
-                  "/feud/{feud_id}/visit":  {
-                                                "post":  {
-                                                             "operationId":  "Feud Gaming Platform/feud/{feud_id}/visit|POST",
-                                                             "summary":  "Record a visit to a feud",
-                                                             "description":  "Record a visit to a feud\n\u003cbr /\u003e\u003cbr /\u003e\n\u003cb\u003eAuthentication:\u003c/b\u003e not required",
-                                                             "tags":  [
-                                                                          "feud"
-                                                                      ],
-                                                             "security":  [
-
-                                                                          ],
-                                                             "parameters":  [
-                                                                                {
-                                                                                    "name":  "feud_id",
-                                                                                    "in":  "path",
-                                                                                    "description":  "",
-                                                                                    "required":  true,
-                                                                                    "schema":  {
-                                                                                                   "type":  "integer",
-                                                                                                   "format":  "int64"
-                                                                                               }
-                                                                                }
-                                                                            ],
-                                                             "responses":  {
-                                                                               "200":  {
-                                                                                           "description":  "Success!",
-                                                                                           "content":  {
-                                                                                                           "application/json":  {
-                                                                                                                                    "schema":  {
-                                                                                                                                                   "type":  "object",
-                                                                                                                                                   "description":  ""
-                                                                                                                                               }
-                                                                                                                                }
-                                                                                                       }
-                                                                                       },
-                                                                               "400":  {
-                                                                                           "description":  "Input Error. Check the request payload for issues."
-                                                                                       },
-                                                                               "401":  {
-                                                                                           "description":  "Unauthorized"
-                                                                                       },
-                                                                               "403":  {
-                                                                                           "description":  "Access denied. Additional privileges are needed access the requested resource."
-                                                                                       },
-                                                                               "404":  {
-                                                                                           "description":  "Not Found. The requested resource does not exist."
-                                                                                       },
-                                                                               "429":  {
-                                                                                           "description":  "Rate Limited. Too many requests."
-                                                                                       },
-                                                                               "500":  {
-                                                                                           "description":  "Unexpected error"
-                                                                                       }
-                                                                           }
-                                                         }
-                                            },
                   "/feud/{feud_id}":  {
                                           "get":  {
                                                       "operationId":  "Feud Gaming Platform/feud/{feud_id}|GET",
