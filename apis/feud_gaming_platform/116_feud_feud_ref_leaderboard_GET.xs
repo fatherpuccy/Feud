@@ -19,7 +19,7 @@ query "feud/{feud_ref}/leaderboard" verb=GET {
     } as $feud
   
     db.query feud_entry {
-      where = $db.feud_entry.feud_id == $feud.id && $db.feud_entry.best_time_ms != null
+      where = $db.feud_entry.feud_id == $feud.id && $db.feud_entry.status == "paid" && $db.feud_entry.best_time_ms != null
       sort = {feud_entry.best_time_ms: "asc"}
       return = {
         type  : "list"

@@ -31,12 +31,7 @@ const formatTimeMs = (value) => {
   const n = Number(value);
   if (!Number.isFinite(n) || n <= 0) return "--";
   const seconds = n / 1000;
-  if (seconds >= 60) {
-    const minutes = Math.floor(seconds / 60);
-    const rem = seconds % 60;
-    return `${minutes}m ${rem.toFixed(2)}s`;
-  }
-  return `${seconds.toFixed(2)}s`;
+  return `${seconds.toFixed(3)}s`;
 };
 
 const isVideoAttachment = (attachment) => {
@@ -49,6 +44,84 @@ const resolveVideoUrl = (video) => {
   if (!video) return null;
   if (typeof video === "string") return resolveImageUrl(video);
   return resolveImageUrl(video?.url || video?.path);
+};
+
+const parseCompletionPayload = (payload) => {
+  if (payload == null) return { isComplete: false, timeMs: null };
+
+  if (typeof payload === "number") {
+    return {
+      isComplete: Number.isFinite(payload) && payload > 0,
+      timeMs: Number.isFinite(payload) && payload > 0 ? payload : null,
+    };
+  }
+
+  if (typeof payload === "string") {
+    const lower = payload.toLowerCase();
+    const hasCompleteSignal =
+      lower.includes("complete") ||
+      lower.includes("completed") ||
+      lower.includes("finish") ||
+      lower.includes("finished") ||
+      lower.includes("done");
+    const keyedTime = payload.match(/(?:time(?:_?ms)?|duration)\s*[:=]\s*([0-9]+(?:\.[0-9]+)?)/i);
+    if (keyedTime) {
+      const parsed = Number(keyedTime[1]);
+      return { isComplete: Number.isFinite(parsed) && parsed > 0, timeMs: Number.isFinite(parsed) && parsed > 0 ? parsed : null };
+    }
+    const numeric = Number(payload);
+    if (Number.isFinite(numeric) && numeric > 0) {
+      return { isComplete: true, timeMs: numeric };
+    }
+    return { isComplete: hasCompleteSignal, timeMs: null };
+  }
+
+  if (typeof payload === "object") {
+    const signal = String(payload.type || payload.event || payload.action || "").toLowerCase();
+    const isCompleteSignal =
+      signal.includes("complete") ||
+      signal.includes("completed") ||
+      signal.includes("finish") ||
+      signal.includes("finished") ||
+      signal.includes("done");
+
+    const direct = [
+      payload.timeMs,
+      payload.time_ms,
+      payload.duration,
+      payload.elapsedMs,
+      payload.elapsed_ms,
+      payload.totalTime,
+      payload.total_time,
+      payload.totalTimeMs,
+      payload.total_time_ms,
+      payload.time,
+      payload.score_time_ms,
+    ];
+    const nested = payload.data && typeof payload.data === "object"
+      ? [
+          payload.data.timeMs,
+          payload.data.time_ms,
+          payload.data.duration,
+          payload.data.elapsedMs,
+          payload.data.elapsed_ms,
+          payload.data.totalTime,
+          payload.data.total_time,
+          payload.data.totalTimeMs,
+          payload.data.total_time_ms,
+          payload.data.time,
+          payload.data.score_time_ms,
+        ]
+      : [];
+
+    const numeric = [...direct, ...nested].map((v) => Number(v)).find((v) => Number.isFinite(v) && v > 0);
+    return {
+      isComplete: isCompleteSignal || Number.isFinite(numeric),
+      timeMs: Number.isFinite(numeric) ? numeric : null,
+    };
+  }
+
+  return { isComplete: false, timeMs: null };
 };
 
 function CountdownTimer({ endTime }) {
@@ -389,41 +462,67 @@ export default function FeudPublic() {
 
   useEffect(() => {
     const handleGameMessage = async (event) => {
-      const timeMs = event.data?.timeMs || event.data?.time_ms || event.data?.time || event.data?.duration;
-      if (!Number.isFinite(timeMs) || timeMs <= 0) return;
+      const iframeWindow = gameFrameRef.current?.contentWindow;
+      if (iframeWindow && event.source !== iframeWindow) return;
 
-      const roundedTime = Math.round(timeMs);
+      const completion = parseCompletionPayload(event.data);
+      if (!completion.isComplete) return;
+
+      if (!Number.isFinite(completion.timeMs) || completion.timeMs <= 0) {
+        // Some games only emit a completion signal with no time payload.
+        setShowExitConfirm(false);
+        setPlayVisible(false);
+        return;
+      }
+
+      const roundedTime = Math.round(completion.timeMs);
 
       let isNewBest = false;
+      let scoreRecorded = false;
+      let resolvedBestTime = bestTimeMs;
 
       if (!isTestPlay) {
         // Submit attempt to backend (which keeps best time automatically)
         const playerId = registrationSummary?.player_id;
         if (playerId && feud?.id) {
           try {
-            await feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptPOST({
+            const submitRes = await feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptPOST({
               pathParams: { feud_id: feud.id, player_id: playerId },
               data: { time_ms: roundedTime },
             });
-          } catch (_) {
-            // Don't block the result modal if submission fails
-          }
-        }
+            scoreRecorded = true;
 
-        // Track best time locally — only update if this run is faster
-        isNewBest = bestTimeMs === null || roundedTime < bestTimeMs;
-        if (isNewBest) {
-          setBestTimeMs(roundedTime);
+            const serverBest = Number(submitRes?.best_time_ms);
+            const nextBest = Number.isFinite(serverBest) && serverBest > 0
+              ? Math.round(serverBest)
+              : roundedTime;
+            const priorBest = resolvedBestTime;
+            if (priorBest === null || nextBest < priorBest) {
+              resolvedBestTime = nextBest;
+              setBestTimeMs(nextBest);
+            }
+            isNewBest = roundedTime === nextBest && (priorBest === null || roundedTime < priorBest);
+
+            fetchLeaderboard(feud?.slug).catch(() => {});
+          } catch (_) {
+            // Don't block the result modal if submission fails.
+            // Keep previous best and mark this run as not recorded.
+          }
         }
       }
 
       const playerRank = leaderboard.findIndex((p) => p.id === registrationSummary?.player_id) + 1;
-      
+
+      // Always close the game overlay once a run is completed.
+      setShowExitConfirm(false);
+      setPlayVisible(false);
+
       setGameResult({
         completionTime: roundedTime,
-        bestTime: isNewBest ? roundedTime : bestTimeMs,
+        bestTime: resolvedBestTime,
         isNewBest,
         isTestRun: isTestPlay,
+        isRecorded: scoreRecorded,
         rank: playerRank > 0 ? playerRank : null,
         username: registrationSummary?.username,
       });
@@ -432,7 +531,7 @@ export default function FeudPublic() {
 
     window.addEventListener("message", handleGameMessage);
     return () => window.removeEventListener("message", handleGameMessage);
-  }, [leaderboard, registrationSummary, feud?.id, bestTimeMs, isTestPlay]);
+  }, [leaderboard, registrationSummary, feud?.id, feud?.slug, bestTimeMs, isTestPlay, fetchLeaderboard]);
 
   const mediaItems = useMemo(() => {
     const items = feud?.item_media;
@@ -656,6 +755,13 @@ export default function FeudPublic() {
     setBestTimeMs(null);
   };
 
+  const closeGameWindow = useCallback(() => {
+    setShowExitConfirm(false);
+    setShowGameResult(false);
+    setPlayVisible(false);
+    setIsTestPlay(false);
+  }, []);
+
   const handleReturningAccessSubmit = async (e) => {
     e && e.preventDefault();
     setReturningError(null);
@@ -722,15 +828,21 @@ export default function FeudPublic() {
     }
   };
 
-  const handleNextImage = (e) => {
+  const handleNextImage = useCallback((e) => {
     e?.stopPropagation();
-    setCurrentImageIndex((prev) => (prev + 1) % mediaItems.length);
-  };
+    setCurrentImageIndex((prev) => {
+      if (!mediaItems.length) return 0;
+      return (prev + 1) % mediaItems.length;
+    });
+  }, [mediaItems.length]);
 
-  const handlePrevImage = (e) => {
+  const handlePrevImage = useCallback((e) => {
     e?.stopPropagation();
-    setCurrentImageIndex((prev) => (prev === 0 ? mediaItems.length - 1 : prev - 1));
-  };
+    setCurrentImageIndex((prev) => {
+      if (!mediaItems.length) return 0;
+      return prev === 0 ? mediaItems.length - 1 : prev - 1;
+    });
+  }, [mediaItems.length]);
   
   useEffect(() => {
     if (!fullscreenOpen) return undefined;
@@ -741,7 +853,7 @@ export default function FeudPublic() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [fullscreenOpen]);
+  }, [fullscreenOpen, handleNextImage, handlePrevImage]);
   
   const currentMedia = mediaItems[currentImageIndex];
   const dominantColor = useDominantColor(currentMedia?.isVideo ? null : currentMedia?.url);
@@ -786,7 +898,7 @@ export default function FeudPublic() {
       <div className="relative z-10 flex flex-col min-h-screen">
         
         {/* Navigation */}
-        <header className="sticky top-0 z-50 w-full backdrop-blur-xl border-b border-white/[0.06]" style={{ backgroundColor: dominantColor ? `rgba(${dominantColor.r * 0.15}, ${dominantColor.g * 0.15}, ${dominantColor.b * 0.15}, 0.8)` : 'rgba(5, 5, 5, 0.8)' }}>
+        <header className="sticky top-0 z-50 w-full backdrop-blur-xl border-b border-white/[0.06] relative" style={{ backgroundColor: dominantColor ? `rgba(${dominantColor.r * 0.15}, ${dominantColor.g * 0.15}, ${dominantColor.b * 0.15}, 0.8)` : 'rgba(5, 5, 5, 0.8)' }}>
            <div className="max-w-screen-2xl mx-auto px-6 h-20 flex items-center justify-between">
              <div className="flex items-center gap-4">
                <a href="/" className="block group">
@@ -795,12 +907,6 @@ export default function FeudPublic() {
                <div className="h-4 w-px bg-white/10 hidden sm:block" />
                <span className="text-xs font-medium tracking-[0.2em] text-white/40 uppercase hidden sm:block">Official Event</span>
              </div>
-             {/* Countdown Timer */}
-             {feud?.end_time && (
-               <div className="flex-1 flex justify-center">
-                 <CountdownTimer endTime={feud.end_time} />
-               </div>
-             )}
              <div className="flex items-center gap-6">
                 {feud?.status === 'active' && (
                   <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.03] border border-white/5">
@@ -813,13 +919,12 @@ export default function FeudPublic() {
                 )}
              </div>
            </div>
+           {feud?.end_time && (
+             <div className="pointer-events-none absolute inset-0 flex items-center justify-center select-none">
+               <CountdownTimer endTime={feud.end_time} />
+             </div>
+           )}
           </header>
-          {/* Timer absolutely centered in header */}
-          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex justify-center items-center pointer-events-none select-none">
-            {feud?.end_time && (
-              <CountdownTimer endTime={feud.end_time} />
-            )}
-          </div>
 
 
 
@@ -1652,7 +1757,11 @@ export default function FeudPublic() {
               
               {gameResult.isTestRun ? (
                 <div className="text-xs uppercase tracking-widest text-white/40 mb-4">
-                  Test run only — score not recorded
+                  Test run only - score not recorded
+                </div>
+              ) : gameResult.isRecorded === false ? (
+                <div className="text-xs uppercase tracking-widest text-white/40 mb-4">
+                  Run completed - score not recorded
                 </div>
               ) : gameResult.isNewBest ? (
                 <div className="inline-block px-4 py-1 bg-emerald-500/20 border border-emerald-500/30 rounded-full text-xs uppercase tracking-widest text-emerald-400 mb-4">
@@ -1673,14 +1782,12 @@ export default function FeudPublic() {
               <div className="grid gap-3">
                  <button 
                     onClick={() => {
-                        setShowGameResult(false);
-                    setIsTestPlay(false);
-                        setPlayVisible(false); // Close game to see leaderboard
-                        fetchLeaderboard(); // Update leaderboard
+                        closeGameWindow();
+                        fetchLeaderboard();
                     }}
                     className="w-full py-4 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors"
                  >
-                    View Leaderboard
+                    OK
                  </button>
                   {registrationSummary?.attempts_available > 0 && (
                     <button 

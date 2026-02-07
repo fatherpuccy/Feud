@@ -84,6 +84,23 @@ let currentLevel = 1;
 const maxLevels = 10;
 const gameStartTimestamp = performance.now();
 let stopGlobalTimer = false;
+let completionPosted = false;
+
+const postCompletionToParent = (timeMs) => {
+  if (completionPosted) return;
+  completionPosted = true;
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage(
+      {
+        type: "feud_game_complete",
+        game: "tilt-maze",
+        time_ms: timeMs,
+        timeMs: timeMs,
+      },
+      "*"
+    );
+  }
+};
 
 const mulberry32 = (seed) => {
   return function () {
@@ -694,6 +711,7 @@ function main(timestamp) {
       const centiseconds = Math.floor((totalTime % 1000) / 10);
       const ms = centiseconds.toString().padStart(2, '0');
       alert(`🎉 Congratulations! You finished all ${maxLevels} levels!\n\nTotal Time: ${seconds}.${ms} seconds`);
+      postCompletionToParent(totalTime);
       noteElement.innerHTML = `Congrats, you did it! All ${maxLevels} levels finished in ${seconds}.${ms} seconds!`;
       noteElement.style.opacity = 1;
     }

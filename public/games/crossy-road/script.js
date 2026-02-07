@@ -16,6 +16,23 @@ let timerInterval = null;
 let timerStartTime = null;
 // 🔥 new flag so timer only starts once per full game
 let hasGameStarted = false;
+let completionPosted = false;
+
+function postCompletionToParent(timeMs) {
+  if (completionPosted) return;
+  completionPosted = true;
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage(
+      {
+        type: "feud_game_complete",
+        game: "crossy-road",
+        time_ms: timeMs,
+        timeMs: timeMs
+      },
+      "*"
+    );
+  }
+}
 
 function startTimer() {
   if (timerInterval) {
@@ -504,6 +521,7 @@ scene.add(backLight);
 function initaliseValues() {
   // reset seed so the world is identical every time
   seed = 4;
+  completionPosted = false;
 
   gameOver = false;
   endDOM.style.visibility = "hidden";
@@ -730,6 +748,10 @@ function animate(timestamp) {
           if (currentLane >= 210) {
             gameOver = true;
             stopTimer();
+            if (timerStartTime != null) {
+              const totalTime = performance.now() - timerStartTime;
+              postCompletionToParent(totalTime);
+            }
             endDOM.style.visibility = "visible";
           }
           break;

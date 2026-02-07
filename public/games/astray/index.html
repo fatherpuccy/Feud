@@ -25,6 +25,23 @@
     // Timer variables
     var startTime, timerInterval;
     var gameActive = false;
+    var completionPosted = false;
+
+    function postCompletionToParent(timeMs) {
+      if (completionPosted) return;
+      completionPosted = true;
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(
+          {
+            type: "feud_game_complete",
+            game: "astray",
+            time_ms: timeMs,
+            timeMs: timeMs
+          },
+          "*"
+        );
+      }
+    }
 
     // Box2D shortcuts
     var b2World = Box2D.Dynamics.b2World,
@@ -217,6 +234,7 @@
               const milliseconds = Math.floor((totalTime % 1000) / 10);
               const ms = milliseconds.toString().padStart(2, '0');
               alert(`🎉 Congratulations! You finished all ${maxLevels} levels!\n\nTotal Time: ${seconds}.${ms} seconds`);
+              postCompletionToParent(totalTime);
               window.close();
               return;
             }
