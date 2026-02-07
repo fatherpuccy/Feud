@@ -2,11 +2,11 @@
 import { useEffect, useState, useRef, useCallback, memo } from "react";
 import { Link } from "react-router-dom";
 // Landing page hero and sections
-import { AnimatePresence, motion, useAnimation } from "framer-motion";
+import { AnimatePresence, motion, useAnimation, useScroll, useTransform } from "framer-motion";
 import {
   ArrowUpRight,
+  Check,
   DollarSign,
-  Trophy,
   ShieldCheck,
   Plus,
   Minus,
@@ -14,14 +14,20 @@ import {
   Lock,
   Sparkles,
   PlusCircle,
-  User,
-  Mail,
-  Info,
-  LogOut,
+  X,
 } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "../components/ui/accordion";
-import { Footer } from "../components/ui/footer";
 import { Button } from "../components/ui/button";
+import {
+  Stepper,
+  StepperDescription,
+  StepperIndicator,
+  StepperItem,
+  StepperNav,
+  StepperSeparator,
+  StepperTitle,
+  StepperTrigger,
+} from "../components/ui/stepper";
 import { cn } from "../lib/utils";
 
 const ButtonColorful = ({ className, label = "Explore Components", ...props }) => (
@@ -671,6 +677,442 @@ function AnimatedProductHero() {
   );
 }
 
+const ContainerScroll = ({ titleComponent, children }) => {
+  const containerRef = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+  });
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth <= 768);
+    };
+
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+
+    return () => {
+      window.removeEventListener("resize", checkMobile);
+    };
+  }, []);
+
+  const scaleDimensions = isMobile ? [0.7, 0.9] : [1.05, 1];
+  const rotate = useTransform(scrollYProgress, [0, 1], [20, 0]);
+  const scale = useTransform(scrollYProgress, [0, 1], scaleDimensions);
+  const translate = useTransform(scrollYProgress, [0, 1], [0, -100]);
+
+  return (
+    <div
+      ref={containerRef}
+      className="min-h-[60rem] md:min-h-[80rem] flex items-start justify-center relative p-2 md:p-20"
+    >
+      <div
+        className="py-6 md:py-24 w-full relative"
+        style={{
+          perspective: "1000px",
+        }}
+      >
+        <ContainerScrollHeader translate={translate} titleComponent={titleComponent} />
+        <ContainerScrollCard rotate={rotate} scale={scale}>
+          {children}
+        </ContainerScrollCard>
+      </div>
+    </div>
+  );
+};
+
+const ContainerScrollHeader = ({ translate, titleComponent }) => (
+  <motion.div
+    style={{
+      translateY: translate,
+    }}
+    className="max-w-5xl mx-auto text-center"
+  >
+    {titleComponent}
+  </motion.div>
+);
+
+const ContainerScrollCard = ({ rotate, scale, children }) => (
+  <motion.div
+    style={{
+      rotateX: rotate,
+      scale,
+      boxShadow:
+        "0 0 #0000004d, 0 9px 20px #0000004a, 0 37px 37px #00000042, 0 84px 50px #00000026, 0 149px 60px #0000000a, 0 233px 65px #00000003",
+    }}
+    className="max-w-5xl -mt-12 mx-auto w-full border-4 border-[#6C6C6C] p-2 md:p-6 bg-[#222222] rounded-[30px] shadow-2xl"
+  >
+    <div className="w-full overflow-hidden rounded-2xl bg-gray-100 dark:bg-zinc-900 md:rounded-2xl md:p-4">
+      {children}
+    </div>
+  </motion.div>
+);
+
+function CreateFeudStepOneSection() {
+  const steps = [
+    { id: 1, label: "Listing", description: "Item details + media" },
+    { id: 2, label: "Game selection", description: "Choose a game" },
+    { id: 3, label: "Schedule & entry fee", description: "Set timing + fee" },
+  ];
+  const imageInputRef = useRef(null);
+  const videoInputRef = useRef(null);
+  const itemSpecificIdRef = useRef(1);
+
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [itemSpecifics, setItemSpecifics] = useState([{ id: 1, label: "", value: "" }]);
+  const [imagePreviews, setImagePreviews] = useState([]);
+  const [videoPreviews, setVideoPreviews] = useState([]);
+
+  const addItemSpecific = useCallback(() => {
+    itemSpecificIdRef.current += 1;
+    setItemSpecifics((prev) => [...prev, { id: itemSpecificIdRef.current, label: "", value: "" }]);
+  }, []);
+
+  const updateItemSpecific = useCallback((index, key, value) => {
+    setItemSpecifics((prev) =>
+      prev.map((item, itemIndex) => (itemIndex === index ? { ...item, [key]: value } : item))
+    );
+  }, []);
+
+  const removeItemSpecific = useCallback((index) => {
+    setItemSpecifics((prev) => {
+      if (prev.length === 1) return prev;
+      return prev.filter((_, itemIndex) => itemIndex !== index);
+    });
+  }, []);
+
+  const handleImageFiles = useCallback((event) => {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
+
+    const next = files.map((file, index) => ({
+      id: `image-${Date.now()}-${index}`,
+      file,
+      url: URL.createObjectURL(file),
+    }));
+
+    setImagePreviews((prev) => [...prev, ...next]);
+    event.target.value = "";
+  }, []);
+
+  const handleVideoFiles = useCallback((event) => {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
+
+    const next = files.map((file, index) => ({
+      id: `video-${Date.now()}-${index}`,
+      file,
+      url: URL.createObjectURL(file),
+    }));
+
+    setVideoPreviews((prev) => [...prev, ...next]);
+    event.target.value = "";
+  }, []);
+
+  const removeImage = useCallback((index) => {
+    setImagePreviews((prev) => {
+      const target = prev[index];
+      if (target?.url) URL.revokeObjectURL(target.url);
+      return prev.filter((_, itemIndex) => itemIndex !== index);
+    });
+  }, []);
+
+  const removeVideo = useCallback((index) => {
+    setVideoPreviews((prev) => {
+      const target = prev[index];
+      if (target?.url) URL.revokeObjectURL(target.url);
+      return prev.filter((_, itemIndex) => itemIndex !== index);
+    });
+  }, []);
+
+  useEffect(
+    () => () => {
+      imagePreviews.forEach((preview) => {
+        if (preview?.url) URL.revokeObjectURL(preview.url);
+      });
+    },
+    [imagePreviews]
+  );
+
+  useEffect(
+    () => () => {
+      videoPreviews.forEach((preview) => {
+        if (preview?.url) URL.revokeObjectURL(preview.url);
+      });
+    },
+    [videoPreviews]
+  );
+
+  return (
+    <section
+      className="relative w-full bg-white py-16 sm:py-24"
+      style={{ fontFamily: "'Inter', sans-serif" }}
+    >
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mt-8 grid gap-10 lg:grid-cols-[260px_minmax(0,1fr)]">
+          <div>
+            <div className="lg:hidden">
+              <Stepper orientation="horizontal" value={1} className="w-full">
+                <StepperNav className="w-full gap-1 items-start">
+                  {steps.map((item, index) => {
+                    const stepNumber = index + 1;
+                    const isCompleted = stepNumber < 1;
+                    const isDisabled = stepNumber > 1;
+
+                    return (
+                      <StepperItem
+                        key={`mobile-${item.id}`}
+                        step={stepNumber}
+                        completed={isCompleted}
+                        disabled={isDisabled}
+                        className="items-center"
+                      >
+                        <StepperTrigger className="flex-col items-center gap-1 rounded-lg px-1 py-1 min-w-0">
+                          <StepperIndicator className="size-5 bg-white text-[10px] text-gray-500 data-[state=active]:bg-neutral-900 data-[state=active]:text-white data-[state=completed]:bg-emerald-500 data-[state=completed]:text-white">
+                            {isCompleted ? <Check className="h-3 w-3" /> : stepNumber}
+                          </StepperIndicator>
+                          <div className="space-y-0.5 min-w-0 text-center">
+                            <StepperTitle className="text-[11px] leading-tight text-gray-900 data-[state=inactive]:text-gray-700 data-[state=completed]:text-gray-900">
+                              {item.label}
+                            </StepperTitle>
+                            <StepperDescription className="text-[10px] leading-tight text-gray-500">
+                              {item.description}
+                            </StepperDescription>
+                          </div>
+                        </StepperTrigger>
+                        {index < steps.length - 1 && (
+                          <StepperSeparator className="mx-1 data-[state=active]:bg-emerald-500 data-[state=completed]:bg-emerald-500 data-[state=inactive]:bg-white" />
+                        )}
+                      </StepperItem>
+                    );
+                  })}
+                </StepperNav>
+              </Stepper>
+            </div>
+
+            <div className="hidden lg:block">
+              <Stepper orientation="vertical" value={1} className="sticky top-24">
+                <StepperNav className="gap-7">
+                  {steps.map((item, index) => {
+                    const stepNumber = index + 1;
+                    const isCompleted = stepNumber < 1;
+                    const isDisabled = stepNumber > 1;
+
+                    return (
+                      <StepperItem
+                        key={item.id}
+                        step={stepNumber}
+                        completed={isCompleted}
+                        disabled={isDisabled}
+                        className="items-start"
+                      >
+                        <StepperTrigger className="items-start gap-3">
+                          <StepperIndicator className="bg-white text-gray-500 data-[state=active]:bg-neutral-900 data-[state=active]:text-white data-[state=completed]:bg-emerald-500 data-[state=completed]:text-white">
+                            {isCompleted ? <Check className="h-4 w-4" /> : stepNumber}
+                          </StepperIndicator>
+                          <div className="space-y-1">
+                            <StepperTitle className="text-gray-900 data-[state=inactive]:text-gray-700 data-[state=completed]:text-gray-900">
+                              {item.label}
+                            </StepperTitle>
+                            <StepperDescription className="text-gray-500">{item.description}</StepperDescription>
+                          </div>
+                        </StepperTrigger>
+                        {index < steps.length - 1 && (
+                          <StepperSeparator className="ml-[11px] data-[state=active]:bg-emerald-500 data-[state=completed]:bg-emerald-500 data-[state=inactive]:bg-white" />
+                        )}
+                      </StepperItem>
+                    );
+                  })}
+                </StepperNav>
+              </Stepper>
+            </div>
+          </div>
+
+          <div>
+            <h1 className="mt-2 flex items-center gap-3 text-3xl font-bold text-orange-600">
+              <span>Create a</span>
+              <img src="/feud-logo.png" alt="Feud" className="h-24 w-auto" />
+            </h1>
+            <p className="mt-2 text-sm text-gray-600">
+              Complete each step to publish your Feud. All listing details and media are required before you can choose a game.
+            </p>
+
+            <div className="mt-8 rounded-2xl bg-white p-5 sm:p-6 lg:p-8">
+              <div className="space-y-6">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Item title</label>
+                  <input
+                    value={title}
+                    onChange={(event) => setTitle(event.target.value)}
+                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                    placeholder="PlayStation 5 bundle"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Item description</label>
+                  <textarea
+                    value={description}
+                    onChange={(event) => setDescription(event.target.value)}
+                    placeholder="Describe condition, included items, and delivery details."
+                    className="mt-2 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                    rows={6}
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label className="block text-sm font-medium text-gray-700">Item specifics</label>
+                    <button
+                      type="button"
+                      onClick={addItemSpecific}
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full text-orange-600 hover:bg-orange-50"
+                      aria-label="Add another item specific"
+                    >
+                      <PlusCircle className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <div className="mt-3 space-y-3">
+                    {itemSpecifics.map((item, index) => (
+                      <div key={item.id} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+                        <input
+                          value={item.label}
+                          onChange={(event) => updateItemSpecific(index, "label", event.target.value)}
+                          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                          placeholder="Condition"
+                        />
+                        <input
+                          value={item.value}
+                          onChange={(event) => updateItemSpecific(index, "value", event.target.value)}
+                          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+                          placeholder="Like new"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeItemSpecific(index)}
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 disabled:opacity-40"
+                          disabled={itemSpecifics.length === 1}
+                          aria-label="Remove item specific"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Item photos</label>
+                  <div className="mt-2 rounded-md border border-gray-300 px-3 py-6">
+                    <div className="flex flex-col items-center justify-center gap-3 text-center">
+                      <button
+                        type="button"
+                        onClick={() => imageInputRef.current?.click()}
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-orange-500 text-white shadow-sm hover:bg-orange-600"
+                        aria-label="Add pictures"
+                      >
+                        <PlusCircle className="h-5 w-5" />
+                      </button>
+                      <p className="text-xs text-gray-500">PNG, JPG, or GIF. At least one image is required.</p>
+                    </div>
+                    <input
+                      ref={imageInputRef}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={handleImageFiles}
+                      className="hidden"
+                    />
+                    {imagePreviews.length > 0 && (
+                      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        {imagePreviews.map((preview, index) => (
+                          <div key={preview.id} className="relative overflow-hidden rounded-lg border border-gray-200">
+                            <img src={preview.url} alt={preview.file.name} className="h-24 w-full object-cover" />
+                            <button
+                              type="button"
+                              onClick={() => removeImage(index)}
+                              className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-gray-600 shadow hover:bg-white"
+                              aria-label={`Remove ${preview.file.name}`}
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Item videos</label>
+                  <div className="mt-2 rounded-md border border-gray-300 px-3 py-6">
+                    <div className="flex flex-col items-center justify-center gap-3 text-center">
+                      <button
+                        type="button"
+                        onClick={() => videoInputRef.current?.click()}
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-orange-200 text-orange-600 hover:bg-orange-50"
+                        aria-label="Add videos"
+                      >
+                        <PlusCircle className="h-5 w-5" />
+                      </button>
+                      <p className="text-xs text-gray-500">MP4 or MOV (optional).</p>
+                    </div>
+                    <input
+                      ref={videoInputRef}
+                      type="file"
+                      accept="video/*"
+                      multiple
+                      onChange={handleVideoFiles}
+                      className="hidden"
+                    />
+                    {videoPreviews.length > 0 && (
+                      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                        {videoPreviews.map((preview, index) => (
+                          <div key={preview.id} className="relative overflow-hidden rounded-lg border border-gray-200">
+                            <video
+                              src={preview.url}
+                              className="h-28 w-full object-cover"
+                              muted
+                              playsInline
+                              loop
+                              autoPlay
+                              controls
+                              preload="metadata"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeVideo(index)}
+                              className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-gray-600 shadow hover:bg-white"
+                              aria-label={`Remove ${preview.file.name}`}
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end">
+                  <Link
+                    to="/signup"
+                    className="inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600"
+                  >
+                    Next
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Landing() {
   const [isDarkMode, setIsDarkMode] = useState(false);
 
@@ -700,6 +1142,33 @@ export default function Landing() {
 
       <div className="relative z-10">
         <AnimatedProductHero />
+        <section className="relative bg-white">
+          <ContainerScroll
+            titleComponent={
+              <>
+                <h2 className="mt-4 text-4xl sm:text-5xl lg:text-7xl font-semibold tracking-tight text-neutral-900">
+                  <span className="text-neutral-900">Turn Your Product Into a</span>
+                  <br />
+                  <motion.span
+                    className="inline-block bg-gradient-to-r from-orange-500 via-amber-400 to-orange-500 bg-clip-text text-transparent"
+                    style={{ backgroundSize: "200% 200%" }}
+                    animate={{ backgroundPosition: ["0% 50%", "100% 50%", "0% 50%"] }}
+                    transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
+                  >
+                    High-Engagement FEUD.
+                  </motion.span>
+                </h2>
+              </>
+            }
+          >
+            <img
+              src="/images/FULLPAGESCREENFP.png"
+              alt="FEUD platform preview"
+              className="block h-auto w-full bg-neutral-900"
+              loading="lazy"
+            />
+          </ContainerScroll>
+        </section>
         <motion.section
         className="relative overflow-hidden bg-neutral-950 py-16 md:py-28"
         style={{ fontFamily: "'Inter', sans-serif" }}
@@ -715,210 +1184,16 @@ export default function Landing() {
             </p>
           </div>
 
-          <div className="relative rounded-[28px] bg-black/20 md:border md:border-white/10 md:shadow-[0_30px_120px_-40px_rgba(0,0,0,0.35)] overflow-hidden">
+          <div className="relative mt-2 rounded-[28px] overflow-hidden border border-white/10 bg-black/20 md:shadow-[0_30px_120px_-40px_rgba(0,0,0,0.35)]">
+            <img
+              src="/images/DASHBOARDMOCKUP.png"
+              alt="FEUD seller dashboard analytics mockup"
+              className="block w-full h-auto"
+              loading="lazy"
+            />
+          </div>
 
-            <div className="relative grid min-h-0 md:min-h-[520px] lg:min-h-[560px] grid-cols-[78px_1fr] md:grid-cols-[110px_1fr] gap-0 md:border md:border-white/10 rounded-[24px] bg-black/20 text-white scale-[0.85] origin-top md:scale-100 w-[125%] -ml-[12.5%] md:w-full md:ml-0 overflow-hidden">
-              {/* Sidebar */}
-              <div className="flex w-full min-w-[78px] max-w-[100px] md:min-w-[110px] md:max-w-[130px] flex-col items-center border-b md:border-b-0 md:border-r border-white/10 bg-black/40">
-                <div className="flex items-center justify-center px-5 py-5 border-b border-white/10">
-                  <img src="/favicon.ico" alt="Feud icon" className="h-10 w-10" />
-                </div>
-                <div className="flex-1 overflow-hidden">
-                  <ul className="space-y-2 px-2 py-3 text-[0.68rem] md:px-2 md:py-4 md:text-xs text-neutral-300">
-                    {[
-                      { label: "Create", icon: PlusCircle },
-                      { label: "Profile", icon: User },
-                      { label: "Winners", icon: Trophy },
-                      { label: "Contact", icon: Mail },
-                      { label: "Disclaimer", icon: Info },
-                    ].map((item) => (
-                    <li
-                      key={item.label}
-                      className={cn(
-                        "flex flex-col items-center gap-2 rounded-xl px-2 py-2 transition text-center",
-                        "hover:bg-white/5 text-white"
-                      )}
-                    >
-                      <div className="flex h-8 w-8 md:h-10 md:w-10 items-center justify-center">
-                        <item.icon className="h-5 w-5" />
-                      </div>
-                        <span className="font-semibold leading-tight">{item.label}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="border-t border-white/10 px-2 py-4 w-full">
-                  <button
-                    type="button"
-                    className="flex w-full flex-col items-center gap-2 rounded-xl px-2 py-3 text-xs font-semibold text-neutral-200 hover:bg-white/5 transition text-center"
-                  >
-                    <div className="flex h-9 w-9 md:h-10 md:w-10 items-center justify-center">
-                      <LogOut className="h-5 w-5" />
-                    </div>
-                    <span>Log out</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Content */}
-              <div className="relative flex flex-col bg-black/10 text-white">
-                <div className="border-b border-white/10 bg-black/30 px-4 py-4 md:px-6 md:py-6">
-                  <div className="flex items-center justify-between gap-6">
-                    <div className="flex items-center gap-4">
-                      <div className="h-14 w-14 md:h-16 md:w-16 rounded-full overflow-hidden border-2 border-orange-200/80 bg-white/10 shadow-md">
-                        <img src="/images/avatar.jpeg" alt="@seller" className="h-full w-full object-cover" />
-                      </div>
-                      <div>
-                        <div className="text-xl md:text-2xl font-bold text-white">@fatherpuccy</div>
-                        <div className="mt-1 text-xs md:text-sm text-neutral-300">Seller Dashboard</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 md:mt-6 flex items-center gap-1 border-b border-white/15 overflow-x-auto">
-                    {[
-                      { id: "active", label: "Active" },
-                      { id: "closed", label: "Closed" },
-                      { id: "analytics", label: "Analytics" },
-                    ].map((tab) => {
-                      const isActive = tab.id === "analytics";
-                      return (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          className={`px-4 py-3 text-sm font-semibold transition-all border-b-2 ${
-                            isActive
-                              ? "border-orange-400 text-orange-300"
-                              : "border-transparent text-neutral-400 hover:text-white"
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="flex-1 overflow-auto px-4 py-4 md:px-6 md:py-6 space-y-4 md:space-y-6">
-                  <div className="grid grid-cols-2 gap-2 md:gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    <div className="rounded-xl bg-white/5 p-4 md:p-6 shadow-sm border border-white/10">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <div className="text-xs font-semibold text-neutral-300 uppercase tracking-wide">Total FEUDs</div>
-                          <div className="mt-3 text-3xl font-bold text-white">235</div>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="rounded-xl bg-white/5 p-4 md:p-6 shadow-sm border border-white/10">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <div className="text-xs font-semibold text-neutral-300 uppercase tracking-wide">Net Revenue</div>
-                          <div className="mt-3 text-2xl md:text-3xl font-bold text-white text-right">$1,337,620</div>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="rounded-xl bg-white/5 p-4 md:p-6 shadow-sm border border-white/10">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <div className="text-xs font-semibold text-neutral-300 uppercase tracking-wide">Total Players</div>
-                          <div className="mt-3 text-3xl font-bold text-white">89,140</div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 p-6 shadow-sm">
-                    <div className="flex items-center gap-4">
-                      <div className="text-sm font-semibold text-white">View Period</div>
-                      <div className="flex items-center gap-2">
-                        <button className="rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold text-white">Monthly</button>
-                        <button className="rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold text-white">Weekly</button>
-                      </div>
-                    </div>
-                    {/* Break-even display removed (no analytics data) */}
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                    <div className="rounded-xl border border-white/10 bg-white/5 p-6 shadow-sm">
-                      <div className="mb-4">
-                        <div className="text-sm font-bold text-white">Revenue Over Time</div>
-                        <div className="text-xs text-neutral-300">Demo trend (mock data)</div>
-                      </div>
-                      <div className="h-48 w-full">
-                        <svg viewBox="0 0 320 160" className="h-full w-full">
-                          <defs>
-                            <linearGradient id="revGradient" x1="0" x2="0" y1="0" y2="1">
-                              <stop offset="0%" stopColor="#fb923c" stopOpacity="0.35" />
-                              <stop offset="100%" stopColor="#fb923c" stopOpacity="0" />
-                            </linearGradient>
-                          </defs>
-                          <path
-                            d="M10 120 Q 50 60, 90 90 T 170 70 T 250 110 T 310 60"
-                            fill="none"
-                            stroke="#fb923c"
-                            strokeWidth="3"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                          <path
-                            d="M10 120 Q 50 60, 90 90 T 170 70 T 250 110 T 310 60 L 310 160 L 10 160 Z"
-                            fill="url(#revGradient)"
-                            stroke="none"
-                          />
-                        </svg>
-                      </div>
-                    </div>
-
-                    <div className="rounded-xl border border-white/10 bg-white/5 p-6 shadow-sm">
-                      <div className="mb-4">
-                        <div className="text-sm font-bold text-white">Players per Period</div>
-                        <div className="text-xs text-neutral-300">Demo breakdown (mock data)</div>
-                      </div>
-                      <div className="h-48 w-full">
-                        <svg viewBox="0 0 320 160" className="h-full w-full">
-                          <defs>
-                            <linearGradient id="playerGradient" x1="0" x2="0" y1="0" y2="1">
-                              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.35" />
-                              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
-                            </linearGradient>
-                          </defs>
-                          <path
-                            d="M10 130 Q 60 80, 110 95 T 190 70 T 250 100 T 310 85"
-                            fill="none"
-                            stroke="#38bdf8"
-                            strokeWidth="3"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                          <path
-                            d="M10 130 Q 60 80, 110 95 T 190 70 T 250 100 T 310 85 L 310 160 L 10 160 Z"
-                            fill="url(#playerGradient)"
-                            stroke="none"
-                          />
-                        </svg>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                    <div className="rounded-xl bg-white/5 p-6 shadow-sm border border-white/10">
-                      <div className="text-xs font-semibold text-white/80 uppercase tracking-wide">Avg Profit per FEUD</div>
-                      <div className="mt-3 text-2xl font-bold text-white">$15,456.00</div>
-                    </div>
-                    <div className="rounded-xl bg-white/5 p-6 shadow-sm border border-white/10">
-                      <div className="text-xs font-semibold text-white/80 uppercase tracking-wide">Avg Players per FEUD</div>
-                      <div className="mt-3 text-2xl font-bold text-white">2,589</div>
-                    </div>
-                    <div className="rounded-xl bg-white/5 p-6 shadow-sm border border-white/10">
-                      <div className="text-xs font-semibold text-white/80 uppercase tracking-wide">FEUDs Completed</div>
-                      <div className="mt-3 text-2xl font-bold text-white">201</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="relative mt-10 grid grid-cols-1 gap-6 text-sm text-neutral-200 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="relative mt-10 grid grid-cols-1 gap-6 text-sm text-neutral-200 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 { icon: Sparkles, title: "Fast", text: "Launch, track, and manage FEUDs without friction from setup to payout" },
                 { icon: ShieldCheck, title: "Powerful", text: "Get clear insights on FEUD volume, revenue per FEUD, players, and traffic" },
@@ -937,7 +1212,6 @@ export default function Landing() {
               ))}
             </div>
           </div>
-        </div>
       </motion.section>
 
 
@@ -1046,22 +1320,10 @@ export default function Landing() {
         </div>
       </motion.section>
 
+      <CreateFeudStepOneSection />
+
 
       
-
-      <Footer
-        logo={<img src="/favicon.ico" alt="Feud favicon" className="h-20 w-auto" />}
-        brandName="FEUD"
-        socialLinks={[]}
-        mainLinks={[
-          { href: "/dashboard", label: "Dashboard" },
-        ]}
-        legalLinks={[]}
-        copyright={{
-          text: "┬® 2026 FEUD",
-          license: "All rights reserved",
-        }}
-      />
     </div>
     </div>
   );
