@@ -49,13 +49,6 @@ query "feud/{feud_id}/player/login" verb=POST {
           }
         
           else {
-            // Real score must come from a paid entry.
-            db.query feud_entry {
-              where = $db.feud_entry.feud_id == $input.feud_id && $db.feud_entry.feud_player_id == $player.id && $db.feud_entry.status == "paid" && $db.feud_entry.best_time_ms != null
-              sort = {feud_entry.best_time_ms: "asc"}
-              return = {type: "single"}
-            } as $paid_best_entry
-          
             var $resp {
               value = {
                 success: true
@@ -70,7 +63,7 @@ query "feud/{feud_id}/player/login" verb=POST {
                   referral_code     : $player.referral_code
                   referrer_code_used: $player.referrer_code_used
                   attempts_available: $player.attempts_available|first_notnull:0
-                  score_time_ms     : $paid_best_entry.best_time_ms
+                  score_time_ms     : $player.score_time_ms
                   status            : $player.status
                   created_at        : $player.created_at
                 }

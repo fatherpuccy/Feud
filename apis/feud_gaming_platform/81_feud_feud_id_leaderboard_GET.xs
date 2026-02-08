@@ -15,7 +15,7 @@ query "feud/{feud_id}/leaderboard" verb=GET {
 
   stack {
     db.query feud_entry {
-      where = $db.feud_entry.feud_id == $input.feud_id && $db.feud_entry.status == "paid" && $db.feud_entry.best_time_ms != null
+      where = $db.feud_entry.feud_id == $input.feud_id && $db.feud_entry.best_time_ms != null
       sort = {feud_entry.best_time_ms: "asc"}
       return = {
         type  : "list"

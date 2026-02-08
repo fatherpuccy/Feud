@@ -1,4 +1,4 @@
-// Get top fastest players for a feud based on paid entry best times
+// Get top 10 fastest players for a feud by score_time_ms
 query "feud/{feud_ref}/top_players" verb=GET {
   api_group = "Feud Gaming Platform"
 
@@ -20,42 +20,19 @@ query "feud/{feud_ref}/top_players" verb=GET {
       error = "Feud not found"
     }
   
-    // Authoritative leaderboard source:
-    // paid entries only, ordered by fastest recorded paid run.
-    db.query feud_entry {
-      where = $db.feud_entry.feud_id == $feud.id && $db.feud_entry.status == "paid" && $db.feud_entry.best_time_ms != null
-      sort = {feud_entry.best_time_ms: "asc"}
+    // Get top players ordered by fastest time (ascending)
+    // Only include players who have completed the game (score_time_ms is not null)
+    db.query feud_player {
+      where = $db.feud_player.feud_id == $feud.id && $db.feud_player.score_time_ms != null
+      sort = {feud_player.score_time_ms: "asc"}
       return = {type: "list"}
-    } as $entries
+    } as $all_players
   
     var $top_players {
-      value = []
+      value = $all_players|slice:0:$input.limit
     }
   
-    foreach ($entries|slice:0:$input.limit) {
-      each as $entry {
-        db.query feud_player {
-          where = $db.feud_player.id == $entry.feud_player_id && $db.feud_player.feud_id == $feud.id
-          return = {type: "single"}
-        } as $player
-      
-        conditional {
-          if ($player != null) {
-            array.push $top_players {
-              value = {
-                id          : $player.id
-                feud_id     : $player.feud_id
-                username    : $player.username
-                full_name   : $player.full_name
-                best_time_ms: $entry.best_time_ms
-              }
-            }
-          }
-        }
-      }
-    }
-  
-    // Return top players
+    // Return top players with rank
     var $response {
       value = $top_players
     }
