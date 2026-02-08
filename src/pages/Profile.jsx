@@ -6,7 +6,7 @@ import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
 import { feudCancel, feudGetList, feudUpdate, feudDelete, gameLibraryGetById, gameLibraryList } from "../api/feudMarketplaceService";
 import { authenticationUserUpdateProfilePATCH } from "../api/authenticationService";
-import { feudGamingPlatformUploadPOST, feudGamingPlatformUserUpdateProfilePATCH } from "../api/feudgamingplatformService";
+import { feudGamingPlatformUploadPOST } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { formatMoney, normalizeCurrency } from "../lib/money";
 
@@ -105,15 +105,7 @@ export default function Profile() {
   }, []);
 
   const updateProfile = useCallback(async (payload) => {
-    try {
-      return await authenticationUserUpdateProfilePATCH({ data: payload });
-    } catch (authError) {
-      try {
-        return await feudGamingPlatformUserUpdateProfilePATCH({ data: payload });
-      } catch (_) {
-        throw authError;
-      }
-    }
+    return await authenticationUserUpdateProfilePATCH({ data: payload });
   }, []);
 
   const scheduleDeleteAt = (days = 30) => {
@@ -211,24 +203,6 @@ export default function Profile() {
     },
     [buildFeudUrl]
   );
-
-  const buildProfilePayloadFromUser = (u, overrides = {}) => {
-    if (!u) return { ...overrides };
-    return {
-      first_name: u.first_name ?? "",
-      last_name: u.last_name ?? "",
-      phone: u.phone ?? "",
-      country_of_residence: u.country_of_residence ?? "",
-      address_line1: u.address_line1 ?? "",
-      address_line2: u.address_line2 ?? "",
-      city: u.city ?? "",
-      state_region: u.state_region ?? "",
-      postal_code: u.postal_code ?? "",
-      about_me: u.about_me ?? "",
-      profile_picture: u.profile_picture ?? null,
-      ...overrides,
-    };
-  };
 
   const totalFeudsDisplay = useMemo(() => analyticsData?.totalFeuds ?? user?.total_feuds ?? 0, [analyticsData?.totalFeuds, user?.total_feuds]);
   const revenueTotalsByCurrency = useMemo(() => {
@@ -344,8 +318,8 @@ const completedFeudsDisplay = useMemo(() => {
         throw new Error("Upload failed - no URL/path returned.");
       }
 
-      // Update profile with new picture
-      const payload = buildProfilePayloadFromUser(user, { profile_picture: attachment });
+      // Send a sparse PATCH payload so avatar updates cannot overwrite profile fields.
+      const payload = { profile_picture: attachment };
       const updateResult = await updateProfile(payload);
       if (updateResult?.error) {
         throw new Error(updateResult.error || "Profile update failed");
@@ -375,8 +349,8 @@ const completedFeudsDisplay = useMemo(() => {
     setDeletingAvatar(true);
 
     try {
-      // Update profile with delete flag
-      const payload = buildProfilePayloadFromUser(user, { delete_profile_picture: true });
+      // Send only the deletion flag to avoid touching unrelated fields.
+      const payload = { delete_profile_picture: true };
       console.log("Delete profile picture payload:", payload);
       await updateProfile(payload);
       

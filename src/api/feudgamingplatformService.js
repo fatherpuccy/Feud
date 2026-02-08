@@ -449,26 +449,6 @@ export async function feudGamingPlatformUploadPOST(options = {}) {
   }
 }
 
-export async function feudGamingPlatformUserUpdateProfilePATCH(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/user/update_profile";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    // Debug: log payload when updating profile to help trace issues
-    try {
-      // Use console.debug so it's visible in browser devtools when enabled
-      console.debug("feudGamingPlatformUserUpdateProfilePATCH payload:", data);
-    } catch (_) {}
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "PATCH", params: query, data, headers });
-    try {
-      console.debug("feudGamingPlatformUserUpdateProfilePATCH response:", res?.data);
-    } catch (_) {}
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
 export async function feudGamingPlatformWinnerWinnerIdDELETE(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
   let url = "/winner/{winner_id}";
@@ -559,7 +539,6 @@ const feudGamingPlatformService = {
   feudGamingPlatformReferralGET,
   feudGamingPlatformReferralPOST,
   feudGamingPlatformUploadPOST,
-  feudGamingPlatformUserUpdateProfilePATCH,
   feudGamingPlatformWinnerWinnerIdDELETE,
   feudGamingPlatformWinnerWinnerIdGET,
   feudGamingPlatformWinnerWinnerIdPATCH,
