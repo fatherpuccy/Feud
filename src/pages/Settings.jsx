@@ -26,26 +26,6 @@ export default function Settings() {
   const [error, setError] = useState(null);
   const [saved, setSaved] = useState(false);
   const CACHE_KEY = "feud_settings_form";
-
-  // Helper: merge server `user` values into the form safely (skip null/undefined/empty)
-  const mergeUserIntoForm = (prev, userObj) => {
-    if (!userObj) return prev;
-    const pick = (...values) => values.find((v) => v !== undefined && v !== null && v !== "") ?? "";
-    return {
-      email: prev.email && prev.email !== "" ? prev.email : pick(userObj.email, prev.email),
-      username: prev.username && prev.username !== "" ? prev.username : pick(userObj.username, prev.username),
-      firstName: prev.firstName && prev.firstName !== "" ? prev.firstName : pick(userObj.first_name, userObj.firstName, prev.firstName),
-      lastName: prev.lastName && prev.lastName !== "" ? prev.lastName : pick(userObj.last_name, userObj.lastName, prev.lastName),
-      phone: prev.phone && prev.phone !== "" ? prev.phone : pick(userObj.phone, prev.phone),
-      country: prev.country && prev.country !== "" ? prev.country : pick(userObj.country_of_residence, userObj.country, prev.country),
-      addressLine1: prev.addressLine1 && prev.addressLine1 !== "" ? prev.addressLine1 : pick(userObj.address_line1, prev.addressLine1),
-      addressLine2: prev.addressLine2 && prev.addressLine2 !== "" ? prev.addressLine2 : pick(userObj.address_line2, prev.addressLine2),
-      city: prev.city && prev.city !== "" ? prev.city : pick(userObj.city, prev.city),
-      stateRegion: prev.stateRegion && prev.stateRegion !== "" ? prev.stateRegion : pick(userObj.state_region, prev.stateRegion),
-      postalCode: prev.postalCode && prev.postalCode !== "" ? prev.postalCode : pick(userObj.postal_code, prev.postalCode),
-      aboutMe: prev.aboutMe && prev.aboutMe !== "" ? prev.aboutMe : pick(userObj.about_me, userObj.bio, prev.aboutMe),
-    };
-  };
   // Load cached values immediately so navigation away/back keeps entries visible.
   useEffect(() => {
     try {
@@ -63,18 +43,6 @@ export default function Settings() {
     }
   }, []);
 
-  // If there's no cache, but we already have `user` on mount, populate from user.
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(CACHE_KEY);
-      if (!raw && user) {
-        setForm((prev) => mergeUserIntoForm(prev, user));
-      }
-    } catch {
-      // ignore
-    }
-  }, [user]);
-
   // Persist current entries so they remain after navigation.
   useEffect(() => {
     try {
@@ -91,20 +59,28 @@ export default function Settings() {
 
   useEffect(() => {
     if (!user) return;
-    const pick = (...values) => values.find((v) => v !== undefined && v !== null && v !== "") ?? "";
+    const pickServer = (fallback, ...keys) => {
+      for (const key of keys) {
+        if (Object.prototype.hasOwnProperty.call(user, key)) {
+          const value = user[key];
+          return value === null || value === undefined ? "" : String(value);
+        }
+      }
+      return fallback;
+    };
     setForm((prev) => ({
-      email: prev.email && prev.email !== "" ? prev.email : pick(user.email, prev.email),
-      username: prev.username && prev.username !== "" ? prev.username : pick(user.username, prev.username),
-      firstName: prev.firstName && prev.firstName !== "" ? prev.firstName : pick(user.first_name, user.firstName, prev.firstName),
-      lastName: prev.lastName && prev.lastName !== "" ? prev.lastName : pick(user.last_name, user.lastName, prev.lastName),
-      phone: prev.phone && prev.phone !== "" ? prev.phone : pick(user.phone, prev.phone),
-      country: prev.country && prev.country !== "" ? prev.country : pick(user.country_of_residence, user.country, prev.country),
-      addressLine1: prev.addressLine1 && prev.addressLine1 !== "" ? prev.addressLine1 : pick(user.address_line1, prev.addressLine1),
-      addressLine2: prev.addressLine2 && prev.addressLine2 !== "" ? prev.addressLine2 : pick(user.address_line2, prev.addressLine2),
-      city: prev.city && prev.city !== "" ? prev.city : pick(user.city, prev.city),
-      stateRegion: prev.stateRegion && prev.stateRegion !== "" ? prev.stateRegion : pick(user.state_region, prev.stateRegion),
-      postalCode: prev.postalCode && prev.postalCode !== "" ? prev.postalCode : pick(user.postal_code, prev.postalCode),
-      aboutMe: prev.aboutMe && prev.aboutMe !== "" ? prev.aboutMe : pick(user.about_me, user.bio, prev.aboutMe),
+      email: pickServer(prev.email, "email"),
+      username: pickServer(prev.username, "username"),
+      firstName: pickServer(prev.firstName, "first_name", "firstName"),
+      lastName: pickServer(prev.lastName, "last_name", "lastName"),
+      phone: pickServer(prev.phone, "phone"),
+      country: pickServer(prev.country, "country_of_residence", "country"),
+      addressLine1: pickServer(prev.addressLine1, "address_line1", "addressLine1"),
+      addressLine2: pickServer(prev.addressLine2, "address_line2", "addressLine2"),
+      city: pickServer(prev.city, "city"),
+      stateRegion: pickServer(prev.stateRegion, "state_region", "stateRegion"),
+      postalCode: pickServer(prev.postalCode, "postal_code", "postalCode"),
+      aboutMe: pickServer(prev.aboutMe, "about_me", "bio"),
     }));
   }, [user]);
 
@@ -184,18 +160,23 @@ export default function Settings() {
 
       const res = await authenticationUserUpdateProfilePATCH({ data: finalPayload });
       if (process.env.NODE_ENV === "development") console.debug("Settings: update response:", res);
-      // Verify the backend persisted the profile by fetching the logged-in user
-      const serverUser = await feudGamingPlatformGetLoggedInUserGET().catch(() => null);
-      if (!serverUser) {
-        throw new Error("Failed to verify updated profile from server.");
+      // Verify with app API when possible, but do not fail save if auth/me still succeeds.
+      let serverUser = null;
+      let serverUserError = null;
+      try {
+        serverUser = await feudGamingPlatformGetLoggedInUserGET();
+      } catch (e) {
+        serverUserError = e;
+        if (process.env.NODE_ENV === "development") {
+          console.warn("Settings: get_logged_in_user verification failed:", e);
+        }
       }
-      // If the server doesn't reflect our about_me or bio, surface a non-fatal warning
-      // but do not abort the save flow — continue to refresh auth state so other
-      // fields are persisted even if the `about_me` field is delayed or returned
-      // under a different key by the backend.
-      const serverBio = (serverUser.about_me || serverUser.bio || "").trim();
-      if (serverBio !== (form.aboutMe || "").trim()) {
-        if (process.env.NODE_ENV === "development") console.warn("About me not immediately persisted by server.");
+
+      if (serverUser) {
+        const serverBio = (serverUser.about_me || serverUser.bio || "").trim();
+        if (serverBio !== (form.aboutMe || "").trim()) {
+          if (process.env.NODE_ENV === "development") console.warn("About me not immediately persisted by server.");
+        }
       }
       // Try to also fetch auth "me" data to ensure identity fields (email/username) are present
       let me = null;
@@ -205,11 +186,15 @@ export default function Settings() {
         me = null;
       }
 
+      if (!serverUser && !me && !res) {
+        throw serverUserError || new Error("Failed to verify updated profile from server.");
+      }
+
       // Refresh auth user context
       await refresh();
 
       // Merge serverUser with auth "me" (prefer `me` for identity fields)
-      const authoritative = me ? { ...serverUser, ...me } : serverUser;
+      const authoritative = me && serverUser ? { ...serverUser, ...me } : me || serverUser || res || {};
       if (process.env.NODE_ENV === "development") console.debug("Settings: authoritative user after save:", authoritative);
       // Update auth context so app shows latest user immediately
       try {
@@ -239,7 +224,7 @@ export default function Settings() {
       const next = { ...form };
       Object.keys(apiToForm).forEach((apiKey) => {
         const formKey = apiToForm[apiKey];
-        const val = authoritative[apiKey];
+        const val = authoritative?.[apiKey];
         const sentThisField = Object.prototype.hasOwnProperty.call(finalPayload, apiKey);
         if (sentThisField) {
           if (val === undefined || val === null) {
@@ -446,3 +431,4 @@ export default function Settings() {
     </div>
   );
 }
+

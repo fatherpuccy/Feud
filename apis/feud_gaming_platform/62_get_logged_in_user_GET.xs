@@ -56,15 +56,95 @@ query get_logged_in_user verb=GET {
     foreach ($user_feuds.items ?? []) {
       each as $feud {
         var $feud_revenue_amount {
-          value = $feud.revenue_amount|first_notnull:0
+          value = 0
         }
       
-        function.run "payment/normalize_currency" {
-          input = {currency: $feud.revenue_currency}
-        } as $revenue_currency_info
+        // Guard against legacy rows that may hold non-numeric values.
+        try_catch {
+          try {
+            var.update $feud_revenue_amount {
+              value = ($feud.revenue_amount|first_notnull:0)|to_decimal
+            }
+          }
+        
+          catch {
+            var.update $feud_revenue_amount {
+              value = 0
+            }
+          }
+        }
+      
+        // Normalize common legacy upper-case values and fallback unknown values to USD.
+        var $revenue_currency {
+          value = $feud.revenue_currency|first_notnull:"usd"|trim
+        }
       
         conditional {
-          if ($revenue_currency_info.currency == "eur") {
+          if ($revenue_currency == "USD") {
+            var.update $revenue_currency {
+              value = "usd"
+            }
+          }
+        }
+      
+        conditional {
+          if ($revenue_currency == "EUR") {
+            var.update $revenue_currency {
+              value = "eur"
+            }
+          }
+        }
+      
+        conditional {
+          if ($revenue_currency == "GBP") {
+            var.update $revenue_currency {
+              value = "gbp"
+            }
+          }
+        }
+      
+        conditional {
+          if ($revenue_currency == "CAD") {
+            var.update $revenue_currency {
+              value = "cad"
+            }
+          }
+        }
+      
+        conditional {
+          if ($revenue_currency == "AUD") {
+            var.update $revenue_currency {
+              value = "aud"
+            }
+          }
+        }
+      
+        conditional {
+          if ($revenue_currency == "JPY") {
+            var.update $revenue_currency {
+              value = "jpy"
+            }
+          }
+        }
+      
+        conditional {
+          if ($revenue_currency == "CNY") {
+            var.update $revenue_currency {
+              value = "cny"
+            }
+          }
+        }
+      
+        conditional {
+          if ($revenue_currency != "usd" && $revenue_currency != "eur" && $revenue_currency != "gbp" && $revenue_currency != "cad" && $revenue_currency != "aud" && $revenue_currency != "jpy" && $revenue_currency != "cny") {
+            var.update $revenue_currency {
+              value = "usd"
+            }
+          }
+        }
+      
+        conditional {
+          if ($revenue_currency == "eur") {
             var.update $total_revenue_eur {
               value = $total_revenue_eur + $feud_revenue_amount
             }
@@ -72,7 +152,7 @@ query get_logged_in_user verb=GET {
         }
       
         conditional {
-          if ($revenue_currency_info.currency == "gbp") {
+          if ($revenue_currency == "gbp") {
             var.update $total_revenue_gbp {
               value = $total_revenue_gbp + $feud_revenue_amount
             }
@@ -80,7 +160,7 @@ query get_logged_in_user verb=GET {
         }
       
         conditional {
-          if ($revenue_currency_info.currency == "cad") {
+          if ($revenue_currency == "cad") {
             var.update $total_revenue_cad {
               value = $total_revenue_cad + $feud_revenue_amount
             }
@@ -88,7 +168,7 @@ query get_logged_in_user verb=GET {
         }
       
         conditional {
-          if ($revenue_currency_info.currency == "aud") {
+          if ($revenue_currency == "aud") {
             var.update $total_revenue_aud {
               value = $total_revenue_aud + $feud_revenue_amount
             }
@@ -96,7 +176,7 @@ query get_logged_in_user verb=GET {
         }
       
         conditional {
-          if ($revenue_currency_info.currency == "jpy") {
+          if ($revenue_currency == "jpy") {
             var.update $total_revenue_jpy {
               value = $total_revenue_jpy + $feud_revenue_amount
             }
@@ -104,17 +184,35 @@ query get_logged_in_user verb=GET {
         }
       
         conditional {
-          if ($revenue_currency_info.currency == "cny") {
+          if ($revenue_currency == "cny") {
             var.update $total_revenue_cny {
               value = $total_revenue_cny + $feud_revenue_amount
             }
           }
         }
       
+        var $feud_players_count {
+          value = 0
+        }
+      
+        try_catch {
+          try {
+            var.update $feud_players_count {
+              value = ($feud.players_count|first_notnull:0)|to_int
+            }
+          }
+        
+          catch {
+            var.update $feud_players_count {
+              value = 0
+            }
+          }
+        }
+      
         conditional {
-          if ($feud.players_count != null) {
+          if ($feud_players_count > 0) {
             var.update $total_players {
-              value = $total_players + $feud.players_count
+              value = $total_players + $feud_players_count
             }
           }
         }

@@ -4,6 +4,8 @@ query "user/update_profile" verb=PATCH {
   auth = "user"
 
   input {
+    text username? filters=trim
+    email email? filters=trim|lower
     text first_name? filters=trim
     text last_name? filters=trim
     text phone? filters=trim
@@ -14,6 +16,7 @@ query "user/update_profile" verb=PATCH {
     text state_region? filters=trim
     text postal_code? filters=trim
     text about_me? filters=trim
+    text bio? filters=trim
     json profile_picture?
     bool delete_profile_picture?
   }
@@ -51,16 +54,18 @@ query "user/update_profile" verb=PATCH {
       field_name = "id"
       field_value = $auth.id
       data = {
-        first_name          : $input.first_name|first_notnull:$existing_user.first_name
-        last_name           : $input.last_name|first_notnull:$existing_user.last_name
-        phone               : $input.phone|first_notnull:$existing_user.phone
-        country_of_residence: $input.country_of_residence|first_notnull:$existing_user.country_of_residence
-        address_line1       : $input.address_line1|first_notnull:$existing_user.address_line1
-        address_line2       : $input.address_line2|first_notnull:$existing_user.address_line2
-        city                : $input.city|first_notnull:$existing_user.city
-        state_region        : $input.state_region|first_notnull:$existing_user.state_region
-        postal_code         : $input.postal_code|first_notnull:$existing_user.postal_code
-        about_me            : $input.about_me|first_notnull:$existing_user.about_me
+        username            : $input.username|first_notempty:$existing_user.username
+        email               : $input.email|first_notempty:$existing_user.email
+        first_name          : $input.first_name|first_notempty:$existing_user.first_name
+        last_name           : $input.last_name|first_notempty:$existing_user.last_name
+        phone               : $input.phone|first_notempty:$existing_user.phone
+        country_of_residence: $input.country_of_residence|first_notempty:$existing_user.country_of_residence
+        address_line1       : $input.address_line1|first_notempty:$existing_user.address_line1
+        address_line2       : $input.address_line2|first_notempty:$existing_user.address_line2
+        city                : $input.city|first_notempty:$existing_user.city
+        state_region        : $input.state_region|first_notempty:$existing_user.state_region
+        postal_code         : $input.postal_code|first_notempty:$existing_user.postal_code
+        about_me            : $input.about_me|first_notempty:$input.bio|first_notempty:$existing_user.about_me
         profile_picture     : $final_profile_picture
       }
     } as $user

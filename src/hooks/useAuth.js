@@ -32,23 +32,24 @@ export function AuthProvider({ children }) {
 
   const refresh = useCallback(async () => {
     setError(null);
+    let me = null;
+    let userTable = null;
     try {
-      const me = await authenticationAuthMeGET();
-      let userTable = null;
-      try {
-        userTable = await feudGamingPlatformGetLoggedInUserGET();
-      } catch (_) {}
-
+      me = await authenticationAuthMeGET();
+    } catch (_) {}
+    try {
+      userTable = await feudGamingPlatformGetLoggedInUserGET();
+    } catch (_) {}
+    try {
       const merged = userTable || me || null;
-      // If both exist, prefer the auth "me" data for identity fields (username/email)
-      // but keep userTable fields like profile_picture and aggregates when present.
+      // If both exist, prefer auth identity fields and app aggregate fields.
       let composed;
       if (userTable && me) {
-        // Start with userTable so we preserve its profile_picture and aggregate fields,
-        // then overlay with `me` so username/email from the auth service win.
         composed = { ...userTable, ...me };
-        // Ensure profile_picture from userTable is preserved when present
-        if (userTable.profile_picture) composed.profile_picture = userTable.profile_picture;
+        // Preserve profile_picture from userTable even when it is explicitly null.
+        if (Object.prototype.hasOwnProperty.call(userTable, "profile_picture")) {
+          composed.profile_picture = userTable.profile_picture;
+        }
       } else {
         composed = merged;
       }
