@@ -232,10 +232,14 @@ export default function FeudPublic() {
   const [showGameResult, setShowGameResult] = useState(false);
   const [descriptionModalOpen, setDescriptionModalOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [itemSpecificsPage, setItemSpecificsPage] = useState(0);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const fetchedPlayerRef = useRef(null);
   const loggedOutRef = useRef(false);
   const gameFrameRef = useRef(null);
+  const galleryTouchStartRef = useRef({ x: 0, y: 0 });
+  const suppressMediaClickRef = useRef(false);
+  const suppressMediaClickTimerRef = useRef(null);
   const [showSpamNotice, setShowSpamNotice] = useState(false);
   const [bestTimeMs, setBestTimeMs] = useState(null);
 
@@ -245,7 +249,8 @@ export default function FeudPublic() {
     return "";
   }, [feud?.id, slug]);
 
-  const canPlayGame = Boolean(registrationSummary) && ((registrationSummary?.attempts_available ?? 0) > 0 || Boolean(hasActiveRetry));
+  const attemptsAvailable = Math.max(0, Number(registrationSummary?.attempts_available ?? 0));
+  const canPlayGame = Boolean(registrationSummary) && (attemptsAvailable > 0 || Boolean(hasActiveRetry));
   const handleUseRetry = () => {
     (async () => {
       setPlayNotice("");
@@ -577,6 +582,34 @@ export default function FeudPublic() {
       .filter(Boolean);
   }, [feud?.item_media]);
 
+  const itemSpecificPages = useMemo(() => {
+    const specs = Array.isArray(feud?.item_specifics) ? feud.item_specifics : [];
+    if (!specs.length) return [];
+    const pages = [];
+    for (let i = 0; i < specs.length; i += 4) {
+      pages.push(specs.slice(i, i + 4));
+    }
+    return pages;
+  }, [feud?.item_specifics]);
+
+  const handleNextItemSpecificsPage = useCallback(() => {
+    setItemSpecificsPage((prev) => {
+      if (itemSpecificPages.length <= 1) return 0;
+      return (prev + 1) % itemSpecificPages.length;
+    });
+  }, [itemSpecificPages.length]);
+
+  useEffect(() => {
+    setItemSpecificsPage(0);
+  }, [feud?.id]);
+
+  useEffect(() => {
+    setItemSpecificsPage((prev) => {
+      const lastPageIndex = Math.max(0, itemSpecificPages.length - 1);
+      return Math.min(prev, lastPageIndex);
+    });
+  }, [itemSpecificPages.length]);
+
   const playersCount = useMemo(() => {
     if (leaderboardMeta.total) return leaderboardMeta.total;
     if (typeof feud?.players_count === "number") return feud.players_count;
@@ -870,6 +903,56 @@ export default function FeudPublic() {
       return prev === 0 ? mediaItems.length - 1 : prev - 1;
     });
   }, [mediaItems.length]);
+
+  const setSwipeClickSuppression = useCallback(() => {
+    suppressMediaClickRef.current = true;
+    if (suppressMediaClickTimerRef.current) {
+      clearTimeout(suppressMediaClickTimerRef.current);
+    }
+    suppressMediaClickTimerRef.current = setTimeout(() => {
+      suppressMediaClickRef.current = false;
+      suppressMediaClickTimerRef.current = null;
+    }, 350);
+  }, []);
+
+  const handleGalleryTouchStart = useCallback((event) => {
+    if (mediaItems.length <= 1) return;
+    const touch = event.touches?.[0];
+    if (!touch) return;
+    galleryTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
+  }, [mediaItems.length]);
+
+  const handleGalleryTouchEnd = useCallback((event) => {
+    if (mediaItems.length <= 1) return;
+    const touch = event.changedTouches?.[0];
+    if (!touch) return;
+
+    const deltaX = touch.clientX - galleryTouchStartRef.current.x;
+    const deltaY = touch.clientY - galleryTouchStartRef.current.y;
+    const absX = Math.abs(deltaX);
+    const absY = Math.abs(deltaY);
+
+    if (absX < 32 || absX <= absY || absY > 80) return;
+
+    event.preventDefault();
+    setSwipeClickSuppression();
+    if (deltaX < 0) {
+      handleNextImage();
+    } else {
+      handlePrevImage();
+    }
+  }, [mediaItems.length, handleNextImage, handlePrevImage, setSwipeClickSuppression]);
+
+  const handleMediaOpen = useCallback(() => {
+    if (suppressMediaClickRef.current) return;
+    setFullscreenOpen(true);
+  }, []);
+
+  useEffect(() => () => {
+    if (suppressMediaClickTimerRef.current) {
+      clearTimeout(suppressMediaClickTimerRef.current);
+    }
+  }, []);
   
   useEffect(() => {
     if (!fullscreenOpen) return undefined;
@@ -963,40 +1046,42 @@ export default function FeudPublic() {
         <main className="flex-1 w-full">
           
           {/* HERO SECTION */}
-          <section className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20">
+          <section className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-0 pb-12 lg:pb-20">
              <div className="grid lg:grid-cols-[1.2fr_1fr] gap-12 lg:gap-24 items-start">
                
                {/* LEFT: Gallery */}
-               <div className="relative group select-none">
+               <div className="relative group select-none -mx-4 sm:mx-0">
                  <motion.div 
                    initial={{ opacity: 0, scale: 0.98 }}
                    animate={{ opacity: 1, scale: 1 }}
                    transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-                   className="relative aspect-square lg:aspect-[4/5] w-full overflow-hidden rounded-sm"
+                   className="relative aspect-square lg:aspect-[4/5] w-full overflow-hidden rounded-none sm:rounded-sm"
                  >
                    <AnimatePresence mode="popLayout">
                      {currentMedia ? (
                        <motion.div
                          key={currentMedia.key}
-                         initial={{ opacity: 0 }}
-                         animate={{ opacity: 1 }}
-                         exit={{ opacity: 0 }}
-                         transition={{ duration: 0.5 }}
-                         className="absolute inset-0 flex items-center justify-center p-0 active:cursor-grabbing cursor-grab"
-                       >
+                       initial={{ opacity: 0 }}
+                       animate={{ opacity: 1 }}
+                       exit={{ opacity: 0 }}
+                       transition={{ duration: 0.5 }}
+                       className="absolute inset-0 flex items-center justify-center p-0 active:cursor-grabbing cursor-grab"
+                       onTouchStart={handleGalleryTouchStart}
+                       onTouchEnd={handleGalleryTouchEnd}
+                      >
                            {currentMedia.isVideo ? (
                              <video 
                                src={currentMedia.url} 
-                               className="w-full h-full object-contain cursor-zoom-in" 
+                               className="w-full h-full object-cover sm:object-contain cursor-zoom-in" 
                                autoPlay loop muted playsInline 
-                               onClick={() => setFullscreenOpen(true)}
+                               onClick={handleMediaOpen}
                              />
                            ) : (
                              <img 
                                src={currentMedia.url} 
-                               className="w-full h-full object-contain cursor-zoom-in" 
+                               className="w-full h-full object-cover sm:object-contain cursor-zoom-in" 
                                alt="Feud Item" 
-                               onClick={() => setFullscreenOpen(true)}
+                               onClick={handleMediaOpen}
                              />
                            )}
                        </motion.div>
@@ -1024,11 +1109,12 @@ export default function FeudPublic() {
                        </div>
                        
                        {/* Pagination Dots */}
-                       <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-3 bg-black/30 backdrop-blur px-4 py-2 rounded-full border border-white/5">
+                       <div className="hidden sm:flex absolute bottom-6 left-1/2 -translate-x-1/2 items-center gap-3 bg-black/30 backdrop-blur px-4 py-2 rounded-full border border-white/5">
                          {mediaItems.map((_, idx) => (
                            <button
                              key={idx}
                              onClick={() => setCurrentImageIndex(idx)}
+                             aria-label={`Go to media ${idx + 1}`}
                              className={`transition-all duration-300 rounded-full ${
                                idx === currentImageIndex 
                                  ? 'w-2 h-2 bg-white' 
@@ -1040,6 +1126,26 @@ export default function FeudPublic() {
                      </>
                    )}
                  </motion.div>
+
+                 {/* Mobile Pagination Dots (below image) */}
+                 {mediaItems.length > 1 && (
+                   <div className="sm:hidden mt-2 flex items-center justify-center">
+                     <div className="flex items-center gap-1.5 bg-black/20 backdrop-blur px-2 py-1 rounded-full border border-white/10">
+                       {mediaItems.map((_, idx) => (
+                         <button
+                           key={`mobile-dot-${idx}`}
+                           onClick={() => setCurrentImageIndex(idx)}
+                           aria-label={`Go to media ${idx + 1}`}
+                           className={`!min-h-0 !min-w-0 p-0 transition-all duration-300 rounded-full ${
+                             idx === currentImageIndex
+                               ? 'w-1.5 h-1.5 bg-white'
+                               : 'w-1 h-1 bg-white/35 hover:bg-white/60'
+                           }`}
+                         />
+                       ))}
+                     </div>
+                   </div>
+                 )}
 
                 {/* Fullscreen viewer */}
                 <AnimatePresence>
@@ -1167,14 +1273,49 @@ export default function FeudPublic() {
                    )}
                    
                    {/* Specs Checklist */}
-                   {feud.item_specifics?.length > 0 && (
-                     <div className="grid grid-cols-2 gap-y-4 gap-x-8 mb-10 py-8 border-t border-white/[0.06]">
-                        {feud.item_specifics.slice(0, 4).map((spec, i) => (
-                           <div key={i}>
-                              <div className="text-[10px] uppercase tracking-widest text-white/30 mb-1">{spec.label}</div>
-                              <div className="text-sm text-white/90">{spec.value}</div>
-                           </div>
-                        ))}
+                   {itemSpecificPages.length > 0 && (
+                     <div className="mb-10 py-8 border-t border-white/[0.06]">
+                        {itemSpecificPages.length > 1 && (
+                          <div className="mb-5 flex items-center justify-end">
+                            <button
+                              type="button"
+                              onClick={handleNextItemSpecificsPage}
+                              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.02] px-3 py-1.5 text-white/70 hover:bg-white/10 hover:text-white transition-colors"
+                              aria-label="Show next item specifics"
+                            >
+                              <span className="text-[10px] uppercase tracking-widest">
+                                Next
+                              </span>
+                              <span className="text-[10px] uppercase tracking-widest text-white/50">
+                                {itemSpecificsPage + 1}/{itemSpecificPages.length}
+                              </span>
+                              <ChevronRight className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
+                        <div className="relative overflow-hidden">
+                          <AnimatePresence initial={false} mode="wait">
+                            <motion.div
+                              key={itemSpecificsPage}
+                              initial={{ x: 32, opacity: 0 }}
+                              animate={{ x: 0, opacity: 1 }}
+                              exit={{ x: -32, opacity: 0 }}
+                              transition={{ duration: 0.25, ease: "easeOut" }}
+                              className="grid grid-cols-2 gap-y-4 gap-x-8"
+                            >
+                              {itemSpecificPages[itemSpecificsPage].map((spec, i) => (
+                                <div key={`${spec?.label || "spec"}-${itemSpecificsPage}-${i}`}>
+                                  <div className="text-[10px] uppercase tracking-widest text-white/30 mb-1">
+                                    {spec?.label || "Item"}
+                                  </div>
+                                  <div className="text-sm text-white/90">
+                                    {spec?.value == null || spec?.value === "" ? "--" : String(spec.value)}
+                                  </div>
+                                </div>
+                              ))}
+                            </motion.div>
+                          </AnimatePresence>
+                        </div>
                      </div>
                    )}
 
@@ -1202,7 +1343,7 @@ export default function FeudPublic() {
             transition={{ duration: 1, ease: "easeOut" }}
             className="w-full relative bg-neutral-900 overflow-hidden"
           >
-             <div className="relative w-full aspect-video lg:aspect-[21/9] max-h-[80vh]">
+             <div className="relative w-full aspect-[4/5] sm:aspect-video lg:aspect-[21/9] max-h-none sm:max-h-[80vh]">
                {gamePreviewUrl ? (
                  <video
                    src={gamePreviewUrl}
@@ -1219,22 +1360,22 @@ export default function FeudPublic() {
                <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/20 to-transparent" />
                <div className="absolute inset-0 bg-gradient-to-r from-[#050505] via-transparent to-[#050505]" />
                
-               <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-8 z-10">
-                 <span className="px-4 py-1.5 rounded-full border border-white/10 bg-black/40 backdrop-blur text-[10px] font-bold uppercase tracking-widest text-white/80 mb-6">
+               <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-5 py-8 sm:p-8 z-10">
+                 <span className="px-4 py-1.5 rounded-full border border-white/10 bg-black/40 backdrop-blur text-[10px] font-bold uppercase tracking-widest text-white/80 mb-4 sm:mb-6">
                    Active Challenge
                  </span>
-                 <h2 className="text-4xl sm:text-6xl font-sans font-medium text-white mb-6">
+                 <h2 className="text-3xl sm:text-6xl font-sans font-medium text-white mb-4 sm:mb-6">
                    {game?.title || "The Challenge"}
                  </h2>
-                 <p className="max-w-xl text-white/60 text-lg font-light leading-relaxed mb-10">
+                 <p className="max-w-[92%] sm:max-w-xl text-white/60 text-sm sm:text-lg font-light leading-relaxed mb-6 sm:mb-10">
                    {game?.description || "Push your limits. Beat the clock. Claim the prize."}
                  </p>
                  
-                 <div className="flex flex-col sm:flex-row items-center gap-6">
+                 <div className="w-full max-w-xs sm:max-w-none flex flex-col sm:flex-row items-center gap-3 sm:gap-6">
                  {canPlayGame ? (
                    <button
                      onClick={() => setPlayVisible(true)}
-                     className="group relative inline-flex items-center gap-4 px-10 py-4 bg-white text-black rounded-full overflow-hidden transition-transform hover:scale-105"
+                     className="group relative inline-flex w-full sm:w-auto justify-center items-center gap-4 px-10 py-4 bg-white text-black rounded-full overflow-hidden transition-transform hover:scale-105"
                    >
                      <span className="relative z-10 text-sm font-bold uppercase tracking-widest">Start Game</span>
                      <Play className="w-4 h-4 fill-current relative z-10" />
@@ -1242,7 +1383,7 @@ export default function FeudPublic() {
                  ) : (
                    <button
                      onClick={handlePlayNowClick}
-                     className="inline-flex items-center gap-3 px-8 py-3 rounded-full bg-white/10 backdrop-blur border border-white/10 text-white/60 hover:text-white hover:bg-white/20 transition-all text-xs font-bold uppercase tracking-widest cursor-pointer"
+                     className="inline-flex w-full sm:w-auto justify-center items-center gap-3 px-8 py-3 rounded-full bg-white/10 backdrop-blur border border-white/10 text-white/60 hover:text-white hover:bg-white/20 transition-all text-xs font-bold uppercase tracking-widest cursor-pointer"
                    >
                      <Lock className="w-3 h-3" />
                      Registration Required
@@ -1251,7 +1392,7 @@ export default function FeudPublic() {
                  
                  <button 
                     onClick={() => setInstructionsOpen(true)}
-                    className="px-8 py-4 rounded-full border border-white/10 hover:bg-white/5 text-xs font-bold uppercase tracking-widest text-white/70 hover:text-white transition-colors"
+                    className="w-full sm:w-auto px-8 py-4 rounded-full border border-white/10 hover:bg-white/5 text-xs font-bold uppercase tracking-widest text-white/70 hover:text-white transition-colors"
                  >
                     How to Play
                  </button>
@@ -1833,7 +1974,22 @@ export default function FeudPublic() {
                  >
                     OK
                  </button>
-                  {registrationSummary?.attempts_available > 0 && (
+                 <div className="mt-3 border-t border-white/10 pt-5">
+                   <p className="text-[11px] uppercase tracking-widest text-white/45 mb-4">
+                     Attempts available (paid + referral):{" "}
+                     <span className="text-white font-semibold">{attemptsAvailable}</span>
+                   </p>
+                   <button
+                     onClick={() => {
+                       setShowGameResult(false);
+                       setCheckoutOpen(true);
+                     }}
+                     className="w-full py-4 bg-gradient-to-r from-amber-300 via-orange-400 to-red-500 text-black text-xs font-extrabold uppercase tracking-[0.18em] hover:brightness-105 transition-all"
+                   >
+                     Buy Attempt
+                   </button>
+                 </div>
+                  {attemptsAvailable > 0 && (
                     <button 
                         onClick={() => {
                            setShowGameResult(false);
@@ -1842,7 +1998,7 @@ export default function FeudPublic() {
                         }}
                         className="w-full py-4 bg-transparent border border-white/10 text-white text-xs font-bold uppercase tracking-widest hover:bg-white/5 transition-colors"
                     >
-                      Play Again ({registrationSummary.attempts_available})
+                      Play Again ({attemptsAvailable})
                     </button>
                  )}
               </div>

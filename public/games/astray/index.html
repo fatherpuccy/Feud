@@ -300,7 +300,13 @@
     function setupTouchControls() {
       const joystick = document.getElementById('joystick');
       const joystickKnob = document.getElementById('joystick-knob');
-      const maxDistance = 50;
+      let maxDistance = 0;
+
+      function updateJoystickRange(rect) {
+        const knobRect = joystickKnob.getBoundingClientRect();
+        // Use real rendered sizes so mobile and desktop normalize to the same max axis magnitude.
+        maxDistance = Math.max(1, (Math.min(rect.width, rect.height) - Math.max(knobRect.width, knobRect.height)) / 2);
+      }
 
       joystick.addEventListener('touchstart', function(e) {
         e.preventDefault();
@@ -309,6 +315,7 @@
         const rect = joystick.getBoundingClientRect();
         joystickCenter.x = rect.left + rect.width / 2;
         joystickCenter.y = rect.top + rect.height / 2;
+        updateJoystickRange(rect);
       });
 
       document.addEventListener('touchmove', function(e) {
