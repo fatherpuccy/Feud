@@ -93,10 +93,14 @@ const columns = 17;
 const boardWidth = positionWidth * columns;
 
 const stepTime = 200; // ms per step
+const GOAL_STEPS = 110;
+const GRASS_LANE_TYPES = new Set(["field", "forest"]);
 
 let lanes;
 let currentLane;
 let currentColumn;
+let lastGrassLane;
+let lastGrassColumn;
 
 let previousTimestamp;
 let startMoving;
@@ -461,6 +465,52 @@ const addLane = () => {
   lanes.push(lane);
 };
 
+function getLaneWorldY(laneIndex) {
+  return laneIndex * positionWidth * zoom;
+}
+
+function getColumnWorldX(columnIndex) {
+  return (
+    (columnIndex * positionWidth + positionWidth / 2) * zoom -
+    (boardWidth * zoom) / 2
+  );
+}
+
+function syncChickenAndCameraToCurrentPosition() {
+  const positionY = getLaneWorldY(currentLane);
+  const positionX = getColumnWorldX(currentColumn);
+
+  chicken.position.x = positionX;
+  chicken.position.y = positionY;
+  chicken.position.z = 0;
+
+  camera.position.y = initialCameraPositionY + positionY;
+  camera.position.x = initialCameraPositionX + positionX;
+
+  dirLight.position.y = initialDirLightPositionY + positionY;
+  dirLight.position.x = initialDirLightPositionX + positionX;
+}
+
+function updateLastGrassCheckpoint() {
+  const lane = lanes[currentLane];
+  if (lane && GRASS_LANE_TYPES.has(lane.type)) {
+    lastGrassLane = currentLane;
+    lastGrassColumn = currentColumn;
+  }
+}
+
+function restoreToLastGrassCheckpoint() {
+  moves = [];
+  startMoving = false;
+  stepStartTimestamp = null;
+
+  currentLane = lastGrassLane;
+  currentColumn = lastGrassColumn;
+  counterDOM.innerHTML = currentLane;
+
+  syncChickenAndCameraToCurrentPosition();
+}
+
 /**************  CHICKEN & LIGHTS  **************/
 function Chicken() {
   const chicken = new THREE.Group();
@@ -534,21 +584,15 @@ function initaliseValues() {
 
   currentLane = 0;
   currentColumn = Math.floor(columns / 2);
+  lastGrassLane = currentLane;
+  lastGrassColumn = currentColumn;
 
   previousTimestamp = null;
   startMoving = false;
   moves = [];
   stepStartTimestamp = null;
 
-  chicken.position.x = 0;
-  chicken.position.y = 0;
-  chicken.position.z = 0;
-
-  camera.position.y = initialCameraPositionY;
-  camera.position.x = initialCameraPositionX;
-
-  dirLight.position.x = initialDirLightPositionX;
-  dirLight.position.y = initialDirLightPositionY;
+  syncChickenAndCameraToCurrentPosition();
 
   counterDOM.innerHTML = currentLane;
 
@@ -744,8 +788,7 @@ function animate(timestamp) {
           currentLane++;
           counterDOM.innerHTML = currentLane;
 
-          // End game at 210 steps
-          if (currentLane >= 210) {
+          if (currentLane >= GOAL_STEPS) {
             gameOver = true;
             stopTimer();
             if (timerStartTime != null) {
@@ -770,6 +813,7 @@ function animate(timestamp) {
           break;
         }
       }
+      updateLastGrassCheckpoint();
       moves.shift();
       stepStartTimestamp = moves.length === 0 ? null : timestamp;
     }
@@ -784,14 +828,15 @@ function animate(timestamp) {
     const chickenMinX = chicken.position.x - (chickenSize * zoom) / 2;
     const chickenMaxX = chicken.position.x + (chickenSize * zoom) / 2;
     const vechicleLength = { car: 60, truck: 105 }[lanes[currentLane].type];
-    lanes[currentLane].vechicles.forEach((vechicle) => {
+    const hasCollision = lanes[currentLane].vechicles.some((vechicle) => {
       const carMinX = vechicle.position.x - (vechicleLength * zoom) / 2;
       const carMaxX = vechicle.position.x + (vechicleLength * zoom) / 2;
-      if (chickenMaxX > carMinX && chickenMinX < carMaxX) {
-        // Auto restart on hit, but DO NOT reset timer now
-        initaliseValues();
-      }
+      return chickenMaxX > carMinX && chickenMinX < carMaxX;
     });
+
+    if (hasCollision) {
+      restoreToLastGrassCheckpoint();
+    }
   }
 
   renderer.render(scene, camera);
