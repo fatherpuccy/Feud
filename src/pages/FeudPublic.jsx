@@ -124,14 +124,20 @@ const parseCompletionPayload = (payload) => {
   return { isComplete: false, timeMs: null };
 };
 
-function CountdownTimer({ endTime }) {
-  const [remaining, setRemaining] = useState(getTimeLeft(endTime));
+function CountdownTimer({ endTime, status }) {
+  const [remaining, setRemaining] = useState(getTimeLeft(endTime, status));
   useEffect(() => {
+    // Refresh once immediately when props change to avoid stale display.
+    setRemaining(getTimeLeft(endTime, status));
+
+    // No interval needed once a feud is no longer active.
+    if (status && status !== "active") return undefined;
+
     const interval = setInterval(() => {
-      setRemaining(getTimeLeft(endTime));
+      setRemaining(getTimeLeft(endTime, status));
     }, 1000);
     return () => clearInterval(interval);
-  }, [endTime]);
+  }, [endTime, status]);
   if (remaining.total <= 0) {
     return (
       <span className="px-3 py-1 rounded bg-red-700/80 text-white text-xs font-bold tracking-widest border border-red-300/30 ml-4">Ended</span>
@@ -148,8 +154,26 @@ function CountdownTimer({ endTime }) {
   );
 }
 
-function getTimeLeft(endTime) {
-  const total = Math.max(0, new Date(endTime) - new Date());
+function parseTimestampMs(value) {
+  if (value == null) return null;
+  const numeric = Number(value);
+  // Xano timestamp fields can be returned in seconds or milliseconds.
+  if (Number.isFinite(numeric) && numeric > 0) {
+    return numeric > 1e12 ? numeric : numeric * 1000;
+  }
+  const parsed = new Date(value).getTime();
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function getTimeLeft(endTime, status) {
+  if (status && status !== "active") {
+    return { total: 0, days: 0, hours: 0, minutes: 0, seconds: 0 };
+  }
+  const endMs = parseTimestampMs(endTime);
+  if (endMs == null) {
+    return { total: 0, days: 0, hours: 0, minutes: 0, seconds: 0 };
+  }
+  const total = Math.max(0, endMs - Date.now());
   const seconds = Math.floor((total / 1000) % 60);
   const minutes = Math.floor((total / 1000 / 60) % 60);
   const hours = Math.floor((total / (1000 * 60 * 60)) % 24);
@@ -198,6 +222,7 @@ export default function FeudPublic() {
   const [playNotice, setPlayNotice] = useState("");
   const registrationInputRefs = useRef({});
   const [playVisible, setPlayVisible] = useState(false);
+  const wasPlayVisibleRef = useRef(false);
   const [isTestPlay, setIsTestPlay] = useState(false);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
   const [sellerPublic, setSellerPublic] = useState(null);
@@ -432,9 +457,11 @@ export default function FeudPublic() {
   }, [feud?.game_id]);
 
   useEffect(() => {
-    if (!playVisible && isTestPlay) {
+    // Only reset test mode after an already-open game window is closed.
+    if (wasPlayVisibleRef.current && !playVisible && isTestPlay) {
       setIsTestPlay(false);
     }
+    wasPlayVisibleRef.current = playVisible;
   }, [playVisible, isTestPlay]);
 
   useEffect(() => {
@@ -921,7 +948,7 @@ export default function FeudPublic() {
            </div>
            {feud?.end_time && (
              <div className="pointer-events-none absolute inset-0 flex items-center justify-center select-none">
-               <CountdownTimer endTime={feud.end_time} />
+               <CountdownTimer endTime={feud.end_time} status={feud?.status} />
              </div>
            )}
           </header>
@@ -1714,8 +1741,12 @@ export default function FeudPublic() {
             <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 px-4" onClick={() => setShowExitConfirm(false)}>
               <div className="relative w-full max-w-md rounded-sm border border-white/10 bg-[#0A0A0A] p-8 text-center text-white shadow-2xl" onClick={e => e.stopPropagation()}>
                 <h3 className="text-xl font-bold mb-4">Exit Game?</h3>
-                <p className="text-base font-light mb-6">Are you sure you want to exit? You may lose your attempt if you leave before finishing the game.</p>
-                <div className="flex justify-center gap-4">
+                <p className="text-base font-light mb-6">
+                  {isTestPlay
+                    ? "You are in Free Test mode. Exit now and buy an attempt when you're ready to post an official score."
+                    : "Are you sure you want to exit? You may lose your attempt if you leave before finishing the game."}
+                </p>
+                <div className="flex flex-wrap justify-center gap-4">
                   <button
                     className="px-6 py-2 rounded-full bg-white text-black font-bold uppercase tracking-widest text-xs hover:bg-neutral-200 transition-colors"
                     onClick={() => {
@@ -1726,6 +1757,19 @@ export default function FeudPublic() {
                   >
                     Yes, Exit
                   </button>
+                  {isTestPlay && (
+                    <button
+                      className="px-6 py-2 rounded-full bg-white/10 border border-white/20 text-white font-bold uppercase tracking-widest text-xs hover:bg-white/20 transition-colors"
+                      onClick={() => {
+                        setShowExitConfirm(false);
+                        setPlayVisible(false);
+                        setIsTestPlay(false);
+                        setCheckoutOpen(true);
+                      }}
+                    >
+                      Buy Attempt
+                    </button>
+                  )}
                   <button
                     className="px-6 py-2 rounded-full bg-black border border-white/20 text-white font-bold uppercase tracking-widest text-xs hover:bg-white/10 transition-colors"
                     onClick={() => {
