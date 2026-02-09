@@ -58,6 +58,12 @@
     var joystickActive = false;
     var joystickCenter = { x: 0, y: 0 };
     var joystickTouch = null;
+    var fixedTimeStep = 1 / 60;
+    var physicsAccumulator = 0;
+    var previousFrameTime = null;
+    var maxPhysicsStepsPerFrame = 6;
+    var linearDampingFactor = 0.95;
+    var movementImpulseStrength = 0.44;
 
     function createPhysicsWorld() {
       wWorld = new b2World(new b2Vec2(0, 0), true);
@@ -144,18 +150,39 @@
 
     function updatePhysicsWorld() {
       var lv = wBall.GetLinearVelocity();
-      lv.Multiply(0.95);
+      lv.Multiply(linearDampingFactor);
       wBall.SetLinearVelocity(lv);
 
-      var f = new b2Vec2(keyAxis[0] * wBall.GetMass() * 0.5, keyAxis[1] * wBall.GetMass() * 0.5);
+      var f = new b2Vec2(
+        keyAxis[0] * wBall.GetMass() * movementImpulseStrength,
+        keyAxis[1] * wBall.GetMass() * movementImpulseStrength
+      );
       wBall.ApplyImpulse(f, wBall.GetPosition());
-      
-      // Only reset keyAxis if joystick is not active (for keyboard controls)
-      if (!joystickActive) {
+
+      wWorld.Step(fixedTimeStep, 8, 3);
+    }
+
+    function stepPhysicsForFrame(deltaSeconds) {
+      physicsAccumulator += deltaSeconds;
+      var steps = 0;
+
+      while (physicsAccumulator >= fixedTimeStep && steps < maxPhysicsStepsPerFrame) {
+        updatePhysicsWorld();
+        physicsAccumulator -= fixedTimeStep;
+        steps++;
+      }
+
+      // Prevent runaway catch-up when tab/device stalls.
+      if (steps >= maxPhysicsStepsPerFrame) {
+        physicsAccumulator = 0;
+      }
+
+      // Keyboard input is provided as pulses; consume once per rendered frame.
+      if (!joystickActive && steps > 0) {
         keyAxis = [0, 0];
       }
 
-      wWorld.Step(1 / 60, 8, 3);
+      return steps;
     }
 
     function updateRenderWorld() {
@@ -182,13 +209,27 @@
       light.position.z = camera.position.z - 3.7;
     }
 
-    function gameLoop() {
+    function gameLoop(timestamp) {
+      if (typeof timestamp !== 'number') {
+        timestamp = (window.performance && typeof window.performance.now === 'function')
+          ? window.performance.now()
+          : Date.now();
+      }
+      if (previousFrameTime === null) {
+        previousFrameTime = timestamp;
+      }
+      var deltaSeconds = (timestamp - previousFrameTime) / 1000;
+      previousFrameTime = timestamp;
+      if (!isFinite(deltaSeconds) || deltaSeconds < 0) deltaSeconds = fixedTimeStep;
+      if (deltaSeconds > 0.1) deltaSeconds = 0.1;
+
       switch (gameState) {
         case 'initialize':
           maze = generateSquareMaze(mazeDimension, level);
           maze[mazeDimension - 1][mazeDimension - 2] = false;
           createPhysicsWorld();
           createRenderWorld();
+          physicsAccumulator = 0;
           camera.position.set(1, 1, 5);
           light.position.set(1, 1, 1.3);
           light.intensity = 0;
@@ -220,7 +261,7 @@
           break;
 
         case 'play':
-          updatePhysicsWorld();
+          stepPhysicsForFrame(deltaSeconds);
           updateRenderWorld();
           renderer.render(scene, camera);
 
@@ -245,7 +286,7 @@
           break;
 
         case 'fade out':
-          updatePhysicsWorld();
+          stepPhysicsForFrame(deltaSeconds);
           updateRenderWorld();
           light.intensity += 0.1 * (0.0 - light.intensity);
           renderer.render(scene, camera);

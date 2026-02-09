@@ -1371,7 +1371,7 @@ export default function FeudPublic() {
                    {game?.description || "Push your limits. Beat the clock. Claim the prize."}
                  </p>
                  
-                 <div className="w-full max-w-xs sm:max-w-none flex flex-col sm:flex-row items-center gap-3 sm:gap-6">
+                 <div className="w-full max-w-xs sm:w-auto sm:max-w-none flex flex-col sm:flex-row items-center gap-3 sm:gap-6">
                  {canPlayGame ? (
                    <button
                      onClick={() => setPlayVisible(true)}
