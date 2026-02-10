@@ -148,8 +148,9 @@ body {
 #timer {
   position: fixed;
   top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
+  right: 24px;
+  left: auto;
+  transform: none;
   padding: 10px 16px;
   background: rgba(33, 1, 36, 0.12);
   color: var(--text-color);
