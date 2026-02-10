@@ -13,7 +13,7 @@ export default function DisclaimerContent() {
 
         <li className="text-sm text-neutral-700">Gross revenues from each FEUD are held in escrow until the winner confirms receipt of the prize. After receipt is confirmed, the proceeds will be released to the FEUD creator’s configured Stripe payout account.</li>
 
-        <li className="text-sm text-neutral-700">FEUD retains a 6% platform fee from the gross revenue of every FEUD; 94% of gross revenue is payable to the FEUD creator.</li>
+        <li className="text-sm text-neutral-700">FEUD retains a 10% platform fee from the gross revenue of every FEUD; 90% of gross revenue is payable to the FEUD creator.</li>
 
         <li className="text-sm text-neutral-700">If a FEUD is cancelled while active, all purchasers who bought access passes for that FEUD will receive a full refund of their ticket price.</li>
 

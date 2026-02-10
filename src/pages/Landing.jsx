@@ -1270,7 +1270,7 @@ export default function Landing() {
                 },
                 {
                   title: "Platform commission",
-                  body: "A 6% commission is taken from all feuds to cover platform services and operations.",
+                  body: "A 10% commission is taken from all feuds to cover platform services and operations.",
                 },
               ].map((item, index) => (
                 <AccordionItem value={`item-${index}`} key={index}>
