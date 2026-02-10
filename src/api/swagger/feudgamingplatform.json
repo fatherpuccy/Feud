@@ -882,7 +882,7 @@
                                                                                                                                                                "platform_fee_percent":  {
                                                                                                                                                                                             "type":  "number",
                                                                                                                                                                                             "description":  "",
-                                                                                                                                                                                            "default":  "6"
+                                                                                                                                                                                            "default":  "10"
                                                                                                                                                                                         },
                                                                                                                                                                "players_count":  {
                                                                                                                                                                                      "type":  "integer",
@@ -1444,7 +1444,7 @@
                                                                                                                                                                                                     "platform_fee_percent":  {
                                                                                                                                                                                                                                  "type":  "number",
                                                                                                                                                                                                                                  "description":  "",
-                                                                                                                                                                                                                                 "default":  "6"
+                                                                                                                                                                                                                                 "default":  "10"
                                                                                                                                                                                                                              },
                                                                                                                                                                                                     "players_count":  {
                                                                                                                                                                                                                           "type":  "integer",

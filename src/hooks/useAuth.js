@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { authenticationAuthMeGET, authenticationAuthLoginPOST, authenticationAuthSignupPOST } from "../api/authenticationService";
+import { authenticationAuthMeGET, authenticationAuthLoginPOST, authenticationAuthSignupPOST, authenticationAuthGooglePOST } from "../api/authenticationService";
 import { feudGamingPlatformGetLoggedInUserGET } from "../api/feudgamingplatformService";
 import { setAuthTokens, clearAuthTokens } from "../api/apiClient";
 
@@ -118,14 +118,36 @@ export function AuthProvider({ children }) {
     [refresh]
   );
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const loginWithGoogle = useCallback(
+    async (idToken) => {
+      setError(null);
+      setLoading(true);
+      try {
+        const res = await authenticationAuthGooglePOST({ data: { id_token: idToken } });
+        const accessToken = res?.accessToken || res?.token || res?.authToken;
+        const refreshToken = res?.refreshToken;
+        if (accessToken) setAuthTokens({ accessToken, refreshToken });
+        await refresh();
+        return res;
+      } catch (e) {
+        console.error("Google login failed:", e?.status, e?.message, e?.data || e);
+        throw e;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [refresh]
+  );
+
   const logout = useCallback(() => {
     clearAuthTokens();
     setUser(null);
   }, []);
 
   const value = useMemo(
-    () => ({ user, setUser, loading, error, refresh, login, signup, logout, isAuthenticated: Boolean(user) }),
-    [user, setUser, loading, error, refresh, login, signup, logout]
+    () => ({ user, setUser, loading, error, refresh, login, signup, loginWithGoogle, logout, isAuthenticated: Boolean(user) }),
+    [user, setUser, loading, error, refresh, login, signup, loginWithGoogle, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

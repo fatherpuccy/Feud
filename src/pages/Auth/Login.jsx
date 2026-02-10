@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Mail } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { useAuth } from "../../hooks/useAuth";
 import { authenticationAuthForgotPasswordPOST } from "../../api/authenticationService";
+import GoogleAuthButton from "../../components/auth/GoogleAuthButton";
 
 const AuroraBackground = ({ isDarkMode }) => {
   const lightGradient = `
@@ -175,7 +176,7 @@ const EyeBall = ({
 
 export default function Login() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -197,6 +198,26 @@ export default function Login() {
   const blackRef = useRef(null);
   const yellowRef = useRef(null);
   const orangeRef = useRef(null);
+
+  const handleGoogleCredential = useCallback(
+    async (credential) => {
+      setError("");
+      setResetMessage("");
+      setResetError("");
+      setIsLoading(true);
+      try {
+        await loginWithGoogle(credential);
+        const isMobile =
+          typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 767px)").matches;
+        navigate(isMobile ? "/mobile-desktop" : "/profile");
+      } catch (err) {
+        throw new Error(err?.message || "Google sign-in failed. Please try again.");
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [loginWithGoogle, navigate]
+  );
 
   useEffect(() => {
     const handleMouseMove = (e) => {
@@ -642,6 +663,25 @@ export default function Login() {
                 <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mb-1.5 sm:mb-2 text-gray-900">Welcome back!</h1>
                 <p className="text-muted-foreground text-xs sm:text-sm text-gray-600">Please enter your details</p>
               </div>
+
+              {!isForgotMode && (
+                <>
+                  <GoogleAuthButton
+                    onCredential={handleGoogleCredential}
+                    disabled={isLoading || resetLoading}
+                    text="continue_with"
+                    className="mb-4"
+                  />
+                  <div className="relative mb-4">
+                    <div className="absolute inset-0 flex items-center">
+                      <div className="w-full border-t border-gray-200" />
+                    </div>
+                    <div className="relative flex justify-center text-[10px] uppercase tracking-widest text-gray-500">
+                      <span className="bg-white px-3">or</span>
+                    </div>
+                  </div>
+                </>
+              )}
 
               <form onSubmit={onSubmit} className="space-y-4 sm:space-y-5">
                 <div className="space-y-1.5 sm:space-y-2">

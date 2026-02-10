@@ -78,8 +78,12 @@ function "payment/release_feud_payout" {
       error = "No held payments found"
     }
   
+    var $fee_percent {
+      value = $feud.platform_fee_percent|first_notnull:10
+    }
+  
     var $platform_fee {
-      value = $total_collected * 0.06
+      value = $total_collected * ($fee_percent / 100)
     }
   
     var $seller_amount {

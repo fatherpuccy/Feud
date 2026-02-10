@@ -79,7 +79,7 @@ query finalize_game_prizes verb=POST {
     }
   
     var $fee_percent {
-      value = $feud.platform_fee_percent|first_notnull:6
+      value = $feud.platform_fee_percent|first_notnull:10
     }
   
     var $platform_cut {

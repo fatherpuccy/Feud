@@ -24,7 +24,7 @@ table feud {
   
     timestamp start_time
     timestamp end_time
-    decimal platform_fee_percent?=6 filters=min:0
+    decimal platform_fee_percent?=10 filters=min:0
     int players_count? filters=min:0
     enum status {
       values = ["active", "completed", "cancelled"]

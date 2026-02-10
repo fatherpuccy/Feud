@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Mail } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { useAuth } from "../../hooks/useAuth";
+import GoogleAuthButton from "../../components/auth/GoogleAuthButton";
 
 const AuroraBackground = ({ isDarkMode }) => {
   const lightGradient = `
@@ -168,7 +169,7 @@ const EyeBall = ({
 
 export default function Signup() {
   const navigate = useNavigate();
-  const { signup } = useAuth();
+  const { signup, loginWithGoogle } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -200,6 +201,22 @@ export default function Signup() {
   const blackRef = useRef(null);
   const yellowRef = useRef(null);
   const orangeRef = useRef(null);
+
+  const handleGoogleCredential = useCallback(
+    async (credential) => {
+      setError("");
+      setIsLoading(true);
+      try {
+        await loginWithGoogle(credential);
+        navigate("/profile");
+      } catch (err) {
+        throw new Error(err?.message || "Google sign-in failed. Please try again.");
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [loginWithGoogle, navigate]
+  );
 
   useEffect(() => {
     const updateDarkMode = () => {
@@ -610,6 +627,21 @@ export default function Signup() {
             <div className="text-center mb-10">
               <h1 className="text-3xl font-bold tracking-tight mb-2 text-gray-900">Create your account</h1>
               <p className="text-muted-foreground text-sm text-gray-600">Join the fun by entering your details</p>
+            </div>
+
+            <GoogleAuthButton
+              onCredential={handleGoogleCredential}
+              disabled={isLoading}
+              text="continue_with"
+              className="mb-4"
+            />
+            <div className="relative mb-4">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-gray-200" />
+              </div>
+              <div className="relative flex justify-center text-[10px] uppercase tracking-widest text-gray-500">
+                <span className="bg-white px-3">or</span>
+              </div>
             </div>
 
             <form onSubmit={onSubmit} className="space-y-5">

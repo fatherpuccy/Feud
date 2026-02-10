@@ -7,7 +7,7 @@ import FeudPlay from './pages/FeudPlay';
 import FeudConfirm from './pages/FeudConfirm';
 import Landing from './pages/Landing';
 import Profile from './pages/Profile';
-// ...existing code...
+import FeudDesign from './pages/FeudDesign';
 import Winners from './pages/Winners';
 import Login from './pages/Auth/Login';
 import Signup from './pages/Auth/Signup';
@@ -211,7 +211,7 @@ function AppShell() {
         path="/design/:feudId"
         element={(
           <RequireAuth>
-            {/* FeudDesign component removed */}
+            <FeudDesign />
           </RequireAuth>
         )}
       />

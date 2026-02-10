@@ -6,7 +6,7 @@ is removed. All fields and rules are ASCII-only.
 
 ## Global Constants
 - DEFAULT_CURRENCY: USD
-- PLATFORM_FEE_PERCENT: 6
+- PLATFORM_FEE_PERCENT: 10
 - PLAY_WINDOW_HOURS: 24
 
 ## Core Entities
@@ -52,7 +52,7 @@ A seller-created listing that uses a chosen game.
 - end_time (datetime, computed = start_time + PLAY_WINDOW_HOURS)
 - entry_fee_amount (decimal)
 - entry_fee_currency (string, default "usd")
-- platform_fee_percent (decimal, default 6)
+- platform_fee_percent (decimal, default 10)
 - status (enum: draft, scheduled, active, ended, pending_confirmation, completed, cancelled, disputed, refunded)
 - winner_user_id (FK -> UserProfile, nullable)
 - winner_time_ms (int, nullable)
@@ -154,7 +154,7 @@ Opened by winner if item not delivered or dispute raised.
 
 ### Payments, Escrow, and Refunds
 - Entry fee is collected and held by the platform.
-- On winner confirmation: release 94% to seller, keep 6% platform fee.
+- On winner confirmation: release 90% to seller, keep 10% platform fee.
 - On dispute resolved to refund: refund 100% of entry fee to all paid entrants.
 
 ## Relationships (Summary)
