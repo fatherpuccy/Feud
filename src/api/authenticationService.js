@@ -76,6 +76,32 @@ export async function authenticationAuthSignupPOST(options = {}) {
   }
 }
 
+// Google login/signup
+export async function authenticationAuthGooglePOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+
+  let url = "/auth/google";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+
+  try {
+    const res = await apiClient.request({ baseURL: resolvedBase || undefined, url, method: "POST", params: query, data, headers });
+
+    const payload = res.data;
+    const token = payload?.authToken || payload?.accessToken || payload?.token;
+
+    if (token) setAuthTokens({ accessToken: token });
+
+    let user = null;
+    try {
+      if (token) user = await authenticationAuthMeGET();
+    } catch (_) {}
+
+    return { ...payload, user };
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
 // Forgot password (request reset link)
 export async function authenticationAuthForgotPasswordPOST(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
@@ -125,6 +151,7 @@ const authenticationService = {
   authenticationAuthMeGET,
   authenticationUserUpdateProfilePATCH,
   authenticationAuthSignupPOST,
+  authenticationAuthGooglePOST,
   authenticationAuthForgotPasswordPOST,
   authenticationAuthResetPasswordPOST,
 };

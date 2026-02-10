@@ -7,6 +7,7 @@ table user {
   
     // username
     text username filters=trim
+    text google_sub? filters=trim
   
     email email filters=trim|lower
     password password filters=min:8|minAlpha:1|minDigit:1
@@ -46,6 +47,10 @@ table user {
     {
       type : "btree|unique"
       field: [{name: "username", op: "asc"}]
+    }
+    {
+      type : "btree|unique"
+      field: [{name: "google_sub", op: "asc"}]
     }
   ]
 }
