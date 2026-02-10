@@ -931,19 +931,36 @@ export default function FeudPublic() {
   const currentMedia = mediaItems[currentImageIndex];
   const dominantColor = useDominantColor(currentMedia?.isVideo ? null : currentMedia?.url);
 
-  if (feud?.status === "closed") {
+  const feudStatus = String(feud?.status || "").toLowerCase();
+  const isClosedFeud = feudStatus === "completed" || feudStatus === "cancelled" || feudStatus === "closed";
+  if (isClosedFeud) {
+    const isCancelled = feudStatus === "cancelled";
     return (
-      <div className="relative overflow-hidden min-h-screen bg-[#050505] flex flex-col items-center justify-center p-6">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white/5 via-transparent to-transparent opacity-20" />
-        <div className="relative z-10 flex flex-col items-center max-w-md w-full text-center space-y-8">
-          <img src="/feud-logo.png" alt="Feud" className="h-16 w-auto invert opacity-80" />
-          <div className="space-y-4">
-            <h1 className="text-3xl font-light tracking-wide text-white">Event Closed</h1>
-            <p className="text-white/40 leading-relaxed">This Feud has ended. Check back later for upcoming competitions and events.</p>
+      <div className="min-h-screen flex items-center justify-center bg-white text-neutral-900 px-6 py-10">
+        <div className="max-w-md w-full text-center space-y-6">
+          <img
+            src="/images/feud-logo-animation.gif"
+            alt="Feud animated logo"
+            className="mx-auto h-32 w-32 object-contain"
+          />
+          <div className="space-y-2">
+            <h1 className="text-2xl font-bold">
+              {isCancelled ? "This Feud Was Cancelled" : "This Feud Has Ended"}
+            </h1>
+            <p className="text-sm text-neutral-600">
+              {isCancelled
+                ? "This event was cancelled by the host and is no longer accepting participants."
+                : "This event has ended and is no longer accepting participants."}
+            </p>
+            <div className="pt-2">
+              <a
+                href="/"
+                className="inline-flex items-center justify-center rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:bg-orange-600"
+              >
+                Want to start a Feud ?
+              </a>
+            </div>
           </div>
-          <a href="/" className="text-xs font-semibold uppercase tracking-widest text-white/50 hover:text-white transition-colors border-b border-white/20 hover:border-white pb-1">
-            Return Home
-          </a>
         </div>
       </div>
     );
