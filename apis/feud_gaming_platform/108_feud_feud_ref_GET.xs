@@ -23,7 +23,41 @@ query "feud/{feud_ref}" verb=GET {
       where = $db.feud.id == $feud_base.id
       return = {type: "single"}
     } as $feud
+  
+    // Stable public seller payload for feud host display.
+    var $seller_public {
+      value = {
+        id             : $feud.user_id
+        username       : $feud.user.username
+        profile_picture: $feud.user.profile_picture
+        about_me       : $feud.user.about_me
+      }
+    }
+  
+    // Read directly from user with explicit output fields to avoid auth-dependent joins.
+    try_catch {
+      try {
+        db.get user {
+          field_name = "id"
+          field_value = $feud.user_id
+          output = ["id", "username", "profile_picture", "about_me"]
+        } as $seller_public_row
+      
+        conditional {
+          if ($seller_public_row != null) {
+            var.update $seller_public {
+              value = $seller_public_row
+            }
+          }
+        }
+      }
+    
+      catch {
+        // Keep join-based fallback payload.
+      }
+    }
   }
 
   response = $feud
+    |set:"seller_public":$seller_public
 }

@@ -12,7 +12,6 @@ import {
   gameLibraryGetById,
 } from "../api/feudMarketplaceService";
 import {
-  feudGamingPlatformGetUserByIdGET,
   feudGamingPlatformReferralPOST,
   feudGamingPlatformCheckUsernamePOST,
   feudGamingPlatformFeudFeudIdRegisterPlayerPOST,
@@ -225,7 +224,6 @@ export default function FeudPublic() {
   const wasPlayVisibleRef = useRef(false);
   const [isTestPlay, setIsTestPlay] = useState(false);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
-  const [sellerPublic, setSellerPublic] = useState(null);
   const playUrl = useMemo(() => getPlayUrl(game), [game]);
   const [hasActiveRetry, setHasActiveRetry] = useState(false);
   const [gameResult, setGameResult] = useState(null);
@@ -622,6 +620,7 @@ export default function FeudPublic() {
 
   const sellerProfile = useMemo(() => {
     const sellerObj =
+      feud?.seller_public ||
       feud?.seller_user?.user ||
       feud?.seller_user ||
       feud?.user ||
@@ -629,52 +628,16 @@ export default function FeudPublic() {
       {};
     const sellerId = sellerObj?.id ?? (typeof feud?.user_id === "number" ? feud.user_id : null);
 
-    const source = user && sellerId != null && Number(user.id) === Number(sellerId) ? user : (sellerPublic || sellerObj);
-
-    const avatarRaw = source?.profile_picture;
+    const avatarRaw = sellerObj?.profile_picture;
     const normalizedAvatar = Array.isArray(avatarRaw) && avatarRaw.length > 0 ? avatarRaw[0] : avatarRaw;
     const avatar = (normalizedAvatar ? resolveImageUrl(normalizedAvatar) : "") || "/default-avatar.png";
-    const usernameRaw = source?.username || source?.email || source?.name || "";
-    const username = usernameRaw ? `@${String(usernameRaw).replace(/^@/, "")}` : "";
-    const name = source?.username || source?.name || "";
-
-    let about = source?.about_me || source?.bio || "";
-    if ((!about || String(about).trim() === "") && user && Number(user.id) === Number(sellerId)) {
-      try {
-        const raw = localStorage.getItem("feud_settings_form");
-        if (raw) {
-          const cached = JSON.parse(raw);
-          if (cached && cached.aboutMe) about = String(cached.aboutMe);
-        }
-      } catch (_e) {
-        // ignore
-      }
-    }
+    const usernameRaw = sellerObj?.username || sellerObj?.name || sellerObj?.email || "";
+    const username = usernameRaw ? `@${String(usernameRaw).replace(/^@/, "")}` : "@seller";
+    const name = sellerObj?.username || sellerObj?.name || "seller";
+    const about = sellerObj?.about_me || sellerObj?.bio || "";
 
     return { avatar, name, username, id: sellerId, about };
-  }, [feud?.seller_user, feud?.user, feud?.user_id, user, sellerPublic]);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function fetchSeller() {
-      try {
-        const sellerObj =
-          feud?.seller_user?.user || feud?.seller_user || feud?.user || (typeof feud?.user_id === "object" ? feud.user_id : null);
-        const sellerId = sellerObj?.id ?? (typeof feud?.user_id === "number" ? feud.user_id : null);
-        if (!sellerId) return;
-        if (sellerProfile?.avatar && sellerProfile?.username) return;
-        const res = await feudGamingPlatformGetUserByIdGET({ pathParams: { user_id: sellerId } }).catch(() => null);
-        if (cancelled) return;
-        if (res) {
-          setSellerPublic(res);
-        }
-      } catch (_) {}
-    }
-    fetchSeller();
-    return () => {
-      cancelled = true;
-    };
-  }, [feud?.seller_user, feud?.user, feud?.user_id, sellerProfile]);
+  }, [feud?.seller_public, feud?.seller_user, feud?.user, feud?.user_id]);
 
   const [showGameWarning, setShowGameWarning] = useState(false);
   const [pendingPlay, setPendingPlay] = useState(false);
@@ -1206,13 +1169,15 @@ export default function FeudPublic() {
                    <div className="flex items-center justify-between mb-8 pb-8 border-b border-white/[0.06]">
                       <div className="flex items-start gap-4">
                          <div className="relative">
-                           {sellerProfile?.avatar ? (
-                             <img src={sellerProfile.avatar} alt={sellerProfile.username} className="w-16 h-16 rounded-full object-cover ring-2 ring-black" />
-                           ) : (
-                             <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center text-xl font-bold ring-2 ring-black">
-                               {(sellerProfile?.username || "A")[0].toUpperCase()}
-                             </div>
-                           )}
+                          <img
+                            src={sellerProfile?.avatar || "/default-avatar.png"}
+                            alt={sellerProfile?.username || "@seller"}
+                            className="w-16 h-16 rounded-full object-cover ring-2 ring-black"
+                            onError={(event) => {
+                              event.currentTarget.onerror = null;
+                              event.currentTarget.src = "/default-avatar.png";
+                            }}
+                          />
                            <div className="absolute -bottom-1 -right-1 flex items-center justify-center w-4 h-4 bg-emerald-500 rounded-full ring-2 ring-black text-white">
                               <Check className="w-2.5 h-2.5 stroke-[3]" />
                            </div>
