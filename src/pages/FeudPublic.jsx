@@ -229,6 +229,7 @@ export default function FeudPublic() {
   const [gameResult, setGameResult] = useState(null);
   const [showGameResult, setShowGameResult] = useState(false);
   const [descriptionModalOpen, setDescriptionModalOpen] = useState(false);
+  const [aboutModalOpen, setAboutModalOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [itemSpecificsPage, setItemSpecificsPage] = useState(0);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
@@ -1201,15 +1202,19 @@ export default function FeudPublic() {
                          </div>
                          <div className="flex-1">
                            <div className="text-[10px] uppercase tracking-widest text-white/40 mb-0.5">Host</div>
-                           <div className="text-sm font-medium text-white">{sellerProfile?.username}</div>
-                           {sellerProfile?.about && (
-                              <div className="relative group">
-                                <p className={`text-lg font-handwriting text-white/60 mt-2 max-w-[200px] leading-tight ${!descriptionModalOpen ? 'line-clamp-2' : ''}`}>
+                            <div className="text-sm font-medium text-white">{sellerProfile?.username}</div>
+                            {sellerProfile?.about && (
+                               <div className="relative group">
+                                <p className={`text-lg font-handwriting text-white/60 mt-2 max-w-[200px] leading-tight ${!aboutModalOpen ? 'line-clamp-2' : ''}`}>
                                   &ldquo;{sellerProfile.about}&rdquo;
                                 </p>
-                                {!descriptionModalOpen && (sellerProfile.about.length > 50 || (sellerProfile.about.match(/\n/g) || []).length > 1) && (
+                                {!aboutModalOpen && (sellerProfile.about.length > 50 || (sellerProfile.about.match(/\n/g) || []).length > 1) && (
                                    <button 
-                                     onClick={() => setDescriptionModalOpen(true)}
+                                     type="button"
+                                     onClick={() => {
+                                       setDescriptionModalOpen(false);
+                                       setAboutModalOpen(true);
+                                     }}
                                      className="text-[10px] text-white/40 uppercase tracking-widest hover:text-white mt-1"
                                    >
                                      See more
@@ -1245,12 +1250,16 @@ export default function FeudPublic() {
            <p className={`text-lg text-white/60 leading-relaxed font-light mb-8 ${!descriptionModalOpen ? 'line-clamp-4' : ''}`}>
              {feud.description}
            </p>
-                   {isDescriptionLong && (
-                     <button 
-                       onClick={() => setDescriptionModalOpen(true)}
-                       className="text-white text-xs font-bold uppercase tracking-widest hover:underline decoration-white/30 underline-offset-4 mb-10 block"
-                     >
-                       Read Full Details
+                    {isDescriptionLong && (
+                      <button 
+                        type="button"
+                        onClick={() => {
+                          setAboutModalOpen(false);
+                          setDescriptionModalOpen(true);
+                        }}
+                        className="text-white text-xs font-bold uppercase tracking-widest hover:underline decoration-white/30 underline-offset-4 mb-10 block"
+                      >
+                        Read Full Details
                      </button>
                    )}
                    
@@ -1758,6 +1767,33 @@ export default function FeudPublic() {
 
       {/* MODALS */}
       <AnimatePresence>
+        {aboutModalOpen && (
+          <div
+             className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 px-6 backdrop-blur-sm"
+             onClick={() => setAboutModalOpen(false)}
+          >
+             <motion.div
+               initial={{ opacity: 0, scale: 0.95 }}
+               animate={{ opacity: 1, scale: 1 }}
+               exit={{ opacity: 0, scale: 0.95 }}
+               className="bg-[#0A0A0A] p-8 sm:p-12 max-w-2xl w-full border border-white/10 relative shadow-2xl"
+               onClick={(e) => e.stopPropagation()}
+             >
+                <button
+                   onClick={() => setAboutModalOpen(false)}
+                   className="absolute top-6 right-6 text-white/30 hover:text-white transition-colors"
+                >
+                   <X className="w-6 h-6" />
+                </button>
+                <h3 className="text-2xl font-light text-white mb-6 uppercase tracking-wide">
+                  About {sellerProfile?.username || "Host"}
+                </h3>
+                <div className="text-white/70 leading-relaxed font-light whitespace-pre-wrap max-h-[60vh] overflow-y-auto pr-4 custom-scrollbar">
+                   {sellerProfile?.about}
+                </div>
+             </motion.div>
+          </div>
+        )}
         {descriptionModalOpen && (
           <div 
              className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 px-6 backdrop-blur-sm" 
