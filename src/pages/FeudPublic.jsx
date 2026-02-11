@@ -1497,11 +1497,15 @@ export default function FeudPublic() {
                   </p>
 
                   <div className="space-y-6 pt-4">
-                     {[
-                        { title: "Fair Play Verified", desc: "Anti-cheat monitoring active" },
-                        { title: "Secure Transactions", desc: "Encrypted payment processing" },
-                        { title: "Global Ranking", desc: "Real-time leaderboard updates" }
-                     ].map((item, i) => (
+                    {[
+                      { title: "Fair Play Verified", desc: "Anti-cheat monitoring active" },
+                      { title: "Secure Transactions", desc: "Encrypted payment processing" },
+                      { title: "Global Ranking", desc: "Real-time leaderboard updates" },
+                      { title: "Free Registration", desc: "Sign up instantly with no fees or hidden costs" },
+                      { title: "Unlimited Free Game Trials", desc: "Practice as many times as you want in the free trial mode" },
+                      { title: "Referral Rewards", desc: "Refer friends with your code and earn a free retry attempt when they buy their first attempt" },
+                      { title: "1 Free Attempt", desc: "To request a free attempt, send an message to support@feudgames.com, we will reach out within 48 to 72 hours." }
+                    ].map((item, i) => (
                         <div key={i} className="flex gap-4">
                            <div className="mt-1 h-1.5 w-1.5 rounded-full bg-black/20" />
                            <div>
@@ -1764,7 +1768,7 @@ export default function FeudPublic() {
                              }}
                               className="px-8 py-3 bg-transparent border border-black/20 text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-black/5"
                            >
-                             Free Test
+                             Try for Free
                            </button>
                          </div>
                          <button
@@ -1998,7 +2002,7 @@ export default function FeudPublic() {
                 <h3 className="text-xl font-bold mb-4">Exit Game?</h3>
                 <p className="text-base font-light mb-6">
                   {isTestPlay
-                    ? "You are in Free Test mode. Exit now and buy an attempt when you're ready to post an official score."
+                    ? "You are in Try for Free mode. Exit now and buy an attempt when you're ready to post an official score."
                     : "Are you sure you want to exit? You may lose your attempt if you leave before finishing the game."}
                 </p>
                 <div className="flex flex-wrap justify-center gap-4">
