@@ -4,23 +4,39 @@ import { useNavigate } from "react-router-dom";
 const terms = [
   {
     title: "Skill-based games only",
-    body: "All games on Feud are 100% skill-based. Every player starts with the same level and conditions—no pay-to-win, no stat advantages.",
+    body: "All games on Feud are skill-based. Every player starts with the same conditions, with no pay-to-win or stat-based advantages.",
   },
   {
     title: "Win by best completion time",
-    body: "Each game is a race for the best completion time. The player with the fastest valid completion is declared the winner.",
+    body: "Each game is a race for the best valid completion time. The player with the fastest valid completion is declared the winner.",
+  },
+  {
+    title: "Eligibility",
+    body: "You must be 18 or older to create or enter feuds. You are responsible for participating only where local laws allow.",
+  },
+  {
+    title: "Free Entry Route",
+    body: "Participants may submit one free entry per Feud by emailing support@feudgames.com with their full name, account email, and the Feud ID. Free entries must be received at least 24 hours before the scheduled end time and will be processed within 72 hours. Free entries are treated equally and have the same chance of winning as paid entries. No purchase is necessary to enter.",
+  },
+  {
+    title: "Entry Limits & Ticket Counter",
+    body: "Each Feud includes a visible countdown to the scheduled end time along with real-time entry tracking, allowing participants to monitor the status of the competition at all times.",
   },
   {
     title: "Seller shipping responsibility",
-    body: "Sellers are solely responsible for shipping the prize item to the winner, including any handling and delivery arrangements.",
+    body: "Sellers are responsible for shipping the prize item to the winner, including handling, delivery arrangements, and shipping or tracking proof.",
   },
   {
-    title: "Funds held until receipt",
-    body: "All funds are held in escrow until the winner confirms receipt of the item. Payouts occur only after confirmation.",
+    title: "Funds held until delivery confirmation",
+    body: "Funds are held securely by our payment processing partner until delivery is confirmed by the winner. Seller payout is released only after confirmation.",
   },
   {
-    title: "Cancellation and refunds",
-    body: "Feuds can be cancelled at any time. All players who purchased a game pass will receive a refund if a feud is cancelled.",
+    title: "Cancellation & Refunds",
+    body: "If a feud is cancelled before it ends, or if it cannot be completed, paid entries are refunded. Free entries are marked as cancelled for that feud and no refund is due.",
+  },
+  {
+    title: "Disputes / Non-Delivery",
+    body: "Sellers must provide shipping or tracking proof, and the winner must confirm delivery before payout is released. If an item is not delivered, the winner can open a dispute. Payout is held while admins review available evidence from both parties, and may be delayed or withheld pending investigation. Resolution may release payout or issue refunds to paid entries.",
   },
   {
     title: "Immediate start, seller-set end time",
@@ -45,6 +61,10 @@ const terms = [
   {
     title: "Platform commission",
     body: "A 10% commission is taken from all feuds to cover platform services and operations.",
+  },
+  {
+    title: "Operator / Contact",
+    body: "Operated by Feud (Ontario, Canada) (entity pending registration). Contact: support@feudgames.com",
   },
 ];
 
@@ -71,11 +91,11 @@ export default function Disclaimer() {
             className="text-gray-500 hover:text-gray-700"
             aria-label="Close"
           >
-            ×
+            &times;
           </button>
         </div>
         <div className="max-h-[70vh] overflow-y-auto px-6 py-4 text-sm text-gray-700">
-          {terms.map((section, idx) => (
+          {terms.map((section) => (
             <div key={section.title} className="space-y-2 py-3 border-b border-gray-200 last:border-0">
               <div className="font-semibold text-gray-900">{section.title}</div>
               <p className="leading-relaxed">{section.body}</p>

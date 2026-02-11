@@ -617,7 +617,7 @@ function AnimatedProductHero() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.4 }}
             >
-              FEUD is a skill-based selling platform for creators: list your item, choose a curated game, let players compete, and funds stay in escrow until your winner confirms delivery.
+              FEUD is a skill-based selling platform for creators: list your item, choose a curated game, let players compete, and funds are held securely by our payment processing partner until delivery confirmation.
             </motion.p>
 
             <motion.div
@@ -1237,12 +1237,20 @@ export default function Landing() {
                   body: "Each game is structured as a time-based competition where players race to achieve the fastest possible completion. Every attempt is measured with precision, and only valid completions are taken into account. At the end of the competition, the player who records the fastest valid completion time is declared the winner.",
                 },
                 {
+                  title: "Entry Limits & Ticket Counter",
+                  body: "Each Feud includes a visible countdown to the scheduled end time along with real-time entry tracking, allowing participants to monitor the status of the competition at all times.",
+                },
+                {
+                  title: "Free Entry Route",
+                  body: "Participants may submit one free entry per Feud by emailing support@feudgames.com with their full name, account email, and the Feud ID. Free entries must be received at least 24 hours before the scheduled end time and will be processed within 72 hours. Free entries are treated equally and have the same chance of winning as paid entries. No purchase is necessary to enter.",
+                },
+                {
                   title: "Seller shipping responsibility",
                   body: "Sellers are fully and solely responsible for shipping the prize item to the designated winner. This responsibility includes all aspects of handling, packaging, and delivery arrangements, ensuring the item is properly prepared and successfully delivered to the winner in a timely manner.",
                 },
                 {
                   title: "Funds held until receipt",
-                  body: "All funds are securely held in escrow until the winner confirms successful receipt of the prize item. Payouts to the seller are released only after this confirmation is completed, ensuring protection and transparency for all parties involved.",
+                  body: "Funds are held securely by our payment processing partner until delivery is confirmed by the winner. Seller payout is released only after confirmation.",
                 },
                 {
                   title: "Cancellation and refunds",
@@ -1308,14 +1316,6 @@ export default function Landing() {
               ))}
             </Accordion>
 
-            <div className="mt-8 rounded-lg sm:rounded-xl border border-neutral-200 bg-red-50/50 p-4 sm:p-5 lg:p-6 dark:border-neutral-700 dark:bg-red-500/5">
-              <p className="text-xs sm:text-sm font-semibold text-red-900 dark:text-red-200">
-                All FEUD games are 100% skill-based; outcomes do not depend on randomness, chance, or gambling.
-              </p>
-              <p className="mt-2 sm:mt-3 text-xs sm:text-sm text-red-800 dark:text-red-300">
-                FEUD maintains strict standards for acceptable content. Any listing that contains unlawful, abusive, hateful, sexually explicit, exploitative, or otherwise unethical material will be removed. Users who post such content may have their accounts suspended or permanently banned.
-              </p>
-            </div>
           </div>
         </div>
       </motion.section>

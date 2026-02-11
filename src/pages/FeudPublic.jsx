@@ -207,7 +207,6 @@ export default function FeudPublic() {
     password: "",
     referral_code: "",
   });
-  const [hasReferrerCode] = useState(false);
   const [registrationError, setRegistrationError] = useState(null);
   const [registrationSubmitting, setRegistrationSubmitting] = useState(false);
   const [registrationSummary, setRegistrationSummary] = useState(null);
@@ -742,6 +741,7 @@ export default function FeudPublic() {
     setRegistrationError(null);
     setPlayNotice("");
     if (!validateRegistrationFields()) return;
+    const referralCode = String(registration.referral_code || "").trim();
 
     // Client-side uniqueness check
     const desired = String(registration.username || "").trim().toLowerCase();
@@ -777,7 +777,7 @@ export default function FeudPublic() {
           phone: registration.phone,
           username: registration.username,
           password: registration.password,
-          referral_code: registration.referral_code,
+          referral_code: referralCode || null,
         },
       });
       
@@ -789,7 +789,7 @@ export default function FeudPublic() {
         referral_code_self: registration.username,
         player_id: playerId,
         attempts_available: 0,
-        referrer_code_used: registration.referral_code,
+        referrer_code_used: referralCode || null,
         password: undefined,
       };
       loggedOutRef.current = false;
@@ -798,9 +798,10 @@ export default function FeudPublic() {
       
       // Process referral if provided
       try {
-        const ref = String(registration.referral_code || "").trim();
-        if (ref) {
-          await feudGamingPlatformReferralPOST({ data: { referral_code: ref, referred_username: registration.username, feud_id: feud?.id } });
+        if (referralCode) {
+          await feudGamingPlatformReferralPOST({
+            data: { referral_code: referralCode, referred_username: registration.username, feud_id: feud?.id },
+          });
         }
       } catch (_) {
         // Referral tracking is optional
@@ -1648,6 +1649,7 @@ export default function FeudPublic() {
                                  className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
                                  required
                               />
+                              <p className="mt-2 text-[10px] text-neutral-500">Address is required for delivery purposes.</p>
                            </div>
                            <div className="col-span-2 flex gap-3">
                               <div className="w-24">
@@ -1687,17 +1689,16 @@ export default function FeudPublic() {
                                  required
                               />
                            </div>
-                           {hasReferrerCode && (
-                             <div className="col-span-2">
-                                <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Referral</label>
-                                <input
-                                   type="text"
-                                   value={registration.referral_code}
-                                   onChange={(e) => setRegistration((r) => ({ ...r, referral_code: e.target.value }))}
-                                   className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                                />
-                             </div>
-                           )}
+                           <div className="col-span-2">
+                              <p className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Are you being referred?</p>
+                              <input
+                                 type="text"
+                                 value={registration.referral_code}
+                                 onChange={(e) => setRegistration((r) => ({ ...r, referral_code: e.target.value }))}
+                                 className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
+                                 placeholder="Referral code (optional)"
+                              />
+                           </div>
                          </div>
 
                          {registrationError && (
@@ -1724,15 +1725,18 @@ export default function FeudPublic() {
                          </div>
                          <h4 className="text-neutral-900 text-lg">You are registered</h4>
                          <p className="text-neutral-600 text-sm">Welcome, <span className="text-neutral-900">{registrationSummary.username}</span>.</p>
-                         <p className="text-neutral-500 text-xs">Attempts available: <span className="text-neutral-900">{registrationSummary.attempts_available ?? 0}</span></p>
+                         <div className="mx-auto w-full max-w-xs border-t border-black/10" />
                          {registrationSummary.referral_code_self && (
                            <div className="pt-2">
                               <div className="text-[10px] uppercase tracking-widest text-neutral-500">Your referral code</div>
                               <div className="mt-1 inline-flex items-center justify-center px-3 py-1.5 bg-neutral-100 border border-black/10 text-xs font-mono text-neutral-700">
                                 {registrationSummary.referral_code_self}
                               </div>
+                              <p className="text-neutral-500 text-[10px] uppercase tracking-widest pt-2">Refer friends to earn free attempts</p>
+                              <div className="mx-auto mt-2 w-full max-w-xs border-t border-black/10" />
                            </div>
                          )}
+                         <p className="text-neutral-500 text-xs">Attempts available: <span className="text-neutral-900">{registrationSummary.attempts_available ?? 0}</span></p>
                          {bestTimeMs && (
                            <div className="pt-2">
                               <div className="text-[10px] uppercase tracking-widest text-neutral-500">Your Best Score</div>
@@ -1773,11 +1777,10 @@ export default function FeudPublic() {
                          </div>
                          <button
                            onClick={handlePlayerLogout}
-                            className="mt-3 text-xs uppercase tracking-widest text-neutral-500 hover:text-neutral-900 transition"
+                            className="mt-8 text-xs uppercase tracking-widest text-neutral-500 hover:text-neutral-900 transition"
                          >
                            Log Out
                          </button>
-                          <p className="text-neutral-500 text-[10px] uppercase tracking-widest pt-2">Refer friends to earn free attempts</p>
                       </div>
                    )}
                 </div>
