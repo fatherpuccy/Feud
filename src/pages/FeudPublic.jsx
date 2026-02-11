@@ -123,6 +123,11 @@ const parseCompletionPayload = (payload) => {
   return { isComplete: false, timeMs: null };
 };
 
+const mixWithWhite = (channel, amount = 0.18) => {
+  const c = Math.max(0, Math.min(255, Number(channel) || 0));
+  return Math.round(255 - (255 - c) * amount);
+};
+
 function CountdownTimer({ endTime, status }) {
   const [remaining, setRemaining] = useState(getTimeLeft(endTime, status));
   useEffect(() => {
@@ -143,7 +148,7 @@ function CountdownTimer({ endTime, status }) {
     );
   }
   return (
-    <span className="px-3 py-1 rounded bg-black/40 text-white text-xs font-bold tracking-widest border border-white/10 ml-4 flex items-center gap-1">
+    <span className="px-3 py-1 rounded bg-white/85 text-neutral-900 text-xs font-bold tracking-widest border border-black/10 ml-4 flex items-center gap-1 shadow-sm">
       <span className="hidden sm:inline">Ends in:</span>
       {remaining.days > 0 && <span>{remaining.days}d</span>}
       <span>{String(remaining.hours).padStart(2, '0')}:</span>
@@ -481,6 +486,60 @@ export default function FeudPublic() {
       }
     }, 0);
     return () => clearTimeout(focusTimer);
+  }, [playVisible, playUrl]);
+
+  useEffect(() => {
+    if (!playVisible || !playUrl) return undefined;
+
+    const body = document.body;
+    const html = document.documentElement;
+    const scrollY = window.scrollY;
+
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyPosition = body.style.position;
+    const prevBodyTop = body.style.top;
+    const prevBodyWidth = body.style.width;
+    const prevBodyOverscroll = body.style.overscrollBehavior;
+    const prevHtmlOverscroll = html.style.overscrollBehavior;
+
+    body.style.overflow = "hidden";
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.width = "100%";
+    body.style.overscrollBehavior = "none";
+    html.style.overscrollBehavior = "none";
+
+    const blockedKeys = new Set([
+      " ",
+      "Spacebar",
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight",
+      "PageUp",
+      "PageDown",
+      "Home",
+      "End",
+    ]);
+
+    const preventBackgroundScrollKeys = (event) => {
+      if (!blockedKeys.has(event.key)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+
+    window.addEventListener("keydown", preventBackgroundScrollKeys, true);
+    return () => {
+      window.removeEventListener("keydown", preventBackgroundScrollKeys, true);
+
+      body.style.overflow = prevBodyOverflow;
+      body.style.position = prevBodyPosition;
+      body.style.top = prevBodyTop;
+      body.style.width = prevBodyWidth;
+      body.style.overscrollBehavior = prevBodyOverscroll;
+      html.style.overscrollBehavior = prevHtmlOverscroll;
+      window.scrollTo(0, scrollY);
+    };
   }, [playVisible, playUrl]);
 
   useEffect(() => {
@@ -969,8 +1028,8 @@ export default function FeudPublic() {
 
   const bgStyle = {
     backgroundColor: dominantColor
-      ? `rgb(${dominantColor.r * 0.15}, ${dominantColor.g * 0.15}, ${dominantColor.b * 0.15})`
-      : '#050505',
+      ? `rgb(${mixWithWhite(dominantColor.r, 0.16)}, ${mixWithWhite(dominantColor.g, 0.16)}, ${mixWithWhite(dominantColor.b, 0.16)})`
+      : "#f7f8fa",
     transition: 'background-color 1.5s ease',
     willChange: 'background-color',
   };
@@ -978,34 +1037,34 @@ export default function FeudPublic() {
   const isDescriptionLong = feud?.description && (feud?.description?.length > 200 || (feud?.description?.match(/\\n/g) || []).length > 5);
 
   return (
-    <div className="relative min-h-screen text-white selection:bg-white selection:text-black font-sans antialiased">
+    <div className="relative min-h-screen text-neutral-900 selection:bg-neutral-900 selection:text-white font-sans antialiased">
       
       {/* Ambient Background */}
       <div className="fixed inset-0 z-0 pointer-events-none" style={bgStyle}>
-         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-white/[0.02] blur-[120px]" />
-         <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-white/[0.02] blur-[120px]" />
+         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-white/70 blur-[120px]" />
+         <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-black/[0.03] blur-[120px]" />
       </div>
 
-      <div className="relative z-10 flex flex-col min-h-screen">
+      <div className={`relative z-10 flex flex-col min-h-screen ${playVisible ? "pointer-events-none" : ""}`}>
         
         {/* Navigation */}
-        <header className="sticky top-0 z-50 w-full backdrop-blur-xl border-b border-white/[0.06] relative" style={{ backgroundColor: dominantColor ? `rgba(${dominantColor.r * 0.15}, ${dominantColor.g * 0.15}, ${dominantColor.b * 0.15}, 0.8)` : 'rgba(5, 5, 5, 0.8)' }}>
+        <header className="sticky top-0 z-50 w-full backdrop-blur-xl border-b border-black/10 relative" style={{ backgroundColor: dominantColor ? `rgba(${mixWithWhite(dominantColor.r, 0.16)}, ${mixWithWhite(dominantColor.g, 0.16)}, ${mixWithWhite(dominantColor.b, 0.16)}, 0.86)` : "rgba(255, 255, 255, 0.88)" }}>
            <div className="max-w-screen-2xl mx-auto px-6 h-20 flex items-center justify-between">
              <div className="flex items-center gap-4">
                <a href="/" className="block group">
-                 <img src="/feud-logo.png" alt="FEUD" className="h-16 w-auto invert opacity-90 group-hover:opacity-100 transition-opacity" />
+                 <img src="/feud-logo.png" alt="FEUD" className="h-16 w-auto opacity-95 group-hover:opacity-100 transition-opacity" />
                </a>
-               <div className="h-4 w-px bg-white/10 hidden sm:block" />
-               <span className="text-xs font-medium tracking-[0.2em] text-white/40 uppercase hidden sm:block">Official Event</span>
+               <div className="h-4 w-px bg-black/10 hidden sm:block" />
+               <span className="text-xs font-medium tracking-[0.2em] text-neutral-500 uppercase hidden sm:block">Official Event</span>
              </div>
              <div className="flex items-center gap-6">
-                {feud?.status === 'active' && (
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.03] border border-white/5">
+                 {feud?.status === 'active' && (
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/80 border border-black/10">
                     <span className="relative flex h-1.5 w-1.5">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                       <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
                     </span>
-                    <span className="text-[10px] font-bold tracking-widest uppercase text-white/70">Live</span>
+                    <span className="text-[10px] font-bold tracking-widest uppercase text-neutral-700">Live</span>
                   </div>
                 )}
              </div>
@@ -1089,43 +1148,69 @@ export default function FeudPublic() {
                          </button>
                        </div>
                        
-                       {/* Pagination Dots */}
-                       <div className="hidden sm:flex absolute bottom-6 left-1/2 -translate-x-1/2 items-center gap-3 bg-black/30 backdrop-blur px-4 py-2 rounded-full border border-white/5">
-                         {mediaItems.map((_, idx) => (
-                           <button
-                             key={idx}
-                             onClick={() => setCurrentImageIndex(idx)}
-                             aria-label={`Go to media ${idx + 1}`}
-                             className={`transition-all duration-300 rounded-full ${
-                               idx === currentImageIndex 
-                                 ? 'w-2 h-2 bg-white' 
-                                 : 'w-1.5 h-1.5 bg-white/30 hover:bg-white/60'
-                             }`}
-                           />
-                         ))}
-                       </div>
+                        {/* Desktop Thumbnails */}
+                        <div className="hidden sm:flex absolute bottom-5 left-1/2 -translate-x-1/2 items-center gap-2 bg-white/80 backdrop-blur-md px-3 py-2 rounded-xl border border-black/10 shadow-sm">
+                          {mediaItems.map((media, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => setCurrentImageIndex(idx)}
+                              aria-label={`Go to media ${idx + 1}`}
+                              aria-current={idx === currentImageIndex}
+                              className={`relative w-11 h-11 rounded-md overflow-hidden transition-all ${
+                                idx === currentImageIndex
+                                  ? "ring-2 ring-neutral-900 scale-105"
+                                  : "ring-1 ring-black/10 opacity-85 hover:opacity-100"
+                              }`}
+                            >
+                              {media.isVideo ? (
+                                <div className="relative w-full h-full">
+                                  <video src={media.url} muted playsInline preload="metadata" className="w-full h-full object-cover" />
+                                  <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
+                                    <Play className="w-3 h-3 text-white fill-current" />
+                                  </div>
+                                </div>
+                              ) : (
+                                <img src={media.url} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
+                              )}
+                            </button>
+                          ))}
+                        </div>
                      </>
                    )}
                  </motion.div>
 
-                 {/* Mobile Pagination Dots (below image) */}
-                 {mediaItems.length > 1 && (
-                   <div className="sm:hidden mt-2 flex items-center justify-center">
-                     <div className="flex items-center gap-1.5 bg-black/20 backdrop-blur px-2 py-1 rounded-full border border-white/10">
-                       {mediaItems.map((_, idx) => (
-                         <button
-                           key={`mobile-dot-${idx}`}
-                           onClick={() => setCurrentImageIndex(idx)}
-                           aria-label={`Go to media ${idx + 1}`}
-                           className={`!min-h-0 !min-w-0 p-0 transition-all duration-300 rounded-full ${
-                             idx === currentImageIndex
-                               ? 'w-1.5 h-1.5 bg-white'
-                               : 'w-1 h-1 bg-white/35 hover:bg-white/60'
-                           }`}
-                         />
-                       ))}
-                     </div>
-                   </div>
+                  {/* Mobile Thumbnails (below image) */}
+                  {mediaItems.length > 1 && (
+                    <div className="sm:hidden mt-2 px-1">
+                      <div className="flex items-center gap-2 overflow-x-auto py-1">
+                        {mediaItems.map((media, idx) => (
+                          <button
+                            key={`mobile-thumb-${idx}`}
+                            type="button"
+                            onClick={() => setCurrentImageIndex(idx)}
+                            aria-label={`Go to media ${idx + 1}`}
+                            aria-current={idx === currentImageIndex}
+                            className={`relative shrink-0 w-14 h-14 rounded-md overflow-hidden transition-all ${
+                              idx === currentImageIndex
+                                ? "ring-2 ring-neutral-900"
+                                : "ring-1 ring-black/10 opacity-90"
+                            }`}
+                          >
+                            {media.isVideo ? (
+                              <div className="relative w-full h-full">
+                                <video src={media.url} muted playsInline preload="metadata" className="w-full h-full object-cover" />
+                                <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
+                                  <Play className="w-3.5 h-3.5 text-white fill-current" />
+                                </div>
+                              </div>
+                            ) : (
+                              <img src={media.url} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                  )}
 
                 {/* Fullscreen viewer */}
@@ -1179,12 +1264,13 @@ export default function FeudPublic() {
 
                {/* RIGHT: Details */}
                <div className="flex flex-col h-full pt-4">
-                 <motion.div
-                   initial={{ opacity: 0, y: 20 }}
-                   animate={{ opacity: 1, y: 0 }}
-                   transition={{ duration: 0.8, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-                 >
-                   <div className="flex items-center justify-between mb-8 pb-8 border-b border-white/[0.06]">
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.8, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+                  className="rounded-sm border border-black/10 bg-white/72 p-6 sm:p-8 backdrop-blur-md shadow-sm"
+                >
+                  <div className="flex items-center justify-between mb-8 pb-8 border-b border-black/10">
                       <div className="flex items-start gap-4">
                          <div className="relative">
                           <img
@@ -1201,11 +1287,11 @@ export default function FeudPublic() {
                            </div>
                          </div>
                          <div className="flex-1">
-                           <div className="text-[10px] uppercase tracking-widest text-white/40 mb-0.5">Host</div>
-                            <div className="text-sm font-medium text-white">{sellerProfile?.username}</div>
+                           <div className="text-[10px] uppercase tracking-widest text-neutral-500 mb-0.5">Host</div>
+                            <div className="text-sm font-medium text-neutral-900">{sellerProfile?.username}</div>
                             {sellerProfile?.about && (
                                <div className="relative group">
-                                <p className={`text-lg font-handwriting text-white/60 mt-2 max-w-[200px] leading-tight ${!aboutModalOpen ? 'line-clamp-2' : ''}`}>
+                                <p className={`text-lg font-handwriting text-neutral-600 mt-2 max-w-[200px] leading-tight ${!aboutModalOpen ? 'line-clamp-2' : ''}`}>
                                   &ldquo;{sellerProfile.about}&rdquo;
                                 </p>
                                 {!aboutModalOpen && (sellerProfile.about.length > 50 || (sellerProfile.about.match(/\n/g) || []).length > 1) && (
@@ -1215,7 +1301,7 @@ export default function FeudPublic() {
                                        setDescriptionModalOpen(false);
                                        setAboutModalOpen(true);
                                      }}
-                                     className="text-[10px] text-white/40 uppercase tracking-widest hover:text-white mt-1"
+                                     className="text-[10px] text-neutral-500 uppercase tracking-widest hover:text-neutral-900 mt-1"
                                    >
                                      See more
                                    </button>
@@ -1225,29 +1311,29 @@ export default function FeudPublic() {
                          </div>
                       </div>
               <div className="text-right flex flex-col items-end justify-start">
-                 <div className="flex items-center gap-1.5 px-2 py-1 bg-white/10 rounded-md border border-white/10">
-                    <Check className="w-3 h-3 text-emerald-400" />
-                    <span className="text-[10px] uppercase tracking-widest font-bold text-white/80">Verified Seller</span>
+                 <div className="flex items-center gap-1.5 px-2 py-1 bg-white/80 rounded-md border border-black/10">
+                    <Check className="w-3 h-3 text-emerald-500" />
+                    <span className="text-[10px] uppercase tracking-widest font-bold text-neutral-700">Verified Seller</span>
                  </div>
               </div>
            </div>
 
-           <h1 className="text-5xl sm:text-6xl lg:text-7xl font-sans font-medium tracking-tight text-white leading-[0.9] mb-8">
+           <h1 className="text-5xl sm:text-6xl lg:text-7xl font-sans font-medium tracking-tight text-neutral-900 leading-[0.9] mb-8">
              {feud.title || "The Event"}
            </h1>
 
-           <div className="grid grid-cols-2 gap-px bg-white/10 rounded-lg overflow-hidden border border-white/5 mb-10">
-             <div className="p-6 text-center transition-colors hover:bg-white/5">
-               <span className="text-xs uppercase tracking-widest text-white/40 block mb-2">Entry Fee</span>
-               <span className="text-3xl font-light text-white">{formatMoney(feud.entry_fee_amount, feud.entry_fee_currency)}</span>
+           <div className="grid grid-cols-2 gap-px bg-black/10 rounded-lg overflow-hidden border border-black/10 mb-10">
+             <div className="p-6 text-center bg-white/85 transition-colors hover:bg-white">
+               <span className="text-xs uppercase tracking-widest text-neutral-500 block mb-2">Entry Fee</span>
+               <span className="text-3xl font-light text-neutral-900">{formatMoney(feud.entry_fee_amount, feud.entry_fee_currency)}</span>
              </div>
-             <div className="p-6 text-center transition-colors hover:bg-white/5">
-               <span className="text-xs uppercase tracking-widest text-white/40 block mb-2">Top Score</span>
-               <span className="text-3xl font-light text-white">{bestEntry ? formatTimeMs(bestEntry.best_time_ms) : "--"}</span>
+             <div className="p-6 text-center bg-white/85 transition-colors hover:bg-white">
+               <span className="text-xs uppercase tracking-widest text-neutral-500 block mb-2">Top Score</span>
+               <span className="text-3xl font-light text-neutral-900">{bestEntry ? formatTimeMs(bestEntry.best_time_ms) : "--"}</span>
              </div>
            </div>
 
-           <p className={`text-lg text-white/60 leading-relaxed font-light mb-8 ${!descriptionModalOpen ? 'line-clamp-4' : ''}`}>
+           <p className={`text-lg text-neutral-700 leading-relaxed font-light mb-8 ${!descriptionModalOpen ? 'line-clamp-4' : ''}`}>
              {feud.description}
            </p>
                     {isDescriptionLong && (
@@ -1257,7 +1343,7 @@ export default function FeudPublic() {
                           setAboutModalOpen(false);
                           setDescriptionModalOpen(true);
                         }}
-                        className="text-white text-xs font-bold uppercase tracking-widest hover:underline decoration-white/30 underline-offset-4 mb-10 block"
+                        className="text-neutral-800 text-xs font-bold uppercase tracking-widest hover:underline decoration-black/30 underline-offset-4 mb-10 block"
                       >
                         Read Full Details
                      </button>
@@ -1265,19 +1351,19 @@ export default function FeudPublic() {
                    
                    {/* Specs Checklist */}
                    {itemSpecificPages.length > 0 && (
-                     <div className="mb-10 py-8 border-t border-white/[0.06]">
+                     <div className="mb-10 py-8 border-t border-black/10">
                         {itemSpecificPages.length > 1 && (
                           <div className="mb-5 flex items-center justify-end">
                             <button
                               type="button"
                               onClick={handleNextItemSpecificsPage}
-                              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.02] px-3 py-1.5 text-white/70 hover:bg-white/10 hover:text-white transition-colors"
+                              className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/70 px-3 py-1.5 text-neutral-700 hover:bg-white hover:text-neutral-900 transition-colors"
                               aria-label="Show next item specifics"
                             >
                               <span className="text-[10px] uppercase tracking-widest">
                                 Next
                               </span>
-                              <span className="text-[10px] uppercase tracking-widest text-white/50">
+                              <span className="text-[10px] uppercase tracking-widest text-neutral-500">
                                 {itemSpecificsPage + 1}/{itemSpecificPages.length}
                               </span>
                               <ChevronRight className="w-3.5 h-3.5" />
@@ -1296,10 +1382,10 @@ export default function FeudPublic() {
                             >
                               {itemSpecificPages[itemSpecificsPage].map((spec, i) => (
                                 <div key={`${spec?.label || "spec"}-${itemSpecificsPage}-${i}`}>
-                                  <div className="text-[10px] uppercase tracking-widest text-white/30 mb-1">
+                                  <div className="text-[10px] uppercase tracking-widest text-neutral-500 mb-1">
                                     {spec?.label || "Item"}
                                   </div>
-                                  <div className="text-sm text-white/90">
+                                  <div className="text-sm text-neutral-900">
                                     {spec?.value == null || spec?.value === "" ? "--" : String(spec.value)}
                                   </div>
                                 </div>
@@ -1313,11 +1399,11 @@ export default function FeudPublic() {
                    <div className="mt-auto">
                      <button
                        onClick={handlePlayNowClick}
-                       className="w-full py-5 bg-white text-black text-sm font-bold uppercase tracking-[0.15em] hover:bg-neutral-200 transition-colors rounded-sm"
+                       className="w-full py-5 bg-neutral-900 text-white text-sm font-bold uppercase tracking-[0.15em] hover:bg-neutral-800 transition-colors rounded-sm"
                      >
                        Enter Competition
                      </button>
-                     <p className="text-center text-[10px] text-white/30 mt-4 uppercase tracking-wider">
+                     <p className="text-center text-[10px] text-neutral-500 mt-4 uppercase tracking-wider">
                        Secure entry • Instant access
                      </p>
                    </div>
@@ -1332,80 +1418,81 @@ export default function FeudPublic() {
             whileInView={{ opacity: 1 }}
             viewport={{ amount: 0.1, once: false }}
             transition={{ duration: 1, ease: "easeOut" }}
-            className="w-full relative bg-neutral-900 overflow-hidden"
+            className="w-full relative bg-[#f4f5f7] overflow-hidden"
           >
              <div className="relative w-full aspect-[4/5] sm:aspect-video lg:aspect-[21/9] max-h-none sm:max-h-[80vh]">
-               {gamePreviewUrl ? (
-                 <video
-                   src={gamePreviewUrl}
-                   className="absolute inset-0 w-full h-full object-cover opacity-60 mix-blend-screen"
-                   autoPlay muted loop playsInline
-                 />
-               ) : (
-                 <div className="absolute inset-0 flex items-center justify-center bg-[#080808]">
-                    <Gamepad2 className="w-12 h-12 text-white/10" />
-                 </div>
-               )}
-               
-               {/* Cinematic Overlay */}
-               <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/20 to-transparent" />
-               <div className="absolute inset-0 bg-gradient-to-r from-[#050505] via-transparent to-[#050505]" />
-               
-               <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-5 py-8 sm:p-8 z-10">
-                 <span className="px-4 py-1.5 rounded-full border border-white/10 bg-black/40 backdrop-blur text-[10px] font-bold uppercase tracking-widest text-white/80 mb-4 sm:mb-6">
-                   Active Challenge
-                 </span>
-                 <h2 className="text-3xl sm:text-6xl font-sans font-medium text-white mb-4 sm:mb-6">
-                   {game?.title || "The Challenge"}
-                 </h2>
-                 <p className="max-w-[92%] sm:max-w-xl text-white/60 text-sm sm:text-lg font-light leading-relaxed mb-6 sm:mb-10">
-                   {game?.description || "Push your limits. Beat the clock. Claim the prize."}
-                 </p>
-                 
-                 <div className="w-full max-w-xs sm:w-auto sm:max-w-none flex flex-col sm:flex-row items-center gap-3 sm:gap-6">
-                 {canPlayGame ? (
-                   <button
-                     onClick={() => setPlayVisible(true)}
-                     className="group relative inline-flex w-full sm:w-auto justify-center items-center gap-4 px-10 py-4 bg-white text-black rounded-full overflow-hidden transition-transform hover:scale-105"
-                   >
-                     <span className="relative z-10 text-sm font-bold uppercase tracking-widest">Start Game</span>
-                     <Play className="w-4 h-4 fill-current relative z-10" />
+                {gamePreviewUrl ? (
+                  <video
+                     src={gamePreviewUrl}
+                    className="absolute inset-0 w-full h-full object-cover opacity-55"
+                    autoPlay muted loop playsInline
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center bg-[#edf1f4]">
+                     <Gamepad2 className="w-12 h-12 text-neutral-400" />
+                  </div>
+                )}
+                
+                {/* Cinematic Overlay */}
+                <div className="absolute inset-0 bg-gradient-to-t from-white/74 via-white/36 to-white/6" />
+                <div className="absolute inset-0 bg-gradient-to-r from-white/64 via-transparent to-white/64" />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 sm:h-36 md:h-44 bg-gradient-to-t from-[#f7f7f4] via-[#f7f7f4]/90 to-transparent" />
+                
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-5 py-8 sm:p-8 z-10">
+                  <span className="px-4 py-1.5 rounded-full border border-black/10 bg-white/85 backdrop-blur text-[10px] font-bold uppercase tracking-widest text-neutral-700 mb-4 sm:mb-6">
+                    Active Challenge
+                  </span>
+                  <h2 className="text-3xl sm:text-6xl font-sans font-medium text-neutral-900 mb-4 sm:mb-6">
+                    {game?.title || "The Challenge"}
+                  </h2>
+                  <p className="max-w-[92%] sm:max-w-xl text-neutral-600 text-sm sm:text-lg font-light leading-relaxed mb-6 sm:mb-10">
+                    {game?.description || "Push your limits. Beat the clock. Claim the prize."}
+                  </p>
+                  
+                  <div className="w-full max-w-xs sm:w-auto sm:max-w-none flex flex-col sm:flex-row items-center gap-3 sm:gap-6">
+                  {canPlayGame ? (
+                    <button
+                      onClick={() => setPlayVisible(true)}
+                      className="group relative inline-flex w-full sm:w-auto justify-center items-center gap-4 px-10 py-4 bg-neutral-900 text-white rounded-full overflow-hidden transition-transform hover:scale-105 hover:bg-neutral-800"
+                    >
+                      <span className="relative z-10 text-sm font-bold uppercase tracking-widest">Start Game</span>
+                      <Play className="w-4 h-4 fill-current relative z-10" />
                    </button>
-                 ) : (
-                   <button
-                     onClick={handlePlayNowClick}
-                     className="inline-flex w-full sm:w-auto justify-center items-center gap-3 px-8 py-3 rounded-full bg-white/10 backdrop-blur border border-white/10 text-white/60 hover:text-white hover:bg-white/20 transition-all text-xs font-bold uppercase tracking-widest cursor-pointer"
-                   >
-                     <Lock className="w-3 h-3" />
-                     Registration Required
+                  ) : (
+                    <button
+                      onClick={handlePlayNowClick}
+                      className="inline-flex w-full sm:w-auto justify-center items-center gap-3 px-8 py-3 rounded-full bg-white/85 backdrop-blur border border-black/10 text-neutral-700 hover:text-neutral-900 hover:bg-white transition-all text-xs font-bold uppercase tracking-widest cursor-pointer"
+                    >
+                      <Lock className="w-3 h-3" />
+                      Registration Required
                    </button>
                  )}
                  
-                 <button 
-                    onClick={() => setInstructionsOpen(true)}
-                    className="w-full sm:w-auto px-8 py-4 rounded-full border border-white/10 hover:bg-white/5 text-xs font-bold uppercase tracking-widest text-white/70 hover:text-white transition-colors"
-                 >
-                    How to Play
-                 </button>
+                  <button 
+                     onClick={() => setInstructionsOpen(true)}
+                     className="w-full sm:w-auto px-8 py-4 rounded-full border border-black/10 hover:bg-black/5 text-xs font-bold uppercase tracking-widest text-neutral-700 hover:text-neutral-900 transition-colors"
+                  >
+                     How to Play
+                  </button>
                  </div>
                </div>
              </div>
           </motion.section>
 
           {/* REGISTRATION & LEADERBOARD */}
-          <section className="relative z-10 w-full py-24 lg:py-32 bg-[#050505]">
+          <section className="relative z-10 w-full py-24 lg:py-32 bg-[#f7f7f4]">
             <div className="max-w-5xl mx-auto px-6">
               
-              <div ref={registrationSectionRef} className="grid lg:grid-cols-[1fr_1.2fr] gap-16 lg:gap-24 mb-24 pb-24 border-b border-white/[0.06]">
+              <div ref={registrationSectionRef} className="grid lg:grid-cols-[1fr_1.2fr] gap-16 lg:gap-24 mb-24 pb-24 border-b border-black/10">
                 
                 {/* Left: Motivation */}
                 <div className="space-y-8">
                   <div className="inline-block">
-                    <h3 className="text-3xl font-light text-white mb-2">Registration</h3>
-                    <div className="h-0.5 w-12 bg-white/20" />
+                    <h3 className="text-3xl font-light text-neutral-900 mb-2">Registration</h3>
+                    <div className="h-0.5 w-12 bg-black/15" />
                   </div>
                   
-                  <p className="text-xl text-white/60 font-light leading-relaxed">
+                  <p className="text-xl text-neutral-600 font-light leading-relaxed">
                      Secure your spot in the competition. All entries are verified and monitored for fair play.
                   </p>
 
@@ -1416,10 +1503,10 @@ export default function FeudPublic() {
                         { title: "Global Ranking", desc: "Real-time leaderboard updates" }
                      ].map((item, i) => (
                         <div key={i} className="flex gap-4">
-                           <div className="mt-1 h-1.5 w-1.5 rounded-full bg-white/20" />
+                           <div className="mt-1 h-1.5 w-1.5 rounded-full bg-black/20" />
                            <div>
-                              <div className="text-sm font-medium text-white mb-1">{item.title}</div>
-                              <div className="text-xs text-white/40 uppercase tracking-wider">{item.desc}</div>
+                              <div className="text-sm font-medium text-neutral-900 mb-1">{item.title}</div>
+                              <div className="text-xs text-neutral-500 uppercase tracking-wider">{item.desc}</div>
                            </div>
                         </div>
                      ))}
@@ -1427,22 +1514,22 @@ export default function FeudPublic() {
                 </div>
 
                 {/* Right: Form */}
-                <div className="bg-[#0A0A0A] border border-white/5 p-8 sm:p-10 rounded-sm">
+                <div className="bg-white border border-black/10 p-8 sm:p-10 rounded-sm shadow-sm">
                    {/* Form Header */}
-                   <div className="flex items-center justify-between mb-8 pb-8 border-b border-white/5">
-                      <span className="text-sm font-medium text-white">
+                   <div className="flex items-center justify-between mb-8 pb-8 border-b border-black/10">
+                      <span className="text-sm font-medium text-neutral-900">
                          {registrationSummary ? "Status" : "Player Details"}
                       </span>
                       {registrationSummary ? (
-                         <span className="text-emerald-400 text-xs font-bold uppercase tracking-widest">Active</span>
+                         <span className="text-emerald-600 text-xs font-bold uppercase tracking-widest">Active</span>
                       ) : (
-                         <span className="text-white/40 text-xs font-bold uppercase tracking-widest">Step 1 of 2</span>
+                         <span className="text-neutral-500 text-xs font-bold uppercase tracking-widest">Step 1 of 2</span>
                       )}
                    </div>
 
                    {/* Error/Notice */}
                    {!registrationSummary && playNotice && (
-                      <div className="mb-6 px-4 py-3 bg-amber-900/10 border border-amber-500/20 text-amber-200 text-sm">
+                      <div className="mb-6 px-4 py-3 bg-amber-100 border border-amber-300 text-amber-800 text-sm">
                          {playNotice}
                       </div>
                    )}
@@ -1453,7 +1540,7 @@ export default function FeudPublic() {
                          <button
                            type="button"
                            onClick={() => setShowReturningAccess((s) => !s)}
-                           className="text-xs text-white/40 hover:text-white transition uppercase tracking-wider font-semibold"
+                            className="text-xs text-neutral-500 hover:text-neutral-900 transition uppercase tracking-wider font-semibold"
                          >
                            {showReturningAccess ? "Register New Player" : "Already Registered?"}
                          </button>
@@ -1465,31 +1552,31 @@ export default function FeudPublic() {
                       <form onSubmit={handleReturningAccessSubmit} className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300" autoComplete="off">
                          <div className="space-y-4">
                            <div>
-                              <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Your Email</label>
+                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Your Email</label>
                               <input
                                  type="email"
                                  name="returning_email_noautofill"
                                  autoComplete="off"
                                  value={returningEmail}
                                  onChange={(e) => setReturningEmail(e.target.value)}
-                                 className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
+                                 className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
                                  required
                               />
                            </div>
                            <div>
-                              <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Password</label>
+                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Password</label>
                               <input
                                  type="password"
                                  name="returning_password_noautofill"
                                  autoComplete="new-password"
                                  value={returningPassword}
                                  onChange={(e) => setReturningPassword(e.target.value)}
-                                 className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
+                                 className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
                                  required
                               />
                            </div>
                          </div>
-                         <button type="submit" disabled={returningLoading} className="w-full py-4 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200">
+                         <button type="submit" disabled={returningLoading} className="w-full py-4 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800">
                            {returningLoading ? "Checking..." : "Access Entry"}
                          </button>
                          {returningError && <div className="text-xs text-red-400 text-center">{String(returningError)}</div>}
@@ -1499,7 +1586,7 @@ export default function FeudPublic() {
                              setForgotPasswordEmail(returningEmail);
                              setForgotPasswordOpen(true);
                            }}
-                           className="w-full text-center text-xs text-white/40 hover:text-white transition mt-2"
+                            className="w-full text-center text-xs text-neutral-500 hover:text-neutral-900 transition mt-2"
                          >
                            Forgot your password?
                          </button>
@@ -1511,60 +1598,60 @@ export default function FeudPublic() {
                       <form onSubmit={handleRegistrationSubmit} className="space-y-6" autoComplete="off">
                          <div className="grid grid-cols-2 gap-4">
                            <div className="col-span-2">
-                              <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Full Name</label>
+                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Full Name</label>
                               <input
                                  ref={(el) => (registrationInputRefs.current.name = el)}
                                  type="text"
                                  autoComplete="off"
                                  value={registration.name}
                                  onChange={(e) => setRegistration((r) => ({ ...r, name: e.target.value }))}
-                                 className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
+                                 className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
                                  required
                               />
                            </div>
                            <div className="col-span-2 sm:col-span-1">
-                              <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Email</label>
+                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Email</label>
                               <input
                                  ref={(el) => (registrationInputRefs.current.email = el)}
                                  type="email"
                                  autoComplete="off"
                                  value={registration.email}
                                  onChange={(e) => setRegistration((r) => ({ ...r, email: e.target.value }))}
-                                 className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
+                                 className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
                                  required
                               />
                            </div>
                            <div className="col-span-2 sm:col-span-1">
-                              <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Username</label>
+                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Username</label>
                               <input
                                  ref={(el) => (registrationInputRefs.current.username = el)}
                                  type="text"
                                  autoComplete="off"
                                  value={registration.username}
                                  onChange={(e) => setRegistration((r) => ({ ...r, username: e.target.value }))}
-                                 className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
+                                 className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
                                  required
                               />
                            </div>
                            <div className="col-span-2">
-                              <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Address</label>
+                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Address</label>
                               <input
                                  ref={(el) => (registrationInputRefs.current.address = el)}
                                  type="text"
                                  autoComplete="off"
                                  value={registration.address}
                                  onChange={(e) => setRegistration((r) => ({ ...r, address: e.target.value }))}
-                                 className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
+                                 className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
                                  required
                               />
                            </div>
                            <div className="col-span-2 flex gap-3">
                               <div className="w-24">
-                                <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Code</label>
+                                <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Code</label>
                                 <select
                                    value={registration.phone_country}
                                    onChange={(e) => setRegistration((r) => ({ ...r, phone_country: e.target.value }))}
-                                   className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none"
+                                   className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none"
                                 >
                                    {["+1", "+44", "+33", "+49", "+39", "+34", "+31", "+91", "+61", "+81"].map(c => (
                                       <option key={c} value={c}>{c}</option>
@@ -1572,45 +1659,45 @@ export default function FeudPublic() {
                                 </select>
                               </div>
                               <div className="flex-1">
-                                <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Phone</label>
+                                <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Phone</label>
                                 <input
                                  ref={(el) => (registrationInputRefs.current.phone = el)}
                                  type="tel"
                                  autoComplete="off"
                                  value={registration.phone}
                                  onChange={(e) => setRegistration((r) => ({ ...r, phone: e.target.value }))}
-                                 className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
+                                 className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
                                  required
                                 />
                               </div>
                            </div>
                            <div className="col-span-2">
-                              <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Password</label>
+                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Password</label>
                               <input
                                  ref={(el) => (registrationInputRefs.current.password = el)}
                                  type="password"
                                  autoComplete="new-password"
                                  value={registration.password}
                                  onChange={(e) => setRegistration((r) => ({ ...r, password: e.target.value }))}
-                                 className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
+                                 className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
                                  required
                               />
                            </div>
                            {hasReferrerCode && (
                              <div className="col-span-2">
-                                <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Referral</label>
+                                <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Referral</label>
                                 <input
                                    type="text"
                                    value={registration.referral_code}
                                    onChange={(e) => setRegistration((r) => ({ ...r, referral_code: e.target.value }))}
-                                   className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
+                                   className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
                                 />
                              </div>
                            )}
                          </div>
 
                          {registrationError && (
-                            <div className="px-4 py-3 bg-red-900/10 border border-red-500/20 text-red-200 text-xs mt-4">
+                            <div className="px-4 py-3 bg-red-100 border border-red-300 text-red-700 text-xs mt-4">
                                {registrationError.message || String(registrationError)}
                             </div>
                          )}
@@ -1618,7 +1705,7 @@ export default function FeudPublic() {
                          <button
                            type="submit"
                            disabled={registrationSubmitting}
-                           className="w-full py-4 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors disabled:opacity-50"
+                           className="w-full py-4 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors disabled:opacity-50"
                          >
                            {registrationSubmitting ? "Processing..." : "Register"}
                          </button>
@@ -1631,20 +1718,20 @@ export default function FeudPublic() {
                          <div className="mx-auto w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400">
                            <Trophy className="w-6 h-6" />
                          </div>
-                         <h4 className="text-white text-lg">You are registered</h4>
-                         <p className="text-white/40 text-sm">Welcome, <span className="text-white">{registrationSummary.username}</span>.</p>
-                         <p className="text-white/30 text-xs">Attempts available: <span className="text-white">{registrationSummary.attempts_available ?? 0}</span></p>
+                         <h4 className="text-neutral-900 text-lg">You are registered</h4>
+                         <p className="text-neutral-600 text-sm">Welcome, <span className="text-neutral-900">{registrationSummary.username}</span>.</p>
+                         <p className="text-neutral-500 text-xs">Attempts available: <span className="text-neutral-900">{registrationSummary.attempts_available ?? 0}</span></p>
                          {registrationSummary.referral_code_self && (
                            <div className="pt-2">
-                             <div className="text-[10px] uppercase tracking-widest text-white/30">Your referral code</div>
-                             <div className="mt-1 inline-flex items-center justify-center px-3 py-1.5 bg-white/5 border border-white/10 text-xs font-mono text-white/80">
-                               {registrationSummary.referral_code_self}
-                             </div>
+                              <div className="text-[10px] uppercase tracking-widest text-neutral-500">Your referral code</div>
+                              <div className="mt-1 inline-flex items-center justify-center px-3 py-1.5 bg-neutral-100 border border-black/10 text-xs font-mono text-neutral-700">
+                                {registrationSummary.referral_code_self}
+                              </div>
                            </div>
                          )}
                          {bestTimeMs && (
                            <div className="pt-2">
-                             <div className="text-[10px] uppercase tracking-widest text-white/30">Your Best Score</div>
+                              <div className="text-[10px] uppercase tracking-widest text-neutral-500">Your Best Score</div>
                              <div className="mt-1 inline-flex items-center justify-center px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 text-sm font-mono text-emerald-400">
                                {formatTimeMs(bestTimeMs)}
                              </div>
@@ -1657,14 +1744,14 @@ export default function FeudPublic() {
                                  setIsTestPlay(false);
                                  setPlayVisible(true);
                                }}
-                               className="px-8 py-3 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200"
+                                className="px-8 py-3 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800"
                              >
                                Play Now
                              </button>
                            ) : (
                              <button
                                onClick={() => setCheckoutOpen(true)}
-                               className="px-8 py-3 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200"
+                                className="px-8 py-3 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800"
                              >
                                Buy Attempt
                              </button>
@@ -1675,18 +1762,18 @@ export default function FeudPublic() {
                                setShowGameWarning(true);
                                setPendingPlay(true);
                              }}
-                             className="px-8 py-3 bg-transparent border border-white/20 text-white text-xs font-bold uppercase tracking-widest hover:bg-white/10"
+                              className="px-8 py-3 bg-transparent border border-black/20 text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-black/5"
                            >
                              Free Test
                            </button>
                          </div>
                          <button
                            onClick={handlePlayerLogout}
-                           className="mt-3 text-xs uppercase tracking-widest text-white/40 hover:text-white transition"
+                            className="mt-3 text-xs uppercase tracking-widest text-neutral-500 hover:text-neutral-900 transition"
                          >
                            Log Out
                          </button>
-                         <p className="text-white/20 text-[10px] uppercase tracking-widest pt-2">Refer friends to earn free attempts</p>
+                          <p className="text-neutral-500 text-[10px] uppercase tracking-widest pt-2">Refer friends to earn free attempts</p>
                       </div>
                    )}
                 </div>
@@ -1695,38 +1782,38 @@ export default function FeudPublic() {
               {/* Leaderboard */}
               <div>
                 <div className="flex items-end justify-between mb-8">
-                  <h3 className="text-3xl font-light text-white">Leaderboard</h3>
+                  <h3 className="text-3xl font-light text-neutral-900">Leaderboard</h3>
                   <div className="text-right">
-                    <div className="text-[10px] uppercase tracking-widest text-white/40">Total Entries</div>
-                    <div className="text-xl font-medium text-white">{playersCount}</div>
+                    <div className="text-[10px] uppercase tracking-widest text-neutral-500">Total Entries</div>
+                    <div className="text-xl font-medium text-neutral-900">{playersCount}</div>
                   </div>
                 </div>
 
-                <div className="border border-white/5 rounded-sm overflow-hidden bg-[#0A0A0A]">
+                <div className="border border-black/10 rounded-sm overflow-hidden bg-white shadow-sm">
                   {leaderboardLoading ? (
-                    <div className="py-20 text-center text-white/20 text-sm uppercase tracking-widest">Loading data...</div>
+                    <div className="py-20 text-center text-neutral-500 text-sm uppercase tracking-widest">Loading data...</div>
                   ) : leaderboard.length === 0 ? (
-                    <div className="py-20 text-center text-white/20 text-sm uppercase tracking-widest">No entries recorded</div>
+                    <div className="py-20 text-center text-neutral-500 text-sm uppercase tracking-widest">No entries recorded</div>
                   ) : (
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="border-b border-white/5 bg-white/[0.02]">
-                          <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-white/30 font-medium">Rank</th>
-                          <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-white/30 font-medium w-full">Player Name</th>
-                          <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-white/30 font-medium text-right">Time</th>
+                        <tr className="border-b border-black/10 bg-neutral-50">
+                          <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium">Rank</th>
+                          <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium w-full">Player Name</th>
+                          <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium text-right">Time</th>
                         </tr>
                       </thead>
                       <tbody>
                         {leaderboard.slice(0, 50).map((entry, idx) => (
-                          <tr key={entry.id || idx} className="border-b border-white/5 hover:bg-white/[0.02] transition-colors group">
+                          <tr key={entry.id || idx} className="border-b border-black/10 hover:bg-neutral-50 transition-colors group">
                             <td className="py-4 px-6">
                               <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold ${
-                                idx < 3 ? 'bg-white text-black' : 'bg-white/10 text-white/50'
+                                idx < 3 ? 'bg-neutral-900 text-white' : 'bg-neutral-100 text-neutral-600'
                               }`}>
                                 {idx + 1}
                               </span>
                             </td>
-                            <td className="py-4 px-6 text-sm font-medium text-white/80 group-hover:text-white transition-colors">
+                            <td className="py-4 px-6 text-sm font-medium text-neutral-800 group-hover:text-neutral-900 transition-colors">
                               {entry.username || "Anonymous"}
                             </td>
                             <td className="py-4 px-6 text-right">
@@ -1744,16 +1831,16 @@ export default function FeudPublic() {
           </section>
 
           {/* Footer */}
-          <footer className="py-12 border-t border-white/[0.06] bg-[#050505] text-center">
+          <footer className="py-12 border-t border-black/10 bg-white text-center">
             <div className="flex items-center justify-center gap-2 mb-6 opacity-40">
-               <img src="/feud-logo.png" alt="Feud" className="h-4 w-auto invert" />
+               <img src="/feud-logo.png" alt="Feud" className="h-8 sm:h-10 w-auto" />
             </div>
-            <p className="text-[10px] text-white/20 uppercase tracking-widest">
+            <p className="text-[10px] text-neutral-500 uppercase tracking-widest">
                © 2026 Feud Platform. All rights reserved.
             </p>
           </footer>
           {/* Start a Feud Button */}
-          <div className="w-full flex justify-center py-8 bg-[#050505] border-t border-white/[0.04]">
+          <div className="w-full flex justify-center py-8 bg-white border-t border-black/10">
             <a
               href="/"
               className="inline-block px-8 py-4 rounded-full bg-emerald-500 text-black font-bold uppercase tracking-widest text-sm shadow-lg hover:bg-emerald-400 transition-colors"
@@ -1776,19 +1863,19 @@ export default function FeudPublic() {
                initial={{ opacity: 0, scale: 0.95 }}
                animate={{ opacity: 1, scale: 1 }}
                exit={{ opacity: 0, scale: 0.95 }}
-               className="bg-[#0A0A0A] p-8 sm:p-12 max-w-2xl w-full border border-white/10 relative shadow-2xl"
+               className="bg-white p-8 sm:p-12 max-w-2xl w-full border border-black/10 relative shadow-2xl"
                onClick={(e) => e.stopPropagation()}
              >
                 <button
                    onClick={() => setAboutModalOpen(false)}
-                   className="absolute top-6 right-6 text-white/30 hover:text-white transition-colors"
+                   className="absolute top-6 right-6 text-neutral-500 hover:text-neutral-900 transition-colors"
                 >
                    <X className="w-6 h-6" />
                 </button>
-                <h3 className="text-2xl font-light text-white mb-6 uppercase tracking-wide">
+                <h3 className="text-2xl font-light text-neutral-900 mb-6 uppercase tracking-wide">
                   About {sellerProfile?.username || "Host"}
                 </h3>
-                <div className="text-white/70 leading-relaxed font-light whitespace-pre-wrap max-h-[60vh] overflow-y-auto pr-4 custom-scrollbar">
+                <div className="text-neutral-700 leading-relaxed font-light whitespace-pre-wrap max-h-[60vh] overflow-y-auto pr-4 custom-scrollbar">
                    {sellerProfile?.about}
                 </div>
              </motion.div>
@@ -1803,17 +1890,17 @@ export default function FeudPublic() {
                initial={{ opacity: 0, scale: 0.95 }}
                animate={{ opacity: 1, scale: 1 }}
                exit={{ opacity: 0, scale: 0.95 }}
-               className="bg-[#0A0A0A] p-8 sm:p-12 max-w-2xl w-full border border-white/10 relative shadow-2xl" 
+               className="bg-white p-8 sm:p-12 max-w-2xl w-full border border-black/10 relative shadow-2xl" 
                onClick={e => e.stopPropagation()}
              >
                 <button 
                    onClick={() => setDescriptionModalOpen(false)}
-                   className="absolute top-6 right-6 text-white/30 hover:text-white transition-colors"
+                   className="absolute top-6 right-6 text-neutral-500 hover:text-neutral-900 transition-colors"
                 >
                    <X className="w-6 h-6" />
                 </button>
-                <h3 className="text-2xl font-light text-white mb-6 uppercase tracking-wide">{feud?.title}</h3>
-                <div className="text-white/70 leading-relaxed font-light whitespace-pre-wrap max-h-[60vh] overflow-y-auto pr-4 custom-scrollbar">
+                <h3 className="text-2xl font-light text-neutral-900 mb-6 uppercase tracking-wide">{feud?.title}</h3>
+                <div className="text-neutral-700 leading-relaxed font-light whitespace-pre-wrap max-h-[60vh] overflow-y-auto pr-4 custom-scrollbar">
                    {feud.description}
                 </div>
              </motion.div>
@@ -1827,23 +1914,23 @@ export default function FeudPublic() {
             onClick={() => setInstructionsOpen(false)}
         >
             <div
-                className="relative w-full max-w-lg rounded-sm border border-white/10 bg-[#0A0A0A] p-8 text-left text-white shadow-2xl"
+                className="relative w-full max-w-lg rounded-sm border border-black/10 bg-white p-8 text-left text-neutral-900 shadow-2xl"
                 onClick={(event) => event.stopPropagation()}
             >
                 <div className="flex items-start justify-between gap-4 mb-6">
                     <div>
                         <h3 className="text-xl font-light">Instructions</h3>
-                        <p className="mt-1 text-xs uppercase tracking-widest text-white/40">{game?.title || "Game"}</p>
+                        <p className="mt-1 text-xs uppercase tracking-widest text-neutral-500">{game?.title || "Game"}</p>
                     </div>
                     <button
                         type="button"
                         onClick={() => setInstructionsOpen(false)}
-                        className="text-white/30 hover:text-white transition-colors"
+                        className="text-neutral-500 hover:text-neutral-900 transition-colors"
                     >
                         <X className="w-5 h-5" />
                     </button>
                 </div>
-                <div className="text-sm font-light text-white/70 leading-relaxed whitespace-pre-line max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar">
+                <div className="text-sm font-light text-neutral-700 leading-relaxed whitespace-pre-line max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar">
                     {game?.instructions || game?.instruction || "No instructions are available for this game yet."}
                 </div>
             </div>
@@ -1895,6 +1982,15 @@ export default function FeudPublic() {
               }
             }}
           />
+          <div className="pointer-events-none absolute bottom-2 left-2 sm:bottom-3 sm:left-3 md:bottom-4 md:left-4 z-[160] select-none">
+            <img
+              src="/feud-logo.png"
+              alt="Feud"
+              className="h-7 sm:h-9 md:h-11 lg:h-14 xl:h-16 w-auto opacity-25 sm:opacity-35 md:opacity-40"
+              draggable={false}
+              aria-hidden="true"
+            />
+          </div>
           {/* Exit Game Confirmation Modal */}
           {showExitConfirm && (
             <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 px-4" onClick={() => setShowExitConfirm(false)}>
@@ -2059,18 +2155,18 @@ export default function FeudPublic() {
           onClick={() => setForgotPasswordOpen(false)}
         >
           <div
-            className="relative w-full max-w-md rounded-sm border border-white/10 bg-[#0A0A0A] p-8 text-left text-white shadow-2xl"
+            className="relative w-full max-w-md rounded-sm border border-black/10 bg-white p-8 text-left text-neutral-900 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4 mb-6">
               <div>
                 <h3 className="text-xl font-light">Reset Password</h3>
-                <p className="mt-1 text-xs text-white/40">We'll send you a reset link</p>
+                <p className="mt-1 text-xs text-neutral-500">We'll send you a reset link</p>
               </div>
               <button
                 type="button"
                 onClick={() => setForgotPasswordOpen(false)}
-                className="text-white/30 hover:text-white transition-colors"
+                className="text-neutral-500 hover:text-neutral-900 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2081,13 +2177,13 @@ export default function FeudPublic() {
                 <div className="mx-auto w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4">
                   <Check className="w-6 h-6" />
                 </div>
-                <p className="text-white/70">Check your email for a password reset link.</p>
+                <p className="text-neutral-700">Check your email for a password reset link.</p>
                 <button
                   onClick={() => {
                     setForgotPasswordOpen(false);
                     setForgotPasswordSuccess(false);
                   }}
-                  className="mt-4 px-6 py-2 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200"
+                  className="mt-4 px-6 py-2 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800"
                 >
                   Done
                 </button>
@@ -2095,12 +2191,12 @@ export default function FeudPublic() {
             ) : (
               <form onSubmit={handleForgotPasswordSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-[10px] uppercase tracking-widest text-white/30 mb-2">Email Address</label>
+                  <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Email Address</label>
                   <input
                     type="email"
                     value={forgotPasswordEmail}
                     onChange={(e) => setForgotPasswordEmail(e.target.value)}
-                    className="w-full bg-[#050505] border border-white/10 p-3 text-white text-sm focus:border-white/30 focus:outline-none transition-colors"
+                    className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
                     placeholder="your@email.com"
                     required
                   />
@@ -2111,7 +2207,7 @@ export default function FeudPublic() {
                 <button
                   type="submit"
                   disabled={forgotPasswordLoading}
-                  className="w-full py-4 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200 disabled:opacity-50"
+                  className="w-full py-4 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 disabled:opacity-50"
                 >
                   {forgotPasswordLoading ? "Sending..." : "Send Reset Link"}
                 </button>
