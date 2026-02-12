@@ -269,6 +269,13 @@ query stripe_webhook verb=POST {
           return = {type: "count"}
         } as $paid_player_count
       
+        // Count all registered players for this feud.
+        // players_count should reflect participants who registered, not only paid entries.
+        db.query feud_player {
+          where = $db.feud_player.feud_id == $feud_id
+          return = {type: "count"}
+        } as $registered_player_count
+      
         // Calculate total revenue for this feud in its entry fee currency
         db.query feud_payment {
           where = $db.feud_payment.feud_id == $feud_id && ($db.feud_payment.status == "held" || $db.feud_payment.status == "released")
@@ -287,13 +294,13 @@ query stripe_webhook verb=POST {
           }
         }
       
-        // Update feud with new player count and revenue
-        // Use feud's entry_fee_currency since all players pay in that currency
+        // Update feud with total registered players and revenue.
+        // Use feud's entry_fee_currency since all players pay in that currency.
         db.edit feud {
           field_name = "id"
           field_value = $feud_id
           data = {
-            players_count   : $paid_player_count
+            players_count   : $registered_player_count
             revenue_amount  : $total_feud_revenue
             revenue_currency: $feud_record.entry_fee_currency|first_notnull:$currency_info.currency
           }

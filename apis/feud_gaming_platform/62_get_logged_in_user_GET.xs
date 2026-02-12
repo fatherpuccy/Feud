@@ -191,21 +191,21 @@ query get_logged_in_user verb=GET {
           }
         }
       
-        var $feud_players_count {
-          value = 0
-        }
+        // Use live registered-player count so totals remain accurate even if feud.players_count was stale.
+        db.query feud_player {
+          where = $db.feud_player.feud_id == $feud.id
+          return = {type: "count"}
+        } as $feud_players_count
       
-        try_catch {
-          try {
-            var.update $feud_players_count {
-              value = ($feud.players_count|first_notnull:0)|to_int
-            }
-          }
-        
-          catch {
-            var.update $feud_players_count {
-              value = 0
-            }
+        conditional {
+          if (($feud.players_count|first_notnull:0) != $feud_players_count) {
+            db.edit feud {
+              field_name = "id"
+              field_value = $feud.id
+              data = {
+                players_count: $feud_players_count
+              }
+            } as $synced_feud
           }
         }
       

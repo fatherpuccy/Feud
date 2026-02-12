@@ -56,6 +56,12 @@ query feud verb=GET {
               return = {type: "single"}
             } as $order
           
+            // Use live registered-player count for analytics and list cards.
+            db.query feud_player {
+              where = $db.feud_player.feud_id == $f.id
+              return = {type: "count"}
+            } as $registered_player_count
+          
             // Start with null order fields
             var $f_with_order {
               value = $f
@@ -63,6 +69,7 @@ query feud verb=GET {
                 |set:"order_status":null
                 |set:"tracking_number":null
                 |set:"carrier":null
+                |set:"players_count":$registered_player_count
             }
           
             // Overwrite if order exists
@@ -105,12 +112,19 @@ query feud verb=GET {
               return = {type: "single"}
             } as $order
           
+            // Use live registered-player count for analytics and list cards.
+            db.query feud_player {
+              where = $db.feud_player.feud_id == $f.id
+              return = {type: "count"}
+            } as $registered_player_count
+          
             var $f_with_order {
               value = $f
                 |set:"order_id":null
                 |set:"order_status":null
                 |set:"tracking_number":null
                 |set:"carrier":null
+                |set:"players_count":$registered_player_count
             }
           
             conditional {

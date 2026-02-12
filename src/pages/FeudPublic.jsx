@@ -129,19 +129,23 @@ const mixWithWhite = (channel, amount = 0.18) => {
 };
 
 function CountdownTimer({ endTime, status }) {
-  const [remaining, setRemaining] = useState(getTimeLeft(endTime, status));
-  useEffect(() => {
-    // Refresh once immediately when props change to avoid stale display.
-    setRemaining(getTimeLeft(endTime, status));
+  const endMs = useMemo(() => parseTimestampMs(endTime), [endTime]);
+  const [remaining, setRemaining] = useState(() => getTimeLeft(endMs, status));
 
-    // No interval needed once a feud is no longer active.
-    if (status && status !== "active") return undefined;
+  useEffect(() => {
+    setRemaining(getTimeLeft(endMs, status));
+    if (!isStatusActive(status) || endMs == null) return undefined;
 
     const interval = setInterval(() => {
-      setRemaining(getTimeLeft(endTime, status));
+      // Prevent upward jumps when client clock adjusts backward.
+      setRemaining((previous) => {
+        const next = getTimeLeft(endMs, status);
+        return next.total > previous.total ? previous : next;
+      });
     }, 1000);
     return () => clearInterval(interval);
-  }, [endTime, status]);
+  }, [endMs, status]);
+
   if (remaining.total <= 0) {
     return (
       <span className="px-3 py-1 rounded bg-red-700/80 text-white text-xs font-bold tracking-widest border border-red-300/30 ml-4">Ended</span>
@@ -158,25 +162,61 @@ function CountdownTimer({ endTime, status }) {
   );
 }
 
+const ZERO_TIME_LEFT = { total: 0, days: 0, hours: 0, minutes: 0, seconds: 0 };
+
+function isStatusActive(status) {
+  if (status == null || status === "") return true;
+  return String(status).trim().toLowerCase() === "active";
+}
+
+function normalizeEpochMs(value) {
+  if (!Number.isFinite(value) || value <= 0) return null;
+  const abs = Math.abs(value);
+
+  // Handle epoch values in seconds, milliseconds, microseconds, or nanoseconds.
+  if (abs >= 1e18) return Math.round(value / 1e6);
+  if (abs >= 1e15) return Math.round(value / 1e3);
+  if (abs >= 1e12) return Math.round(value);
+  return Math.round(value * 1000);
+}
+
 function parseTimestampMs(value) {
   if (value == null) return null;
-  const numeric = Number(value);
-  // Xano timestamp fields can be returned in seconds or milliseconds.
-  if (Number.isFinite(numeric) && numeric > 0) {
-    return numeric > 1e12 ? numeric : numeric * 1000;
+  if (value instanceof Date) {
+    const asDateMs = value.getTime();
+    return Number.isFinite(asDateMs) ? asDateMs : null;
   }
+
+  if (typeof value === "number") {
+    return normalizeEpochMs(value);
+  }
+
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+
+    const numericString = Number(trimmed);
+    if (Number.isFinite(numericString) && numericString > 0) {
+      return normalizeEpochMs(numericString);
+    }
+
+    const parsed = new Date(trimmed).getTime();
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  const numeric = Number(value);
+  if (Number.isFinite(numeric) && numeric > 0) {
+    return normalizeEpochMs(numeric);
+  }
+
   const parsed = new Date(value).getTime();
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function getTimeLeft(endTime, status) {
-  if (status && status !== "active") {
-    return { total: 0, days: 0, hours: 0, minutes: 0, seconds: 0 };
-  }
-  const endMs = parseTimestampMs(endTime);
-  if (endMs == null) {
-    return { total: 0, days: 0, hours: 0, minutes: 0, seconds: 0 };
-  }
+function getTimeLeft(endMs, status) {
+  if (!isStatusActive(status)) return ZERO_TIME_LEFT;
+  if (endMs == null) return ZERO_TIME_LEFT;
+
   const total = Math.max(0, endMs - Date.now());
   const seconds = Math.floor((total / 1000) % 60);
   const minutes = Math.floor((total / 1000 / 60) % 60);

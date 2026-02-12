@@ -36,9 +36,23 @@ query "feud/{feud_id}/register_player" verb=POST {
         referral_code     : $input.username
         referrer_code_used: $input.referral_code
         status            : "registered"
-        retries_available : 0
+        attempts_available: 0
       }
     } as $player
+  
+    // Keep feud.players_count in sync with total registered players.
+    db.query feud_player {
+      where = $db.feud_player.feud_id == $input.feud_id
+      return = {type: "count"}
+    } as $registered_player_count
+  
+    db.edit feud {
+      field_name = "id"
+      field_value = $input.feud_id
+      data = {
+        players_count: $registered_player_count
+      }
+    } as $updated_feud
   
     // Find referrer if a referral code was provided
     db.query feud_player {
