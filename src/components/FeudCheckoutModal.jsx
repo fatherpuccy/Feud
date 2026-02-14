@@ -202,7 +202,7 @@ export default function FeudCheckoutModal({
                 <button
                   onClick={handleCheckout}
                   disabled={loading || !entryFeeValue}
-                  className="w-full bg-orange-600 text-white py-2 rounded-md hover:bg-orange-700 disabled:opacity-50"
+                  className="w-full bg-black text-white py-2 rounded-none hover:bg-neutral-900 disabled:opacity-50"
                 >
                   {loading ? "Preparing checkout..." : payLabel}
                 </button>

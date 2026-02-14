@@ -269,7 +269,8 @@ export default function FeudPublic() {
   const [isTestPlay, setIsTestPlay] = useState(false);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
   const playUrl = useMemo(() => getPlayUrl(game), [game]);
-  const [hasActiveRetry, setHasActiveRetry] = useState(false);
+  const [pendingPlayType, setPendingPlayType] = useState(null);
+  const [consumingAttempt, setConsumingAttempt] = useState(false);
   const [gameResult, setGameResult] = useState(null);
   const [showGameResult, setShowGameResult] = useState(false);
   const [descriptionModalOpen, setDescriptionModalOpen] = useState(false);
@@ -284,6 +285,7 @@ export default function FeudPublic() {
   const suppressMediaClickRef = useRef(false);
   const suppressMediaClickTimerRef = useRef(null);
   const [showSpamNotice, setShowSpamNotice] = useState(false);
+  const [showLandingNotice, setShowLandingNotice] = useState(false);
   const [bestTimeMs, setBestTimeMs] = useState(null);
 
   const storageKey = useMemo(() => {
@@ -293,36 +295,31 @@ export default function FeudPublic() {
   }, [feud?.id, slug]);
 
   const attemptsAvailable = Math.max(0, Number(registrationSummary?.attempts_available ?? 0));
-  const canPlayGame = Boolean(registrationSummary) && (attemptsAvailable > 0 || Boolean(hasActiveRetry));
-  const handleUseRetry = () => {
-    (async () => {
-      setPlayNotice("");
-      const playerId = registrationSummary?.player_id;
-      if (!playerId) {
-        setPlayNotice("Player session not found. Please register first.");
-        return;
-      }
-      try {
-        setPlayNotice("Consuming attempt...");
-        const res = await feudGamingPlatformFeudFeudIdPlayerPlayerIdUseRetryPOST({
-          pathParams: { feud_id: feud?.id, player_id: playerId },
-        });
-        if (res?.success) {
-          setHasActiveRetry(true);
-          setPlayNotice("Attempt granted — you can play now.");
-          // Update local state with new attempts count
-          setRegistrationSummary((prev) => ({
-            ...prev,
-            attempts_available: res.attempts_remaining ?? ((prev?.attempts_available ?? 1) - 1),
-          }));
-        } else {
-          setPlayNotice(res?.message || "Unable to use attempt");
-        }
-      } catch (err) {
-        setPlayNotice(err?.message || "Unable to use attempt");
-      }
-    })();
-  };
+  const canPlayGame = Boolean(registrationSummary) && attemptsAvailable > 0;
+  const consumeAttempt = useCallback(async () => {
+    const playerId = registrationSummary?.player_id;
+    if (!playerId) {
+      throw new Error("Player session not found. Please register first.");
+    }
+
+    const res = await feudGamingPlatformFeudFeudIdPlayerPlayerIdUseRetryPOST({
+      pathParams: { feud_id: feud?.id, player_id: playerId },
+    });
+
+    if (!res?.success) {
+      throw new Error(res?.message || "Unable to use attempt");
+    }
+
+    setRegistrationSummary((prev) => ({
+      ...prev,
+      attempts_available: Math.max(
+        0,
+        Number(res?.attempts_remaining ?? ((prev?.attempts_available ?? 1) - 1))
+      ),
+    }));
+
+    return res;
+  }, [feud?.id, registrationSummary?.player_id]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -343,7 +340,8 @@ export default function FeudPublic() {
   useEffect(() => {
     setRegistrationSummary(null);
     setPlayNotice("");
-    setHasActiveRetry(false);
+    setPendingPlayType(null);
+    setConsumingAttempt(false);
     setShowReturningAccess(false);
     setRegistration({
       name: "",
@@ -385,10 +383,17 @@ export default function FeudPublic() {
   }, [storageKey, registrationSummary]);
 
   useEffect(() => {
-    if (registrationSummary) {
+    if (!registrationSummary) return undefined;
+    setShowLandingNotice(false);
+    const spamNoticeTimer = setTimeout(() => {
       setShowSpamNotice(true);
-    }
+    }, 180);
+    return () => clearTimeout(spamNoticeTimer);
   }, [registrationSummary]);
+
+  useEffect(() => {
+    setShowLandingNotice(true);
+  }, [slug]);
 
   useEffect(() => {
     if (!feud?.id || !registrationSummary?.player_id) return;
@@ -740,14 +745,14 @@ export default function FeudPublic() {
 
   const [showGameWarning, setShowGameWarning] = useState(false);
   const [pendingPlay, setPendingPlay] = useState(false);
-  const handlePlayNowClick = () => {
+  const openWarningForRecordedPlay = () => {
     if (!registrationSummary) {
       setPlayNotice("Please register below to take part in this Feud before playing.");
       registrationSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
 
-    if ((registrationSummary?.attempts_available ?? 0) <= 0) {
+    if (attemptsAvailable <= 0) {
       setPlayNotice("You need to purchase an attempt or earn one through referrals to play.");
       registrationSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
@@ -758,8 +763,57 @@ export default function FeudPublic() {
       return;
     }
 
+    setPlayNotice("");
+    setIsTestPlay(false);
+    setPendingPlayType("attempt");
     setShowGameWarning(true);
     setPendingPlay(true);
+  };
+
+  const openWarningForTestPlay = () => {
+    if (!playUrl) {
+      setPlayNotice("Game is missing a playable URL. Please contact support.");
+      return;
+    }
+
+    setPlayNotice("");
+    setIsTestPlay(true);
+    setPendingPlayType("test");
+    setShowGameWarning(true);
+    setPendingPlay(true);
+  };
+
+  const handlePlayNowClick = () => {
+    openWarningForRecordedPlay();
+  };
+
+  const handleConfirmStartGame = async () => {
+    if (pendingPlayType === "attempt") {
+      if (consumingAttempt) return;
+      setConsumingAttempt(true);
+      try {
+        setPlayNotice("");
+        await consumeAttempt();
+        setIsTestPlay(false);
+        setShowGameWarning(false);
+        setPendingPlay(false);
+        setPendingPlayType(null);
+        setPlayVisible(true);
+      } catch (err) {
+        setPlayNotice(err?.message || "Unable to use attempt");
+        setShowGameWarning(false);
+        setPendingPlay(false);
+        setPendingPlayType(null);
+      } finally {
+        setConsumingAttempt(false);
+      }
+      return;
+    }
+
+    setShowGameWarning(false);
+    setPendingPlay(false);
+    setPendingPlayType(null);
+    setPlayVisible(true);
   };
   // Show warning modal before starting game
   useEffect(() => {
@@ -854,11 +908,35 @@ export default function FeudPublic() {
   };
 
   const handlePurchaseSuccess = async () => {
-    // Increment attempts after successful purchase
-    setRegistrationSummary((prev) => ({
-      ...prev,
-      attempts_available: (prev?.attempts_available ?? 0) + 1,
-    }));
+    const playerId = registrationSummary?.player_id;
+    if (playerId && feud?.id) {
+      try {
+        const res = await feudGamingPlatformFeudFeudIdPlayerPlayerIdGET({
+          pathParams: { feud_id: feud.id, player_id: playerId },
+        });
+        if (res) {
+          setRegistrationSummary((prev) => ({
+            ...prev,
+            attempts_available: res.attempts_available ?? ((prev?.attempts_available ?? 0) + 1),
+          }));
+        } else {
+          setRegistrationSummary((prev) => ({
+            ...prev,
+            attempts_available: (prev?.attempts_available ?? 0) + 1,
+          }));
+        }
+      } catch (_) {
+        setRegistrationSummary((prev) => ({
+          ...prev,
+          attempts_available: (prev?.attempts_available ?? 0) + 1,
+        }));
+      }
+    } else {
+      setRegistrationSummary((prev) => ({
+        ...prev,
+        attempts_available: (prev?.attempts_available ?? 0) + 1,
+      }));
+    }
     setCheckoutOpen(false);
     setPlayNotice("Attempt purchased! You can now play.");
   };
@@ -872,8 +950,11 @@ export default function FeudPublic() {
     }
     setRegistrationSummary(null);
     setPlayVisible(false);
-    setHasActiveRetry(false);
     setPlayNotice("");
+    setPendingPlayType(null);
+    setConsumingAttempt(false);
+    setShowGameWarning(false);
+    setPendingPlay(false);
     fetchedPlayerRef.current = null;
     setShowSpamNotice(false);
     setBestTimeMs(null);
@@ -1493,10 +1574,10 @@ export default function FeudPublic() {
                   <div className="w-full max-w-xs sm:w-auto sm:max-w-none flex flex-col sm:flex-row items-center gap-3 sm:gap-6">
                   {canPlayGame ? (
                     <button
-                      onClick={() => setPlayVisible(true)}
+                      onClick={handlePlayNowClick}
                       className="group relative inline-flex w-full sm:w-auto justify-center items-center gap-4 px-10 py-4 bg-neutral-900 text-white rounded-full overflow-hidden transition-transform hover:scale-105 hover:bg-neutral-800"
                     >
-                      <span className="relative z-10 text-sm font-bold uppercase tracking-widest">Start Game</span>
+                      <span className="relative z-10 text-sm font-bold uppercase tracking-widest">Start Attempt</span>
                       <Play className="w-4 h-4 fill-current relative z-10" />
                    </button>
                   ) : (
@@ -1544,7 +1625,7 @@ export default function FeudPublic() {
                       { title: "Global Ranking", desc: "Real-time leaderboard updates" },
                       { title: "Free Registration", desc: "Sign up instantly with no fees or hidden costs" },
                       { title: "Unlimited Free Game Trials", desc: "Practice as many times as you want in the free trial mode" },
-                      { title: "Referral Rewards", desc: "Refer friends with your code and earn a free retry attempt when they buy their first attempt" },
+                      { title: "Referral Rewards", desc: "Refer friends with your code and earn a free attempt when they buy their first attempt" },
                       { title: "1 Free Attempt", desc: "To request a free attempt, send an message to support@feudgames.com, we will reach out within 48 to 72 hours." }
                     ].map((item, i) => (
                         <div key={i} className="flex gap-4">
@@ -1776,7 +1857,19 @@ export default function FeudPublic() {
                               <div className="mx-auto mt-2 w-full max-w-xs border-t border-black/10" />
                            </div>
                          )}
-                         <p className="text-neutral-500 text-xs">Attempts available: <span className="text-neutral-900">{registrationSummary.attempts_available ?? 0}</span></p>
+                         <p className="text-neutral-500 text-xs">Attempts available: <span className="text-neutral-900">{attemptsAvailable}</span></p>
+                         <button
+                           onClick={handlePlayNowClick}
+                           disabled={attemptsAvailable <= 0 || consumingAttempt}
+                           className="w-full max-w-xs mx-auto px-8 py-3 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed"
+                         >
+                           {consumingAttempt ? "Preparing..." : "Start Attempt"}
+                         </button>
+                         {playNotice && (
+                           <div className="mx-auto w-full max-w-xs px-3 py-2 bg-amber-100 border border-amber-300 text-amber-800 text-[11px]">
+                             {playNotice}
+                           </div>
+                         )}
                          {bestTimeMs && (
                            <div className="pt-2">
                               <div className="text-[10px] uppercase tracking-widest text-neutral-500">Your Best Score</div>
@@ -1786,31 +1879,15 @@ export default function FeudPublic() {
                            </div>
                          )}
                          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-4">
-                           {(registrationSummary.attempts_available ?? 0) > 0 ? (
-                             <button
-                               onClick={() => {
-                                 setIsTestPlay(false);
-                                 setPlayVisible(true);
-                               }}
-                                className="px-8 py-3 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800"
-                             >
-                               Play Now
-                             </button>
-                           ) : (
-                             <button
-                               onClick={() => setCheckoutOpen(true)}
-                                className="px-8 py-3 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800"
-                             >
-                               Buy Attempt
-                             </button>
-                           )}
                            <button
-                             onClick={() => {
-                               setIsTestPlay(true);
-                               setShowGameWarning(true);
-                               setPendingPlay(true);
-                             }}
-                              className="px-8 py-3 bg-transparent border border-black/20 text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-black/5"
+                             onClick={() => setCheckoutOpen(true)}
+                             className="px-8 py-3 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800"
+                           >
+                             Buy Attempt
+                           </button>
+                           <button
+                             onClick={openWarningForTestPlay}
+                             className="px-8 py-3 bg-transparent border border-black/20 text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-black/5"
                            >
                              Try for Free
                            </button>
@@ -1986,15 +2063,21 @@ export default function FeudPublic() {
 
       {/* Game Start Warning Modal */}
       {showGameWarning && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 px-4" onClick={() => { setShowGameWarning(false); setPendingPlay(false); }}>
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 px-4" onClick={() => {
+          if (consumingAttempt) return;
+          setShowGameWarning(false);
+          setPendingPlay(false);
+          setPendingPlayType(null);
+        }}>
           <div className="relative w-full max-w-md rounded-sm border border-white/10 bg-[#0A0A0A] p-8 text-center text-white shadow-2xl" onClick={e => e.stopPropagation()}>
             <h3 className="text-xl font-bold mb-4">Important</h3>
             <p className="text-base font-light mb-6">Do not close the game window until you finish the game fully or else you will lose your attempt.</p>
             <button
-              className="mt-2 px-6 py-2 rounded-full bg-white text-black font-bold uppercase tracking-widest text-xs hover:bg-neutral-200 transition-colors"
-              onClick={() => { setShowGameWarning(false); setPendingPlay(false); setPlayVisible(true); }}
+              className="mt-2 px-6 py-2 rounded-full bg-white text-black font-bold uppercase tracking-widest text-xs hover:bg-neutral-200 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              onClick={handleConfirmStartGame}
+              disabled={consumingAttempt}
             >
-              I Understand, Start Game
+              {consumingAttempt ? "Preparing..." : "I Understand, Start Attempt"}
             </button>
           </div>
         </div>
@@ -2163,12 +2246,11 @@ export default function FeudPublic() {
                     <button 
                         onClick={() => {
                            setShowGameResult(false);
-                         setIsTestPlay(false);
-                           handleUseRetry(); 
-                        }}
+                           handlePlayNowClick();
+                         }}
                         className="w-full py-4 bg-transparent border border-white/10 text-white text-xs font-bold uppercase tracking-widest hover:bg-white/5 transition-colors"
                     >
-                      Play Again ({attemptsAvailable})
+                      Start Attempt ({attemptsAvailable})
                     </button>
                  )}
               </div>
@@ -2263,6 +2345,38 @@ export default function FeudPublic() {
           </div>
         </div>
       )}
+
+      {/* Landing Notice (Bottom Center) */}
+      <AnimatePresence>
+        {showLandingNotice && (
+          <div className="fixed inset-x-0 bottom-4 z-[200] px-4 sm:px-6">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 20 }}
+              className="mx-auto w-full max-w-5xl bg-white border border-black/10 p-4 rounded-sm shadow-2xl"
+            >
+              <div className="relative">
+                <div className="px-8">
+                  <p className="text-black/80 text-xs font-light leading-relaxed text-center">
+                    Player with the best completion time (fastest) wins the item. Register now !
+                  </p>
+                  <div className="mt-2 flex justify-center items-center">
+                    <img src="/feud-logo.png" alt="Feud" className="h-8 w-auto" />
+                  </div>
+                </div>
+                <button
+                  onClick={() => setShowLandingNotice(false)}
+                  className="absolute right-0 top-0 text-black/30 hover:text-black transition-colors"
+                  aria-label="Close Notice"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Spam Notice (Bottom Right) */}
       <AnimatePresence>
