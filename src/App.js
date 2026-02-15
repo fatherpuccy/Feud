@@ -5,6 +5,7 @@ import CreateFeud from './pages/CreateFeud';
 import FeudPublic from './pages/FeudPublic';
 import FeudPlay from './pages/FeudPlay';
 import FeudConfirm from './pages/FeudConfirm';
+import FeudMarketplace from './pages/FeudMarketplace';
 import Landing from './pages/Landing';
 import Profile from './pages/Profile';
 // ...existing code...
@@ -112,8 +113,9 @@ function AppShell() {
   const isLanding = location.pathname === '/';
   const { isAuthenticated } = useAuth();
   const isPublicFeud = location.pathname.startsWith('/feud');
+  const isMarketplace = location.pathname.startsWith('/marketplace');
   const isDisclaimer = location.pathname === '/disclaimer';
-  const showSidebar = !hideNav && !isLanding && !isPublicFeud && !isDisclaimer && !isMobileNotice;
+  const showSidebar = !hideNav && !isLanding && !isPublicFeud && !isMarketplace && !isDisclaimer && !isMobileNotice;
   const navigate = useNavigate();
   const [isMobile, setIsMobile] = useState(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return false;
@@ -166,6 +168,7 @@ function AppShell() {
       <Route path="/feud/:slug/confirm" element={<FeudConfirm />} />
       <Route path="/feud/:slug" element={<FeudPublic />} />
       <Route path="/feud/:slug/play" element={<FeudPlay />} />
+      <Route path="/marketplace" element={<FeudMarketplace />} />
       <Route path="/disclaimer" element={<Disclaimer />} />
       <Route
         path="/contact"
@@ -268,7 +271,7 @@ function AppShell() {
         </>
       )}
       {/* Global discreet dark mode toggle */}
-      {!isPublicFeud && !isMobileNotice && !isAdminRoute && <ThemeToggle />}
+      {!isPublicFeud && !isMarketplace && !isMobileNotice && !isAdminRoute && <ThemeToggle />}
     </div>
   );
 }

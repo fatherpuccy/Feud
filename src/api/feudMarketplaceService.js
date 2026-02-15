@@ -108,6 +108,26 @@ export async function feudSubmitAttempt(feudRef, data) {
   return res.data;
 }
 
+export async function feudMarketplaceGet(params = {}) {
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: "/feuds/marketplace",
+    method: "GET",
+    params,
+  });
+  return res.data;
+}
+
+export async function feudMarketplaceGetSections(params = {}) {
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: "/feuds/marketplace/sections",
+    method: "GET",
+    params,
+  });
+  return res.data;
+}
+
 export async function feudJoin(feudRef) {
   const res = await apiClient.request({
     baseURL: BASE_URL,

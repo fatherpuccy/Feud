@@ -1,0 +1,863 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  Flame,
+  Globe2,
+  Search,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  User,
+  X,
+} from "lucide-react";
+import { ErrorAlert } from "../components/ErrorAlert";
+import {
+  feudGetList,
+  feudMarketplaceGet,
+  feudMarketplaceGetSections,
+} from "../api/feudMarketplaceService";
+import resolveImageUrl from "../lib/resolveImageUrl";
+import { formatMoney } from "../lib/money";
+import { useAuth } from "../hooks/useAuth";
+
+const PAGE_SIZE = 24;
+const SORTS = [
+  ["ending_soon", "sortEndingSoon"],
+  ["most_players", "sortMostPlayers"],
+  ["highest_value", "sortHighestItemValue"],
+  ["lowest_price", "sortLowestBuyAttemptPrice"],
+  ["newest", "sortNewest"],
+  ["trending", "sortTrending"],
+];
+const LANGUAGE_OPTIONS = [
+  { value: "en", label: "English" },
+  { value: "fr", label: "Francais" },
+  { value: "es", label: "Espanol" },
+];
+const MARKETPLACE_LANGUAGE_KEY = "feud_marketplace_language";
+const MARKETPLACE_TEXT = {
+  en: {
+    headerWords: ["Register", "compete", "win"],
+    languageAria: "Choose language",
+    searchPlaceholder: "Search for an item to compete for...",
+    searchButton: "Search",
+    heroTitle: "Play Fast. Win Big.",
+    heroSubtitle: "Skill-based competitions for real products.",
+    browseFeuds: "Browse Feuds",
+    createFeud: "Create a Feud",
+    howFeudWorksTitle: "How Feud Works",
+    howFeudWorksSubtitle: "Every result is based on skill and valid completion time.",
+    stepBuyAttempt: "Buy an attempt",
+    stepCompeteSkill: "Compete in a skill-based game",
+    stepBestTimeWins: "Best valid completion time wins the item",
+    snapshotTitle: "Your Marketplace Snapshot",
+    walletBalance: "Wallet Balance",
+    attemptsAvailable: "Attempts Available",
+    ongoingFeuds: "Ongoing Feuds",
+    watchlist: "Watchlist",
+    loadingSections: "Loading marketplace sections...",
+    sectionEndingSoon: "Ending Soon",
+    sectionNewlyCreated: "Newly Created",
+    sectionMostCompetitive: "Most Competitive",
+    sectionHighValueItems: "High Value Items",
+    sectionLowBuyAttemptCost: "Low Buy Attempt Cost",
+    sectionByGameType: "By Game Type: {game}",
+    sectionShipsFromCountry: "Ships From Your Country",
+    skillGame: "Skill Game",
+    sortEndingSoon: "Ending Soon",
+    sortMostPlayers: "Most Players",
+    sortHighestItemValue: "Highest Item Value",
+    sortLowestBuyAttemptPrice: "Lowest Buy Attempt Price",
+    sortNewest: "Newest",
+    sortTrending: "Trending",
+    filters: "Filters",
+    reset: "Reset",
+    category: "Category",
+    minBuyAttempt: "Min Buy Attempt",
+    maxBuyAttempt: "Max Buy Attempt",
+    timeLeft: "Time left",
+    under1Hour: "Under 1 hour",
+    under24Hours: "Under 24 hours",
+    sellerRating: "Seller rating",
+    minPlayers: "Min players",
+    maxPlayers: "Max players",
+    minItemValue: "Min item value",
+    maxItemValue: "Max item value",
+    shipsFromCountry: "Ships-from country",
+    condition: "Condition",
+    gameType: "Game type",
+    loading: "Loading...",
+    results: "{count} results",
+    sort: "Sort",
+    noFeudsMatch: "No feuds match these filters.",
+    noFeudsHint: "Try a broader search or reset filters to explore more active FEUD listings.",
+    prev: "Prev",
+    next: "Next",
+    pageOf: "Page {page} of {total}",
+    untitledItem: "Untitled item",
+    sellerFallback: "seller",
+    noImage: "No image",
+    statusLive: "Live",
+    statusCancelled: "Cancelled",
+    statusEnded: "Ended",
+    hot: "Hot",
+    buyAttempt: "Buy Attempt",
+    estimatedItemValue: "Estimated Item Value",
+    bestCompletionTime: "Best Completion Time",
+    players: "Players",
+    verifiedSeller: "Verified seller",
+    shipsFrom: "Ships from",
+    notAvailable: "N/A",
+    conditionNA: "Condition N/A",
+    shippingNote: "FEUD facilitates play. Seller handles shipping.",
+    newBestTime: "New best time achieved!",
+    newBestTimeForItem: "{title}: New best time achieved!",
+  },
+  fr: {
+    headerWords: ["Inscription", "concourir", "gagner"],
+    languageAria: "Choisir la langue",
+    searchPlaceholder: "Rechercher un article pour concourir...",
+    searchButton: "Rechercher",
+    heroTitle: "Jouez vite. Gagnez gros.",
+    heroSubtitle: "Competitions basees sur la competence pour des produits reels.",
+    browseFeuds: "Voir les Feuds",
+    createFeud: "Creer un Feud",
+    howFeudWorksTitle: "Comment Feud fonctionne",
+    howFeudWorksSubtitle: "Chaque resultat depend de la competence et d un temps valide.",
+    stepBuyAttempt: "Achetez une tentative",
+    stepCompeteSkill: "Participez a un jeu base sur la competence",
+    stepBestTimeWins: "Le meilleur temps valide gagne l article",
+    snapshotTitle: "Votre resume Marketplace",
+    walletBalance: "Solde du wallet",
+    attemptsAvailable: "Tentatives disponibles",
+    ongoingFeuds: "Feuds en cours",
+    watchlist: "Liste de suivi",
+    loadingSections: "Chargement des sections marketplace...",
+    sectionEndingSoon: "Se termine bientot",
+    sectionNewlyCreated: "Nouveaux",
+    sectionMostCompetitive: "Plus competitif",
+    sectionHighValueItems: "Articles de grande valeur",
+    sectionLowBuyAttemptCost: "Tentatives au plus bas cout",
+    sectionByGameType: "Par type de jeu: {game}",
+    sectionShipsFromCountry: "Expedie depuis votre pays",
+    skillGame: "Jeu de competence",
+    sortEndingSoon: "Se termine bientot",
+    sortMostPlayers: "Plus de joueurs",
+    sortHighestItemValue: "Valeur la plus elevee",
+    sortLowestBuyAttemptPrice: "Tentative la moins chere",
+    sortNewest: "Plus recent",
+    sortTrending: "Tendance",
+    filters: "Filtres",
+    reset: "Reinitialiser",
+    category: "Categorie",
+    minBuyAttempt: "Tentative min",
+    maxBuyAttempt: "Tentative max",
+    timeLeft: "Temps restant",
+    under1Hour: "Moins de 1 heure",
+    under24Hours: "Moins de 24 heures",
+    sellerRating: "Note du vendeur",
+    minPlayers: "Min joueurs",
+    maxPlayers: "Max joueurs",
+    minItemValue: "Valeur min",
+    maxItemValue: "Valeur max",
+    shipsFromCountry: "Pays d expedition",
+    condition: "Etat",
+    gameType: "Type de jeu",
+    loading: "Chargement...",
+    results: "{count} resultats",
+    sort: "Tri",
+    noFeudsMatch: "Aucun feud ne correspond a ces filtres.",
+    noFeudsHint: "Essayez une recherche plus large ou reinitialisez les filtres.",
+    prev: "Prec",
+    next: "Suiv",
+    pageOf: "Page {page} sur {total}",
+    untitledItem: "Article sans titre",
+    sellerFallback: "vendeur",
+    noImage: "Pas d image",
+    statusLive: "Live",
+    statusCancelled: "Annule",
+    statusEnded: "Termine",
+    hot: "Hot",
+    buyAttempt: "Achat tentative",
+    estimatedItemValue: "Valeur estimee",
+    bestCompletionTime: "Meilleur temps",
+    players: "Joueurs",
+    verifiedSeller: "Vendeur verifie",
+    shipsFrom: "Expedie de",
+    notAvailable: "N/A",
+    conditionNA: "Etat N/A",
+    shippingNote: "FEUD facilite le jeu. Le vendeur gere l expedition.",
+    newBestTime: "Nouveau meilleur temps !",
+    newBestTimeForItem: "{title}: Nouveau meilleur temps !",
+  },
+  es: {
+    headerWords: ["Registrate", "compite", "gana"],
+    languageAria: "Elegir idioma",
+    searchPlaceholder: "Busca un articulo para competir...",
+    searchButton: "Buscar",
+    heroTitle: "Juega rapido. Gana en grande.",
+    heroSubtitle: "Competiciones basadas en habilidad para productos reales.",
+    browseFeuds: "Ver Feuds",
+    createFeud: "Crear Feud",
+    howFeudWorksTitle: "Como funciona Feud",
+    howFeudWorksSubtitle: "Cada resultado depende de habilidad y tiempo valido.",
+    stepBuyAttempt: "Compra un intento",
+    stepCompeteSkill: "Compite en un juego basado en habilidad",
+    stepBestTimeWins: "El mejor tiempo valido gana el articulo",
+    snapshotTitle: "Tu resumen del Marketplace",
+    walletBalance: "Saldo de wallet",
+    attemptsAvailable: "Intentos disponibles",
+    ongoingFeuds: "Feuds en curso",
+    watchlist: "Lista de seguimiento",
+    loadingSections: "Cargando secciones del marketplace...",
+    sectionEndingSoon: "Termina pronto",
+    sectionNewlyCreated: "Recien creados",
+    sectionMostCompetitive: "Mas competitivo",
+    sectionHighValueItems: "Articulos de alto valor",
+    sectionLowBuyAttemptCost: "Bajo costo por intento",
+    sectionByGameType: "Por tipo de juego: {game}",
+    sectionShipsFromCountry: "Envia desde tu pais",
+    skillGame: "Juego de habilidad",
+    sortEndingSoon: "Termina pronto",
+    sortMostPlayers: "Mas jugadores",
+    sortHighestItemValue: "Mayor valor del articulo",
+    sortLowestBuyAttemptPrice: "Menor precio de intento",
+    sortNewest: "Mas reciente",
+    sortTrending: "Tendencia",
+    filters: "Filtros",
+    reset: "Reiniciar",
+    category: "Categoria",
+    minBuyAttempt: "Intento minimo",
+    maxBuyAttempt: "Intento maximo",
+    timeLeft: "Tiempo restante",
+    under1Hour: "Menos de 1 hora",
+    under24Hours: "Menos de 24 horas",
+    sellerRating: "Calificacion del vendedor",
+    minPlayers: "Min jugadores",
+    maxPlayers: "Max jugadores",
+    minItemValue: "Valor minimo",
+    maxItemValue: "Valor maximo",
+    shipsFromCountry: "Envia desde pais",
+    condition: "Condicion",
+    gameType: "Tipo de juego",
+    loading: "Cargando...",
+    results: "{count} resultados",
+    sort: "Ordenar",
+    noFeudsMatch: "No hay feuds que coincidan con estos filtros.",
+    noFeudsHint: "Prueba una busqueda mas amplia o reinicia los filtros.",
+    prev: "Ant",
+    next: "Sig",
+    pageOf: "Pagina {page} de {total}",
+    untitledItem: "Articulo sin titulo",
+    sellerFallback: "vendedor",
+    noImage: "Sin imagen",
+    statusLive: "Live",
+    statusCancelled: "Cancelado",
+    statusEnded: "Finalizado",
+    hot: "Hot",
+    buyAttempt: "Compra intento",
+    estimatedItemValue: "Valor estimado",
+    bestCompletionTime: "Mejor tiempo",
+    players: "Jugadores",
+    verifiedSeller: "Vendedor verificado",
+    shipsFrom: "Envia desde",
+    notAvailable: "N/A",
+    conditionNA: "Condicion N/A",
+    shippingNote: "FEUD facilita el juego. El vendedor gestiona el envio.",
+    newBestTime: "Nuevo mejor tiempo!",
+    newBestTimeForItem: "{title}: Nuevo mejor tiempo!",
+  },
+};
+const DEFAULT_FILTERS = {
+  category: "",
+  min_price: "",
+  max_price: "",
+  time_left: "",
+  seller_rating: "",
+  min_players: "",
+  max_players: "",
+  min_value: "",
+  max_value: "",
+  country: "",
+  condition: "",
+  game_type: "",
+};
+const EMPTY_SECTIONS = {
+  ending_soon: [],
+  newly_created: [],
+  most_competitive: [],
+  high_value: [],
+  low_buy_attempt_cost: [],
+  by_game_type: [],
+  ships_from_user_country: [],
+};
+
+const num = (v, d = 0) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : d;
+};
+const txt = (v) => String(v ?? "").trim();
+const fillTemplate = (template, vars = {}) => {
+  let out = String(template ?? "");
+  Object.entries(vars).forEach(([key, value]) => {
+    out = out.split(`{${key}}`).join(String(value));
+  });
+  return out;
+};
+const tsMs = (v) => {
+  if (v == null) return null;
+  if (typeof v === "number") return v >= 1e12 ? Math.round(v) : Math.round(v * 1000);
+  const n = Number(v);
+  if (Number.isFinite(n) && n > 0) return tsMs(n);
+  const d = new Date(v).getTime();
+  return Number.isFinite(d) ? d : null;
+};
+const stateOf = (status, endTime, now) => {
+  const s = txt(status).toLowerCase();
+  if (s === "cancelled") return "cancelled";
+  if (s === "completed" || s === "ended") return "ended";
+  const end = tsMs(endTime);
+  return end != null && end <= now ? "ended" : "live";
+};
+const left = (endTime, status, now) => {
+  if (stateOf(status, endTime, now) !== "live") return 0;
+  const end = tsMs(endTime);
+  return end == null ? 0 : Math.max(0, end - now);
+};
+const clock = (endTime, status, now, endedLabel = "Ended") => {
+  const t = left(endTime, status, now);
+  if (t <= 0) return endedLabel;
+  const d = Math.floor(t / 86400000);
+  const h = Math.floor((t / 3600000) % 24);
+  const m = Math.floor((t / 60000) % 60);
+  const s = Math.floor((t / 1000) % 60);
+  if (d > 0) return `${d}d ${String(h).padStart(2, "0")}h`;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+};
+const bestTime = (v) => {
+  const n = num(v, 0);
+  return n > 0 ? `${(n / 1000).toFixed(3)}s` : "--";
+};
+
+function specVal(specs, keys) {
+  if (!Array.isArray(specs)) return "";
+  for (const s of specs) {
+    const label = txt(s?.label || s?.name || s?.key).toLowerCase();
+    if (keys.some((k) => label.includes(k))) return txt(s?.value || s?.val || s?.content);
+  }
+  return "";
+}
+
+function toItem(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const specs = Array.isArray(raw.item_specifics) ? raw.item_specifics : [];
+  const valueRaw = txt(raw.estimated_item_value || specVal(specs, ["estimated", "value", "retail", "msrp"]));
+  const valueNum = Number(valueRaw.replace(/[^0-9.,-]/g, "").replace(/,/g, ""));
+  return {
+    id: raw.id,
+    slug: raw.slug || raw.ref || raw.id,
+    title: txt(raw.title),
+    description: txt(raw.description),
+    image: resolveImageUrl(raw.primary_image || raw.item_media || raw.image) || "",
+    game: txt(raw.game_type || raw?.game_library?.title || ""),
+    buy: num(raw.buy_attempt_price ?? raw.entry_fee_amount, 0),
+    currency: txt(raw.buy_attempt_currency || raw.entry_fee_currency || "usd").toLowerCase(),
+    value: Number.isFinite(valueNum) && valueNum > 0 ? valueNum : null,
+    endTime: raw.end_time,
+    createdAt: raw.created_at || raw.start_time || raw.updated_at,
+    best: num(raw.best_completion_time ?? raw.best_time_ms ?? raw.score_time_ms, 0) || null,
+    players: Math.max(0, num(raw.players_count ?? raw.participants_count, 0)),
+    seller: txt(raw.seller_name || raw?.seller?.username || raw?.user?.username),
+    verified: Boolean(raw.seller_verified || raw?.seller?.verified || raw?.seller?.is_verified),
+    ships: txt(raw.ships_from_country || specVal(specs, ["ship", "country"]) || raw.country_of_residence),
+    status: txt(raw.status || "active").toLowerCase(),
+    condition: txt(raw.condition || specVal(specs, ["condition"])),
+    category: txt(raw.category || specVal(specs, ["category", "type"])),
+    rating: raw.seller_rating == null ? null : num(raw.seller_rating, null),
+    hot: Boolean(raw.is_hot) || num(raw.players_count, 0) >= 20,
+  };
+}
+
+function Card({ item, now, compact = false, copy }) {
+  const text = copy || MARKETPLACE_TEXT.en;
+  const s = stateOf(item.status, item.endTime, now);
+  const endingSoon = s === "live" && left(item.endTime, item.status, now) <= 3600000 && left(item.endTime, item.status, now) > 0;
+  return (
+    <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} className="group block">
+      <article className="overflow-hidden rounded-sm border border-black/10 bg-white/80 shadow-sm backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:shadow-lg">
+        <div className="relative aspect-[4/3] border-b border-black/10 bg-neutral-100">
+          {item.image ? <img src={item.image} alt={item.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" /> : <div className="flex h-full items-center justify-center text-xs uppercase tracking-widest text-neutral-500">{text.noImage}</div>}
+          <div className="absolute left-3 top-3 flex items-center gap-2">
+            <span className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-white ${s === "live" ? "bg-emerald-500/90" : s === "cancelled" ? "bg-red-700/90" : "bg-neutral-700/90"}`}>{s === "live" ? text.statusLive : s === "cancelled" ? text.statusCancelled : text.statusEnded}</span>
+            {item.hot && <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/90 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-white"><Flame className="h-3 w-3" />{text.hot}</span>}
+            {endingSoon && <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/95 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-neutral-900"><Clock3 className="h-3 w-3" />{text.sectionEndingSoon}</span>}
+          </div>
+          <div className="absolute bottom-3 right-3 rounded-full border border-black/10 bg-white/90 px-4 py-1.5 text-xs font-bold tracking-widest text-neutral-900">{clock(item.endTime, item.status, now, text.statusEnded)}</div>
+        </div>
+        <div className="space-y-3 p-4">
+          <div className="inline-flex rounded-full border border-black/10 bg-white/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-neutral-600">{item.game || text.skillGame}</div>
+          <h3 className="line-clamp-2 text-lg font-medium leading-tight text-neutral-900">{item.title || text.untitledItem}</h3>
+          {!compact && <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-black/10 bg-black/10"><div className="bg-white/90 p-3 text-center"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.buyAttempt}</div><div className="mt-1 text-sm font-semibold text-neutral-900">{formatMoney(item.buy, item.currency)}</div></div><div className="bg-white/90 p-3 text-center"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.estimatedItemValue}</div><div className="mt-1 text-sm font-semibold text-neutral-900">{item.value != null ? formatMoney(item.value, item.currency) : "--"}</div></div></div>}
+          <div className="grid grid-cols-2 gap-2 text-xs"><div className="rounded-md border border-black/10 bg-white/70 px-3 py-2"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.bestCompletionTime}</div><div className="mt-1 font-semibold text-neutral-900">{bestTime(item.best)}</div></div><div className="rounded-md border border-black/10 bg-white/70 px-3 py-2"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.players}</div><div className="mt-1 font-semibold text-neutral-900">{item.players}</div></div></div>
+          <div className="rounded-md border border-black/10 bg-white/70 p-3"><div className="flex items-center justify-between"><div className="text-sm font-medium text-neutral-900">{item.seller || text.sellerFallback}</div>{item.verified && <div className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-emerald-700"><ShieldCheck className="h-3.5 w-3.5" />{text.verifiedSeller}</div>}</div><div className="mt-2 flex items-center justify-between text-[11px] uppercase tracking-widest text-neutral-600"><span className="inline-flex items-center gap-1"><Globe2 className="h-3.5 w-3.5" />{text.shipsFrom} {item.ships || text.notAvailable}</span><span>{item.condition || text.conditionNA}</span></div><div className="mt-2 text-[10px] uppercase tracking-widest text-neutral-500">{text.shippingNote}</div></div>
+        </div>
+      </article>
+    </Link>
+  );
+}
+function applyLocal(items, params) {
+  const now = Date.now();
+  const q = txt(params.q).toLowerCase();
+  const minP = params.min_price === "" ? null : num(params.min_price, 0);
+  const maxP = params.max_price === "" ? null : num(params.max_price, 0);
+  const minV = params.min_value === "" ? null : num(params.min_value, 0);
+  const maxV = params.max_value === "" ? null : num(params.max_value, 0);
+  const minPlayers = params.min_players === "" ? null : num(params.min_players, 0);
+  const maxPlayers = params.max_players === "" ? null : num(params.max_players, 0);
+  const minRating = params.seller_rating === "" ? null : num(params.seller_rating, 0);
+  let rows = items.filter((i) => {
+    const st = stateOf(i.status, i.endTime, now);
+    const l = left(i.endTime, i.status, now);
+    const searchable = `${i.title} ${i.description} ${i.category} ${i.game}`.toLowerCase();
+    if (q && !searchable.includes(q)) return false;
+    if (txt(params.category) && !i.category.toLowerCase().includes(params.category.toLowerCase())) return false;
+    if (txt(params.condition) && !i.condition.toLowerCase().includes(params.condition.toLowerCase())) return false;
+    if (txt(params.country) && !i.ships.toLowerCase().includes(params.country.toLowerCase())) return false;
+    if (txt(params.game_type) && !i.game.toLowerCase().includes(params.game_type.toLowerCase())) return false;
+    if (minP != null && i.buy < minP) return false;
+    if (maxP != null && i.buy > maxP) return false;
+    if (minV != null && (i.value == null || i.value < minV)) return false;
+    if (maxV != null && (i.value == null || i.value > maxV)) return false;
+    if (minPlayers != null && i.players < minPlayers) return false;
+    if (maxPlayers != null && i.players > maxPlayers) return false;
+    if (minRating != null && i.rating != null && i.rating < minRating) return false;
+    if (params.time_left === "ending_soon" && !(st === "live" && l > 0 && l <= 3 * 3600000)) return false;
+    if (params.time_left === "lt_1h" && !(st === "live" && l > 0 && l <= 3600000)) return false;
+    if (params.time_left === "lt_24h" && !(st === "live" && l > 0 && l <= 24 * 3600000)) return false;
+    return true;
+  });
+  rows.sort((a, b) => {
+    if (params.sort === "most_players") return b.players - a.players;
+    if (params.sort === "highest_value") return (b.value || 0) - (a.value || 0);
+    if (params.sort === "lowest_price") return a.buy - b.buy;
+    if (params.sort === "newest") return (tsMs(b.createdAt) || 0) - (tsMs(a.createdAt) || 0);
+    if (params.sort === "trending") {
+      const an = (a.players * 6) + (24 / Math.max(1, (now - (tsMs(a.createdAt) || now)) / 3600000));
+      const bn = (b.players * 6) + (24 / Math.max(1, (now - (tsMs(b.createdAt) || now)) / 3600000));
+      return bn - an;
+    }
+    return left(a.endTime, a.status, now) - left(b.endTime, b.status, now);
+  });
+  const page = Math.max(1, num(params.page, 1));
+  const size = Math.max(1, num(params.page_size, PAGE_SIZE));
+  const start = (page - 1) * size;
+  const end = start + size;
+  return { items: rows.slice(start, end), pagination: { page, page_size: size, total: rows.length, has_more: end < rows.length } };
+}
+
+function sectionData(items, country) {
+  const now = Date.now();
+  const live = items.filter((i) => stateOf(i.status, i.endTime, now) === "live");
+  const ending = [...live].sort((a, b) => left(a.endTime, a.status, now) - left(b.endTime, b.status, now));
+  const newest = [...live].sort((a, b) => (tsMs(b.createdAt) || 0) - (tsMs(a.createdAt) || 0));
+  const players = [...live].sort((a, b) => b.players - a.players);
+  const value = [...live].sort((a, b) => (b.value || 0) - (a.value || 0));
+  const cost = [...live].sort((a, b) => a.buy - b.buy);
+  const byGame = {};
+  newest.forEach((i) => {
+    if (!byGame[i.game]) byGame[i.game] = [];
+    if (byGame[i.game].length < 10) byGame[i.game].push(i);
+  });
+  return {
+    ending_soon: ending.slice(0, 20),
+    newly_created: newest.slice(0, 20),
+    most_competitive: players.slice(0, 20),
+    high_value: value.slice(0, 20),
+    low_buy_attempt_cost: cost.slice(0, 20),
+    by_game_type: Object.entries(byGame).slice(0, 5).map(([game_type, items]) => ({ game_type, items })),
+    ships_from_user_country: country ? ending.filter((i) => i.ships.toLowerCase().includes(country.toLowerCase())).slice(0, 20) : [],
+  };
+}
+
+function SectionRow({ title, items, now, copy }) {
+  if (!items?.length) return null;
+  return (
+    <section className="space-y-3">
+      <h2 className="text-2xl font-light text-neutral-900">{title}</h2>
+      <div className="overflow-x-auto pb-2 no-scrollbar"><div className="flex min-w-max gap-4">{items.map((i) => <div key={`${title}-${i.id}`} className="w-[320px] shrink-0"><Card item={i} now={now} compact copy={copy} /></div>)}</div></div>
+    </section>
+  );
+}
+
+export default function FeudMarketplace() {
+  const { user } = useAuth();
+  const [language, setLanguage] = useState(() => {
+    if (typeof window === "undefined") return "en";
+    const supported = new Set(LANGUAGE_OPTIONS.map((option) => option.value));
+    const stored = window.localStorage.getItem(MARKETPLACE_LANGUAGE_KEY);
+    if (stored && supported.has(stored)) return stored;
+    const browserLanguage = String(window.navigator?.language || "").slice(0, 2).toLowerCase();
+    return supported.has(browserLanguage) ? browserLanguage : "en";
+  });
+  const [search, setSearch] = useState("");
+  const [headerWordIndex, setHeaderWordIndex] = useState(0);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [filters, setFilters] = useState({ ...DEFAULT_FILTERS });
+  const [sort, setSort] = useState("ending_soon");
+  const [page, setPage] = useState(1);
+  const [items, setItems] = useState([]);
+  const [pool, setPool] = useState([]);
+  const [pagination, setPagination] = useState({ page: 1, page_size: PAGE_SIZE, total: 0, has_more: false });
+  const [sections, setSections] = useState(EMPTY_SECTIONS);
+  const [loading, setLoading] = useState(true);
+  const [sectionsLoading, setSectionsLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  const [activity, setActivity] = useState("");
+  const bestRef = useRef({});
+  const resultsRef = useRef(null);
+  const copy = useMemo(() => MARKETPLACE_TEXT[language] || MARKETPLACE_TEXT.en, [language]);
+  const t = useCallback((key, vars = {}) => {
+    const template = copy[key] ?? MARKETPLACE_TEXT.en[key] ?? key;
+    if (typeof template !== "string") return template;
+    return fillTemplate(template, vars);
+  }, [copy]);
+  const headerWords = useMemo(() => (Array.isArray(copy.headerWords) ? copy.headerWords : MARKETPLACE_TEXT.en.headerWords), [copy]);
+  const cardCopy = useMemo(() => ({
+    noImage: t("noImage"),
+    statusLive: t("statusLive"),
+    statusCancelled: t("statusCancelled"),
+    statusEnded: t("statusEnded"),
+    hot: t("hot"),
+    skillGame: t("skillGame"),
+    untitledItem: t("untitledItem"),
+    sellerFallback: t("sellerFallback"),
+    sectionEndingSoon: t("sectionEndingSoon"),
+    buyAttempt: t("buyAttempt"),
+    estimatedItemValue: t("estimatedItemValue"),
+    bestCompletionTime: t("bestCompletionTime"),
+    players: t("players"),
+    verifiedSeller: t("verifiedSeller"),
+    shipsFrom: t("shipsFrom"),
+    notAvailable: t("notAvailable"),
+    conditionNA: t("conditionNA"),
+    shippingNote: t("shippingNote"),
+  }), [t]);
+
+  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem(MARKETPLACE_LANGUAGE_KEY, language);
+  }, [language]);
+  useEffect(() => {
+    setHeaderWordIndex(0);
+  }, [language]);
+  useEffect(() => {
+    const safeLength = Math.max(1, headerWords.length);
+    const id = setInterval(() => setHeaderWordIndex((i) => (i + 1) % safeLength), 3000);
+    return () => clearInterval(id);
+  }, [headerWords.length]);
+  useEffect(() => { if (!activity) return; const id = setTimeout(() => setActivity(""), 4200); return () => clearTimeout(id); }, [activity]);
+
+  const loadPool = useCallback(async () => {
+    const res = await feudGetList({ status: "active", page: 1, per_page: 300 });
+    return (Array.isArray(res) ? res : res?.items ?? []).map(toItem).filter(Boolean);
+  }, []);
+
+  const params = useMemo(() => ({ q: debouncedSearch || undefined, ...filters, sort, page, page_size: PAGE_SIZE }), [debouncedSearch, filters, sort, page]);
+
+  useEffect(() => {
+    let stop = false;
+    (async () => {
+      setLoading(true); setError(null);
+      try {
+        const res = await feudMarketplaceGet(params);
+        const rows = (res?.items ?? []).map(toItem).filter(Boolean);
+        if (!stop) {
+          setItems(rows);
+          setPagination({ page: Math.max(1, num(res?.pagination?.page, page)), page_size: Math.max(1, num(res?.pagination?.page_size, PAGE_SIZE)), total: Math.max(0, num(res?.pagination?.total, rows.length)), has_more: Boolean(res?.pagination?.has_more) });
+        }
+      } catch (e) {
+        try {
+          const source = pool.length ? pool : await loadPool();
+          const local = applyLocal(source, params);
+          if (!stop) {
+            if (!pool.length) setPool(source);
+            setItems(local.items);
+            setPagination(local.pagination);
+            setError(null);
+          }
+        } catch (_) {
+          if (!stop) { setItems([]); setError(e); setPagination({ page, page_size: PAGE_SIZE, total: 0, has_more: false }); }
+        }
+      } finally { if (!stop) setLoading(false); }
+    })();
+    return () => { stop = true; };
+  }, [loadPool, page, params, pool]);
+
+  useEffect(() => {
+    let stop = false;
+    (async () => {
+      setSectionsLoading(true);
+      try {
+        const res = await feudMarketplaceGetSections({ country: user?.country_of_residence || undefined });
+        const byGame = Array.isArray(res?.by_game_type)
+          ? (res.by_game_type[0]?.items ? res.by_game_type.map((g) => ({ game_type: txt(g.game_type || t("skillGame")), items: (g.items || []).map(toItem).filter(Boolean) })) : [{ game_type: t("skillGame"), items: res.by_game_type.map(toItem).filter(Boolean) }])
+          : [];
+        if (!stop) setSections({ ending_soon: (res?.ending_soon || []).map(toItem).filter(Boolean), newly_created: (res?.newly_created || []).map(toItem).filter(Boolean), most_competitive: (res?.most_competitive || []).map(toItem).filter(Boolean), high_value: (res?.high_value || []).map(toItem).filter(Boolean), low_buy_attempt_cost: (res?.low_buy_attempt_cost || []).map(toItem).filter(Boolean), by_game_type: byGame, ships_from_user_country: (res?.ships_from_user_country || []).map(toItem).filter(Boolean) });
+      } catch (_) {
+        const source = pool.length ? pool : await loadPool().catch(() => []);
+        if (!stop) { if (!pool.length && source.length) setPool(source); setSections(sectionData(source, user?.country_of_residence)); }
+      } finally { if (!stop) setSectionsLoading(false); }
+    })();
+    return () => { stop = true; };
+  }, [loadPool, pool, t, user?.country_of_residence]);
+
+  useEffect(() => {
+    const prev = { ...bestRef.current };
+    let msg = "";
+    for (const i of items) {
+      if (!i?.id || !i.best) continue;
+      if (Number.isFinite(prev[i.id]) && i.best < prev[i.id]) { msg = t("newBestTimeForItem", { title: i.title }); break; }
+      prev[i.id] = i.best;
+    }
+    bestRef.current = prev;
+    if (msg) setActivity(msg);
+  }, [items, t]);
+
+  const source = useMemo(() => (pool.length ? pool : items), [pool, items]);
+  const categories = useMemo(() => Array.from(new Set(source.map((i) => i.category).filter(Boolean))).sort(), [source]);
+  const games = useMemo(() => Array.from(new Set(source.map((i) => i.game).filter(Boolean))).sort(), [source]);
+  const countries = useMemo(() => Array.from(new Set(source.map((i) => i.ships).filter(Boolean))).sort(), [source]);
+  const conditions = useMemo(() => Array.from(new Set(source.map((i) => i.condition).filter(Boolean))).sort(), [source]);
+  const personalCards = useMemo(() => {
+    if (!user) return [];
+    const cards = [];
+    const wallet = user.wallet_balance ?? user.balance;
+    if (wallet != null) {
+      cards.push({ key: "wallet", label: t("walletBalance"), value: formatMoney(num(wallet, 0), txt(user.wallet_currency || "usd").toLowerCase()) });
+    }
+    if (user.attempts_available != null) {
+      cards.push({ key: "attempts", label: t("attemptsAvailable"), value: String(Math.max(0, num(user.attempts_available, 0))) });
+    }
+    const ongoing = user.ongoing_feuds ?? user.active_feuds_count;
+    if (ongoing != null) {
+      cards.push({ key: "ongoing", label: t("ongoingFeuds"), value: String(Math.max(0, num(ongoing, 0))) });
+    }
+    if (user.watchlist_count != null) {
+      cards.push({ key: "watchlist", label: t("watchlist"), value: String(Math.max(0, num(user.watchlist_count, 0))) });
+    }
+    return cards;
+  }, [t, user]);
+  const totalPages = Math.max(1, Math.ceil(Math.max(0, num(pagination.total, 0)) / Math.max(1, num(pagination.page_size, PAGE_SIZE))));
+
+  const scrollToResults = useCallback((behavior = "smooth") => {
+    const el = resultsRef.current;
+    if (!el || typeof window === "undefined") return;
+    const headerOffset = 96;
+    const top = el.getBoundingClientRect().top + window.scrollY - headerOffset;
+    window.scrollTo({ top: Math.max(0, top), behavior });
+  }, []);
+  const runSearch = useCallback(() => {
+    setDebouncedSearch(search.trim());
+    setPage(1);
+    scrollToResults("smooth");
+  }, [scrollToResults, search]);
+  const setFilter = (k, v) => { setFilters((f) => ({ ...f, [k]: v })); setPage(1); };
+  const clear = () => { setFilters({ ...DEFAULT_FILTERS }); setSearch(""); setDebouncedSearch(""); setPage(1); };
+
+  const Filters = ({ onClose }) => (
+    <div className="rounded-sm border border-black/10 bg-white/85 p-5 shadow-sm backdrop-blur-sm">
+      <div className="mb-4 flex items-center justify-between border-b border-black/10 pb-3">
+        <div className="flex items-center gap-2">
+          <SlidersHorizontal className="h-4 w-4 text-neutral-700" />
+          <span className="text-xs font-bold uppercase tracking-widest text-neutral-700">{t("filters")}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={clear} className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 hover:text-neutral-900">
+            {t("reset")}
+          </button>
+          {onClose && (
+            <button type="button" onClick={onClose} className="rounded-full border border-black/10 bg-white p-1 text-neutral-500 hover:text-neutral-900">
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="space-y-3 text-sm">
+        <select value={filters.category} onChange={(e) => setFilter("category", e.target.value)} className="w-full rounded-md border border-black/15 bg-white px-3 py-2">
+          <option value="">{t("category")}</option>
+          {categories.map((o) => <option key={o} value={o}>{o}</option>)}
+        </select>
+        <div className="grid grid-cols-2 gap-2">
+          <input type="number" min="0" placeholder={t("minBuyAttempt")} value={filters.min_price} onChange={(e) => setFilter("min_price", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" />
+          <input type="number" min="0" placeholder={t("maxBuyAttempt")} value={filters.max_price} onChange={(e) => setFilter("max_price", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" />
+        </div>
+        <select value={filters.time_left} onChange={(e) => setFilter("time_left", e.target.value)} className="w-full rounded-md border border-black/15 bg-white px-3 py-2">
+          <option value="">{t("timeLeft")}</option>
+          <option value="ending_soon">{t("sectionEndingSoon")}</option>
+          <option value="lt_1h">{t("under1Hour")}</option>
+          <option value="lt_24h">{t("under24Hours")}</option>
+        </select>
+        <select value={filters.seller_rating} onChange={(e) => setFilter("seller_rating", e.target.value)} className="w-full rounded-md border border-black/15 bg-white px-3 py-2">
+          <option value="">{t("sellerRating")}</option>
+          <option value="4">4.0+</option>
+          <option value="4.5">4.5+</option>
+        </select>
+        <div className="grid grid-cols-2 gap-2">
+          <input type="number" min="0" placeholder={t("minPlayers")} value={filters.min_players} onChange={(e) => setFilter("min_players", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" />
+          <input type="number" min="0" placeholder={t("maxPlayers")} value={filters.max_players} onChange={(e) => setFilter("max_players", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" />
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <input type="number" min="0" placeholder={t("minItemValue")} value={filters.min_value} onChange={(e) => setFilter("min_value", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" />
+          <input type="number" min="0" placeholder={t("maxItemValue")} value={filters.max_value} onChange={(e) => setFilter("max_value", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" />
+        </div>
+        <select value={filters.country} onChange={(e) => setFilter("country", e.target.value)} className="w-full rounded-md border border-black/15 bg-white px-3 py-2">
+          <option value="">{t("shipsFromCountry")}</option>
+          {countries.map((o) => <option key={o} value={o}>{o}</option>)}
+        </select>
+        <select value={filters.condition} onChange={(e) => setFilter("condition", e.target.value)} className="w-full rounded-md border border-black/15 bg-white px-3 py-2">
+          <option value="">{t("condition")}</option>
+          {conditions.map((o) => <option key={o} value={o}>{o}</option>)}
+        </select>
+        <select value={filters.game_type} onChange={(e) => setFilter("game_type", e.target.value)} className="w-full rounded-md border border-black/15 bg-white px-3 py-2">
+          <option value="">{t("gameType")}</option>
+          {games.map((o) => <option key={o} value={o}>{o}</option>)}
+        </select>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="relative min-h-screen text-neutral-900 selection:bg-neutral-900 selection:text-white font-sans antialiased">
+      <div className="pointer-events-none fixed inset-0 z-0 bg-[#f7f8fa]"><div className="absolute -left-[10%] -top-[12%] h-[36%] w-[36%] rounded-full bg-white/80 blur-[120px]" /><div className="absolute -bottom-[8%] -right-[10%] h-[36%] w-[36%] rounded-full bg-black/[0.04] blur-[130px]" /></div>
+      <div className="relative z-10 flex min-h-screen flex-col">
+        <header className="sticky top-0 z-50 w-full border-b border-black/10 bg-white/85 backdrop-blur-xl">
+          <div className="relative grid h-20 w-full grid-cols-[auto,1fr,auto] items-center gap-4 px-4 sm:px-6 lg:px-8">
+            <div className="flex items-center gap-4">
+              <Link to="/">
+                <img src="/feud-logo.png" alt="FEUD" className="h-16 w-auto opacity-95 transition-opacity hover:opacity-100" />
+              </Link>
+            </div>
+            <div className="flex justify-center">
+              <div className="flex w-full max-w-[980px] items-center gap-3">
+                <div className="relative min-w-0 flex-1">
+                  <Search className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" />
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        runSearch();
+                      }
+                    }}
+                    placeholder={t("searchPlaceholder")}
+                    className="w-full rounded-full border border-black/15 bg-white/90 py-3 pl-14 pr-6 text-base text-neutral-900 shadow-sm focus:border-neutral-500 focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={runSearch}
+                  className="inline-flex shrink-0 items-center justify-center rounded-full border border-black bg-neutral-900 px-4 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-white transition hover:bg-neutral-800 sm:px-6"
+                >
+                  {t("searchButton")}
+                </button>
+                <div className="hidden md:block">
+                  <div className="relative h-11 w-[150px] overflow-hidden">
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.div
+                        key={headerWordIndex}
+                        initial={{ y: 18, opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        exit={{ y: -18, opacity: 0 }}
+                        transition={{ duration: 0.45, ease: "easeInOut" }}
+                        className="absolute inset-0 flex items-center justify-center text-xs font-bold uppercase tracking-[0.18em] text-neutral-900"
+                      >
+                        {headerWords[headerWordIndex]}
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="invisible flex items-center">
+              <img src="/feud-logo.png" alt="" className="h-16 w-auto" />
+            </div>
+            <div className="absolute right-4 top-1/2 flex -translate-y-1/2 items-center gap-2 sm:right-6 lg:right-8">
+              <div className="relative">
+                <Globe2 className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-700" />
+                <select
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value)}
+                  aria-label={t("languageAria")}
+                  className="h-9 appearance-none rounded-full border border-black bg-white/85 pl-8 pr-8 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-700 shadow-sm focus:outline-none"
+                >
+                  {LANGUAGE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-700" />
+              </div>
+              <Link to="/login" aria-label="Go to login" className="rounded-full border border-black bg-white/85 p-2 text-neutral-700 shadow-sm transition hover:bg-white hover:text-neutral-900">
+                <User className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+        </header>
+        <main className="w-full flex-1">
+          <section className="w-full px-4 pb-8 pt-10 sm:px-6 lg:px-8">
+            <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: "easeOut" }} className="mx-auto max-w-4xl text-center">
+              <h1 className="mt-6 text-4xl font-medium leading-[0.95] tracking-tight text-neutral-900 sm:text-6xl">{t("heroTitle")}</h1>
+              <p className="mx-auto mt-4 max-w-2xl text-base font-light text-neutral-600 sm:text-lg">{t("heroSubtitle")}</p>
+              <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row"><button type="button" onClick={() => scrollToResults("smooth")} className="inline-flex items-center justify-center rounded-full bg-neutral-900 px-8 py-3 text-xs font-bold uppercase tracking-[0.14em] text-white hover:bg-neutral-800">{t("browseFeuds")}</button><Link to={user ? "/create" : "/login"} className="inline-flex items-center justify-center rounded-full border border-black/15 bg-white/85 px-8 py-3 text-xs font-bold uppercase tracking-[0.14em] text-neutral-800 hover:bg-white">{t("createFeud")}</Link></div>
+            </motion.div>
+            <div className="mt-8 rounded-sm border border-black/10 bg-white/85 p-5 shadow-sm backdrop-blur-sm sm:p-6">
+              <div className="flex flex-col gap-5"><div><h2 className="text-xl font-medium text-neutral-900">{t("howFeudWorksTitle")}</h2><p className="mt-1 text-sm text-neutral-600">{t("howFeudWorksSubtitle")}</p></div></div>
+              <div className="mt-5 grid gap-3 sm:grid-cols-3"><div className="rounded-md border border-black/10 bg-white/80 p-4"><div className="text-[10px] uppercase tracking-widest text-neutral-500">1</div><div className="mt-1 text-sm font-medium text-neutral-900">{t("stepBuyAttempt")}</div></div><div className="rounded-md border border-black/10 bg-white/80 p-4"><div className="text-[10px] uppercase tracking-widest text-neutral-500">2</div><div className="mt-1 text-sm font-medium text-neutral-900">{t("stepCompeteSkill")}</div></div><div className="rounded-md border border-black/10 bg-white/80 p-4"><div className="text-[10px] uppercase tracking-widest text-neutral-500">3</div><div className="mt-1 text-sm font-medium text-neutral-900">{t("stepBestTimeWins")}</div></div></div>
+            </div>
+            {personalCards.length > 0 && (
+              <div className="mt-8 rounded-sm border border-black/10 bg-white/80 p-5 shadow-sm backdrop-blur-sm">
+                <div className="mb-4 text-xs font-bold uppercase tracking-widest text-neutral-600">{t("snapshotTitle")}</div>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  {personalCards.map((c) => (
+                    <div key={c.key} className="rounded-sm border border-black/10 bg-white/80 px-4 py-3">
+                      <div className="text-[10px] uppercase tracking-widest text-neutral-500">{c.label}</div>
+                      <div className="mt-1 text-xl font-medium text-neutral-900">{c.value}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section className="w-full space-y-10 px-4 pb-10 sm:px-6 lg:px-8">
+            {sectionsLoading ? <div className="rounded-sm border border-black/10 bg-white/80 p-8 text-center text-sm uppercase tracking-widest text-neutral-500 shadow-sm">{t("loadingSections")}</div> : <><SectionRow title={t("sectionEndingSoon")} items={sections.ending_soon} now={now} copy={cardCopy} /><SectionRow title={t("sectionNewlyCreated")} items={sections.newly_created} now={now} copy={cardCopy} /><SectionRow title={t("sectionMostCompetitive")} items={sections.most_competitive} now={now} copy={cardCopy} /><SectionRow title={t("sectionHighValueItems")} items={sections.high_value} now={now} copy={cardCopy} /><SectionRow title={t("sectionLowBuyAttemptCost")} items={sections.low_buy_attempt_cost} now={now} copy={cardCopy} />{sections.by_game_type.map((g) => <SectionRow key={`game-${g.game_type}`} title={t("sectionByGameType", { game: g.game_type || t("skillGame") })} items={g.items} now={now} copy={cardCopy} />)}<SectionRow title={t("sectionShipsFromCountry")} items={sections.ships_from_user_country} now={now} copy={cardCopy} /></>}
+          </section>
+
+          <section ref={resultsRef} className="w-full px-4 pb-20 sm:px-6 lg:px-8">
+            <div className="grid gap-8 lg:grid-cols-[290px_1fr]">
+              <aside className="hidden lg:block"><div className="sticky top-24"><Filters /></div></aside>
+              <div className="space-y-5">
+                <div className="flex flex-col gap-3 rounded-sm border border-black/10 bg-white/80 p-4 shadow-sm backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between"><div className="flex items-center gap-3"><button type="button" onClick={() => setMobileFiltersOpen(true)} className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-neutral-700 lg:hidden"><SlidersHorizontal className="h-3.5 w-3.5" />{t("filters")}</button><div className="text-sm font-medium text-neutral-800">{loading ? t("loading") : t("results", { count: pagination.total.toLocaleString() })}</div></div><div className="flex items-center gap-2"><span className="text-[10px] uppercase tracking-widest text-neutral-500">{t("sort")}</span><select value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }} className="rounded-md border border-black/15 bg-white px-3 py-2 text-sm text-neutral-900">{SORTS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}</select></div></div>
+                {error && !loading && <ErrorAlert error={error} />}
+                {loading ? <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 9 }).map((_, i) => <div key={`sk-${i}`} className="overflow-hidden rounded-sm border border-black/10 bg-white/80 shadow-sm"><div className="aspect-[4/3] animate-pulse bg-neutral-200" /><div className="space-y-3 p-4"><div className="h-4 w-2/5 animate-pulse rounded bg-neutral-200" /><div className="h-5 w-4/5 animate-pulse rounded bg-neutral-200" /><div className="h-20 animate-pulse rounded bg-neutral-200" /></div></div>)}</div> : items.length === 0 ? <div className="rounded-sm border border-black/10 bg-white/80 px-6 py-16 text-center shadow-sm backdrop-blur-sm"><div className="text-xl font-light text-neutral-900">{t("noFeudsMatch")}</div><p className="mx-auto mt-2 max-w-xl text-sm text-neutral-600">{t("noFeudsHint")}</p></div> : <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">{items.map((i) => <Card key={i.id} item={i} now={now} copy={cardCopy} />)}</div>}
+                {pagination.total > pagination.page_size && <div className="flex items-center justify-between rounded-sm border border-black/10 bg-white/80 px-4 py-3 shadow-sm backdrop-blur-sm"><button type="button" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-neutral-700 disabled:opacity-50"><ChevronLeft className="h-3.5 w-3.5" />{t("prev")}</button><div className="text-xs font-bold uppercase tracking-widest text-neutral-600">{t("pageOf", { page, total: totalPages })}</div><button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-neutral-700 disabled:opacity-50">{t("next")}<ChevronRight className="h-3.5 w-3.5" /></button></div>}
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <AnimatePresence>{mobileFiltersOpen && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm lg:hidden" onClick={() => setMobileFiltersOpen(false)}><motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", stiffness: 280, damping: 28 }} className="absolute right-0 top-0 h-full w-[92%] max-w-sm overflow-y-auto border-l border-black/10 bg-[#f7f8fa] p-4" onClick={(e) => e.stopPropagation()}><Filters onClose={() => setMobileFiltersOpen(false)} /></motion.div></motion.div>}</AnimatePresence>
+      <AnimatePresence>{activity && <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} className="fixed bottom-5 right-5 z-[95] max-w-sm rounded-sm border border-black/10 bg-white/95 px-4 py-3 shadow-lg backdrop-blur-sm"><div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-neutral-700"><Sparkles className="h-3.5 w-3.5 text-emerald-600" />{t("newBestTime")}</div><div className="mt-1 text-sm text-neutral-800">{activity}</div></motion.div>}</AnimatePresence>
+    </div>
+  );
+}

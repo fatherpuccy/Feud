@@ -1,0 +1,434 @@
+// Marketplace listing endpoint with search, filters, sorting, and pagination
+query "feuds/marketplace" verb=GET {
+  api_group = "Feud Gaming Platform"
+
+  input {
+    text q? filters=trim
+    text category? filters=trim
+    decimal min_price? filters=min:0
+    decimal max_price? filters=min:0
+    enum time_left? {
+      values = ["ending_soon", "lt_1h", "lt_24h"]
+    }
+
+    decimal min_value? filters=min:0
+    decimal max_value? filters=min:0
+    text country? filters=trim
+    text condition? filters=trim
+    text game_type? filters=trim
+    int min_players? filters=min:0
+    int max_players? filters=min:0
+    enum sort?="ending_soon" {
+      values = ["ending_soon", "most_players", "highest_value", "lowest_price", "newest", "trending"]
+    }
+
+    int page?=1 filters=min:1
+    int page_size?=24 filters=min:1|max:100
+  }
+
+  stack {
+    var $rows {
+      value = null
+    }
+
+    conditional {
+      if ($input.sort == "newest") {
+        db.query feud {
+          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
+          sort = {feud.created_at: "desc"}
+          return = {type: "list", paging: {page: 1, per_page: 500, totals: true}}
+        } as $rows
+      }
+    }
+
+    conditional {
+      if ($rows == null && $input.sort == "lowest_price") {
+        db.query feud {
+          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
+          sort = {feud.entry_fee_amount: "asc"}
+          return = {type: "list", paging: {page: 1, per_page: 500, totals: true}}
+        } as $rows
+      }
+    }
+
+    conditional {
+      if ($rows == null && $input.sort == "highest_value") {
+        db.query feud {
+          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
+          sort = {feud.entry_fee_amount: "desc"}
+          return = {type: "list", paging: {page: 1, per_page: 500, totals: true}}
+        } as $rows
+      }
+    }
+
+    conditional {
+      if ($rows == null && ($input.sort == "most_players" || $input.sort == "trending")) {
+        db.query feud {
+          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
+          sort = {feud.players_count: "desc"}
+          return = {type: "list", paging: {page: 1, per_page: 500, totals: true}}
+        } as $rows
+      }
+    }
+
+    conditional {
+      if ($rows == null) {
+        db.query feud {
+          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
+          sort = {feud.end_time: "asc"}
+          return = {type: "list", paging: {page: 1, per_page: 500, totals: true}}
+        } as $rows
+      }
+    }
+
+    var $items {
+      value = []
+    }
+
+    var $now_ms {
+      value = "now"|to_timestamp|to_ms
+    }
+
+    foreach ($rows.items ?? []) {
+      each as $f {
+        db.get user {
+          field_name = "id"
+          field_value = $f.user_id
+        } as $seller
+
+        db.get game_library {
+          field_name = "id"
+          field_value = $f.game_id
+        } as $game
+
+        db.query feud_player {
+          where = $db.feud_player.feud_id == $f.id
+          return = {type: "count"}
+        } as $players_count
+
+        db.query feud_player {
+          where = $db.feud_player.feud_id == $f.id && $db.feud_player.score_time_ms != null
+          sort = {feud_player.score_time_ms: "asc"}
+          return = {type: "single"}
+        } as $best_entry
+
+        var $primary_image {
+          value = null
+        }
+
+        foreach (($f.item_media|first_notnull:[])) {
+          each as $media {
+            conditional {
+              if ($primary_image == null) {
+                var.update $primary_image {
+                  value = $media
+                }
+              }
+            }
+          }
+        }
+
+        var $category {
+          value = null
+        }
+
+        var $condition {
+          value = null
+        }
+
+        var $ships_from_country {
+          value = null
+        }
+
+        var $estimated_item_value {
+          value = null
+        }
+
+        foreach (($f.item_specifics|first_notnull:[])) {
+          each as $spec {
+            var $label {
+              value = ($spec.label|first_notnull:"") + ""
+            }
+
+            var $value_text {
+              value = ($spec.value|first_notnull:"") + ""
+            }
+
+            conditional {
+              if ($category == null && (($label|contains:"category") || ($label|contains:"Category") || ($label|contains:"type") || ($label|contains:"Type"))) {
+                var.update $category {
+                  value = $value_text
+                }
+              }
+            }
+
+            conditional {
+              if ($condition == null && (($label|contains:"condition") || ($label|contains:"Condition"))) {
+                var.update $condition {
+                  value = $value_text
+                }
+              }
+            }
+
+            conditional {
+              if ($ships_from_country == null && (($label|contains:"ship") || ($label|contains:"Ship") || ($label|contains:"country") || ($label|contains:"Country"))) {
+                var.update $ships_from_country {
+                  value = $value_text
+                }
+              }
+            }
+
+            conditional {
+              if ($estimated_item_value == null && (($label|contains:"estimated") || ($label|contains:"Estimated") || ($label|contains:"value") || ($label|contains:"Value"))) {
+                try_catch {
+                  try {
+                    var $value_clean {
+                      value = ($value_text|replace:{search:"$", replace_with:""})|replace:{search:",", replace_with:""}
+                    }
+
+                    var.update $estimated_item_value {
+                      value = $value_clean|to_decimal
+                    }
+                  }
+
+                  catch {
+                    // Keep null when not numeric.
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        conditional {
+          if ($ships_from_country == null && $seller != null) {
+            var.update $ships_from_country {
+              value = $seller.country_of_residence
+            }
+          }
+        }
+
+        var $status {
+          value = $f.status|first_notnull:"active"
+        }
+
+        var $end_ms {
+          value = $f.end_time|to_ms
+        }
+
+        conditional {
+          if ($status == "completed") {
+            var.update $status {
+              value = "ended"
+            }
+          }
+        }
+
+        conditional {
+          if ($status == "active" && $end_ms != null && $end_ms <= $now_ms) {
+            var.update $status {
+              value = "ended"
+            }
+          }
+        }
+
+        var $time_left_ms {
+          value = 0
+        }
+
+        conditional {
+          if ($end_ms != null) {
+            var.update $time_left_ms {
+              value = $end_ms - $now_ms
+            }
+          }
+        }
+
+        var $include {
+          value = true
+        }
+
+        conditional {
+          if ($input.q != null && $input.q != "") {
+            var $matches {
+              value = (($f.title|first_notnull:"")|contains:$input.q) || (($f.description|first_notnull:"")|contains:$input.q) || (($game.title|first_notnull:"")|contains:$input.q)
+            }
+
+            conditional {
+              if ($matches == false) {
+                var.update $include {
+                  value = false
+                }
+              }
+            }
+          }
+        }
+
+        conditional {
+          if ($input.category != null && $input.category != "" && $category != null && (($category|contains:$input.category) == false)) {
+            var.update $include {
+              value = false
+            }
+          }
+        }
+
+        conditional {
+          if ($input.condition != null && $input.condition != "" && $condition != null && (($condition|contains:$input.condition) == false)) {
+            var.update $include {
+              value = false
+            }
+          }
+        }
+
+        conditional {
+          if ($input.country != null && $input.country != "" && $ships_from_country != null && (($ships_from_country|contains:$input.country) == false)) {
+            var.update $include {
+              value = false
+            }
+          }
+        }
+
+        conditional {
+          if ($input.game_type != null && $input.game_type != "" && (($game.title|first_notnull:"")|contains:$input.game_type) == false) {
+            var.update $include {
+              value = false
+            }
+          }
+        }
+
+        conditional {
+          if ($input.min_price != null && ($f.entry_fee_amount|first_notnull:0) < $input.min_price) {
+            var.update $include {
+              value = false
+            }
+          }
+        }
+
+        conditional {
+          if ($input.max_price != null && ($f.entry_fee_amount|first_notnull:0) > $input.max_price) {
+            var.update $include {
+              value = false
+            }
+          }
+        }
+
+        conditional {
+          if ($input.min_players != null && ($players_count|first_notnull:0) < $input.min_players) {
+            var.update $include {
+              value = false
+            }
+          }
+        }
+
+        conditional {
+          if ($input.max_players != null && ($players_count|first_notnull:0) > $input.max_players) {
+            var.update $include {
+              value = false
+            }
+          }
+        }
+
+        conditional {
+          if ($input.min_value != null && ($estimated_item_value == null || $estimated_item_value < $input.min_value)) {
+            var.update $include {
+              value = false
+            }
+          }
+        }
+
+        conditional {
+          if ($input.max_value != null && ($estimated_item_value == null || $estimated_item_value > $input.max_value)) {
+            var.update $include {
+              value = false
+            }
+          }
+        }
+
+        conditional {
+          if ($input.time_left == "ending_soon" && (($status == "active" && $time_left_ms > 0 && $time_left_ms <= 10800000) == false)) {
+            var.update $include {
+              value = false
+            }
+          }
+        }
+
+        conditional {
+          if ($input.time_left == "lt_1h" && (($status == "active" && $time_left_ms > 0 && $time_left_ms <= 3600000) == false)) {
+            var.update $include {
+              value = false
+            }
+          }
+        }
+
+        conditional {
+          if ($input.time_left == "lt_24h" && (($status == "active" && $time_left_ms > 0 && $time_left_ms <= 86400000) == false)) {
+            var.update $include {
+              value = false
+            }
+          }
+        }
+
+        conditional {
+          if ($include) {
+            array.push $items {
+              value = {
+                id                  : $f.id
+                title               : $f.title
+                slug                : $f.slug
+                primary_image       : $primary_image
+                game_type           : $game.title
+                buy_attempt_price   : $f.entry_fee_amount
+                buy_attempt_currency: $f.entry_fee_currency
+                estimated_item_value: $estimated_item_value
+                end_time            : $f.end_time
+                best_completion_time: $best_entry.score_time_ms
+                players_count       : $players_count
+                seller_name         : $seller.username
+                seller_verified     : ($seller.moderation_status == null || $seller.moderation_status == "active")
+                ships_from_country  : $ships_from_country
+                status              : $status
+                condition           : $condition
+                category            : $category
+                created_at          : $f.created_at
+              }
+            }
+          }
+        }
+      }
+    }
+
+    var $total {
+      value = $items|count
+    }
+
+    var $start {
+      value = ($input.page - 1) * $input.page_size
+    }
+
+    var $end {
+      value = $start + $input.page_size
+    }
+
+    var $paged {
+      value = $items|slice:$start:$end
+    }
+
+    var $has_more {
+      value = $end < $total
+    }
+
+    var $response {
+      value = {
+        items     : $paged
+        pagination: {
+          page     : $input.page
+          page_size: $input.page_size
+          total    : $total
+          has_more : $has_more
+        }
+      }
+    }
+  }
+
+  response = $response
+}
