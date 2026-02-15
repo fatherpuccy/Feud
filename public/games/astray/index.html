@@ -55,6 +55,7 @@
 
     var wWorld, wBall;
     var isTouchDevice = false;
+    var hostLandscapeMode = new URLSearchParams(window.location.search).get('mobile_landscape') === '1';
     var joystickActive = false;
     var joystickCenter = { x: 0, y: 0 };
     var joystickTouch = null;
@@ -312,6 +313,10 @@
     }
 
     $(document).ready(function () {
+      if (hostLandscapeMode) {
+        document.body.classList.add('host-landscape');
+      }
+
       // Detect touch device
       isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
       
@@ -476,6 +481,13 @@
       display: none;
     }
 
+    body.host-landscape #joystick-container {
+      right: 30px;
+      left: auto;
+      bottom: 30px;
+      top: auto;
+    }
+
     #joystick {
       position: relative;
       width: 120px;
@@ -517,6 +529,13 @@
         right: 20px;
         bottom: 20px;
       }
+
+      body.host-landscape #joystick-container {
+        right: 20px;
+        left: auto;
+        bottom: 20px;
+        top: auto;
+      }
       
       #joystick {
         width: 100px;
@@ -553,6 +572,7 @@
 
 </body>
 </html>
+
 
 
 

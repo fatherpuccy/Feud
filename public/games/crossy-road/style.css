@@ -89,6 +89,13 @@ button {
   touch-action: manipulation;
 }
 
+body.host-landscape #controlls {
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding-bottom: 16px;
+  padding-right: 16px;
+}
+
 #controlls div {
   display: grid;
   grid-template-columns: 50px 50px 50px;
@@ -142,6 +149,11 @@ button {
   #end {
     font-size: 0.7em;
     padding: 15px;
+  }
+
+  body.host-landscape #controlls {
+    padding-bottom: 12px;
+    padding-right: 12px;
   }
 }
 
@@ -199,3 +211,4 @@ button {
     font-size: 0.6em;
   }
 }
+

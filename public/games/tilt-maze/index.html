@@ -16,6 +16,18 @@
     <!-- 👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻👆🏻-->
   </head>
   <body>
+    <script>
+      (function () {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          if (params.get("mobile_landscape") === "1") {
+            document.documentElement.classList.add("host-landscape");
+            document.body.classList.add("host-landscape");
+          }
+        } catch (_) {}
+      })();
+    </script>
+
     <div id="timer">00:00.00</div>
     <div id="center">
       <div id="game">

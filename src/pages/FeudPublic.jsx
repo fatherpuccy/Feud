@@ -269,6 +269,7 @@ export default function FeudPublic() {
   const [isTestPlay, setIsTestPlay] = useState(false);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
   const playUrl = useMemo(() => getPlayUrl(game), [game]);
+  const [isMobilePortraitGame, setIsMobilePortraitGame] = useState(false);
   const [pendingPlayType, setPendingPlayType] = useState(null);
   const [consumingAttempt, setConsumingAttempt] = useState(false);
   const [gameResult, setGameResult] = useState(null);
@@ -295,7 +296,6 @@ export default function FeudPublic() {
   }, [feud?.id, slug]);
 
   const attemptsAvailable = Math.max(0, Number(registrationSummary?.attempts_available ?? 0));
-  const canPlayGame = Boolean(registrationSummary) && attemptsAvailable > 0;
   const consumeAttempt = useCallback(async () => {
     const playerId = registrationSummary?.player_id;
     if (!playerId) {
@@ -320,6 +320,23 @@ export default function FeudPublic() {
 
     return res;
   }, [feud?.id, registrationSummary?.player_id]);
+  const shouldRotateGameForMobile = playVisible && isMobilePortraitGame;
+  const gameIframeSrc = useMemo(() => {
+    if (!playUrl) return "";
+    const params = new URLSearchParams();
+    params.set("playerId", String(registrationSummary?.player_id ?? ""));
+    params.set("feudId", String(feud?.id ?? ""));
+    if (shouldRotateGameForMobile) {
+      params.set("mobile_landscape", "1");
+    }
+
+    const raw = String(playUrl);
+    const hashIndex = raw.indexOf("#");
+    const base = hashIndex >= 0 ? raw.slice(0, hashIndex) : raw;
+    const hash = hashIndex >= 0 ? raw.slice(hashIndex) : "";
+    const separator = base.includes("?") ? "&" : "?";
+    return `${base}${separator}${params.toString()}${hash}`;
+  }, [playUrl, registrationSummary?.player_id, feud?.id, shouldRotateGameForMobile]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -329,6 +346,25 @@ export default function FeudPublic() {
     } catch (_) {
       // ignore storage issues
     }
+  }, []);
+
+  useEffect(() => {
+    const updateMobilePortraitState = () => {
+      if (typeof window === "undefined") return;
+      const isPortrait = window.matchMedia("(orientation: portrait)").matches;
+      const isPhoneViewport = window.innerWidth <= 900;
+      const isTouchDevice =
+        window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+      setIsMobilePortraitGame(isPortrait && isPhoneViewport && isTouchDevice);
+    };
+
+    updateMobilePortraitState();
+    window.addEventListener("resize", updateMobilePortraitState);
+    window.addEventListener("orientationchange", updateMobilePortraitState);
+    return () => {
+      window.removeEventListener("resize", updateMobilePortraitState);
+      window.removeEventListener("orientationchange", updateMobilePortraitState);
+    };
   }, []);
 
   useEffect(() => {
@@ -1271,7 +1307,7 @@ export default function FeudPublic() {
                        </div>
                        
                         {/* Desktop Thumbnails */}
-                        <div className="hidden sm:flex absolute bottom-5 left-1/2 -translate-x-1/2 items-center gap-2 bg-white/80 backdrop-blur-md px-3 py-2 rounded-xl border border-black/10 shadow-sm">
+                         <div className="hidden sm:flex absolute bottom-5 left-1/2 -translate-x-1/2 items-center gap-2">
                           {mediaItems.map((media, idx) => (
                             <button
                               key={idx}
@@ -1279,7 +1315,7 @@ export default function FeudPublic() {
                               onClick={() => setCurrentImageIndex(idx)}
                               aria-label={`Go to media ${idx + 1}`}
                               aria-current={idx === currentImageIndex}
-                              className={`relative w-11 h-11 rounded-md overflow-hidden transition-all ${
+                              className={`relative w-11 h-11 rounded-md overflow-hidden bg-transparent p-0 transition-all ${
                                 idx === currentImageIndex
                                   ? "ring-2 ring-neutral-900 scale-105"
                                   : "ring-1 ring-black/10 opacity-85 hover:opacity-100"
@@ -1287,13 +1323,13 @@ export default function FeudPublic() {
                             >
                               {media.isVideo ? (
                                 <div className="relative w-full h-full">
-                                  <video src={media.url} muted playsInline preload="metadata" className="w-full h-full object-cover" />
+                                  <video src={media.url} muted playsInline preload="metadata" className="block w-full h-full object-cover" />
                                   <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
                                     <Play className="w-3 h-3 text-white fill-current" />
                                   </div>
                                 </div>
                               ) : (
-                                <img src={media.url} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
+                                <img src={media.url} alt={`Thumbnail ${idx + 1}`} className="block w-full h-full object-cover" />
                               )}
                             </button>
                           ))}
@@ -1305,32 +1341,34 @@ export default function FeudPublic() {
                   {/* Mobile Thumbnails (below image) */}
                   {mediaItems.length > 1 && (
                     <div className="sm:hidden mt-2 px-1">
-                      <div className="flex items-center gap-2 overflow-x-auto py-1">
-                        {mediaItems.map((media, idx) => (
-                          <button
-                            key={`mobile-thumb-${idx}`}
-                            type="button"
-                            onClick={() => setCurrentImageIndex(idx)}
-                            aria-label={`Go to media ${idx + 1}`}
-                            aria-current={idx === currentImageIndex}
-                            className={`relative shrink-0 w-14 h-14 rounded-md overflow-hidden transition-all ${
-                              idx === currentImageIndex
-                                ? "ring-2 ring-neutral-900"
-                                : "ring-1 ring-black/10 opacity-90"
-                            }`}
-                          >
-                            {media.isVideo ? (
-                              <div className="relative w-full h-full">
-                                <video src={media.url} muted playsInline preload="metadata" className="w-full h-full object-cover" />
-                                <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
-                                  <Play className="w-3.5 h-3.5 text-white fill-current" />
+                      <div className="overflow-x-auto py-1">
+                        <div className="mx-auto flex w-max items-center gap-2">
+                          {mediaItems.map((media, idx) => (
+                            <button
+                              key={`mobile-thumb-${idx}`}
+                              type="button"
+                              onClick={() => setCurrentImageIndex(idx)}
+                              aria-label={`Go to media ${idx + 1}`}
+                              aria-current={idx === currentImageIndex}
+                              className={`feud-public-mobile-thumb relative shrink-0 w-14 h-14 rounded-md overflow-hidden bg-transparent p-0 appearance-none border-0 transition-all ${
+                                idx === currentImageIndex
+                                  ? "ring-2 ring-neutral-900"
+                                  : "ring-1 ring-black/10 opacity-90"
+                              }`}
+                            >
+                              {media.isVideo ? (
+                                <div className="relative w-full h-full">
+                                  <video src={media.url} muted playsInline preload="metadata" className="feud-public-mobile-thumb-media block w-full h-full object-cover" />
+                                  <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
+                                    <Play className="w-3.5 h-3.5 text-white fill-current" />
+                                  </div>
                                 </div>
-                              </div>
-                            ) : (
-                              <img src={media.url} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
-                            )}
-                          </button>
-                        ))}
+                              ) : (
+                                <img src={media.url} alt={`Thumbnail ${idx + 1}`} className="feud-public-mobile-thumb-media block w-full h-full object-cover" />
+                              )}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     </div>
                  )}
@@ -1445,13 +1483,13 @@ export default function FeudPublic() {
            </h1>
 
            <div className="grid grid-cols-2 gap-px bg-black/10 rounded-lg overflow-hidden border border-black/10 mb-10">
-             <div className="p-6 text-center bg-white/85 transition-colors hover:bg-white">
-               <span className="text-xs uppercase tracking-widest text-neutral-500 block mb-2">Entry Fee</span>
-               <span className="text-3xl font-light text-neutral-900">{formatMoney(feud.entry_fee_amount, feud.entry_fee_currency)}</span>
+             <div className="flex flex-col items-center justify-center p-6 text-center bg-white/85 transition-colors hover:bg-white">
+               <span className="block w-full text-center text-xs uppercase tracking-widest text-neutral-500 mb-2">Entry Fee</span>
+               <span className="block w-full text-center text-3xl font-light text-neutral-900">{formatMoney(feud.entry_fee_amount, feud.entry_fee_currency)}</span>
              </div>
-             <div className="p-6 text-center bg-white/85 transition-colors hover:bg-white">
-               <span className="text-xs uppercase tracking-widest text-neutral-500 block mb-2">Top Score</span>
-               <span className="text-3xl font-light text-neutral-900">{bestEntry ? formatTimeMs(bestEntry.best_time_ms) : "--"}</span>
+             <div className="flex flex-col items-center justify-center p-6 text-center bg-white/85 transition-colors hover:bg-white">
+               <span className="block w-full text-center text-xs uppercase tracking-widest text-neutral-500 mb-2">Top Score</span>
+               <span className="block w-full text-center text-3xl font-light text-neutral-900">{bestEntry ? formatTimeMs(bestEntry.best_time_ms) : "--"}</span>
              </div>
            </div>
 
@@ -1572,12 +1610,15 @@ export default function FeudPublic() {
                   </p>
                   
                   <div className="w-full max-w-xs sm:w-auto sm:max-w-none flex flex-col sm:flex-row items-center gap-3 sm:gap-6">
-                  {canPlayGame ? (
+                  {registrationSummary ? (
                     <button
                       onClick={handlePlayNowClick}
-                      className="group relative inline-flex w-full sm:w-auto justify-center items-center gap-4 px-10 py-4 bg-neutral-900 text-white rounded-full overflow-hidden transition-transform hover:scale-105 hover:bg-neutral-800"
+                      disabled={attemptsAvailable <= 0 || consumingAttempt}
+                      className="group relative inline-flex w-full sm:w-auto justify-center items-center gap-4 px-10 py-4 bg-neutral-900 text-white rounded-full overflow-hidden transition-transform hover:scale-105 hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
                     >
-                      <span className="relative z-10 text-sm font-bold uppercase tracking-widest">Start Attempt</span>
+                      <span className="relative z-10 text-sm font-bold uppercase tracking-widest">
+                        {consumingAttempt ? "Preparing..." : "Start Attempt"}
+                      </span>
                       <Play className="w-4 h-4 fill-current relative z-10" />
                    </button>
                   ) : (
@@ -2085,33 +2126,75 @@ export default function FeudPublic() {
 
       {/* Game Modal */}
       {playVisible && playUrl && (
-        <div className="fixed inset-0 z-[150] bg-black">
-          <div className="absolute left-1/2 top-4 -translate-x-1/2 z-[160] flex justify-center w-full pointer-events-none">
+        <div className="fixed inset-0 z-[150] bg-black overflow-hidden">
+          <div
+            className={
+              shouldRotateGameForMobile
+                ? "absolute right-2 top-1/2 -translate-y-1/2 z-[160] flex justify-end pointer-events-none"
+                : "absolute left-1/2 top-2 -translate-x-1/2 z-[160] flex justify-center w-full pointer-events-none"
+            }
+            style={
+              shouldRotateGameForMobile
+                ? { paddingRight: "max(0px, env(safe-area-inset-right))" }
+                : undefined
+            }
+          >
             <button
               onClick={() => setShowExitConfirm(true)}
               className="pointer-events-auto bg-black/50 backdrop-blur-md text-white border border-white/10 px-6 py-2 rounded-full text-xs font-bold uppercase tracking-widest hover:bg-white hover:text-black transition-colors shadow-lg"
-              style={{ minWidth: 120 }}
+              style={
+                shouldRotateGameForMobile
+                  ? {
+                      minWidth: 44,
+                      minHeight: 132,
+                      padding: "12px 8px",
+                      writingMode: "vertical-lr",
+                      textOrientation: "mixed",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      textAlign: "center",
+                      lineHeight: 1,
+                    }
+                  : { minWidth: 120 }
+              }
             >
               Exit Game
             </button>
           </div>
-          <iframe
-            ref={gameFrameRef}
-            src={`${playUrl}?playerId=${registrationSummary?.player_id || ''}&feudId=${feud?.id || ''}`}
-            className="w-full h-full border-none"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            title="Feud Game"
-            onLoad={() => {
-              const frame = gameFrameRef.current;
-              if (!frame) return;
-              try {
-                frame.focus();
-                frame.contentWindow?.focus();
-              } catch (_) {
-                // Ignore focus errors from cross-origin frames
+          <div className="absolute inset-0 overflow-hidden">
+            <iframe
+              ref={gameFrameRef}
+              src={gameIframeSrc}
+              className={
+                shouldRotateGameForMobile
+                  ? "absolute left-1/2 top-1/2 border-none bg-black"
+                  : "w-full h-full border-none bg-black"
               }
-            }}
-          />
+              style={
+                shouldRotateGameForMobile
+                  ? {
+                      width: "100vh",
+                      height: "100vw",
+                      transform: "translate(-50%, -50%) rotate(90deg)",
+                      transformOrigin: "center center",
+                    }
+                  : undefined
+              }
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              title="Feud Game"
+              onLoad={() => {
+                const frame = gameFrameRef.current;
+                if (!frame) return;
+                try {
+                  frame.focus();
+                  frame.contentWindow?.focus();
+                } catch (_) {
+                  // Ignore focus errors from cross-origin frames
+                }
+              }}
+            />
+          </div>
           <div className="pointer-events-none absolute bottom-2 left-2 sm:bottom-3 sm:left-3 md:bottom-4 md:left-4 z-[160] select-none">
             <img
               src="/feud-logo.png"
@@ -2124,9 +2207,24 @@ export default function FeudPublic() {
           {/* Exit Game Confirmation Modal */}
           {showExitConfirm && (
             <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 px-4" onClick={() => setShowExitConfirm(false)}>
-              <div className="relative w-full max-w-md rounded-sm border border-white/10 bg-[#0A0A0A] p-8 text-center text-white shadow-2xl" onClick={e => e.stopPropagation()}>
+              <div
+                className={`relative w-full ${shouldRotateGameForMobile ? "max-w-none" : "max-w-md"} rounded-sm border border-white/10 bg-[#0A0A0A] p-8 text-center text-white shadow-2xl`}
+                style={
+                  shouldRotateGameForMobile
+                    ? {
+                        position: "absolute",
+                        left: "50%",
+                        top: "50%",
+                        width: "min(88vh, 760px)",
+                        maxWidth: "88vh",
+                        transform: "translate(-50%, -50%) rotate(90deg)",
+                      }
+                    : undefined
+                }
+                onClick={e => e.stopPropagation()}
+              >
                 <h3 className="text-xl font-bold mb-4">Exit Game?</h3>
-                <p className="text-base font-light mb-6">
+                <p className={`text-base font-light mb-6 ${shouldRotateGameForMobile ? "max-w-2xl mx-auto" : ""}`}>
                   {isTestPlay
                     ? "You are in Try for Free mode. Exit now and buy an attempt when you're ready to post an official score."
                     : "Are you sure you want to exit? You may lose your attempt if you leave before finishing the game."}
