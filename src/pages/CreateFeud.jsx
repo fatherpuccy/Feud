@@ -7,6 +7,9 @@ import { feudCreate, feudGetById, feudUpdate, gameLibraryList, uploadFile } from
 import { useAuth } from '../hooks/useAuth';
 import resolveImageUrl from '../lib/resolveImageUrl';
 import { CURRENCY_OPTIONS, DEFAULT_CURRENCY, currencyHasMinorUnits, formatMoney, normalizeCurrency } from '../lib/money';
+import { SHIPS_FROM_COUNTRIES } from '../constants/shipsFromCountries';
+import { ITEM_CONDITIONS } from '../constants/itemConditions';
+import { ITEM_CATEGORIES } from '../constants/itemCategories';
 import {
   Stepper,
   StepperDescription,
@@ -81,6 +84,94 @@ const normalizeAttachment = (attachment) => {
   return next;
 };
 
+const REQUIRED_ITEM_SPECIFICS = [
+  { key: 'category', label: 'Category', valuePlaceholder: 'Select category' },
+  { key: 'ships_from_country', label: 'Ships-from country', valuePlaceholder: 'Select country' },
+  { key: 'condition', label: 'Condition', valuePlaceholder: 'Select condition' },
+];
+const ITEM_CATEGORIES_NORMALIZED = ITEM_CATEGORIES.map((category) => category.toLowerCase());
+const SHIPS_FROM_COUNTRIES_NORMALIZED = SHIPS_FROM_COUNTRIES.map((country) => country.toLowerCase());
+const ITEM_CONDITIONS_NORMALIZED = ITEM_CONDITIONS.map((condition) => condition.toLowerCase());
+
+const isAllowedCategory = (value = '') =>
+  ITEM_CATEGORIES_NORMALIZED.includes(String(value).trim().toLowerCase());
+const isAllowedShipsFromCountry = (value = '') =>
+  SHIPS_FROM_COUNTRIES_NORMALIZED.includes(String(value).trim().toLowerCase());
+const isAllowedCondition = (value = '') =>
+  ITEM_CONDITIONS_NORMALIZED.includes(String(value).trim().toLowerCase());
+
+const getRequiredSpecificKey = (label = '') => {
+  const l = String(label).toLowerCase();
+  if (l.includes('category')) return 'category';
+  if (l.includes('condition')) return 'condition';
+  if (l.includes('ship') && l.includes('country')) return 'ships_from_country';
+  return null;
+};
+
+const getRequiredSpecificMeta = (label = '') => {
+  const key = getRequiredSpecificKey(label);
+  if (!key) return null;
+  return REQUIRED_ITEM_SPECIFICS.find((item) => item.key === key) || null;
+};
+
+const createRequiredSpecifics = () =>
+  REQUIRED_ITEM_SPECIFICS.map((item, index) => ({ id: index + 1, label: item.label, value: '' }));
+
+const normalizeSpecificsForForm = (specifics) => {
+  const raw = Array.isArray(specifics) ? specifics : [];
+  const rows = raw.length
+    ? raw.map((item, index) => ({
+        id: item?.id ?? index + 1,
+        label: item?.label ?? '',
+        value: item?.value ?? '',
+      }))
+    : [];
+
+  const byKey = {};
+  rows.forEach((row) => {
+    const key = getRequiredSpecificKey(row.label);
+    if (key && !byKey[key]) byKey[key] = row;
+  });
+
+  REQUIRED_ITEM_SPECIFICS.forEach((required) => {
+    const existing = byKey[required.key];
+    if (existing) {
+      existing.label = required.label;
+      return;
+    }
+    rows.push({ id: 0, label: required.label, value: '' });
+  });
+
+  let nextId = 1;
+  rows.forEach((row) => {
+    const parsed = Number(row.id);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      nextId = Math.max(nextId, parsed + 1);
+      row.id = parsed;
+      return;
+    }
+    row.id = nextId;
+    nextId += 1;
+  });
+
+  rows.forEach((row) => {
+    const key = getRequiredSpecificKey(row.label);
+    if (key === 'category' && !isAllowedCategory(row.value)) {
+      row.value = '';
+    }
+    if (key === 'ships_from_country' && !isAllowedShipsFromCountry(row.value)) {
+      row.value = '';
+    }
+    if (key === 'condition' && !isAllowedCondition(row.value)) {
+      row.value = '';
+    }
+  });
+
+  return {
+    rows: rows.length ? rows : createRequiredSpecifics(),
+    nextId: Math.max(1, nextId - 1),
+  };
+};
 
 export default function CreateFeud() {
   const { user } = useAuth();
@@ -91,7 +182,7 @@ export default function CreateFeud() {
   const cloneFrom = location.state?.cloneFrom || null;
   const imageInputRef = useRef(null);
   const videoInputRef = useRef(null);
-  const itemSpecificIdRef = useRef(1);
+  const itemSpecificIdRef = useRef(REQUIRED_ITEM_SPECIFICS.length);
 
   const [saving, setSaving] = useState(false);
   const [games, setGames] = useState([]);
@@ -104,7 +195,7 @@ export default function CreateFeud() {
   // Step 0: Listing
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [itemSpecifics, setItemSpecifics] = useState([{ id: 1, label: '', value: '' }]);
+  const [itemSpecifics, setItemSpecifics] = useState(createRequiredSpecifics);
   const [imageFiles, setImageFiles] = useState([]);
   const [videoFiles, setVideoFiles] = useState([]);
   const [existingMedia, setExistingMedia] = useState([]);
@@ -159,12 +250,9 @@ export default function CreateFeud() {
     setEntryFeeCurrency(normalizeCurrency(data?.entry_fee_currency || DEFAULT_CURRENCY));
 
     const specifics = Array.isArray(data?.item_specifics) ? data.item_specifics : [];
-    const normalizedSpecifics =
-      specifics.length > 0
-        ? specifics.map((item, index) => ({ id: item?.id ?? index + 1, label: item?.label ?? '', value: item?.value ?? '' }))
-        : [{ id: 1, label: '', value: '' }];
-    setItemSpecifics(normalizedSpecifics);
-    itemSpecificIdRef.current = normalizedSpecifics.reduce((maxId, item) => Math.max(maxId, item.id || 0), 1);
+    const normalizedSpecifics = normalizeSpecificsForForm(specifics);
+    setItemSpecifics(normalizedSpecifics.rows);
+    itemSpecificIdRef.current = normalizedSpecifics.nextId;
 
     const media = Array.isArray(data?.item_media) ? data.item_media : [];
     setExistingMedia(media.map(normalizeAttachment).filter(Boolean));
@@ -198,19 +286,9 @@ export default function CreateFeud() {
         setVideoFiles([]);
 
         const specifics = Array.isArray(data?.item_specifics) ? data.item_specifics : [];
-        const normalizedSpecifics =
-          specifics.length > 0
-            ? specifics.map((item, index) => ({
-                id: item?.id ?? index + 1,
-                label: item?.label ?? '',
-                value: item?.value ?? '',
-              }))
-            : [{ id: 1, label: '', value: '' }];
-        setItemSpecifics(normalizedSpecifics);
-        itemSpecificIdRef.current = normalizedSpecifics.reduce(
-          (maxId, item) => Math.max(maxId, item.id || 0),
-          1
-        );
+        const normalizedSpecifics = normalizeSpecificsForForm(specifics);
+        setItemSpecifics(normalizedSpecifics.rows);
+        itemSpecificIdRef.current = normalizedSpecifics.nextId;
 
         const media = Array.isArray(data?.item_media) ? data.item_media : [];
         setExistingMedia(media.map(normalizeAttachment).filter(Boolean));
@@ -237,7 +315,19 @@ export default function CreateFeud() {
   const descriptionText = useMemo(() => normalizeDescription(description), [description]);
 
   const validItemSpecifics = useMemo(() => {
-    return itemSpecifics.length > 0 && itemSpecifics.every((item) => item.label.trim() && item.value.trim());
+    const hasAllRequired = REQUIRED_ITEM_SPECIFICS.every((required) =>
+      itemSpecifics.some(
+        (item) =>
+          getRequiredSpecificKey(item.label) === required.key &&
+          item.value.trim() !== '' &&
+          (required.key !== 'category' || isAllowedCategory(item.value)) &&
+          (required.key !== 'ships_from_country' || isAllowedShipsFromCountry(item.value)) &&
+          (required.key !== 'condition' || isAllowedCondition(item.value))
+      )
+    );
+    const allRowsComplete =
+      itemSpecifics.length > 0 && itemSpecifics.every((item) => item.label.trim() && item.value.trim());
+    return hasAllRequired && allRowsComplete;
   }, [itemSpecifics]);
 
   const existingImageEntries = useMemo(() => {
@@ -366,7 +456,12 @@ export default function CreateFeud() {
   };
 
   const removeItemSpecific = (index) => {
-    setItemSpecifics((prev) => prev.filter((_, idx) => idx !== index));
+    setItemSpecifics((prev) => {
+      const target = prev[index];
+      if (!target) return prev;
+      if (getRequiredSpecificMeta(target.label)) return prev;
+      return prev.filter((_, idx) => idx !== index);
+    });
   };
 
   const goNext = () => {
@@ -440,7 +535,10 @@ export default function CreateFeud() {
         entry_fee_amount: entryFeeValue,
         entry_fee_currency: entryFeeCurrencyNormalized,
         end_time: endTimestamp.toISOString(),
-        item_specifics: itemSpecifics,
+        item_specifics: itemSpecifics.map((item) => ({
+          label: item.label.trim(),
+          value: item.value.trim(),
+        })),
         item_media: [...existingMedia, ...uploadedMedia].map(normalizeAttachment).filter(Boolean),
       };
 
@@ -567,32 +665,60 @@ export default function CreateFeud() {
                   <PlusCircle className='h-5 w-5' />
                 </button>
               </div>
+              <p className='mt-2 text-xs text-gray-500'>
+                Required specifics: Category, Ships-from country, and Condition.
+              </p>
               <div className='mt-3 space-y-3'>
                 {itemSpecifics.map((item, index) => (
                   <div key={item.id} className='grid gap-3 sm:grid-cols-[1fr_1fr_auto]'>
-                    <input
-                      value={item.label}
-                      onChange={(e) => updateItemSpecific(index, 'label', e.target.value)}
-                      className='w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400'
-                      placeholder='Condition'
-                      required
-                    />
-                    <input
-                      value={item.value}
-                      onChange={(e) => updateItemSpecific(index, 'value', e.target.value)}
-                      className='w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400'
-                      placeholder='Like new'
-                      required
-                    />
-                    <button
-                      type='button'
-                      onClick={() => removeItemSpecific(index)}
-                      className='inline-flex h-10 w-10 items-center justify-center rounded-full text-gray-500 hover:bg-white'
-                      disabled={itemSpecifics.length === 1}
-                      aria-label='Remove item specific'
-                    >
-                      <X className='h-4 w-4' />
-                    </button>
+                    {(() => {
+                      const requiredMeta = getRequiredSpecificMeta(item.label);
+                      const isRequired = Boolean(requiredMeta);
+                      return (
+                        <>
+                          <input
+                            value={isRequired ? requiredMeta.label : item.label}
+                            onChange={(e) => updateItemSpecific(index, 'label', e.target.value)}
+                            className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 ${isRequired ? 'bg-gray-100 text-gray-600' : ''}`}
+                            placeholder='Specific label'
+                            readOnly={isRequired}
+                            required
+                          />
+                          {requiredMeta?.key === 'category' || requiredMeta?.key === 'ships_from_country' || requiredMeta?.key === 'condition' ? (
+                            <select
+                              value={item.value}
+                              onChange={(e) => updateItemSpecific(index, 'value', e.target.value)}
+                              className='w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400'
+                              required
+                            >
+                              <option value=''>{requiredMeta.valuePlaceholder}</option>
+                              {(requiredMeta.key === 'category' ? ITEM_CATEGORIES : requiredMeta.key === 'ships_from_country' ? SHIPS_FROM_COUNTRIES : ITEM_CONDITIONS).map((optionValue) => (
+                                <option key={optionValue} value={optionValue}>
+                                  {optionValue}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <input
+                              value={item.value}
+                              onChange={(e) => updateItemSpecific(index, 'value', e.target.value)}
+                              className='w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400'
+                              placeholder={requiredMeta?.valuePlaceholder || 'Specific value'}
+                              required
+                            />
+                          )}
+                          <button
+                            type='button'
+                            onClick={() => removeItemSpecific(index)}
+                            className='inline-flex h-10 w-10 items-center justify-center rounded-full text-gray-500 hover:bg-white disabled:opacity-40'
+                            disabled={isRequired}
+                            aria-label='Remove item specific'
+                          >
+                            <X className='h-4 w-4' />
+                          </button>
+                        </>
+                      );
+                    })()}
                   </div>
                 ))}
               </div>

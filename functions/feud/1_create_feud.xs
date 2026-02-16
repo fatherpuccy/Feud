@@ -98,7 +98,11 @@ function "feud/create_feud" {
       error_type = "inputerror"
       error = "Invalid end time"
     }
-  
+
+    function.run "feud/require_marketplace_item_specifics" {
+      input = {item_specifics: $input.item_specifics}
+    } as $required_specifics
+
     function.run "feud/generate_slug" as $slug
     db.add feud {
       data = {

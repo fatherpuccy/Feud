@@ -24,6 +24,9 @@ import {
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { formatMoney } from "../lib/money";
 import { useAuth } from "../hooks/useAuth";
+import { SHIPS_FROM_COUNTRIES } from "../constants/shipsFromCountries";
+import { ITEM_CONDITIONS } from "../constants/itemConditions";
+import { ITEM_CATEGORIES } from "../constants/itemCategories";
 
 const PAGE_SIZE = 24;
 const SORTS = [
@@ -277,15 +280,10 @@ const DEFAULT_FILTERS = {
   category: "",
   min_price: "",
   max_price: "",
-  time_left: "",
-  seller_rating: "",
   min_players: "",
   max_players: "",
-  min_value: "",
-  max_value: "",
   country: "",
   condition: "",
-  game_type: "",
 };
 const EMPTY_SECTIONS = {
   ending_soon: [],
@@ -411,36 +409,24 @@ function Card({ item, now, compact = false, copy }) {
   );
 }
 function applyLocal(items, params) {
-  const now = Date.now();
   const q = txt(params.q).toLowerCase();
   const minP = params.min_price === "" ? null : num(params.min_price, 0);
   const maxP = params.max_price === "" ? null : num(params.max_price, 0);
-  const minV = params.min_value === "" ? null : num(params.min_value, 0);
-  const maxV = params.max_value === "" ? null : num(params.max_value, 0);
   const minPlayers = params.min_players === "" ? null : num(params.min_players, 0);
   const maxPlayers = params.max_players === "" ? null : num(params.max_players, 0);
-  const minRating = params.seller_rating === "" ? null : num(params.seller_rating, 0);
   let rows = items.filter((i) => {
-    const st = stateOf(i.status, i.endTime, now);
-    const l = left(i.endTime, i.status, now);
     const searchable = `${i.title} ${i.description} ${i.category} ${i.game}`.toLowerCase();
     if (q && !searchable.includes(q)) return false;
-    if (txt(params.category) && !i.category.toLowerCase().includes(params.category.toLowerCase())) return false;
-    if (txt(params.condition) && !i.condition.toLowerCase().includes(params.condition.toLowerCase())) return false;
-    if (txt(params.country) && !i.ships.toLowerCase().includes(params.country.toLowerCase())) return false;
-    if (txt(params.game_type) && !i.game.toLowerCase().includes(params.game_type.toLowerCase())) return false;
+    if (txt(params.category) && i.category.toLowerCase() !== params.category.toLowerCase()) return false;
     if (minP != null && i.buy < minP) return false;
     if (maxP != null && i.buy > maxP) return false;
-    if (minV != null && (i.value == null || i.value < minV)) return false;
-    if (maxV != null && (i.value == null || i.value > maxV)) return false;
     if (minPlayers != null && i.players < minPlayers) return false;
     if (maxPlayers != null && i.players > maxPlayers) return false;
-    if (minRating != null && i.rating != null && i.rating < minRating) return false;
-    if (params.time_left === "ending_soon" && !(st === "live" && l > 0 && l <= 3 * 3600000)) return false;
-    if (params.time_left === "lt_1h" && !(st === "live" && l > 0 && l <= 3600000)) return false;
-    if (params.time_left === "lt_24h" && !(st === "live" && l > 0 && l <= 24 * 3600000)) return false;
+    if (txt(params.condition) && i.condition.toLowerCase() !== params.condition.toLowerCase()) return false;
+    if (txt(params.country) && i.ships.toLowerCase() !== params.country.toLowerCase()) return false;
     return true;
   });
+  const now = Date.now();
   rows.sort((a, b) => {
     if (params.sort === "most_players") return b.players - a.players;
     if (params.sort === "highest_value") return (b.value || 0) - (a.value || 0);
@@ -518,6 +504,7 @@ export default function FeudMarketplace() {
   const [sectionsLoading, setSectionsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [activity, setActivity] = useState("");
   const bestRef = useRef({});
@@ -550,7 +537,12 @@ export default function FeudMarketplace() {
     shippingNote: t("shippingNote"),
   }), [t]);
 
-  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (!isFilterDropdownOpen) setNow(Date.now());
+    }, 1000);
+    return () => clearInterval(id);
+  }, [isFilterDropdownOpen]);
   useEffect(() => {
     if (typeof window === "undefined") return;
     window.localStorage.setItem(MARKETPLACE_LANGUAGE_KEY, language);
@@ -560,9 +552,13 @@ export default function FeudMarketplace() {
   }, [language]);
   useEffect(() => {
     const safeLength = Math.max(1, headerWords.length);
-    const id = setInterval(() => setHeaderWordIndex((i) => (i + 1) % safeLength), 3000);
+    const id = setInterval(() => {
+      if (!isFilterDropdownOpen) {
+        setHeaderWordIndex((i) => (i + 1) % safeLength);
+      }
+    }, 3000);
     return () => clearInterval(id);
-  }, [headerWords.length]);
+  }, [headerWords.length, isFilterDropdownOpen]);
   useEffect(() => { if (!activity) return; const id = setTimeout(() => setActivity(""), 4200); return () => clearTimeout(id); }, [activity]);
 
   const loadPool = useCallback(async () => {
@@ -570,7 +566,19 @@ export default function FeudMarketplace() {
     return (Array.isArray(res) ? res : res?.items ?? []).map(toItem).filter(Boolean);
   }, []);
 
-  const params = useMemo(() => ({ q: debouncedSearch || undefined, ...filters, sort, page, page_size: PAGE_SIZE }), [debouncedSearch, filters, sort, page]);
+  const params = useMemo(() => ({
+    q: debouncedSearch || undefined,
+    category: filters.category || undefined,
+    min_price: filters.min_price === "" ? undefined : filters.min_price,
+    max_price: filters.max_price === "" ? undefined : filters.max_price,
+    min_players: filters.min_players === "" ? undefined : filters.min_players,
+    max_players: filters.max_players === "" ? undefined : filters.max_players,
+    country: filters.country || undefined,
+    condition: filters.condition || undefined,
+    sort,
+    page,
+    page_size: PAGE_SIZE,
+  }), [debouncedSearch, filters, sort, page]);
 
   useEffect(() => {
     let stop = false;
@@ -631,11 +639,6 @@ export default function FeudMarketplace() {
     if (msg) setActivity(msg);
   }, [items, t]);
 
-  const source = useMemo(() => (pool.length ? pool : items), [pool, items]);
-  const categories = useMemo(() => Array.from(new Set(source.map((i) => i.category).filter(Boolean))).sort(), [source]);
-  const games = useMemo(() => Array.from(new Set(source.map((i) => i.game).filter(Boolean))).sort(), [source]);
-  const countries = useMemo(() => Array.from(new Set(source.map((i) => i.ships).filter(Boolean))).sort(), [source]);
-  const conditions = useMemo(() => Array.from(new Set(source.map((i) => i.condition).filter(Boolean))).sort(), [source]);
   const personalCards = useMemo(() => {
     if (!user) return [];
     const cards = [];
@@ -672,6 +675,13 @@ export default function FeudMarketplace() {
   const setFilter = (k, v) => { setFilters((f) => ({ ...f, [k]: v })); setPage(1); };
   const clear = () => { setFilters({ ...DEFAULT_FILTERS }); setSearch(""); setDebouncedSearch(""); setPage(1); };
 
+  const selectInteractionProps = {
+    onFocus: () => setIsFilterDropdownOpen(true),
+    onBlur: () => setIsFilterDropdownOpen(false),
+    onMouseDown: () => setIsFilterDropdownOpen(true),
+    onTouchStart: () => setIsFilterDropdownOpen(true),
+  };
+
   const Filters = ({ onClose }) => (
     <div className="rounded-sm border border-black/10 bg-white/85 p-5 shadow-sm backdrop-blur-sm">
       <div className="mb-4 flex items-center justify-between border-b border-black/10 pb-3">
@@ -691,44 +701,40 @@ export default function FeudMarketplace() {
         </div>
       </div>
       <div className="space-y-3 text-sm">
-        <select value={filters.category} onChange={(e) => setFilter("category", e.target.value)} className="w-full rounded-md border border-black/15 bg-white px-3 py-2">
+        <select
+          value={filters.category}
+          onChange={(e) => { setFilter("category", e.target.value); setIsFilterDropdownOpen(false); }}
+          className="w-full rounded-md border border-black/15 bg-white px-3 py-2"
+          {...selectInteractionProps}
+        >
           <option value="">{t("category")}</option>
-          {categories.map((o) => <option key={o} value={o}>{o}</option>)}
+          {ITEM_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
         </select>
         <div className="grid grid-cols-2 gap-2">
           <input type="number" min="0" placeholder={t("minBuyAttempt")} value={filters.min_price} onChange={(e) => setFilter("min_price", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" />
           <input type="number" min="0" placeholder={t("maxBuyAttempt")} value={filters.max_price} onChange={(e) => setFilter("max_price", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" />
         </div>
-        <select value={filters.time_left} onChange={(e) => setFilter("time_left", e.target.value)} className="w-full rounded-md border border-black/15 bg-white px-3 py-2">
-          <option value="">{t("timeLeft")}</option>
-          <option value="ending_soon">{t("sectionEndingSoon")}</option>
-          <option value="lt_1h">{t("under1Hour")}</option>
-          <option value="lt_24h">{t("under24Hours")}</option>
-        </select>
-        <select value={filters.seller_rating} onChange={(e) => setFilter("seller_rating", e.target.value)} className="w-full rounded-md border border-black/15 bg-white px-3 py-2">
-          <option value="">{t("sellerRating")}</option>
-          <option value="4">4.0+</option>
-          <option value="4.5">4.5+</option>
-        </select>
         <div className="grid grid-cols-2 gap-2">
           <input type="number" min="0" placeholder={t("minPlayers")} value={filters.min_players} onChange={(e) => setFilter("min_players", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" />
           <input type="number" min="0" placeholder={t("maxPlayers")} value={filters.max_players} onChange={(e) => setFilter("max_players", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" />
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          <input type="number" min="0" placeholder={t("minItemValue")} value={filters.min_value} onChange={(e) => setFilter("min_value", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" />
-          <input type="number" min="0" placeholder={t("maxItemValue")} value={filters.max_value} onChange={(e) => setFilter("max_value", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" />
-        </div>
-        <select value={filters.country} onChange={(e) => setFilter("country", e.target.value)} className="w-full rounded-md border border-black/15 bg-white px-3 py-2">
+        <select
+          value={filters.country}
+          onChange={(e) => { setFilter("country", e.target.value); setIsFilterDropdownOpen(false); }}
+          className="w-full rounded-md border border-black/15 bg-white px-3 py-2"
+          {...selectInteractionProps}
+        >
           <option value="">{t("shipsFromCountry")}</option>
-          {countries.map((o) => <option key={o} value={o}>{o}</option>)}
+          {SHIPS_FROM_COUNTRIES.map((country) => <option key={country} value={country}>{country}</option>)}
         </select>
-        <select value={filters.condition} onChange={(e) => setFilter("condition", e.target.value)} className="w-full rounded-md border border-black/15 bg-white px-3 py-2">
+        <select
+          value={filters.condition}
+          onChange={(e) => { setFilter("condition", e.target.value); setIsFilterDropdownOpen(false); }}
+          className="w-full rounded-md border border-black/15 bg-white px-3 py-2"
+          {...selectInteractionProps}
+        >
           <option value="">{t("condition")}</option>
-          {conditions.map((o) => <option key={o} value={o}>{o}</option>)}
-        </select>
-        <select value={filters.game_type} onChange={(e) => setFilter("game_type", e.target.value)} className="w-full rounded-md border border-black/15 bg-white px-3 py-2">
-          <option value="">{t("gameType")}</option>
-          {games.map((o) => <option key={o} value={o}>{o}</option>)}
+          {ITEM_CONDITIONS.map((condition) => <option key={condition} value={condition}>{condition}</option>)}
         </select>
       </div>
     </div>
