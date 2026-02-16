@@ -264,7 +264,11 @@ function "feud/update_feud" {
         }
       }
     }
-  
+
+    function.run "feud/require_marketplace_item_specifics" {
+      input = {item_specifics: $next_item_specifics}
+    } as $required_specifics
+
     db.edit feud {
       field_name = "id"
       field_value = $feud_id

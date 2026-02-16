@@ -141,11 +141,11 @@ function AppShell() {
 
   useEffect(() => {
     if (disableMobileNotice) return;
-    const isMobileRestricted = !isPublicFeud;
+    const isMobileRestricted = !isPublicFeud && !isMarketplace;
     if (isAuthenticated && isMobile && isMobileRestricted && location.pathname !== '/mobile-desktop') {
       navigate('/mobile-desktop', { replace: true });
     }
-  }, [disableMobileNotice, isAuthenticated, isMobile, isPublicFeud, location.pathname, navigate]);
+  }, [disableMobileNotice, isAuthenticated, isMobile, isMarketplace, isPublicFeud, location.pathname, navigate]);
 
   const mobileNoticeElement = disableMobileNotice
     ? <Navigate to={isAuthenticated ? "/create" : "/"} replace />

@@ -7,17 +7,10 @@ query "feuds/marketplace" verb=GET {
     text category? filters=trim
     decimal min_price? filters=min:0
     decimal max_price? filters=min:0
-    enum time_left? {
-      values = ["ending_soon", "lt_1h", "lt_24h"]
-    }
-
-    decimal min_value? filters=min:0
-    decimal max_value? filters=min:0
-    text country? filters=trim
-    text condition? filters=trim
-    text game_type? filters=trim
     int min_players? filters=min:0
     int max_players? filters=min:0
+    text country? filters=trim
+    text condition? filters=trim
     enum sort?="ending_soon" {
       values = ["ending_soon", "most_players", "highest_value", "lowest_price", "newest", "trending"]
     }
@@ -232,18 +225,6 @@ query "feuds/marketplace" verb=GET {
           }
         }
 
-        var $time_left_ms {
-          value = 0
-        }
-
-        conditional {
-          if ($end_ms != null) {
-            var.update $time_left_ms {
-              value = $end_ms - $now_ms
-            }
-          }
-        }
-
         var $include {
           value = true
         }
@@ -265,31 +246,7 @@ query "feuds/marketplace" verb=GET {
         }
 
         conditional {
-          if ($input.category != null && $input.category != "" && $category != null && (($category|contains:$input.category) == false)) {
-            var.update $include {
-              value = false
-            }
-          }
-        }
-
-        conditional {
-          if ($input.condition != null && $input.condition != "" && $condition != null && (($condition|contains:$input.condition) == false)) {
-            var.update $include {
-              value = false
-            }
-          }
-        }
-
-        conditional {
-          if ($input.country != null && $input.country != "" && $ships_from_country != null && (($ships_from_country|contains:$input.country) == false)) {
-            var.update $include {
-              value = false
-            }
-          }
-        }
-
-        conditional {
-          if ($input.game_type != null && $input.game_type != "" && (($game.title|first_notnull:"")|contains:$input.game_type) == false) {
+          if ($input.category != null && $input.category != "" && ($category == null || ($category|lower|trim) != ($input.category|lower|trim))) {
             var.update $include {
               value = false
             }
@@ -329,7 +286,7 @@ query "feuds/marketplace" verb=GET {
         }
 
         conditional {
-          if ($input.min_value != null && ($estimated_item_value == null || $estimated_item_value < $input.min_value)) {
+          if ($input.condition != null && $input.condition != "" && ($condition == null || ($condition|lower|trim) != ($input.condition|lower|trim))) {
             var.update $include {
               value = false
             }
@@ -337,31 +294,7 @@ query "feuds/marketplace" verb=GET {
         }
 
         conditional {
-          if ($input.max_value != null && ($estimated_item_value == null || $estimated_item_value > $input.max_value)) {
-            var.update $include {
-              value = false
-            }
-          }
-        }
-
-        conditional {
-          if ($input.time_left == "ending_soon" && (($status == "active" && $time_left_ms > 0 && $time_left_ms <= 10800000) == false)) {
-            var.update $include {
-              value = false
-            }
-          }
-        }
-
-        conditional {
-          if ($input.time_left == "lt_1h" && (($status == "active" && $time_left_ms > 0 && $time_left_ms <= 3600000) == false)) {
-            var.update $include {
-              value = false
-            }
-          }
-        }
-
-        conditional {
-          if ($input.time_left == "lt_24h" && (($status == "active" && $time_left_ms > 0 && $time_left_ms <= 86400000) == false)) {
+          if ($input.country != null && $input.country != "" && $ships_from_country != null && (($ships_from_country|contains:$input.country) == false)) {
             var.update $include {
               value = false
             }
