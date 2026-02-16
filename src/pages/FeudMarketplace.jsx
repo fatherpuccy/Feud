@@ -29,6 +29,11 @@ import { ITEM_CONDITIONS } from "../constants/itemConditions";
 import { ITEM_CATEGORIES } from "../constants/itemCategories";
 
 const PAGE_SIZE = 24;
+const HERO_SLIDES = [
+  "Compete for real products using pure skill.",
+  "Buy an attempt and beat the best time.",
+  "Fastest wins the item.",
+];
 const SORTS = [
   ["ending_soon", "sortEndingSoon"],
   ["most_players", "sortMostPlayers"],
@@ -481,7 +486,7 @@ function SectionRow({ title, items, now, copy }) {
 }
 
 export default function FeudMarketplace() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [language, setLanguage] = useState(() => {
     if (typeof window === "undefined") return "en";
     const supported = new Set(LANGUAGE_OPTIONS.map((option) => option.value));
@@ -492,6 +497,7 @@ export default function FeudMarketplace() {
   });
   const [search, setSearch] = useState("");
   const [headerWordIndex, setHeaderWordIndex] = useState(0);
+  const [heroSlideIndex, setHeroSlideIndex] = useState(0);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filters, setFilters] = useState({ ...DEFAULT_FILTERS });
   const [sort, setSort] = useState("ending_soon");
@@ -504,7 +510,9 @@ export default function FeudMarketplace() {
   const [sectionsLoading, setSectionsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const filterDropdownOpenRef = useRef(false);
+  const profileMenuRef = useRef(null);
   const [now, setNow] = useState(Date.now());
   const [activity, setActivity] = useState("");
   const bestRef = useRef({});
@@ -539,10 +547,10 @@ export default function FeudMarketplace() {
 
   useEffect(() => {
     const id = setInterval(() => {
-      if (!isFilterDropdownOpen) setNow(Date.now());
+      if (!filterDropdownOpenRef.current) setNow(Date.now());
     }, 1000);
     return () => clearInterval(id);
-  }, [isFilterDropdownOpen]);
+  }, []);
   useEffect(() => {
     if (typeof window === "undefined") return;
     window.localStorage.setItem(MARKETPLACE_LANGUAGE_KEY, language);
@@ -553,12 +561,40 @@ export default function FeudMarketplace() {
   useEffect(() => {
     const safeLength = Math.max(1, headerWords.length);
     const id = setInterval(() => {
-      if (!isFilterDropdownOpen) {
+      if (!filterDropdownOpenRef.current) {
         setHeaderWordIndex((i) => (i + 1) % safeLength);
       }
     }, 3000);
     return () => clearInterval(id);
-  }, [headerWords.length, isFilterDropdownOpen]);
+  }, [headerWords.length]);
+  useEffect(() => {
+    const safeLength = Math.max(1, HERO_SLIDES.length);
+    const id = setInterval(() => {
+      if (!filterDropdownOpenRef.current) {
+        setHeroSlideIndex((i) => (i + 1) % safeLength);
+      }
+    }, 4000);
+    return () => clearInterval(id);
+  }, []);
+  useEffect(() => {
+    if (!profileMenuOpen) return undefined;
+    const onPointerDown = (event) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const onEscape = (event) => {
+      if (event.key === "Escape") setProfileMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("touchstart", onPointerDown);
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("touchstart", onPointerDown);
+      document.removeEventListener("keydown", onEscape);
+    };
+  }, [profileMenuOpen]);
   useEffect(() => { if (!activity) return; const id = setTimeout(() => setActivity(""), 4200); return () => clearTimeout(id); }, [activity]);
 
   const loadPool = useCallback(async () => {
@@ -658,6 +694,11 @@ export default function FeudMarketplace() {
     }
     return cards;
   }, [t, user]);
+  const headerAvatar = useMemo(() => resolveImageUrl(user?.profile_picture) || "", [user?.profile_picture]);
+  const handleLogout = useCallback(() => {
+    logout();
+    setProfileMenuOpen(false);
+  }, [logout]);
   const totalPages = Math.max(1, Math.ceil(Math.max(0, num(pagination.total, 0)) / Math.max(1, num(pagination.page_size, PAGE_SIZE))));
 
   const scrollToResults = useCallback((behavior = "smooth") => {
@@ -675,14 +716,12 @@ export default function FeudMarketplace() {
   const setFilter = (k, v) => { setFilters((f) => ({ ...f, [k]: v })); setPage(1); };
   const clear = () => { setFilters({ ...DEFAULT_FILTERS }); setSearch(""); setDebouncedSearch(""); setPage(1); };
 
-  const selectInteractionProps = {
-    onFocus: () => setIsFilterDropdownOpen(true),
-    onBlur: () => setIsFilterDropdownOpen(false),
-    onMouseDown: () => setIsFilterDropdownOpen(true),
-    onTouchStart: () => setIsFilterDropdownOpen(true),
+  const filterInteractionProps = {
+    onFocus: () => { filterDropdownOpenRef.current = true; },
+    onBlur: () => { filterDropdownOpenRef.current = false; },
   };
 
-  const Filters = ({ onClose }) => (
+  const renderFilters = (onClose = null) => (
     <div className="rounded-sm border border-black/10 bg-white/85 p-5 shadow-sm backdrop-blur-sm">
       <div className="mb-4 flex items-center justify-between border-b border-black/10 pb-3">
         <div className="flex items-center gap-2">
@@ -703,35 +742,35 @@ export default function FeudMarketplace() {
       <div className="space-y-3 text-sm">
         <select
           value={filters.category}
-          onChange={(e) => { setFilter("category", e.target.value); setIsFilterDropdownOpen(false); }}
+          onChange={(e) => { setFilter("category", e.target.value); filterDropdownOpenRef.current = false; }}
           className="w-full rounded-md border border-black/15 bg-white px-3 py-2"
-          {...selectInteractionProps}
+          {...filterInteractionProps}
         >
           <option value="">{t("category")}</option>
           {ITEM_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
         </select>
         <div className="grid grid-cols-2 gap-2">
-          <input type="number" min="0" placeholder={t("minBuyAttempt")} value={filters.min_price} onChange={(e) => setFilter("min_price", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" />
-          <input type="number" min="0" placeholder={t("maxBuyAttempt")} value={filters.max_price} onChange={(e) => setFilter("max_price", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" />
+          <input type="number" min="0" placeholder={t("minBuyAttempt")} value={filters.min_price} onChange={(e) => setFilter("min_price", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" {...filterInteractionProps} />
+          <input type="number" min="0" placeholder={t("maxBuyAttempt")} value={filters.max_price} onChange={(e) => setFilter("max_price", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" {...filterInteractionProps} />
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <input type="number" min="0" placeholder={t("minPlayers")} value={filters.min_players} onChange={(e) => setFilter("min_players", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" />
-          <input type="number" min="0" placeholder={t("maxPlayers")} value={filters.max_players} onChange={(e) => setFilter("max_players", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" />
+          <input type="number" min="0" placeholder={t("minPlayers")} value={filters.min_players} onChange={(e) => setFilter("min_players", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" {...filterInteractionProps} />
+          <input type="number" min="0" placeholder={t("maxPlayers")} value={filters.max_players} onChange={(e) => setFilter("max_players", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" {...filterInteractionProps} />
         </div>
         <select
           value={filters.country}
-          onChange={(e) => { setFilter("country", e.target.value); setIsFilterDropdownOpen(false); }}
+          onChange={(e) => { setFilter("country", e.target.value); filterDropdownOpenRef.current = false; }}
           className="w-full rounded-md border border-black/15 bg-white px-3 py-2"
-          {...selectInteractionProps}
+          {...filterInteractionProps}
         >
           <option value="">{t("shipsFromCountry")}</option>
           {SHIPS_FROM_COUNTRIES.map((country) => <option key={country} value={country}>{country}</option>)}
         </select>
         <select
           value={filters.condition}
-          onChange={(e) => { setFilter("condition", e.target.value); setIsFilterDropdownOpen(false); }}
+          onChange={(e) => { setFilter("condition", e.target.value); filterDropdownOpenRef.current = false; }}
           className="w-full rounded-md border border-black/15 bg-white px-3 py-2"
-          {...selectInteractionProps}
+          {...filterInteractionProps}
         >
           <option value="">{t("condition")}</option>
           {ITEM_CONDITIONS.map((condition) => <option key={condition} value={condition}>{condition}</option>)}
@@ -812,16 +851,85 @@ export default function FeudMarketplace() {
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-700" />
               </div>
-              <Link to="/login" aria-label="Go to login" className="rounded-full border border-black bg-white/85 p-2 text-neutral-700 shadow-sm transition hover:bg-white hover:text-neutral-900">
-                <User className="h-4 w-4" />
-              </Link>
+              <div className="relative" ref={profileMenuRef}>
+                {user ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setProfileMenuOpen((open) => !open)}
+                      aria-haspopup="menu"
+                      aria-expanded={profileMenuOpen}
+                      aria-label="Open profile menu"
+                      className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-black bg-white/85 text-neutral-700 shadow-sm transition hover:bg-white hover:text-neutral-900"
+                    >
+                      {headerAvatar ? (
+                        <img src={headerAvatar} alt="Profile" className="h-full w-full object-cover" />
+                      ) : (
+                        <User className="h-4 w-4" />
+                      )}
+                    </button>
+                    <AnimatePresence>
+                      {profileMenuOpen && (
+                        <motion.div
+                          initial={{ opacity: 0, y: -6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -6 }}
+                          transition={{ duration: 0.16, ease: "easeOut" }}
+                          className="absolute right-0 top-full z-[70] mt-2 w-44 rounded-md border border-black/10 bg-white/95 p-1.5 shadow-lg backdrop-blur-sm"
+                          role="menu"
+                        >
+                          <Link
+                            to="/profile"
+                            onClick={() => setProfileMenuOpen(false)}
+                            className="block rounded-md px-3 py-2 text-sm font-medium text-neutral-800 hover:bg-black/5"
+                            role="menuitem"
+                          >
+                            Dashboard
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={handleLogout}
+                            className="block w-full rounded-md px-3 py-2 text-left text-sm font-medium text-neutral-800 hover:bg-black/5"
+                            role="menuitem"
+                          >
+                            Log Out
+                          </button>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </>
+                ) : (
+                  <Link
+                    to="/login"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Go to login"
+                    className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-black bg-white/85 text-neutral-700 shadow-sm transition hover:bg-white hover:text-neutral-900"
+                  >
+                    <User className="h-4 w-4" />
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
         </header>
         <main className="w-full flex-1">
           <section className="w-full px-4 pb-8 pt-10 sm:px-6 lg:px-8">
             <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: "easeOut" }} className="mx-auto max-w-4xl text-center">
-              <h1 className="mt-6 text-4xl font-medium leading-[0.95] tracking-tight text-neutral-900 sm:text-6xl">{t("heroTitle")}</h1>
+              <div className="relative mt-6 min-h-[88px] sm:min-h-[124px]">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.h1
+                    key={`hero-slide-${heroSlideIndex}`}
+                    initial={{ y: 22, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{ y: -22, opacity: 0 }}
+                    transition={{ duration: 0.45, ease: "easeInOut" }}
+                    className="absolute inset-0 flex items-center justify-center text-3xl font-medium leading-[1.05] tracking-tight text-neutral-900 sm:text-5xl"
+                  >
+                    {HERO_SLIDES[heroSlideIndex]}
+                  </motion.h1>
+                </AnimatePresence>
+              </div>
               <p className="mx-auto mt-4 max-w-2xl text-base font-light text-neutral-600 sm:text-lg">{t("heroSubtitle")}</p>
               <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row"><button type="button" onClick={() => scrollToResults("smooth")} className="inline-flex items-center justify-center rounded-full bg-neutral-900 px-8 py-3 text-xs font-bold uppercase tracking-[0.14em] text-white hover:bg-neutral-800">{t("browseFeuds")}</button><Link to={user ? "/create" : "/login"} className="inline-flex items-center justify-center rounded-full border border-black/15 bg-white/85 px-8 py-3 text-xs font-bold uppercase tracking-[0.14em] text-neutral-800 hover:bg-white">{t("createFeud")}</Link></div>
             </motion.div>
@@ -850,7 +958,7 @@ export default function FeudMarketplace() {
 
           <section ref={resultsRef} className="w-full px-4 pb-20 sm:px-6 lg:px-8">
             <div className="grid gap-8 lg:grid-cols-[290px_1fr]">
-              <aside className="hidden lg:block"><div className="sticky top-24"><Filters /></div></aside>
+              <aside className="hidden lg:block"><div className="sticky top-24">{renderFilters()}</div></aside>
               <div className="space-y-5">
                 <div className="flex flex-col gap-3 rounded-sm border border-black/10 bg-white/80 p-4 shadow-sm backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between"><div className="flex items-center gap-3"><button type="button" onClick={() => setMobileFiltersOpen(true)} className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-neutral-700 lg:hidden"><SlidersHorizontal className="h-3.5 w-3.5" />{t("filters")}</button><div className="text-sm font-medium text-neutral-800">{loading ? t("loading") : t("results", { count: pagination.total.toLocaleString() })}</div></div><div className="flex items-center gap-2"><span className="text-[10px] uppercase tracking-widest text-neutral-500">{t("sort")}</span><select value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }} className="rounded-md border border-black/15 bg-white px-3 py-2 text-sm text-neutral-900">{SORTS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}</select></div></div>
                 {error && !loading && <ErrorAlert error={error} />}
@@ -862,7 +970,7 @@ export default function FeudMarketplace() {
         </main>
       </div>
 
-      <AnimatePresence>{mobileFiltersOpen && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm lg:hidden" onClick={() => setMobileFiltersOpen(false)}><motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", stiffness: 280, damping: 28 }} className="absolute right-0 top-0 h-full w-[92%] max-w-sm overflow-y-auto border-l border-black/10 bg-[#f7f8fa] p-4" onClick={(e) => e.stopPropagation()}><Filters onClose={() => setMobileFiltersOpen(false)} /></motion.div></motion.div>}</AnimatePresence>
+      <AnimatePresence>{mobileFiltersOpen && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm lg:hidden" onClick={() => setMobileFiltersOpen(false)}><motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", stiffness: 280, damping: 28 }} className="absolute right-0 top-0 h-full w-[92%] max-w-sm overflow-y-auto border-l border-black/10 bg-[#f7f8fa] p-4" onClick={(e) => e.stopPropagation()}>{renderFilters(() => setMobileFiltersOpen(false))}</motion.div></motion.div>}</AnimatePresence>
       <AnimatePresence>{activity && <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} className="fixed bottom-5 right-5 z-[95] max-w-sm rounded-sm border border-black/10 bg-white/95 px-4 py-3 shadow-lg backdrop-blur-sm"><div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-neutral-700"><Sparkles className="h-3.5 w-3.5 text-emerald-600" />{t("newBestTime")}</div><div className="mt-1 text-sm text-neutral-800">{activity}</div></motion.div>}</AnimatePresence>
     </div>
   );
