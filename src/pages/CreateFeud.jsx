@@ -462,6 +462,7 @@ export default function CreateFeud() {
       if (getRequiredSpecificMeta(target.label)) return prev;
       return prev.filter((_, idx) => idx !== index);
     });
+    setItemSpecifics((prev) => prev.filter((_, idx) => idx !== index));
   };
 
   const goNext = () => {
@@ -603,7 +604,7 @@ export default function CreateFeud() {
         </div>
 
         <div>
-          <h1 className='mt-2 flex items-center gap-3 text-3xl font-bold text-orange-600'>
+          <h1 className='mt-2 flex items-center gap-3 text-3xl font-bold text-orange-700'>
             <span>Create a</span>
             <img src='/feud-logo.png' alt='Feud' className='h-24 w-auto' />
           </h1>
@@ -659,7 +660,7 @@ export default function CreateFeud() {
                 <button
                   type='button'
                   onClick={addItemSpecific}
-                  className='inline-flex h-10 w-10 items-center justify-center rounded-full text-orange-600 hover:bg-orange-50'
+                  className='inline-flex h-10 w-10 items-center justify-center rounded-full text-orange-700 hover:bg-orange-50'
                   aria-label='Add another item specific'
                 >
                   <PlusCircle className='h-5 w-5' />
@@ -719,6 +720,29 @@ export default function CreateFeud() {
                         </>
                       );
                     })()}
+                    <input
+                      value={item.label}
+                      onChange={(e) => updateItemSpecific(index, 'label', e.target.value)}
+                      className='w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400'
+                      placeholder='Condition'
+                      required
+                    />
+                    <input
+                      value={item.value}
+                      onChange={(e) => updateItemSpecific(index, 'value', e.target.value)}
+                      className='w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400'
+                      placeholder='Like new'
+                      required
+                    />
+                    <button
+                      type='button'
+                      onClick={() => removeItemSpecific(index)}
+                      className='inline-flex h-10 w-10 items-center justify-center rounded-full text-gray-500 hover:bg-white'
+                      disabled={itemSpecifics.length === 1}
+                      aria-label='Remove item specific'
+                    >
+                      <X className='h-4 w-4' />
+                    </button>
                   </div>
                 ))}
               </div>
@@ -731,7 +755,7 @@ export default function CreateFeud() {
                   <button
                     type='button'
                     onClick={() => imageInputRef.current?.click()}
-                    className='inline-flex h-10 w-10 items-center justify-center rounded-full bg-orange-500 text-white shadow-sm hover:bg-orange-600'
+                    className='inline-flex h-10 w-10 items-center justify-center rounded-full bg-orange-600 text-white shadow-sm hover:bg-orange-700'
                     aria-label='Add pictures'
                   >
                     <PlusCircle className='h-5 w-5' />
@@ -799,7 +823,7 @@ export default function CreateFeud() {
                   <button
                     type='button'
                     onClick={() => videoInputRef.current?.click()}
-                    className='inline-flex h-10 w-10 items-center justify-center rounded-full border border-orange-200 text-orange-600 hover:bg-orange-50'
+                    className='inline-flex h-10 w-10 items-center justify-center rounded-full border border-orange-200 text-orange-700 hover:bg-orange-50'
                     aria-label='Add videos'
                   >
                     <PlusCircle className='h-5 w-5' />
@@ -948,8 +972,8 @@ export default function CreateFeud() {
                         onClick={() => setGameId(String(game.id))}
                         className={`inline-flex items-center rounded-lg px-4 py-2 text-sm font-semibold ${
                           selected
-                            ? 'bg-orange-500 text-white'
-                            : 'border border-orange-200 text-orange-600 hover:bg-orange-50'
+                            ? 'bg-orange-600 text-white'
+                            : 'border border-orange-200 text-orange-700 hover:bg-orange-50'
                         }`}
                       >
                         {selected ? 'Selected' : 'Choose'}
@@ -1070,7 +1094,7 @@ export default function CreateFeud() {
                       (step === 1 && !canProceedGame) ||
                       (step === 2 && !canProceedSchedule)
                     }
-                    className='inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50'
+                    className='inline-flex items-center rounded-lg bg-orange-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-700 disabled:opacity-50'
                   >
                     Next
                   </button>
@@ -1080,7 +1104,7 @@ export default function CreateFeud() {
                   <button
                     type='submit'
                     disabled={!canSubmit}
-                    className='inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50'
+                    className='inline-flex items-center rounded-lg bg-orange-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-700 disabled:opacity-50'
                   >
                     {saving ? (isEditing ? 'Saving...' : 'Creating...') : 'Save changes'}
                   </button>
@@ -1088,7 +1112,7 @@ export default function CreateFeud() {
                   <button
                     type='submit'
                     disabled={!canSubmit}
-                    className='inline-flex items-center rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50'
+                    className='inline-flex items-center rounded-lg bg-orange-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-700 disabled:opacity-50'
                   >
                     {saving ? 'Creating...' : 'Create Feud'}
                   </button>
@@ -1102,6 +1126,3 @@ export default function CreateFeud() {
     </div>
   );
 }
-
-
-

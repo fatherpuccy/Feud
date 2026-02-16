@@ -811,7 +811,7 @@ export default function FeudMarketplace() {
                 <button
                   type="button"
                   onClick={runSearch}
-                  className="inline-flex shrink-0 items-center justify-center rounded-full border border-black bg-neutral-900 px-4 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-white transition hover:bg-neutral-800 sm:px-6"
+                  className="inline-flex shrink-0 items-center justify-center rounded-full border border-orange-600 bg-orange-600 px-4 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-white transition hover:bg-orange-700 sm:px-6"
                 >
                   {t("searchButton")}
                 </button>
@@ -931,7 +931,7 @@ export default function FeudMarketplace() {
                 </AnimatePresence>
               </div>
               <p className="mx-auto mt-4 max-w-2xl text-base font-light text-neutral-600 sm:text-lg">{t("heroSubtitle")}</p>
-              <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row"><button type="button" onClick={() => scrollToResults("smooth")} className="inline-flex items-center justify-center rounded-full bg-neutral-900 px-8 py-3 text-xs font-bold uppercase tracking-[0.14em] text-white hover:bg-neutral-800">{t("browseFeuds")}</button><Link to={user ? "/create" : "/login"} className="inline-flex items-center justify-center rounded-full border border-black/15 bg-white/85 px-8 py-3 text-xs font-bold uppercase tracking-[0.14em] text-neutral-800 hover:bg-white">{t("createFeud")}</Link></div>
+              <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row"><button type="button" onClick={() => scrollToResults("smooth")} className="inline-flex items-center justify-center rounded-full bg-orange-600 px-8 py-3 text-xs font-bold uppercase tracking-[0.14em] text-white hover:bg-orange-700">{t("browseFeuds")}</button><Link to={user ? "/create" : "/login"} className="inline-flex items-center justify-center rounded-full border border-black/15 bg-white/85 px-8 py-3 text-xs font-bold uppercase tracking-[0.14em] text-neutral-800 hover:bg-white">{t("createFeud")}</Link></div>
             </motion.div>
             <div className="mt-8 rounded-sm border border-black/10 bg-white/85 p-5 shadow-sm backdrop-blur-sm sm:p-6">
               <div className="flex flex-col gap-5"><div><h2 className="text-xl font-medium text-neutral-900">{t("howFeudWorksTitle")}</h2><p className="mt-1 text-sm text-neutral-600">{t("howFeudWorksSubtitle")}</p></div></div>
