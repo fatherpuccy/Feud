@@ -511,8 +511,17 @@ export default function FeudMarketplace() {
   const [error, setError] = useState(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [mobileHeaderMenuOpen, setMobileHeaderMenuOpen] = useState(false);
+  const [mobileHeaderSearchOpen, setMobileHeaderSearchOpen] = useState(false);
+  const [mobileSearchDropdownStyle, setMobileSearchDropdownStyle] = useState(null);
   const filterDropdownOpenRef = useRef(false);
   const profileMenuRef = useRef(null);
+  const mobileHeaderMenuRef = useRef(null);
+  const mobileHeaderSearchRef = useRef(null);
+  const mobileHeaderSearchDropdownRef = useRef(null);
+  const mobileHeaderLayoutRef = useRef(null);
+  const mobileLogoRef = useRef(null);
+  const mobileMenuButtonRef = useRef(null);
   const [now, setNow] = useState(Date.now());
   const [activity, setActivity] = useState("");
   const bestRef = useRef({});
@@ -595,6 +604,46 @@ export default function FeudMarketplace() {
       document.removeEventListener("keydown", onEscape);
     };
   }, [profileMenuOpen]);
+  useEffect(() => {
+    if (!mobileHeaderMenuOpen) return undefined;
+    const onPointerDown = (event) => {
+      if (mobileHeaderMenuRef.current && !mobileHeaderMenuRef.current.contains(event.target)) {
+        setMobileHeaderMenuOpen(false);
+      }
+    };
+    const onEscape = (event) => {
+      if (event.key === "Escape") setMobileHeaderMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("touchstart", onPointerDown);
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("touchstart", onPointerDown);
+      document.removeEventListener("keydown", onEscape);
+    };
+  }, [mobileHeaderMenuOpen]);
+  useEffect(() => {
+    if (!mobileHeaderSearchOpen) return undefined;
+    const onPointerDown = (event) => {
+      const inToggle = mobileHeaderSearchRef.current?.contains(event.target);
+      const inDropdown = mobileHeaderSearchDropdownRef.current?.contains(event.target);
+      if (!inToggle && !inDropdown) {
+        setMobileHeaderSearchOpen(false);
+      }
+    };
+    const onEscape = (event) => {
+      if (event.key === "Escape") setMobileHeaderSearchOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("touchstart", onPointerDown);
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("touchstart", onPointerDown);
+      document.removeEventListener("keydown", onEscape);
+    };
+  }, [mobileHeaderSearchOpen]);
   useEffect(() => { if (!activity) return; const id = setTimeout(() => setActivity(""), 4200); return () => clearTimeout(id); }, [activity]);
 
   const loadPool = useCallback(async () => {
@@ -698,7 +747,23 @@ export default function FeudMarketplace() {
   const handleLogout = useCallback(() => {
     logout();
     setProfileMenuOpen(false);
+    setMobileHeaderMenuOpen(false);
   }, [logout]);
+  const updateMobileSearchDropdownStyle = useCallback(() => {
+    if (!mobileHeaderLayoutRef.current) return;
+    setMobileSearchDropdownStyle({ left: "0px", right: "0px" });
+  }, []);
+  useEffect(() => {
+    if (!mobileHeaderSearchOpen) return undefined;
+    updateMobileSearchDropdownStyle();
+    const onViewportChange = () => updateMobileSearchDropdownStyle();
+    window.addEventListener("resize", onViewportChange);
+    window.addEventListener("orientationchange", onViewportChange);
+    return () => {
+      window.removeEventListener("resize", onViewportChange);
+      window.removeEventListener("orientationchange", onViewportChange);
+    };
+  }, [mobileHeaderSearchOpen, updateMobileSearchDropdownStyle]);
   const totalPages = Math.max(1, Math.ceil(Math.max(0, num(pagination.total, 0)) / Math.max(1, num(pagination.page_size, PAGE_SIZE))));
 
   const scrollToResults = useCallback((behavior = "smooth") => {
@@ -784,13 +849,16 @@ export default function FeudMarketplace() {
       <div className="pointer-events-none fixed inset-0 z-0 bg-[#f7f8fa]"><div className="absolute -left-[10%] -top-[12%] h-[36%] w-[36%] rounded-full bg-white/80 blur-[120px]" /><div className="absolute -bottom-[8%] -right-[10%] h-[36%] w-[36%] rounded-full bg-black/[0.04] blur-[130px]" /></div>
       <div className="relative z-10 flex min-h-screen flex-col">
         <header className="sticky top-0 z-50 w-full border-b border-black/10 bg-white/85 backdrop-blur-xl">
-          <div className="relative grid h-20 w-full grid-cols-[auto,1fr,auto] items-center gap-4 px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center gap-4">
+          <div
+            className="relative grid h-20 w-full grid-cols-[auto,1fr] items-center gap-3 px-4 sm:px-6 lg:px-8 md:grid-cols-[auto,1fr,auto] md:gap-4"
+            ref={mobileHeaderLayoutRef}
+          >
+            <div className="flex items-center gap-4" ref={mobileLogoRef}>
               <Link to="/">
                 <img src="/feud-logo.png" alt="FEUD" className="h-16 w-auto opacity-95 transition-opacity hover:opacity-100" />
               </Link>
             </div>
-            <div className="flex justify-center">
+            <div className="hidden justify-center md:flex">
               <div className="flex w-full max-w-[980px] items-center gap-3">
                 <div className="relative min-w-0 flex-1">
                   <Search className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" />
@@ -833,10 +901,161 @@ export default function FeudMarketplace() {
                 </div>
               </div>
             </div>
-            <div className="invisible flex items-center">
+            <div className="invisible hidden items-center md:flex">
               <img src="/feud-logo.png" alt="" className="h-16 w-auto" />
             </div>
-            <div className="absolute right-4 top-1/2 flex -translate-y-1/2 items-center gap-2 sm:right-6 lg:right-8">
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 md:hidden" ref={mobileHeaderSearchRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileHeaderSearchOpen((open) => {
+                    const next = !open;
+                    if (next) requestAnimationFrame(updateMobileSearchDropdownStyle);
+                    return next;
+                  });
+                  setMobileHeaderMenuOpen(false);
+                }}
+                aria-label={mobileHeaderSearchOpen ? "Close search" : "Open search"}
+                aria-expanded={mobileHeaderSearchOpen}
+                className="inline-flex h-10 min-w-[10.2rem] items-center justify-center rounded-full border border-black bg-white/85 px-3 text-neutral-800 shadow-sm"
+              >
+                {mobileHeaderSearchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
+              </button>
+            </div>
+            <div className="absolute right-4 top-1/2 -translate-y-1/2 md:hidden" ref={mobileHeaderMenuRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileHeaderMenuOpen((open) => !open);
+                  setMobileHeaderSearchOpen(false);
+                }}
+                aria-label={mobileHeaderMenuOpen ? "Close header menu" : "Open header menu"}
+                aria-expanded={mobileHeaderMenuOpen}
+                className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-black bg-white/85 text-neutral-800 shadow-sm"
+                ref={mobileMenuButtonRef}
+              >
+                <span
+                  className={`absolute h-0.5 w-4 rounded-full bg-current transition-all duration-200 ${mobileHeaderMenuOpen ? "rotate-45" : "-translate-y-1.5"}`}
+                />
+                <span
+                  className={`absolute h-0.5 w-4 rounded-full bg-current transition-all duration-200 ${mobileHeaderMenuOpen ? "opacity-0" : "opacity-100"}`}
+                />
+                <span
+                  className={`absolute h-0.5 w-4 rounded-full bg-current transition-all duration-200 ${mobileHeaderMenuOpen ? "-rotate-45" : "translate-y-1.5"}`}
+                />
+              </button>
+              <AnimatePresence>
+                {mobileHeaderMenuOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.18, ease: "easeOut" }}
+                    className="absolute right-0 top-full z-[75] mt-2 w-56 rounded-md border border-black/10 bg-white/95 p-2 shadow-lg backdrop-blur-sm"
+                  >
+                    <div className="flex flex-col gap-2">
+                      {user ? (
+                        <>
+                          <Link
+                            to="/profile"
+                            onClick={() => setMobileHeaderMenuOpen(false)}
+                            aria-label="Open dashboard"
+                            className="inline-flex h-9 w-full items-center gap-2 rounded-full border border-black bg-white/85 px-2 text-neutral-700 shadow-sm transition hover:bg-white hover:text-neutral-900"
+                          >
+                            <span className="inline-flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border border-black/15 bg-white">
+                              {headerAvatar ? (
+                                <img src={headerAvatar} alt="Profile" className="h-full w-full object-cover" />
+                              ) : (
+                                <User className="h-3.5 w-3.5" />
+                              )}
+                            </span>
+                            <span className="text-[11px] font-bold uppercase tracking-[0.12em]">Dashboard</span>
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={handleLogout}
+                            aria-label="Log out"
+                            className="inline-flex h-9 w-full items-center justify-center rounded-full border border-black bg-white/85 px-2 text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-700 shadow-sm transition hover:bg-white hover:text-neutral-900"
+                          >
+                            Log Out
+                          </button>
+                        </>
+                      ) : (
+                        <Link
+                          to="/login"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => setMobileHeaderMenuOpen(false)}
+                          aria-label="Go to login"
+                          className="inline-flex h-9 w-full items-center gap-2 rounded-full border border-black bg-white/85 px-2 text-neutral-700 shadow-sm transition hover:bg-white hover:text-neutral-900"
+                        >
+                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-black/15 bg-white">
+                            <User className="h-3.5 w-3.5" />
+                          </span>
+                          <span className="text-[11px] font-bold uppercase tracking-[0.12em]">Login</span>
+                        </Link>
+                      )}
+                      <div className="relative w-full">
+                        <Globe2 className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-700" />
+                        <select
+                          value={language}
+                          onChange={(e) => setLanguage(e.target.value)}
+                          aria-label={t("languageAria")}
+                          className="h-9 w-full appearance-none rounded-full border border-black bg-white/85 pl-8 pr-8 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-700 shadow-sm focus:outline-none"
+                        >
+                          {LANGUAGE_OPTIONS.map((option) => (
+                            <option key={option.value} value={option.value}>{option.label}</option>
+                          ))}
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-700" />
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+            <AnimatePresence>
+              {mobileHeaderSearchOpen && (
+                <motion.div
+                  ref={mobileHeaderSearchDropdownRef}
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.18, ease: "easeOut" }}
+                  className="absolute top-full z-[76] mt-2 rounded-md border border-black/10 bg-white/95 p-2 shadow-lg backdrop-blur-sm md:hidden"
+                  style={mobileSearchDropdownStyle || { left: "0px", right: "0px" }}
+                >
+                  <div className="relative overflow-hidden rounded-full border border-black/15 bg-white/90 shadow-sm focus-within:border-neutral-500">
+                    <input
+                      type="search"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          runSearch();
+                        }
+                      }}
+                      placeholder={t("searchPlaceholder")}
+                      className="w-full bg-transparent py-3 pl-4 pr-14 text-sm text-neutral-900 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        runSearch();
+                        setMobileHeaderSearchOpen(false);
+                      }}
+                      aria-label={t("searchButton")}
+                      className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center border-l border-black/15 bg-white/70 text-neutral-700 transition hover:bg-white/90"
+                    >
+                      <Search className="h-4 w-4" />
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <div className="absolute right-4 top-1/2 hidden -translate-y-1/2 items-center gap-2 sm:right-6 lg:right-8 md:flex">
               <div className="relative">
                 <Globe2 className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-700" />
                 <select
