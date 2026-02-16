@@ -119,28 +119,41 @@ const createRequiredSpecifics = () =>
 
 const normalizeSpecificsForForm = (specifics) => {
   const raw = Array.isArray(specifics) ? specifics : [];
-  const rows = raw.length
-    ? raw.map((item, index) => ({
-        id: item?.id ?? index + 1,
-        label: item?.label ?? '',
-        value: item?.value ?? '',
-      }))
-    : [];
-
-  const byKey = {};
-  rows.forEach((row) => {
+  const requiredRowsByKey = {};
+  const optionalRows = [];
+  raw.forEach((item, index) => {
+    const row = {
+      id: item?.id ?? index + 1,
+      label: item?.label ?? '',
+      value: item?.value ?? '',
+    };
     const key = getRequiredSpecificKey(row.label);
-    if (key && !byKey[key]) byKey[key] = row;
-  });
-
-  REQUIRED_ITEM_SPECIFICS.forEach((required) => {
-    const existing = byKey[required.key];
-    if (existing) {
-      existing.label = required.label;
+    if (!key) {
+      optionalRows.push(row);
       return;
     }
-    rows.push({ id: 0, label: required.label, value: '' });
+    const requiredMeta = REQUIRED_ITEM_SPECIFICS.find((spec) => spec.key === key);
+    if (!requiredMeta) {
+      optionalRows.push(row);
+      return;
+    }
+    const existing = requiredRowsByKey[key];
+    if (!existing) {
+      requiredRowsByKey[key] = { ...row, label: requiredMeta.label };
+      return;
+    }
+    const existingValue = String(existing.value ?? '').trim();
+    const candidateValue = String(row.value ?? '').trim();
+    if (!existingValue && candidateValue) {
+      existing.value = row.value ?? '';
+    }
   });
+  const rows = REQUIRED_ITEM_SPECIFICS.map((required) => {
+    const existing = requiredRowsByKey[required.key];
+    if (existing) return { ...existing, label: required.label };
+    return { id: 0, label: required.label, value: '' };
+  });
+  rows.push(...optionalRows);
 
   let nextId = 1;
   rows.forEach((row) => {
@@ -462,7 +475,6 @@ export default function CreateFeud() {
       if (getRequiredSpecificMeta(target.label)) return prev;
       return prev.filter((_, idx) => idx !== index);
     });
-    setItemSpecifics((prev) => prev.filter((_, idx) => idx !== index));
   };
 
   const goNext = () => {
@@ -720,29 +732,6 @@ export default function CreateFeud() {
                         </>
                       );
                     })()}
-                    <input
-                      value={item.label}
-                      onChange={(e) => updateItemSpecific(index, 'label', e.target.value)}
-                      className='w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400'
-                      placeholder='Condition'
-                      required
-                    />
-                    <input
-                      value={item.value}
-                      onChange={(e) => updateItemSpecific(index, 'value', e.target.value)}
-                      className='w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400'
-                      placeholder='Like new'
-                      required
-                    />
-                    <button
-                      type='button'
-                      onClick={() => removeItemSpecific(index)}
-                      className='inline-flex h-10 w-10 items-center justify-center rounded-full text-gray-500 hover:bg-white'
-                      disabled={itemSpecifics.length === 1}
-                      aria-label='Remove item specific'
-                    >
-                      <X className='h-4 w-4' />
-                    </button>
                   </div>
                 ))}
               </div>

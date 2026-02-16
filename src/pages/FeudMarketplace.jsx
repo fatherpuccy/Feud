@@ -29,6 +29,9 @@ import { ITEM_CONDITIONS } from "../constants/itemConditions";
 import { ITEM_CATEGORIES } from "../constants/itemCategories";
 
 const PAGE_SIZE = 24;
+const TRENDING_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+const TRENDING_MAX_ITEMS = 10;
+const TRENDING_ITEMS_PER_SLIDE = 3;
 const HERO_SLIDES = [
   "Compete for real products using pure skill.",
   "Buy an attempt and beat the best time.",
@@ -58,6 +61,11 @@ const MARKETPLACE_TEXT = {
     heroSubtitle: "Skill-based competitions for real products.",
     browseFeuds: "Browse Feuds",
     createFeud: "Create a Feud",
+    trendingWeekTitle: "Trending this week",
+    trendingWeekSubtitle: "Top 10 FEUD listings by registrations this week.",
+    trendingWeekTracked: "{count} tracked this week",
+    trendingWeekEmpty: "No trending feuds yet this week.",
+    trendingRegistrations: "Registrations",
     howFeudWorksTitle: "How Feud Works",
     howFeudWorksSubtitle: "Every result is based on skill and valid completion time.",
     stepBuyAttempt: "Buy an attempt",
@@ -135,6 +143,11 @@ const MARKETPLACE_TEXT = {
     heroSubtitle: "Competitions basees sur la competence pour des produits reels.",
     browseFeuds: "Voir les Feuds",
     createFeud: "Creer un Feud",
+    trendingWeekTitle: "Tendance cette semaine",
+    trendingWeekSubtitle: "Top 10 des feuds par inscriptions cette semaine.",
+    trendingWeekTracked: "{count} suivis cette semaine",
+    trendingWeekEmpty: "Aucun feud en tendance pour cette semaine.",
+    trendingRegistrations: "Inscriptions",
     howFeudWorksTitle: "Comment Feud fonctionne",
     howFeudWorksSubtitle: "Chaque resultat depend de la competence et d un temps valide.",
     stepBuyAttempt: "Achetez une tentative",
@@ -212,6 +225,11 @@ const MARKETPLACE_TEXT = {
     heroSubtitle: "Competiciones basadas en habilidad para productos reales.",
     browseFeuds: "Ver Feuds",
     createFeud: "Crear Feud",
+    trendingWeekTitle: "Tendencia de la semana",
+    trendingWeekSubtitle: "Top 10 feuds por registros esta semana.",
+    trendingWeekTracked: "{count} en seguimiento esta semana",
+    trendingWeekEmpty: "Todavia no hay feuds en tendencia esta semana.",
+    trendingRegistrations: "Registros",
     howFeudWorksTitle: "Como funciona Feud",
     howFeudWorksSubtitle: "Cada resultado depende de habilidad y tiempo valido.",
     stepBuyAttempt: "Compra un intento",
@@ -485,6 +503,39 @@ function SectionRow({ title, items, now, copy }) {
   );
 }
 
+function TrendingMiniCard({ item, rank, now, copy }) {
+  const text = copy || MARKETPLACE_TEXT.en;
+  return (
+    <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} className="group block">
+      <article className="flex h-full items-center gap-3 rounded-md border border-black/10 bg-white/85 p-3 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
+        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md border border-black/10 bg-neutral-100">
+          {item.image ? (
+            <img src={item.image} alt={item.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+          ) : (
+            <div className="flex h-full items-center justify-center text-[10px] uppercase tracking-widest text-neutral-500">{text.noImage}</div>
+          )}
+          <span className="absolute left-1.5 top-1.5 rounded-full bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-white">
+            #{rank}
+          </span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <h3 className="line-clamp-2 text-sm font-medium leading-tight text-neutral-900">
+            {item.title || text.untitledItem}
+          </h3>
+          <div className="mt-2 flex items-center justify-between text-[10px] uppercase tracking-widest text-neutral-500">
+            <span>{text.trendingRegistrations || text.players}</span>
+            <span className="font-bold text-neutral-900">{Math.max(0, num(item.players, 0))}</span>
+          </div>
+          <div className="mt-1 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-neutral-700">
+            <Clock3 className="h-3.5 w-3.5" />
+            {clock(item.endTime, item.status, now, text.statusEnded)}
+          </div>
+        </div>
+      </article>
+    </Link>
+  );
+}
+
 export default function FeudMarketplace() {
   const { user, logout } = useAuth();
   const [language, setLanguage] = useState(() => {
@@ -498,6 +549,7 @@ export default function FeudMarketplace() {
   const [search, setSearch] = useState("");
   const [headerWordIndex, setHeaderWordIndex] = useState(0);
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
+  const [trendingSlideIndex, setTrendingSlideIndex] = useState(0);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filters, setFilters] = useState({ ...DEFAULT_FILTERS });
   const [sort, setSort] = useState("ending_soon");
@@ -723,6 +775,76 @@ export default function FeudMarketplace() {
     bestRef.current = prev;
     if (msg) setActivity(msg);
   }, [items, t]);
+
+  const trendingFeuds = useMemo(() => {
+    const byId = new Map();
+    const push = (list = []) => {
+      if (!Array.isArray(list)) return;
+      list.forEach((item) => {
+        if (!item?.id || byId.has(item.id)) return;
+        byId.set(item.id, item);
+      });
+    };
+    push(sections?.most_competitive);
+    push(sections?.newly_created);
+    push(pool);
+    push(items);
+    const allLive = Array.from(byId.values()).filter((item) => stateOf(item.status, item.endTime, now) === "live");
+    const cutoff = now - TRENDING_WINDOW_MS;
+    const sortByMomentum = (a, b) => {
+      if (b.players !== a.players) return b.players - a.players;
+      const bc = tsMs(b.createdAt) || 0;
+      const ac = tsMs(a.createdAt) || 0;
+      if (bc !== ac) return bc - ac;
+      return left(a.endTime, a.status, now) - left(b.endTime, b.status, now);
+    };
+    const weekTop = allLive
+      .filter((item) => {
+        const created = tsMs(item.createdAt);
+        return created != null && created >= cutoff;
+      })
+      .sort(sortByMomentum)
+      .slice(0, TRENDING_MAX_ITEMS);
+    if (weekTop.length >= TRENDING_MAX_ITEMS) return weekTop;
+    const used = new Set(weekTop.map((item) => item.id));
+    const fallback = allLive
+      .filter((item) => !used.has(item.id))
+      .sort(sortByMomentum);
+    return [...weekTop, ...fallback].slice(0, TRENDING_MAX_ITEMS);
+  }, [items, now, pool, sections]);
+
+  const trendingSlides = useMemo(() => {
+    if (!trendingFeuds.length) return [];
+    const slideCount = Math.max(1, Math.ceil(trendingFeuds.length / TRENDING_ITEMS_PER_SLIDE));
+    return Array.from({ length: slideCount }, (_, slideIndex) =>
+      Array.from({ length: Math.min(TRENDING_ITEMS_PER_SLIDE, trendingFeuds.length) }, (_, itemIndex) =>
+        trendingFeuds[(slideIndex * TRENDING_ITEMS_PER_SLIDE + itemIndex) % trendingFeuds.length]
+      )
+    );
+  }, [trendingFeuds]);
+
+  const trendingRankById = useMemo(() => {
+    const ranks = new Map();
+    trendingFeuds.forEach((item, index) => {
+      if (!ranks.has(item.id)) ranks.set(item.id, index + 1);
+    });
+    return ranks;
+  }, [trendingFeuds]);
+  const activeTrendingSlide = trendingSlides[trendingSlideIndex] || trendingSlides[0] || [];
+
+  useEffect(() => {
+    setTrendingSlideIndex(0);
+  }, [trendingSlides.length]);
+
+  useEffect(() => {
+    if (trendingSlides.length <= 1) return undefined;
+    const id = setInterval(() => {
+      if (!filterDropdownOpenRef.current) {
+        setTrendingSlideIndex((value) => (value + 1) % trendingSlides.length);
+      }
+    }, 5000);
+    return () => clearInterval(id);
+  }, [trendingSlides.length]);
 
   const personalCards = useMemo(() => {
     if (!user) return [];
@@ -1153,8 +1275,56 @@ export default function FeudMarketplace() {
               <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row"><button type="button" onClick={() => scrollToResults("smooth")} className="inline-flex items-center justify-center rounded-full bg-orange-600 px-8 py-3 text-xs font-bold uppercase tracking-[0.14em] text-white hover:bg-orange-700">{t("browseFeuds")}</button><Link to={user ? "/create" : "/login"} className="inline-flex items-center justify-center rounded-full border border-black/15 bg-white/85 px-8 py-3 text-xs font-bold uppercase tracking-[0.14em] text-neutral-800 hover:bg-white">{t("createFeud")}</Link></div>
             </motion.div>
             <div className="mt-8 rounded-sm border border-black/10 bg-white/85 p-5 shadow-sm backdrop-blur-sm sm:p-6">
-              <div className="flex flex-col gap-5"><div><h2 className="text-xl font-medium text-neutral-900">{t("howFeudWorksTitle")}</h2><p className="mt-1 text-sm text-neutral-600">{t("howFeudWorksSubtitle")}</p></div></div>
-              <div className="mt-5 grid gap-3 sm:grid-cols-3"><div className="rounded-md border border-black/10 bg-white/80 p-4"><div className="text-[10px] uppercase tracking-widest text-neutral-500">1</div><div className="mt-1 text-sm font-medium text-neutral-900">{t("stepBuyAttempt")}</div></div><div className="rounded-md border border-black/10 bg-white/80 p-4"><div className="text-[10px] uppercase tracking-widest text-neutral-500">2</div><div className="mt-1 text-sm font-medium text-neutral-900">{t("stepCompeteSkill")}</div></div><div className="rounded-md border border-black/10 bg-white/80 p-4"><div className="text-[10px] uppercase tracking-widest text-neutral-500">3</div><div className="mt-1 text-sm font-medium text-neutral-900">{t("stepBestTimeWins")}</div></div></div>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-xl font-medium text-neutral-900">{t("trendingWeekTitle")}</h2>
+                  <p className="mt-1 text-sm text-neutral-600">{t("trendingWeekSubtitle")}</p>
+                </div>
+                <div className="rounded-full border border-black/10 bg-white/90 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-neutral-700">
+                  {t("trendingWeekTracked", { count: trendingFeuds.length })}
+                </div>
+              </div>
+              {trendingSlides.length === 0 ? (
+                <div className="mt-5 rounded-md border border-black/10 bg-white/80 px-4 py-8 text-center text-sm text-neutral-600">
+                  {t("trendingWeekEmpty")}
+                </div>
+              ) : (
+                <div className="mt-5 space-y-3">
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={`trending-slide-${trendingSlideIndex}`}
+                      initial={{ opacity: 0, x: 24 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: -24 }}
+                      transition={{ duration: 0.45, ease: "easeInOut" }}
+                      className="grid gap-3 md:grid-cols-3"
+                    >
+                      {activeTrendingSlide.map((item, slot) => (
+                        <TrendingMiniCard
+                          key={`trend-slide-${trendingSlideIndex}-${slot}-${item.id}`}
+                          item={item}
+                          rank={trendingRankById.get(item.id) || (slot + 1)}
+                          now={now}
+                          copy={cardCopy}
+                        />
+                      ))}
+                    </motion.div>
+                  </AnimatePresence>
+                  {trendingSlides.length > 1 && (
+                    <div className="flex items-center justify-center gap-1.5 pt-1">
+                      {trendingSlides.map((_, idx) => (
+                        <button
+                          key={`trend-dot-${idx}`}
+                          type="button"
+                          onClick={() => setTrendingSlideIndex(idx)}
+                          className={`h-1.5 rounded-full transition-all ${idx === trendingSlideIndex ? "w-6 bg-neutral-900" : "w-2 bg-neutral-300 hover:bg-neutral-500"}`}
+                          aria-label={`Go to trending slide ${idx + 1}`}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
             {personalCards.length > 0 && (
               <div className="mt-8 rounded-sm border border-black/10 bg-white/80 p-5 shadow-sm backdrop-blur-sm">
