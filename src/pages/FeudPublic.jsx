@@ -1794,7 +1794,7 @@ export default function FeudPublic() {
                                  ref={(el) => (registrationInputRefs.current.username = el)}
                                  type="text"
                                  autoComplete="off"
-                                 value={registration.username}
+                                  value={registration.username}
                                  onChange={(e) => setRegistration((r) => ({ ...r, username: e.target.value }))}
                                  className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
                                  required
@@ -1930,7 +1930,7 @@ export default function FeudPublic() {
                              onClick={openWarningForTestPlay}
                              className="px-8 py-3 bg-transparent border border-black/20 text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-black/5"
                            >
-                             Try for Free
+                             Free Trial
                            </button>
                          </div>
                          <button
