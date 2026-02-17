@@ -1,4 +1,4 @@
-// Create a feud listing with a 24 hour window and default fees
+// Create a feud listing with a max 30 day duration and default fees
 function "feud/create_feud" {
   input {
     int user_id
@@ -89,6 +89,10 @@ function "feud/create_feud" {
     var $now_ms {
       value = $now_ts|to_ms
     }
+
+    var $max_end_ms {
+      value = $now_ms + 2592000000
+    }
   
     var $end_ms {
       value = $input.end_time|to_ms
@@ -97,6 +101,11 @@ function "feud/create_feud" {
     precondition ($end_ms != null && $end_ms > $now_ms) {
       error_type = "inputerror"
       error = "Invalid end time"
+    }
+
+    precondition ($end_ms != null && $end_ms <= $max_end_ms) {
+      error_type = "inputerror"
+      error = "End time cannot exceed 30 days from start time"
     }
 
     function.run "feud/require_marketplace_item_specifics" {

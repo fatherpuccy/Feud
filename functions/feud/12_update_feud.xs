@@ -1,4 +1,4 @@
-// Update a feud listing and recompute the 24 hour window
+// Update a feud listing while enforcing the original 30 day max duration
 function "feud/update_feud" {
   input {
     int feud_id
@@ -41,6 +41,19 @@ function "feud/update_feud" {
     precondition ($feud.user_id == $user_id) {
       error_type = "inputerror"
       error = "Not authorized to edit this feud"
+    }
+
+    var $start_ms {
+      value = $feud.start_time|to_ms
+    }
+
+    precondition ($start_ms != null) {
+      error_type = "inputerror"
+      error = "Invalid feud start time"
+    }
+
+    var $max_end_ms {
+      value = $start_ms + 2592000000
     }
   
     var $next_title {
@@ -221,6 +234,15 @@ function "feud/update_feud" {
     precondition ($end_ms != null) {
       error_type = "inputerror"
       error = "Invalid end time"
+    }
+
+    conditional {
+      if ($input.end_time != null) {
+        precondition ($end_ms != null && $end_ms <= $max_end_ms) {
+          error_type = "inputerror"
+          error = "End time cannot exceed 30 days from start time"
+        }
+      }
     }
   
     var $status {

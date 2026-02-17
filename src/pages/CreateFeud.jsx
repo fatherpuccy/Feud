@@ -21,9 +21,22 @@ import {
   StepperTrigger,
 } from '../components/ui/stepper';
 
+const FEUD_MAX_DURATION_DAYS = 30;
+const FEUD_MAX_DURATION_MS = FEUD_MAX_DURATION_DAYS * 24 * 60 * 60 * 1000;
+
 const buildEndTimestamp = (dateValue) => {
   if (!dateValue) return null;
   return new Date(dateValue);
+};
+
+const toDateTimeInputValue = (dateValue) => {
+  if (!(dateValue instanceof Date) || Number.isNaN(dateValue.getTime())) return '';
+  return dateValue.toISOString().slice(0, 16);
+};
+
+const getMaxEndTime = (startAt) => {
+  if (!(startAt instanceof Date) || Number.isNaN(startAt.getTime())) return null;
+  return new Date(startAt.getTime() + FEUD_MAX_DURATION_MS);
 };
 
 function isVideoAttachment(attachment) {
@@ -219,7 +232,9 @@ export default function CreateFeud() {
   const [gameId, setGameId] = useState('');
 
   // Step 2: Schedule & entry fee
+  const [startDateAnchor, setStartDateAnchor] = useState(() => new Date());
   const [endDate, setEndDate] = useState('');
+  const [initialEndDate, setInitialEndDate] = useState('');
   const [entryFee, setEntryFee] = useState('');
   const [entryFeeCurrency, setEntryFeeCurrency] = useState(DEFAULT_CURRENCY);
 
@@ -252,12 +267,20 @@ export default function CreateFeud() {
     if (isEditing) return;
     if (!cloneFrom) return;
     const data = cloneFrom;
+    const startAnchor = new Date();
+    const maxAllowedEnd = getMaxEndTime(startAnchor);
     setTitle(data?.title ?? '');
     setDescription(normalizeDescription(data?.description ?? ''));
     setGameId(data?.game_id ? String(data.game_id) : '');
-    const parsedEnd = data?.end_time ? new Date(data.end_time) : null;
-    const endValue = parsedEnd && !Number.isNaN(parsedEnd.getTime()) ? parsedEnd.toISOString().slice(0, 16) : '';
+    const parsedEndRaw = data?.end_time ? new Date(data.end_time) : null;
+    const parsedEnd =
+      parsedEndRaw && !Number.isNaN(parsedEndRaw.getTime()) ? parsedEndRaw : null;
+    const constrainedEnd =
+      parsedEnd && maxAllowedEnd && parsedEnd > maxAllowedEnd ? maxAllowedEnd : parsedEnd;
+    const endValue = toDateTimeInputValue(constrainedEnd);
+    setStartDateAnchor(startAnchor);
     setEndDate(endValue);
+    setInitialEndDate('');
     const feeAmount = data?.entry_fee_amount;
     setEntryFee(feeAmount != null ? String(feeAmount) : '');
     setEntryFeeCurrency(normalizeCurrency(data?.entry_fee_currency || DEFAULT_CURRENCY));
@@ -288,10 +311,16 @@ export default function CreateFeud() {
         setTitle(data?.title ?? '');
         setDescription(normalizeDescription(data?.description ?? ''));
         setGameId(data?.game_id ? String(data.game_id) : '');
-        const parsedEnd = data?.end_time ? new Date(data.end_time) : null;
-        const endValue =
-          parsedEnd && !Number.isNaN(parsedEnd.getTime()) ? parsedEnd.toISOString().slice(0, 16) : '';
+        const parsedStartRaw = data?.start_time ? new Date(data.start_time) : null;
+        const parsedStart =
+          parsedStartRaw && !Number.isNaN(parsedStartRaw.getTime()) ? parsedStartRaw : new Date();
+        const parsedEndRaw = data?.end_time ? new Date(data.end_time) : null;
+        const parsedEnd =
+          parsedEndRaw && !Number.isNaN(parsedEndRaw.getTime()) ? parsedEndRaw : null;
+        const endValue = toDateTimeInputValue(parsedEnd);
+        setStartDateAnchor(parsedStart);
         setEndDate(endValue);
+        setInitialEndDate(endValue);
         const feeAmount = data?.entry_fee_amount;
         setEntryFee(feeAmount != null ? String(feeAmount) : '');
         setEntryFeeCurrency(normalizeCurrency(data?.entry_fee_currency || DEFAULT_CURRENCY));
@@ -380,9 +409,37 @@ export default function CreateFeud() {
   const isEntryFeeValid =
     entryFeeValue != null && entryFeeValue > 0 && (!requiresIntegerFee || Number.isInteger(entryFeeValue));
 
+  const maxEndTime = isEditing ? getMaxEndTime(startDateAnchor) : getMaxEndTime(new Date());
+  const maxEndTimeLabel = useMemo(
+    () => (maxEndTime && !Number.isNaN(maxEndTime.getTime()) ? maxEndTime.toLocaleString() : null),
+    [maxEndTime]
+  );
+  const startTimeLabel = useMemo(() => {
+    if (!isEditing) return 'Starts now';
+    if (!(startDateAnchor instanceof Date) || Number.isNaN(startDateAnchor.getTime())) return 'Starts now';
+    return startDateAnchor.toLocaleString();
+  }, [isEditing, startDateAnchor]);
+  const endTimeLimitLabel = useMemo(() => {
+    if (!maxEndTimeLabel) return `End time must be within ${FEUD_MAX_DURATION_DAYS} days of start time.`;
+    return `End time must be within ${FEUD_MAX_DURATION_DAYS} days of start time (latest: ${maxEndTimeLabel}).`;
+  }, [maxEndTimeLabel]);
+  const isEndTimeEdited = useMemo(() => !isEditing || endDate !== initialEndDate, [endDate, initialEndDate, isEditing]);
+  const isEndTimeWithinCap = useMemo(() => {
+    if (!isEndTimeEdited) return true;
+    if (!endDate) return false;
+    const endTimestamp = buildEndTimestamp(endDate);
+    if (!endTimestamp || Number.isNaN(endTimestamp.getTime())) return false;
+    if (!maxEndTime || Number.isNaN(maxEndTime.getTime())) return true;
+    return endTimestamp <= maxEndTime;
+  }, [endDate, isEndTimeEdited, maxEndTime]);
+  const showEndTimeCapError = useMemo(
+    () => Boolean(endDate) && isEndTimeEdited && !isEndTimeWithinCap,
+    [endDate, isEndTimeEdited, isEndTimeWithinCap]
+  );
+
   const canProceedSchedule = useMemo(() => {
-    return Boolean(endDate) && isEntryFeeValid && acceptedTerms;
-  }, [acceptedTerms, endDate, isEntryFeeValid]);
+    return Boolean(endDate) && isEntryFeeValid && acceptedTerms && isEndTimeWithinCap;
+  }, [acceptedTerms, endDate, isEndTimeWithinCap, isEntryFeeValid]);
 
   const maxStepAllowed = useMemo(() => {
     if (canProceedListing && canProceedGame && canProceedSchedule) return 3;
@@ -401,8 +458,8 @@ export default function CreateFeud() {
   };
 
   const canSubmit = useMemo(() => {
-    return Boolean(endDate) && isEntryFeeValid && acceptedTerms && !saving;
-  }, [acceptedTerms, endDate, isEntryFeeValid, saving]);
+    return Boolean(endDate) && isEntryFeeValid && acceptedTerms && isEndTimeWithinCap && !saving;
+  }, [acceptedTerms, endDate, isEndTimeWithinCap, isEntryFeeValid, saving]);
   const entryFeeErrorMessage = useMemo(() => {
     if (requiresIntegerFee) {
       return `Please enter a whole-number entry fee greater than 0 (${entryFeeCurrencyNormalized.toUpperCase()}).`;
@@ -521,6 +578,19 @@ export default function CreateFeud() {
       setStep(2);
       return;
     }
+    const effectiveMaxEndTime = isEditing ? maxEndTime : getMaxEndTime(new Date());
+    const effectiveMaxEndTimeLabel =
+      effectiveMaxEndTime && !Number.isNaN(effectiveMaxEndTime.getTime())
+        ? effectiveMaxEndTime.toLocaleString()
+        : maxEndTimeLabel;
+    if (isEndTimeEdited && effectiveMaxEndTime && endTimestamp > effectiveMaxEndTime) {
+      const cutoffMessage = effectiveMaxEndTimeLabel
+        ? `End time cannot be later than ${effectiveMaxEndTimeLabel}.`
+        : `End time cannot exceed ${FEUD_MAX_DURATION_DAYS} days from feud start time.`;
+      setError(new Error(cutoffMessage));
+      setStep(2);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -547,13 +617,16 @@ export default function CreateFeud() {
         game_id: Number(gameId),
         entry_fee_amount: entryFeeValue,
         entry_fee_currency: entryFeeCurrencyNormalized,
-        end_time: endTimestamp.toISOString(),
         item_specifics: itemSpecifics.map((item) => ({
           label: item.label.trim(),
           value: item.value.trim(),
         })),
         item_media: [...existingMedia, ...uploadedMedia].map(normalizeAttachment).filter(Boolean),
       };
+
+      if (!isEditing || isEndTimeEdited) {
+        payload.end_time = endTimestamp.toISOString();
+      }
 
       if (isEditing) {
         await feudUpdate(feudId, payload);
@@ -981,16 +1054,20 @@ export default function CreateFeud() {
             {step === 2 && (<div className='space-y-6'>
             <div>
               <h2 className='text-lg font-semibold text-gray-900'>Schedule & entry fee</h2>
-              <p className='text-sm text-gray-600'>Feuds start immediately. Pick an end time (you can edit it later).</p>
+              <p className='text-sm text-gray-600'>
+                Feud duration is capped at {FEUD_MAX_DURATION_DAYS} days from the feud start time.
+              </p>
             </div>
 
             <div className='grid gap-4 sm:grid-cols-2'>
               <div>
                 <label className='block text-sm font-medium text-gray-700'>Start</label>
                 <div className='mt-1 w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700'>
-                  Starts now
+                  {startTimeLabel}
                 </div>
-                <p className='mt-1 text-xs text-gray-500'>Feuds go live immediately.</p>
+                <p className='mt-1 text-xs text-gray-500'>
+                  {isEditing ? 'This is the original start time.' : 'Feuds go live immediately.'}
+                </p>
               </div>
               <div>
                 <label className='block text-sm font-medium text-gray-700'>End time</label>
@@ -1001,7 +1078,12 @@ export default function CreateFeud() {
                   className='mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400'
                   required
                 />
-                <p className='mt-1 text-xs text-gray-500'>Choose when this Feud ends (editable later).</p>
+                <p className='mt-1 text-xs text-gray-500'>{endTimeLimitLabel}</p>
+                {showEndTimeCapError && (
+                  <p className='mt-1 text-xs text-red-600'>
+                    End time cannot exceed {FEUD_MAX_DURATION_DAYS} days from the feud start time.
+                  </p>
+                )}
               </div>
             </div>
 
