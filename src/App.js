@@ -270,8 +270,8 @@ function AppShell() {
           </main>
         </>
       )}
-      {/* Global discreet dark mode toggle */}
-      {!isPublicFeud && !isMarketplace && !isMobileNotice && !isAdminRoute && <ThemeToggle />}
+      {/* Global discreet dark mode toggle (hidden on auth/admin flows) */}
+      {!isPublicFeud && !isMarketplace && !isMobileNotice && !hideNav && <ThemeToggle />}
     </div>
   );
 }
