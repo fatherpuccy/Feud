@@ -27,6 +27,16 @@ query "orders/{order_id}/submit_tracking" verb=POST {
       error = "Only the seller can submit tracking for this order."
     }
   
+    db.get user {
+      field_name = "id"
+      field_value = $auth.id
+    } as $seller
+  
+    precondition ($seller != null && ($seller.moderation_status == null || $seller.moderation_status != "closed")) {
+      error_type = "accessdenied"
+      error = "Seller account is closed."
+    }
+  
     precondition ($order.status == "awaiting_tracking") {
       error_type = "badrequest"
       error = "Tracking cannot be updated in the current status."

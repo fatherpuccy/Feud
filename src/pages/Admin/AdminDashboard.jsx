@@ -1,6 +1,7 @@
 import { useState } from "react";
 import AdminFeudsReview from "./AdminFeudsReview";
 import AdminDisputes from "./AdminDisputes";
+import AdminResolveToPlatform from "./AdminResolveToPlatform";
 
 export default function AdminDashboard() {
   const [active, setActive] = useState("feuds");
@@ -32,11 +33,22 @@ export default function AdminDashboard() {
             >
               Disputes
             </button>
+            <button
+              type="button"
+              onClick={() => setActive("resolve_platform")}
+              className={`text-sm w-full text-left ${
+                active === "resolve_platform" ? "font-semibold text-gray-900" : "text-gray-700"
+              }`}
+            >
+              Resolve to platform
+            </button>
           </div>
         </aside>
 
         <main className="flex-1 p-6">
-          {active === "feuds" ? <AdminFeudsReview /> : <AdminDisputes />}
+          {active === "feuds" && <AdminFeudsReview />}
+          {active === "disputes" && <AdminDisputes />}
+          {active === "resolve_platform" && <AdminResolveToPlatform />}
         </main>
       </div>
     </div>

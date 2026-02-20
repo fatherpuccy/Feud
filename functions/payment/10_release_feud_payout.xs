@@ -152,7 +152,7 @@ function "payment/release_feud_payout" {
     db.add feud_payout {
       data = {
         feud_id        : $feud.id
-        seller_user_id : $feud.seller_user_id
+        seller_user_id : $feud.user_id
         total_collected: $total_collected
         platform_fee   : $platform_fee
         seller_amount  : $seller_amount

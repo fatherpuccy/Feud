@@ -67,6 +67,11 @@ function "feud/create_feud" {
       error = "Seller not found"
     }
   
+    precondition ($seller.moderation_status == null || $seller.moderation_status != "closed") {
+      error_type = "accessdenied"
+      error = "Seller account is closed"
+    }
+  
     db.get game_library {
       field_name = "id"
       field_value = $game_id

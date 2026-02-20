@@ -19,7 +19,7 @@ query "admin/disputes/{dispute_id}/mark_under_review" verb=POST {
       error = "Dispute not found."
     }
   
-    precondition ($dispute.status != "resolved_refund" && $dispute.status != "resolved_release") {
+    precondition ($dispute.status != "platform_takeover_pending" && $dispute.status != "resolved_refund" && $dispute.status != "resolved_release" && $dispute.status != "resolved_platform_takeover") {
       error_type = "inputerror"
       error = "Dispute already resolved."
     }

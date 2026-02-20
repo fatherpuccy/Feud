@@ -28,6 +28,16 @@ query "orders/create_from_feud_end" verb=POST {
       error = "Only the feud creator can create the order."
     }
   
+    db.get user {
+      field_name = "id"
+      field_value = $auth.id
+    } as $seller
+  
+    precondition ($seller != null && ($seller.moderation_status == null || $seller.moderation_status != "closed")) {
+      error_type = "accessdenied"
+      error = "Seller account is closed."
+    }
+  
     var $seller_id {
       value = $feud.user_id
     }

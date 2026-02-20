@@ -1,4 +1,4 @@
-// Resolve dispute by releasing payout
+// Resolve dispute by releasing payout to seller (standard 90/10 split)
 query "admin/disputes/{dispute_id}/release_payout" verb=POST {
   api_group = "admin_dispute"
   auth = "feud_admin"
@@ -19,7 +19,7 @@ query "admin/disputes/{dispute_id}/release_payout" verb=POST {
       error = "Dispute not found."
     }
   
-    precondition ($dispute.status != "resolved_refund" && $dispute.status != "resolved_release") {
+    precondition ($dispute.status != "platform_takeover_pending" && $dispute.status != "resolved_refund" && $dispute.status != "resolved_release" && $dispute.status != "resolved_platform_takeover") {
       error_type = "inputerror"
       error = "Dispute already resolved."
     }
@@ -34,7 +34,7 @@ query "admin/disputes/{dispute_id}/release_payout" verb=POST {
       error = "Feud not found."
     }
   
-    function.run "" {
+    function.run "payment/release_feud_payout" {
       input = {feud_id: $feud.id}
     } as $payout_result
   

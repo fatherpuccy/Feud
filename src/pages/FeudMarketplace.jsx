@@ -32,17 +32,77 @@ const PAGE_SIZE = 24;
 const TRENDING_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const TRENDING_MAX_ITEMS = 10;
 const TRENDING_ITEMS_PER_SLIDE = 3;
+const HERO_AUTOSLIDE_ENABLED = false;
 const HERO_SLIDES = [
-  "Compete for real products using pure skill.",
-  "Buy an attempt and beat the best time.",
-  "Fastest wins the item.",
+  "Explore the FEUDs",
+  "",
 ];
-const HERO_BACKGROUND_VIDEOS = [
-  "/images/herosectionvideo.mp4",
-  "/images/herosectionvideo2.mp4",
+const HERO_BANNERS = [
+  {
+    image: "/images/CF1.PNG",
+    baseClass: "bg-orange-600",
+    overlayClass: "from-orange-700/95 via-orange-600/90 to-orange-500/95",
+    verticalOverlayClass: "from-orange-500/80 via-orange-600/80 to-orange-800/90",
+    blank: false,
+  },
+  {
+    image: "",
+    baseClass: "bg-[#1b0a2f]",
+    overlayClass: "from-[#2a1140]/92 via-[#1f0c31]/94 to-[#140722]/96",
+    verticalOverlayClass: "from-[#30124a]/88 via-[#1f0b30]/92 to-[#11061d]/96",
+    blank: true,
+  },
 ];
-const HERO_VIDEO_CROSSFADE_SECONDS = 0.8;
-const HERO_VIDEO_CROSSFADE_MS = HERO_VIDEO_CROSSFADE_SECONDS * 1000;
+const HERO_PRODUCT_SHOWCASE = [
+  {
+    src: "https://images.pexels.com/photos/3184463/pexels-photo-3184463.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    alt: "Laptop workspace product photo",
+    cardClass: "left-0 top-6 h-[120px] w-[190px] -rotate-[8deg] z-[12]",
+    delay: 0.05,
+  },
+  {
+    src: "https://images.pexels.com/photos/10292806/pexels-photo-10292806.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    alt: "Wireless headphones product photo",
+    cardClass: "right-2 top-1 h-[118px] w-[184px] rotate-[6deg] z-[13]",
+    delay: 0.12,
+  },
+  {
+    src: "https://images.pexels.com/photos/4271583/pexels-photo-4271583.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    alt: "Sneakers product photo",
+    cardClass: "left-[200px] top-[14px] h-[104px] w-[104px] -rotate-[2deg] z-[24]",
+    delay: 0.18,
+  },
+  {
+    src: "https://images.pexels.com/photos/19961769/pexels-photo-19961769.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    alt: "Smartwatch product photo",
+    cardClass: "left-[128px] top-[90px] h-[130px] w-[206px] -rotate-[5deg] z-[26]",
+    delay: 0.24,
+  },
+  {
+    src: "https://images.pexels.com/photos/32129263/pexels-photo-32129263.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    alt: "Mirrorless camera product photo",
+    cardClass: "right-[118px] top-[92px] h-[132px] w-[206px] rotate-[4deg] z-[22]",
+    delay: 0.3,
+  },
+  {
+    src: "https://images.pexels.com/photos/19297708/pexels-photo-19297708.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    alt: "Action camera product photo",
+    cardClass: "left-[44px] bottom-[16px] h-[116px] w-[188px] rotate-[4deg] z-[18]",
+    delay: 0.34,
+  },
+  {
+    src: "https://images.pexels.com/photos/10677429/pexels-photo-10677429.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    alt: "Instant camera product photo",
+    cardClass: "left-[232px] bottom-[4px] h-[114px] w-[182px] -rotate-[6deg] z-[16]",
+    delay: 0.4,
+  },
+  {
+    src: "https://images.pexels.com/photos/35500160/pexels-photo-35500160.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    alt: "Smartwatch lineup product photo",
+    cardClass: "right-0 bottom-[18px] h-[116px] w-[186px] rotate-[7deg] z-[14]",
+    delay: 0.46,
+  },
+];
 const SORTS = [
   ["ending_soon", "sortEndingSoon"],
   ["most_players", "sortMostPlayers"],
@@ -69,8 +129,8 @@ const MARKETPLACE_TEXT = {
     searchPlaceholder: "Search for an item to compete for...",
     searchButton: "Search",
     heroTitle: "Play Fast. Win Big.",
-    heroSubtitle: "Skill-based competitions for real products.",
-    browseFeuds: "Browse Feuds",
+    heroSubtitle: "Compete in simple games to earn items !",
+    browseFeuds: "Enter Feud",
     createFeud: "Create a Feud",
     trendingWeekTitle: "Trending this week",
     trendingWeekSubtitle: "Top 10 FEUD listings by registrations this week.",
@@ -151,8 +211,8 @@ const MARKETPLACE_TEXT = {
     searchPlaceholder: "Rechercher un article pour concourir...",
     searchButton: "Rechercher",
     heroTitle: "Jouez vite. Gagnez gros.",
-    heroSubtitle: "Competitions basees sur la competence pour des produits reels.",
-    browseFeuds: "Voir les Feuds",
+    heroSubtitle: "Le meilleur temps remporte le prix.",
+    browseFeuds: "Entrer en Feud",
     createFeud: "Creer un Feud",
     trendingWeekTitle: "Tendance cette semaine",
     trendingWeekSubtitle: "Top 10 des feuds par inscriptions cette semaine.",
@@ -233,8 +293,8 @@ const MARKETPLACE_TEXT = {
     searchPlaceholder: "Busca un articulo para competir...",
     searchButton: "Buscar",
     heroTitle: "Juega rapido. Gana en grande.",
-    heroSubtitle: "Competiciones basadas en habilidad para productos reales.",
-    browseFeuds: "Ver Feuds",
+    heroSubtitle: "El tiempo mas rapido gana el premio.",
+    browseFeuds: "Entrar al Feud",
     createFeud: "Crear Feud",
     trendingWeekTitle: "Tendencia de la semana",
     trendingWeekSubtitle: "Top 10 feuds por registros esta semana.",
@@ -560,7 +620,6 @@ export default function FeudMarketplace() {
   const [search, setSearch] = useState("");
   const [headerWordIndex, setHeaderWordIndex] = useState(0);
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
-  const [activeHeroVideoIndex, setActiveHeroVideoIndex] = useState(0);
   const [trendingSlideIndex, setTrendingSlideIndex] = useState(0);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filters, setFilters] = useState({ ...DEFAULT_FILTERS });
@@ -586,9 +645,6 @@ export default function FeudMarketplace() {
   const mobileHeaderLayoutRef = useRef(null);
   const mobileLogoRef = useRef(null);
   const mobileMenuButtonRef = useRef(null);
-  const heroVideoRefs = useRef([]);
-  const heroVideoTransitionRef = useRef(false);
-  const heroVideoResetTimeoutRef = useRef(null);
   const [now, setNow] = useState(Date.now());
   const [activity, setActivity] = useState("");
   const bestRef = useRef({});
@@ -620,45 +676,20 @@ export default function FeudMarketplace() {
     conditionNA: t("conditionNA"),
     shippingNote: t("shippingNote"),
   }), [t]);
-
-  const swapHeroBackgroundVideo = useCallback((currentIndex) => {
-    const videoCount = HERO_BACKGROUND_VIDEOS.length;
-    if (videoCount < 2 || heroVideoTransitionRef.current) return;
-    const activeVideo = heroVideoRefs.current[currentIndex];
-    const nextIndex = (currentIndex + 1) % videoCount;
-    const nextVideo = heroVideoRefs.current[nextIndex];
-    if (!activeVideo || !nextVideo) return;
-    heroVideoTransitionRef.current = true;
-    if (heroVideoResetTimeoutRef.current) {
-      clearTimeout(heroVideoResetTimeoutRef.current);
-      heroVideoResetTimeoutRef.current = null;
-    }
-    nextVideo.currentTime = 0;
-    const playPromise = nextVideo.play();
-    if (playPromise && typeof playPromise.catch === "function") playPromise.catch(() => {});
-    setActiveHeroVideoIndex(nextIndex);
-    heroVideoResetTimeoutRef.current = setTimeout(() => {
-      activeVideo.pause();
-      activeVideo.currentTime = 0;
-      heroVideoTransitionRef.current = false;
-      heroVideoResetTimeoutRef.current = null;
-    }, HERO_VIDEO_CROSSFADE_MS);
+  const heroBannerCount = HERO_BANNERS.length;
+  const activeHeroBanner = HERO_BANNERS[heroSlideIndex] || HERO_BANNERS[0];
+  const isBlankHeroSlide = Boolean(activeHeroBanner?.blank);
+  const goToHeroSlide = useCallback((targetIndex) => {
+    const safeLength = Math.max(1, HERO_BANNERS.length);
+    const normalized = ((targetIndex % safeLength) + safeLength) % safeLength;
+    setHeroSlideIndex(normalized);
   }, []);
-
-  const handleHeroVideoTimeUpdate = useCallback((index) => {
-    if (index !== activeHeroVideoIndex) return;
-    const video = heroVideoRefs.current[index];
-    if (!video || heroVideoTransitionRef.current) return;
-    if (!Number.isFinite(video.duration) || video.duration <= 0) return;
-    if (video.duration - video.currentTime <= HERO_VIDEO_CROSSFADE_SECONDS) {
-      swapHeroBackgroundVideo(index);
-    }
-  }, [activeHeroVideoIndex, swapHeroBackgroundVideo]);
-
-  const handleHeroVideoEnded = useCallback((index) => {
-    if (index !== activeHeroVideoIndex) return;
-    swapHeroBackgroundVideo(index);
-  }, [activeHeroVideoIndex, swapHeroBackgroundVideo]);
+  const goToPrevHeroSlide = useCallback(() => {
+    goToHeroSlide(heroSlideIndex - 1);
+  }, [goToHeroSlide, heroSlideIndex]);
+  const goToNextHeroSlide = useCallback(() => {
+    goToHeroSlide(heroSlideIndex + 1);
+  }, [goToHeroSlide, heroSlideIndex]);
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -683,38 +714,15 @@ export default function FeudMarketplace() {
     return () => clearInterval(id);
   }, [headerWords.length]);
   useEffect(() => {
-    const safeLength = Math.max(1, HERO_SLIDES.length);
+    const safeLength = Math.max(1, heroBannerCount);
+    if (!HERO_AUTOSLIDE_ENABLED || safeLength <= 1) return undefined;
     const id = setInterval(() => {
       if (!filterDropdownOpenRef.current) {
         setHeroSlideIndex((i) => (i + 1) % safeLength);
       }
     }, 4000);
     return () => clearInterval(id);
-  }, []);
-  useEffect(() => {
-    const videos = heroVideoRefs.current.filter(Boolean);
-    if (!videos.length) return undefined;
-    heroVideoTransitionRef.current = false;
-    setActiveHeroVideoIndex(0);
-    videos.forEach((video, index) => {
-      video.pause();
-      video.currentTime = 0;
-      video.muted = true;
-      if (index === 0) {
-        const playPromise = video.play();
-        if (playPromise && typeof playPromise.catch === "function") playPromise.catch(() => {});
-      }
-    });
-    return () => {
-      if (heroVideoResetTimeoutRef.current) {
-        clearTimeout(heroVideoResetTimeoutRef.current);
-        heroVideoResetTimeoutRef.current = null;
-      }
-      videos.forEach((video) => {
-        video.pause();
-      });
-    };
-  }, []);
+  }, [heroBannerCount]);
   useEffect(() => {
     if (!profileMenuOpen) return undefined;
     const onPointerDown = (event) => {
@@ -1336,45 +1344,152 @@ export default function FeudMarketplace() {
         </header>
         <main className="w-full flex-1">
           <section className="w-full px-4 pb-8 pt-0 sm:px-6 lg:px-8">
-            <div className="relative isolate -mx-4 overflow-hidden bg-white/65 px-4 py-12 sm:-mx-6 sm:px-8 lg:-mx-8">
-              {HERO_BACKGROUND_VIDEOS.map((videoSrc, index) => (
-                <video
-                  key={videoSrc}
-                  ref={(node) => {
-                    heroVideoRefs.current[index] = node;
-                  }}
-                  autoPlay={index === 0}
-                  muted
-                  playsInline
-                  preload="auto"
-                  onTimeUpdate={() => handleHeroVideoTimeUpdate(index)}
-                  onEnded={() => handleHeroVideoEnded(index)}
-                  className={`pointer-events-none absolute inset-0 z-0 h-full w-full object-cover transition-opacity ease-linear ${index === activeHeroVideoIndex ? "opacity-100" : "opacity-0"}`}
-                  style={{ transitionDuration: `${HERO_VIDEO_CROSSFADE_MS}ms` }}
+            <div className={`relative isolate -mx-4 overflow-hidden px-4 py-12 sm:-mx-6 sm:px-8 lg:-mx-8 ${activeHeroBanner.baseClass || "bg-orange-600"}`}>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={`hero-banner-bg-${heroSlideIndex}`}
+                  initial={{ opacity: 0, scale: 1.05 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
+                  transition={{ duration: 0.6, ease: "easeInOut" }}
+                  className="pointer-events-none absolute inset-0 z-0"
                   aria-hidden="true"
                 >
-                  <source src={videoSrc} type="video/mp4" />
-                </video>
-              ))}
-              <div className="pointer-events-none absolute inset-0 z-10 bg-white/20" />
-              <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-b from-white/55 via-white/65 to-white/75" />
-              <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: "easeOut" }} className="relative z-20 mx-auto max-w-4xl text-center">
-                <div className="relative mt-6 min-h-[88px] sm:min-h-[124px]">
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.h1
-                      key={`hero-slide-${heroSlideIndex}`}
-                      initial={{ y: 22, opacity: 0 }}
-                      animate={{ y: 0, opacity: 1 }}
-                      exit={{ y: -22, opacity: 0 }}
-                      transition={{ duration: 0.45, ease: "easeInOut" }}
-                      className="absolute inset-0 flex items-center justify-center text-3xl font-medium leading-[1.05] tracking-tight text-neutral-900 sm:text-5xl"
-                    >
-                      {HERO_SLIDES[heroSlideIndex]}
-                    </motion.h1>
-                  </AnimatePresence>
+                  {activeHeroBanner.image ? (
+                    <img src={activeHeroBanner.image} alt="" className="h-full w-full object-cover opacity-20 mix-blend-multiply" />
+                  ) : null}
+                  <div className={`absolute inset-0 bg-gradient-to-r ${activeHeroBanner.overlayClass}`} />
+                  <div className={`absolute inset-0 bg-gradient-to-b ${activeHeroBanner.verticalOverlayClass || "from-orange-500/80 via-orange-600/80 to-orange-800/90"}`} />
+                </motion.div>
+              </AnimatePresence>
+              <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: "easeOut" }} className="relative z-20 mx-auto max-w-6xl min-h-[260px] sm:min-h-[320px] lg:min-h-[360px]">
+                {isBlankHeroSlide ? (
+                  <div className="flex h-[220px] flex-col justify-between sm:h-[280px] lg:h-[320px]">
+                    <div>
+                      <h2 className="max-w-[760px] text-left text-2xl font-black uppercase leading-[1] tracking-[0.04em] antialiased text-white sm:text-4xl lg:text-5xl font-['Bebas_Neue'] [text-shadow:0_1px_2px_rgba(0,0,0,0.2)]">
+                        Discover a unique way of shopping
+                      </h2>
+                      <p className="mt-3 max-w-[760px] text-left text-xl font-black uppercase leading-[1] tracking-[0.04em] text-white sm:text-2xl lg:text-3xl font-['Bebas_Neue'] [text-shadow:0_1px_2px_rgba(0,0,0,0.2)]">
+                        FEUD is a platform that host skill-based game competition for players to win items of their choice
+                      </p>
+                    </div>
+                    <div>
+                      {heroBannerCount > 1 && (
+                        <div className="mt-7 flex items-center justify-start gap-2.5">
+                          <button
+                            type="button"
+                            onClick={goToPrevHeroSlide}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-black/25 text-white transition hover:bg-black/45"
+                            aria-label="Previous hero banner"
+                          >
+                            <ChevronLeft className="h-4 w-4" />
+                          </button>
+                          {HERO_BANNERS.map((_, idx) => (
+                            <button
+                              key={`hero-dot-${idx}`}
+                              type="button"
+                              onClick={() => goToHeroSlide(idx)}
+                              aria-label={`Go to hero banner ${idx + 1}`}
+                              className={`h-2 rounded-full transition-all ${idx === heroSlideIndex ? "w-7 bg-white" : "w-2 bg-white/45 hover:bg-white/70"}`}
+                            />
+                          ))}
+                          <button
+                            type="button"
+                            onClick={goToNextHeroSlide}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-black/25 text-white transition hover:bg-black/45"
+                            aria-label="Next hero banner"
+                          >
+                            <ChevronRight className="h-4 w-4" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                <div className="grid items-end gap-8 lg:grid-cols-[1.02fr_0.98fr]">
+                  <div className="text-left">
+                    <div className="relative -mt-6 min-h-[88px] sm:-mt-10 sm:min-h-[124px]">
+                      <AnimatePresence mode="wait" initial={false}>
+                        <motion.h1
+                          key={`hero-slide-${heroSlideIndex}`}
+                          initial={{ y: 22, opacity: 0 }}
+                          animate={{ y: 0, opacity: 1 }}
+                          exit={{ y: -22, opacity: 0 }}
+                          transition={{ duration: 0.45, ease: "easeInOut" }}
+                          className="absolute inset-0 flex items-start justify-start pt-1 text-left text-4xl font-black uppercase leading-[0.95] tracking-[0.05em] text-white sm:text-6xl font-['Bebas_Neue'] [text-shadow:0_4px_0_rgba(0,0,0,0.2),0_14px_24px_rgba(0,0,0,0.36)]"
+                        >
+                          {HERO_SLIDES[heroSlideIndex] || HERO_SLIDES[0]}
+                        </motion.h1>
+                      </AnimatePresence>
+                    </div>
+                    <p className="mt-4 max-w-2xl text-2xl font-black uppercase leading-[0.95] tracking-[0.05em] text-white sm:text-3xl font-['Bebas_Neue'] [text-shadow:0_4px_0_rgba(0,0,0,0.2),0_10px_18px_rgba(0,0,0,0.28)]">{t("heroSubtitle")}</p>
+                    <div className="mt-6 flex flex-col items-start justify-start gap-3 sm:flex-row">
+                      <Link to={user ? "/create" : "/login"} className="inline-flex items-center justify-center rounded-full border border-white/50 bg-white/95 px-8 py-3 text-sm font-bold uppercase tracking-[0.14em] text-neutral-900 hover:bg-white">
+                        {t("createFeud")}
+                      </Link>
+                    </div>
+                    {heroBannerCount > 1 && (
+                      <div className="mt-7 flex items-center justify-start gap-2.5">
+                        <button
+                          type="button"
+                          onClick={goToPrevHeroSlide}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-black/25 text-white transition hover:bg-black/45"
+                          aria-label="Previous hero banner"
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                        </button>
+                        {HERO_BANNERS.map((_, idx) => (
+                          <button
+                            key={`hero-dot-${idx}`}
+                            type="button"
+                            onClick={() => goToHeroSlide(idx)}
+                            aria-label={`Go to hero banner ${idx + 1}`}
+                            className={`h-2 rounded-full transition-all ${idx === heroSlideIndex ? "w-7 bg-white" : "w-2 bg-white/45 hover:bg-white/70"}`}
+                          />
+                        ))}
+                        <button
+                          type="button"
+                          onClick={goToNextHeroSlide}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-black/25 text-white transition hover:bg-black/45"
+                          aria-label="Next hero banner"
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <div className="relative hidden lg:block">
+                    <div className="relative ml-auto h-[350px] w-full max-w-[530px]">
+                      <div className="absolute left-16 top-9 h-36 w-36 rounded-full bg-white/25 blur-2xl" />
+                      <div className="absolute right-12 top-14 h-28 w-28 rounded-full bg-black/20 blur-2xl" />
+                      <div className="absolute right-6 top-0 rounded-full border border-white/40 bg-black/45 px-4 py-1 text-[11px] font-black uppercase tracking-[0.18em] text-white">
+                        Hot Picks
+                      </div>
+                      {HERO_PRODUCT_SHOWCASE.map((product, index) => (
+                        <motion.figure
+                          key={product.src}
+                          initial={{ opacity: 0, y: 16, scale: 0.96 }}
+                          animate={{ opacity: 1, y: [0, -6, 0, 4, 0], scale: 1 }}
+                          transition={{
+                            opacity: { duration: 0.4, ease: "easeOut", delay: product.delay },
+                            scale: { duration: 0.4, ease: "easeOut", delay: product.delay },
+                            y: {
+                              duration: 5 + (index % 3) * 0.6,
+                              delay: product.delay,
+                              ease: "easeInOut",
+                              repeat: Infinity,
+                              repeatType: "loop",
+                            },
+                          }}
+                          className={`absolute overflow-hidden rounded-3xl shadow-[0_16px_30px_rgba(0,0,0,0.35)] ${product.cardClass}`}
+                        >
+                          <img src={product.src} alt={product.alt} className="h-full w-full object-cover" loading="lazy" />
+                        </motion.figure>
+                      ))}
+                    </div>
+                  </div>
                 </div>
-                <p className="mx-auto mt-4 max-w-2xl text-base font-light text-neutral-700 sm:text-lg">{t("heroSubtitle")}</p>
-                <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row"><button type="button" onClick={() => scrollToResults("smooth")} className="inline-flex items-center justify-center rounded-full bg-orange-600 px-8 py-3 text-xs font-bold uppercase tracking-[0.14em] text-white hover:bg-orange-700">{t("browseFeuds")}</button><Link to={user ? "/create" : "/login"} className="inline-flex items-center justify-center rounded-full border border-black/15 bg-white/85 px-8 py-3 text-xs font-bold uppercase tracking-[0.14em] text-neutral-800 hover:bg-white">{t("createFeud")}</Link></div>
+                )}
               </motion.div>
             </div>
             <div className="mt-8 rounded-sm border border-black/10 bg-white/85 p-5 shadow-sm backdrop-blur-sm sm:p-6">

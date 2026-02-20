@@ -5,7 +5,7 @@ query "admin/disputes" verb=GET {
 
   input {
     enum status? {
-      values = ["open", "under_review", "resolved_refund", "resolved_release"]
+      values = ["open", "under_review", "platform_takeover_pending", "resolved_refund", "resolved_release", "resolved_platform_takeover"]
     }
   
     int feud_id?
@@ -193,8 +193,13 @@ query "admin/disputes" verb=GET {
                 feud   : {
                   id            : $feud.id
                   title         : $feud.title
+                  description   : $feud.description
                   slug          : $feud.slug
                   seller_user_id: $feud.user_id
+                  item_media    : $feud.item_media
+                  item_specifics: $feud.item_specifics
+                  total_fund    : $feud.revenue_amount|first_notnull:0
+                  total_fund_currency: $feud.revenue_currency|first_notnull:$feud.entry_fee_currency
                 }
                 seller : {
                   id        : $seller.id

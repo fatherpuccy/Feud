@@ -71,7 +71,45 @@ export default function AdminDisputes() {
     );
   };
 
-  const releasePayout = async (disputeId) => {
+  const resolveDisputeToPlatform = async (disputeId) => {
+    const confirmed = window.confirm(
+      "Resolve this dispute by releasing 100% to platform and permanently closing the seller account?"
+    );
+    if (!confirmed) return;
+
+    setError("");
+    setSuccess("");
+    setActionLoading((prev) => ({ ...prev, [disputeId]: true }));
+
+    try {
+      const token = getAdminToken();
+      const res = await fetch(`${base}/admin/disputes/${disputeId}/release_to_platform`, {
+        method: "POST",
+        headers: {
+          Authorization: token ? `Bearer ${token}` : "",
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.message || data?.error || "Dispute resolution failed.");
+      }
+      updateItemStatus(disputeId, "platform_takeover_pending");
+      setSuccess("Dispute moved to platform fulfillment queue. Seller account was closed.");
+    } catch (err) {
+      setError(err?.message || "Dispute resolution failed.");
+    } finally {
+      setActionLoading((prev) => ({ ...prev, [disputeId]: false }));
+    }
+  };
+
+  const releasePayoutToSeller = async (disputeId) => {
+    const confirmed = window.confirm(
+      "Resolve this dispute by releasing payout to seller (standard 90/10 split)?"
+    );
+    if (!confirmed) return;
+
     setError("");
     setSuccess("");
     setActionLoading((prev) => ({ ...prev, [disputeId]: true }));
@@ -87,37 +125,13 @@ export default function AdminDisputes() {
         },
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || data?.error || "Release payout failed.");
+      if (!res.ok) {
+        throw new Error(data?.message || data?.error || "Seller payout release failed.");
+      }
       updateItemStatus(disputeId, "resolved_release");
-      setSuccess("Payout released.");
+      setSuccess("Dispute resolved. Payout released to seller.");
     } catch (err) {
-      setError(err?.message || "Release payout failed.");
-    } finally {
-      setActionLoading((prev) => ({ ...prev, [disputeId]: false }));
-    }
-  };
-
-  const refundPlayers = async (disputeId) => {
-    setError("");
-    setSuccess("");
-    setActionLoading((prev) => ({ ...prev, [disputeId]: true }));
-
-    try {
-      const token = getAdminToken();
-      const res = await fetch(`${base}/admin/disputes/${disputeId}/refund_players`, {
-        method: "POST",
-        headers: {
-          Authorization: token ? `Bearer ${token}` : "",
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || data?.error || "Refund failed.");
-      updateItemStatus(disputeId, "resolved_refund");
-      setSuccess("Players refunded.");
-    } catch (err) {
-      setError(err?.message || "Refund failed.");
+      setError(err?.message || "Seller payout release failed.");
     } finally {
       setActionLoading((prev) => ({ ...prev, [disputeId]: false }));
     }
@@ -125,7 +139,12 @@ export default function AdminDisputes() {
 
   const isResolved = (item) => {
     const status = item?.dispute?.status || item?.status || "";
-    return status === "resolved_release" || status === "resolved_refund";
+    return (
+      status === "platform_takeover_pending" ||
+      status === "resolved_platform_takeover" ||
+      status === "resolved_release" ||
+      status === "resolved_refund"
+    );
   };
 
   return (
@@ -145,7 +164,7 @@ export default function AdminDisputes() {
       {success && <div className="text-sm text-emerald-600 mb-3">{success}</div>}
 
       {loading ? (
-        <div className="text-sm text-gray-600">LoadingÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦</div>
+        <div className="text-sm text-gray-600">Loading...</div>
       ) : items.length === 0 ? (
         <div className="text-sm text-gray-600">No disputes.</div>
       ) : (
@@ -165,26 +184,26 @@ export default function AdminDisputes() {
                 <div className="text-xs text-gray-600 mt-1">Description: {dispute.description || "-"}</div>
 
                 <div className="mt-2 text-xs text-gray-700">
-                  <div>Seller: {seller.email || "-"} {seller.phone ? `ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${seller.phone}` : ""}</div>
-                  <div>Winner: {winner.email || "-"} {winner.phone ? `ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${winner.phone}` : ""}</div>
+                  <div>Seller: {seller.email || "-"} {seller.phone ? ` - ${seller.phone}` : ""}</div>
+                  <div>Winner: {winner.email || "-"} {winner.phone ? ` - ${winner.phone}` : ""}</div>
                 </div>
 
                 <div className="mt-3 flex gap-2">
                   <button
                     type="button"
-                    onClick={() => releasePayout(dispute.id)}
+                    onClick={() => releasePayoutToSeller(dispute.id)}
                     className="text-xs px-3 py-1 rounded border border-gray-300"
                     disabled={resolved || busy}
                   >
-                    Release payout
+                    Release payout to seller
                   </button>
                   <button
                     type="button"
-                    onClick={() => refundPlayers(dispute.id)}
-                    className="text-xs px-3 py-1 rounded border border-gray-300"
+                    onClick={() => resolveDisputeToPlatform(dispute.id)}
+                    className="text-xs px-3 py-1 rounded border border-red-300 text-red-700"
                     disabled={resolved || busy}
                   >
-                    Refund players
+                    Resolve to platform & ban seller
                   </button>
                 </div>
 
@@ -199,4 +218,3 @@ export default function AdminDisputes() {
     </div>
   );
 }
-

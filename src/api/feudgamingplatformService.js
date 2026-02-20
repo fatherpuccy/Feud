@@ -40,30 +40,6 @@ export async function feudGamingPlatformFeudFeudIdConfirmReceiptPOST(options = {
   }
 }
 
-export async function feudGamingPlatformFeudFeudIdDisputeRefundPOST(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/feud/{feud_id}/dispute/refund";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
-export async function feudGamingPlatformFeudFeudIdDisputeReleasePOST(options = {}) {
-  const { pathParams = {}, query, data, headers } = options;
-  let url = "/feud/{feud_id}/dispute/release";
-  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
 export async function feudGamingPlatformFeudFeudIdDisputePOST(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
   let url = "/feud/{feud_id}/dispute";
@@ -513,8 +489,6 @@ const feudGamingPlatformService = {
   feudGamingPlatformFeudFeudIdAttemptPOST,
   feudGamingPlatformFeudFeudIdCancelPOST,
   feudGamingPlatformFeudFeudIdConfirmReceiptPOST,
-  feudGamingPlatformFeudFeudIdDisputeRefundPOST,
-  feudGamingPlatformFeudFeudIdDisputeReleasePOST,
   feudGamingPlatformFeudFeudIdDisputePOST,
   feudGamingPlatformFeudFeudIdJoinPOST,
   feudGamingPlatformFeudFeudIdLeaderboardGET,
