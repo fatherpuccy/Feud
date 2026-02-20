@@ -108,7 +108,7 @@ html.dark-mode {
   }
 }
 
-/* Elegant card borders matching the ThemeToggle style */
+/* Elegant card borders for FEUD card surfaces */
 /* Applies to typical card containers sitewide without touching utility borders (e.g., border-l) */
 @layer base {
   :root {

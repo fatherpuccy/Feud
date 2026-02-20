@@ -20,7 +20,6 @@ import Disclaimer from './pages/Disclaimer';
 import Contact from './pages/Contact';
 import { AuthProvider } from './hooks/useAuth';
 import { useAuth } from './hooks/useAuth';
-import ThemeToggle from './components/ThemeToggle';
 import { Sidebar, SidebarBody, SidebarLink, useSidebar } from './components/Sidebar';
 import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings, FileText } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -256,9 +255,11 @@ function AppShell() {
   return (
     <div className="relative min-h-screen flex flex-col">
       {showSidebar ? (
-        <div className="flex flex-1 min-h-screen w-full" style={{ background: "#ffffff", "--feud-page-bg": "#ffffff" }}>
-          <AppSidebar />
-          <main className="page-shell flex-1 min-w-0" style={{ background: "#ffffff", "--feud-page-bg": "#ffffff" }}>
+        <div className="flex flex-1 min-h-screen w-full">
+          <div className="dark">
+            <AppSidebar />
+          </div>
+          <main className="page-shell flex-1 min-w-0">
             {routes}
           </main>
         </div>
@@ -270,8 +271,6 @@ function AppShell() {
           </main>
         </>
       )}
-      {/* Global discreet dark mode toggle (hidden on auth/admin flows) */}
-      {!isPublicFeud && !isMarketplace && !isMobileNotice && !hideNav && <ThemeToggle />}
     </div>
   );
 }
