@@ -1667,7 +1667,7 @@ export default function FeudPublic() {
                       { title: "Free Registration", desc: "Sign up instantly with no fees or hidden costs" },
                       { title: "Unlimited Free Game Trials", desc: "Practice as many times as you want in the free trial mode" },
                       { title: "Referral Rewards", desc: "Refer friends with your code and earn a free attempt when they buy their first attempt" },
-                      { title: "1 Free Attempt", desc: "To request a free attempt, send an message to support@feudgames.com, we will reach out within 48 to 72 hours." }
+                      { title: "1 Free Attempt", desc: "To request a free attempt, send a message to support@feudgames.com, we will reach out within 48 to 72 hours." }
                     ].map((item, i) => (
                         <div key={i} className="flex gap-4">
                            <div className="mt-1 h-1.5 w-1.5 rounded-full bg-black/20" />
