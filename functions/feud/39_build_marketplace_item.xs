@@ -63,10 +63,6 @@ function "feud/build_marketplace_item" {
       value = null
     }
 
-    var $estimated_item_value {
-      value = null
-    }
-
     foreach (($f.item_specifics|first_notnull:[])) {
       each as $spec {
         var $label {
@@ -101,25 +97,6 @@ function "feud/build_marketplace_item" {
           }
         }
 
-        conditional {
-          if ($estimated_item_value == null && (($label|contains:"estimated") || ($label|contains:"Estimated") || ($label|contains:"value") || ($label|contains:"Value"))) {
-            try_catch {
-              try {
-                var $value_clean {
-                  value = ($value_text|replace:{search:"$", replace_with:""})|replace:{search:",", replace_with:""}
-                }
-
-                var.update $estimated_item_value {
-                  value = $value_clean|to_decimal
-                }
-              }
-
-              catch {
-                // keep null for non-numeric content
-              }
-            }
-          }
-        }
       }
     }
 
@@ -168,7 +145,6 @@ function "feud/build_marketplace_item" {
         game_type           : $game.title
         buy_attempt_price   : $f.entry_fee_amount
         buy_attempt_currency: $f.entry_fee_currency
-        estimated_item_value: $estimated_item_value
         end_time            : $f.end_time
         best_completion_time: $best_entry.score_time_ms
         players_count       : $players_count

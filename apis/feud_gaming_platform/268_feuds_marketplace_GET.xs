@@ -133,10 +133,6 @@ query "feuds/marketplace" verb=GET {
           value = null
         }
 
-        var $estimated_item_value {
-          value = null
-        }
-
         foreach (($f.item_specifics|first_notnull:[])) {
           each as $spec {
             var $label {
@@ -171,25 +167,6 @@ query "feuds/marketplace" verb=GET {
               }
             }
 
-            conditional {
-              if ($estimated_item_value == null && (($label|contains:"estimated") || ($label|contains:"Estimated") || ($label|contains:"value") || ($label|contains:"Value"))) {
-                try_catch {
-                  try {
-                    var $value_clean {
-                      value = ($value_text|replace:{search:"$", replace_with:""})|replace:{search:",", replace_with:""}
-                    }
-
-                    var.update $estimated_item_value {
-                      value = $value_clean|to_decimal
-                    }
-                  }
-
-                  catch {
-                    // Keep null when not numeric.
-                  }
-                }
-              }
-            }
           }
         }
 
@@ -246,7 +223,7 @@ query "feuds/marketplace" verb=GET {
         }
 
         conditional {
-          if ($input.category != null && $input.category != "" && ($category == null || ($category|lower|trim) != ($input.category|lower|trim))) {
+          if ($input.category != null && $input.category != "" && ($category == null || ($category|trim) != ($input.category|trim))) {
             var.update $include {
               value = false
             }
@@ -286,7 +263,7 @@ query "feuds/marketplace" verb=GET {
         }
 
         conditional {
-          if ($input.condition != null && $input.condition != "" && ($condition == null || ($condition|lower|trim) != ($input.condition|lower|trim))) {
+          if ($input.condition != null && $input.condition != "" && ($condition == null || ($condition|trim) != ($input.condition|trim))) {
             var.update $include {
               value = false
             }
@@ -312,7 +289,6 @@ query "feuds/marketplace" verb=GET {
                 game_type           : $game.title
                 buy_attempt_price   : $f.entry_fee_amount
                 buy_attempt_currency: $f.entry_fee_currency
-                estimated_item_value: $estimated_item_value
                 end_time            : $f.end_time
                 best_completion_time: $best_entry.score_time_ms
                 players_count       : $players_count

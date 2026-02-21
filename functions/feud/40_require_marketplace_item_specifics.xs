@@ -160,7 +160,7 @@ function "feud/require_marketplace_item_specifics" {
     foreach ($allowed_ships_from_countries) {
       each as $allowed_country {
         conditional {
-          if (($ships_from_country_value|lower|trim) != "" && ($allowed_country|lower|trim) == ($ships_from_country_value|lower|trim)) {
+          if (($ships_from_country_value|trim) != "" && ($allowed_country|trim) == ($ships_from_country_value|trim)) {
             var.update $ships_from_country_allowed {
               value = true
             }
@@ -172,7 +172,7 @@ function "feud/require_marketplace_item_specifics" {
     foreach ($allowed_categories) {
       each as $allowed_category {
         conditional {
-          if (($category_value|lower|trim) != "" && ($allowed_category|lower|trim) == ($category_value|lower|trim)) {
+          if (($category_value|trim) != "" && ($allowed_category|trim) == ($category_value|trim)) {
             var.update $category_allowed {
               value = true
             }
@@ -184,7 +184,7 @@ function "feud/require_marketplace_item_specifics" {
     foreach ($allowed_conditions) {
       each as $allowed_condition {
         conditional {
-          if (($condition_value|lower|trim) != "" && ($allowed_condition|lower|trim) == ($condition_value|lower|trim)) {
+          if (($condition_value|trim) != "" && ($allowed_condition|trim) == ($condition_value|trim)) {
             var.update $condition_allowed {
               value = true
             }
