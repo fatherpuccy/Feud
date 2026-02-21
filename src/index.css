@@ -5,8 +5,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Domine:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Vollkorn:wght@600;700&family=Dancing+Script:wght@400;500;600;700&family=Bebas+Neue&family=Teko:wght@500;700&family=Permanent+Marker&family=Rubik+Spray+Paint&family=Bangers&family=Lobster&display=swap');
 
 :root {
-  /* Light mode: soft off-white */
-  --feud-page-bg-light: #f9f7f2;
+  /* Light mode: pure white */
+  --feud-page-bg-light: #ffffff;
   /* Dark mode: off-black for better contrast */
   --feud-page-bg-dark: #0b0b0d;
   --feud-page-bg: var(--feud-page-bg-light);
