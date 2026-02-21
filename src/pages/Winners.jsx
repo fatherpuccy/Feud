@@ -520,10 +520,9 @@ export default function Winners() {
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-bold text-orange-600">{feud.title}</span>
                     </div>
-                    <div
-                      className="mt-1 text-xs text-gray-600 line-clamp-2"
-                      dangerouslySetInnerHTML={{ __html: feud.description || "" }}
-                    />
+                    <p className="mt-1 text-xs text-gray-600 line-clamp-2">
+                      {String(feud.description || "")}
+                    </p>
                     <div className="mt-2 flex flex-wrap gap-3 text-xs text-gray-600">
                       {feud.game_title && (
                         <span>

@@ -5,11 +5,11 @@ query "feud/{feud_id}/register_player" verb=POST {
   input {
     int feud_id filters=min:1
     text full_name filters=min:1
-    text email filters=min:1
+    email email filters=trim|lower
     text address filters=min:1
     text phone filters=min:1
     text username filters=trim|min:1
-    text password filters=min:1
+    password password filters=min:8|minAlpha:1|minDigit:1
     text referral_code?
   }
 
@@ -23,6 +23,10 @@ query "feud/{feud_id}/register_player" verb=POST {
       error_type = "notfound"
       error = "Feud not found"
     }
+
+    var $password_hash {
+      value = ($input.password|sha256)
+    }
   
     db.add feud_player {
       data = {
@@ -32,7 +36,7 @@ query "feud/{feud_id}/register_player" verb=POST {
         address           : $input.address
         phone             : $input.phone
         username          : $input.username
-        password_hash     : $input.password
+        password_hash     : $password_hash
         referral_code     : $input.username
         referrer_code_used: $input.referral_code
         status            : "registered"
@@ -77,5 +81,23 @@ query "feud/{feud_id}/register_player" verb=POST {
     }
   }
 
-  response = $player
+  response = {
+    success: true
+    id: $player.id
+    player: {
+      id                : $player.id
+      feud_id           : $player.feud_id
+      full_name         : $player.full_name
+      email             : $player.email
+      address           : $player.address
+      phone             : $player.phone
+      username          : $player.username
+      referral_code     : $player.referral_code
+      referrer_code_used: $player.referrer_code_used
+      status            : $player.status
+      attempts_available: $player.attempts_available|first_notnull:0
+      created_at        : $player.created_at
+    }
+    error: null
+  }
 }

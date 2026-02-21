@@ -83,6 +83,14 @@ Codex implements
 
 XanoScript edits are allowed only when Codex is responsible
 
+## Mandatory XanoScript Reference Rule
+
+For any task that creates, edits, reviews, or refactors `*.xs` files:
+
+1. Read `docs/xanoscript_reference.md` first.
+2. Treat it as the primary style and syntax reference unless the user explicitly overrides it.
+3. If a generated `.xs` change conflicts with that reference, revise before final output.
+
 ## Development Workflow Overview
 
 Xano development follows a phased approach where you work with specialized AI agents, each expert in a specific area of the platform. The general workflow is:

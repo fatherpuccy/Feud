@@ -1328,15 +1328,51 @@ export default function FeudMarketplace() {
                     </AnimatePresence>
                   </>
                 ) : (
-                  <Link
-                    to="/login"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Go to login"
-                    className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-black bg-white/85 text-neutral-700 shadow-sm transition hover:bg-white hover:text-neutral-900"
-                  >
-                    <User className="h-4 w-4" />
-                  </Link>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setProfileMenuOpen((open) => !open)}
+                      aria-haspopup="menu"
+                      aria-expanded={profileMenuOpen}
+                      aria-label="Open authentication menu"
+                      className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-black bg-white/85 text-neutral-700 shadow-sm transition hover:bg-white hover:text-neutral-900"
+                    >
+                      <User className="h-4 w-4" />
+                    </button>
+                    <AnimatePresence>
+                      {profileMenuOpen && (
+                        <motion.div
+                          initial={{ opacity: 0, y: -6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -6 }}
+                          transition={{ duration: 0.16, ease: "easeOut" }}
+                          className="absolute right-0 top-full z-[70] mt-2 w-44 rounded-md border border-black/10 bg-white/95 p-1.5 shadow-lg backdrop-blur-sm"
+                          role="menu"
+                        >
+                          <Link
+                            to="/login"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => setProfileMenuOpen(false)}
+                            className="block rounded-md px-3 py-2 text-sm font-medium text-neutral-800 hover:bg-black/5"
+                            role="menuitem"
+                          >
+                            Login
+                          </Link>
+                          <Link
+                            to="/signup"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => setProfileMenuOpen(false)}
+                            className="block rounded-md px-3 py-2 text-sm font-medium text-neutral-800 hover:bg-black/5"
+                            role="menuitem"
+                          >
+                            Sign up
+                          </Link>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </>
                 )}
               </div>
             </div>

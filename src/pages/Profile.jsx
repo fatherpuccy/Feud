@@ -1186,10 +1186,9 @@ const completedFeudsDisplay = useMemo(() => {
                               </>
                             )}
                           </div>
-                          <div
-                            className="mt-1 text-xs text-gray-600 line-clamp-2"
-                            dangerouslySetInnerHTML={{ __html: feud.description || "" }}
-                          />
+                          <p className="mt-1 text-xs text-gray-600 line-clamp-2">
+                            {String(feud.description || "")}
+                          </p>
                           <div className="mt-2 flex flex-wrap gap-3 text-xs text-gray-600">
                             <span>
                               <span className="font-semibold text-gray-700">Game:</span> {gameTitle}

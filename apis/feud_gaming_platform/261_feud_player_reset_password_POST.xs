@@ -4,7 +4,7 @@ query "feud/player/reset_password" verb=POST {
 
   input {
     text token filters=trim|min:8
-    text password filters=min:6
+    password password filters=min:8|minAlpha:1|minDigit:1
   }
 
   stack {
@@ -49,11 +49,15 @@ query "feud/player/reset_password" verb=POST {
       error_type = "notfound"
       error = "Player not found."
     }
+
+    var $password_hash {
+      value = ($input.password|sha256)
+    }
   
     db.edit feud_player {
       field_name = "id"
       field_value = $player.id
-      data = {password_hash: $input.password}
+      data = {password_hash: $password_hash}
     } as $updated_player
   
     var $now_ts {
