@@ -4,6 +4,7 @@ import { Eye, EyeOff, Mail } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { useAuth } from "../../hooks/useAuth";
 import GoogleAuthButton from "../../components/auth/GoogleAuthButton";
+import { SHIPS_FROM_COUNTRIES } from "../../constants/shipsFromCountries";
 
 const inputClass =
   "h-12 w-full rounded-md border border-black/15 bg-white px-3 text-sm text-neutral-900 shadow-sm outline-none transition focus:border-neutral-500";
@@ -220,15 +221,20 @@ export default function Signup() {
                   <label htmlFor="country" className="text-sm font-medium text-neutral-900">
                     Country of residence
                   </label>
-                  <input
+                  <select
                     id="country"
-                    type="text"
-                    placeholder="United States"
                     value={country}
                     onChange={(e) => setCountry(e.target.value)}
                     required
                     className={inputClass}
-                  />
+                  >
+                    <option value="">Select country</option>
+                    {SHIPS_FROM_COUNTRIES.map((countryName) => (
+                      <option key={countryName} value={countryName}>
+                        {countryName}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 

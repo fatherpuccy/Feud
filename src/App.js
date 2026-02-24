@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import NavBar from './components/NavBar';
 import CreateFeud from './pages/CreateFeud';
 import FeudPublic from './pages/FeudPublic';
@@ -26,6 +26,13 @@ import { motion } from 'framer-motion';
 import SettingsPage from './pages/Settings';
 import MobileNotice from './pages/MobileNotice';
 import Guidelines from './pages/Guidelines';
+import { getMissingRequiredSettingsFieldsFromUser } from './lib/profileCompleteness';
+import { feudGetList, feudGetWinnerList } from './api/feudMarketplaceService';
+
+const WINNER_BADGE_FETCH_STATUSES = ["completed", "disputed", "cancelled"];
+const WINNER_BADGE_DISPLAY_STATUSES = new Set(["completed", "disputed"]);
+
+const normalizeStatus = (status) => String(status || "").trim().toLowerCase();
 
 function RequireAuth({ children }) {
   const { isAuthenticated } = useAuth();
@@ -35,13 +42,97 @@ function RequireAuth({ children }) {
 
 function AppSidebarContent() {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { logout, user, loading } = useAuth();
   const { open, animate } = useSidebar();
+  const [pendingWinnerOrdersCount, setPendingWinnerOrdersCount] = useState(0);
+
+  const missingSettingsFieldsCount = useMemo(() => {
+    if (loading || !user) return 0;
+    return getMissingRequiredSettingsFieldsFromUser(user).length;
+  }, [loading, user]);
+
+  useEffect(() => {
+    if (loading || !user?.id) {
+      setPendingWinnerOrdersCount(0);
+      return undefined;
+    }
+
+    let cancelled = false;
+
+    const loadPendingWinnerOrdersCount = async () => {
+      try {
+        const feudResults = await Promise.allSettled(
+          WINNER_BADGE_FETCH_STATUSES.map((status) =>
+            feudGetList({ user_id: user.id, status, page: 1, per_page: 50 })
+          )
+        );
+
+        const mergedFeuds = feudResults
+          .filter((result) => result.status === "fulfilled")
+          .flatMap((result) => {
+            const payload = result.value;
+            return Array.isArray(payload) ? payload : payload?.items ?? [];
+          });
+
+        const feudsById = new Map();
+        mergedFeuds.forEach((feud) => {
+          if (!feud?.id) return;
+          if (!WINNER_BADGE_DISPLAY_STATUSES.has(normalizeStatus(feud.status))) return;
+          feudsById.set(String(feud.id), feud);
+        });
+        const closedFeuds = Array.from(feudsById.values());
+
+        const winnerResponse = await feudGetWinnerList();
+        const winnerItems = Array.isArray(winnerResponse) ? winnerResponse : winnerResponse?.items ?? [];
+        const winnerLookup = {};
+        winnerItems.forEach((winner) => {
+          const feudIdRaw = winner?.feud_id ?? winner?.feud_id_int ?? winner?.feud;
+          const feudId = Number(feudIdRaw);
+          if (!Number.isFinite(feudId)) return;
+          winnerLookup[`feud:${feudId}`] = winner;
+          const playerIdRaw = winner?.feud_player_id ?? winner?.player_id;
+          const playerId = Number(playerIdRaw);
+          if (Number.isFinite(playerId)) {
+            winnerLookup[`${feudId}:${playerId}`] = winner;
+          }
+        });
+
+        const pendingCount = closedFeuds.reduce((total, feud) => {
+          const feudId = Number(feud?.id);
+          if (!Number.isFinite(feudId)) return total;
+          const winnerPlayerId =
+            feud?.winner_feud_player_id != null ? Number(feud.winner_feud_player_id) : null;
+          const winner =
+            winnerLookup[`${feudId}:${winnerPlayerId ?? ""}`] ??
+            winnerLookup[`feud:${feudId}`] ??
+            null;
+          if (!winner) return total;
+
+          const orderStatus = normalizeStatus(feud?.order_status);
+          const orderNotSentYet = orderStatus === "" || orderStatus === "awaiting_tracking";
+          return total + (orderNotSentYet ? 1 : 0);
+        }, 0);
+
+        if (!cancelled) setPendingWinnerOrdersCount(pendingCount);
+      } catch (_) {
+        if (!cancelled) setPendingWinnerOrdersCount(0);
+      }
+    };
+
+    loadPendingWinnerOrdersCount();
+    const intervalId = setInterval(loadPendingWinnerOrdersCount, 60000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(intervalId);
+    };
+  }, [loading, user?.id]);
+
   const links = [
     { label: 'Create', href: '/create', icon: <PlusCircle className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Profile', href: '/profile', icon: <User className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
-    { label: 'Settings', href: '/settings', icon: <Settings className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
-    { label: 'Winners', href: '/winners', icon: <Trophy className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
+    { label: 'Settings', href: '/settings', icon: <Settings className="h-5 w-5 text-neutral-600 dark:text-neutral-300" />, badgeCount: missingSettingsFieldsCount },
+    { label: 'Winners', href: '/winners', icon: <Trophy className="h-5 w-5 text-neutral-600 dark:text-neutral-300" />, badgeCount: pendingWinnerOrdersCount },
     { label: 'Guidelines', href: '/guidelines', icon: <FileText className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Contact', href: '/contact', icon: <Mail className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Disclaimer', href: '/disclaimer', icon: <Info className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },

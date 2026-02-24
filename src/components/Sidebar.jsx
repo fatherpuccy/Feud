@@ -158,6 +158,8 @@ export const MobileSidebar = ({ className, children, ...props }) => {
 export const SidebarLink = ({ link, className, ...props }) => {
   const { open, animate } = useSidebar();
   const location = useLocation();
+  const badgeCount = Number.isFinite(Number(link?.badgeCount)) ? Math.max(0, Math.floor(Number(link.badgeCount))) : 0;
+  const badgeLabel = badgeCount > 99 ? "99+" : String(badgeCount);
   const isActive =
     location.pathname === link.href ||
     location.pathname.startsWith(`${link.href}/`);
@@ -188,6 +190,14 @@ export const SidebarLink = ({ link, className, ...props }) => {
 
       <div className="relative flex items-center justify-center text-current">
         {link.icon}
+        {badgeCount > 0 && (
+          <span
+            className="absolute -right-2 -top-2 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none text-white"
+            aria-label={`${badgeCount} required settings fields missing`}
+          >
+            {badgeLabel}
+          </span>
+        )}
         {/* Tooltip shown when sidebar is collapsed (open === false) on hover */}
         {!open && (
           <span className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 hidden group-hover/sidebar:block z-50">

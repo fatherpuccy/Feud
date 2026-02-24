@@ -5,6 +5,15 @@ import { authenticationAuthMeGET } from "../api/authenticationService";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
+import { SHIPS_FROM_COUNTRIES } from "../constants/shipsFromCountries";
+import { getMissingRequiredSettingsFieldsFromForm } from "../lib/profileCompleteness";
+
+const normalizeCountryOption = (value) => {
+  const normalized = String(value || "").trim().toLowerCase();
+  if (!normalized) return "";
+  const match = SHIPS_FROM_COUNTRIES.find((country) => country.toLowerCase() === normalized);
+  return match || "";
+};
 
 export default function Settings() {
   const { user, loading, refresh, setUser } = useAuth();
@@ -26,6 +35,7 @@ export default function Settings() {
   const [error, setError] = useState(null);
   const [saved, setSaved] = useState(false);
   const CACHE_KEY = "feud_settings_form";
+
   // Load cached values immediately so navigation away/back keeps entries visible.
   useEffect(() => {
     try {
@@ -74,7 +84,7 @@ export default function Settings() {
       firstName: pickServer(prev.firstName, "first_name", "firstName"),
       lastName: pickServer(prev.lastName, "last_name", "lastName"),
       phone: pickServer(prev.phone, "phone"),
-      country: pickServer(prev.country, "country_of_residence", "country"),
+      country: normalizeCountryOption(pickServer(prev.country, "country_of_residence", "country")),
       addressLine1: pickServer(prev.addressLine1, "address_line1", "addressLine1"),
       addressLine2: pickServer(prev.addressLine2, "address_line2", "addressLine2"),
       city: pickServer(prev.city, "city"),
@@ -91,9 +101,18 @@ export default function Settings() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setSaving(true);
     setSaved(false);
     setError(null);
+
+    const missingRequiredFields = getMissingRequiredSettingsFieldsFromForm(form);
+    if (missingRequiredFields.length > 0) {
+      const requiredFieldLabels = missingRequiredFields.map((field) => field.label).join(", ");
+      setError(new Error(`Please complete all required fields: ${requiredFieldLabels}.`));
+      return;
+    }
+
+    setSaving(true);
+
     try {
       // Build a diff payload (PATCH): include only fields that changed
       const existing = user || {};
@@ -287,6 +306,7 @@ export default function Settings() {
               <input
                 id="email"
                 type="email"
+                required
                 value={form.email}
                 onChange={handleChange("email")}
                 className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
@@ -297,6 +317,7 @@ export default function Settings() {
               <input
                 id="username"
                 type="text"
+                required
                 value={form.username}
                 onChange={handleChange("username")}
                 className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
@@ -310,6 +331,7 @@ export default function Settings() {
               <input
                 id="firstName"
                 type="text"
+                required
                 value={form.firstName}
                 onChange={handleChange("firstName")}
                 className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
@@ -320,6 +342,7 @@ export default function Settings() {
               <input
                 id="lastName"
                 type="text"
+                required
                 value={form.lastName}
                 onChange={handleChange("lastName")}
                 className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
@@ -333,6 +356,7 @@ export default function Settings() {
               <input
                 id="phone"
                 type="tel"
+                required
                 value={form.phone}
                 onChange={handleChange("phone")}
                 className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
@@ -340,13 +364,20 @@ export default function Settings() {
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-gray-800" htmlFor="country">Country of residence</label>
-              <input
+              <select
                 id="country"
-                type="text"
+                required
                 value={form.country}
                 onChange={handleChange("country")}
                 className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
-              />
+              >
+                <option value="">Select country</option>
+                {SHIPS_FROM_COUNTRIES.map((country) => (
+                  <option key={country} value={country}>
+                    {country}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 
@@ -355,6 +386,7 @@ export default function Settings() {
             <input
               id="addressLine1"
               type="text"
+              required
               value={form.addressLine1}
               onChange={handleChange("addressLine1")}
               className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
@@ -378,6 +410,7 @@ export default function Settings() {
               <input
                 id="city"
                 type="text"
+                required
                 value={form.city}
                 onChange={handleChange("city")}
                 className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
@@ -388,6 +421,7 @@ export default function Settings() {
               <input
                 id="stateRegion"
                 type="text"
+                required
                 value={form.stateRegion}
                 onChange={handleChange("stateRegion")}
                 className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"

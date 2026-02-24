@@ -1270,14 +1270,14 @@ export default function FeudPublic() {
                            {currentMedia.isVideo ? (
                              <video 
                                src={currentMedia.url} 
-                               className="w-full h-full object-cover sm:object-contain cursor-zoom-in" 
+                               className="w-full h-full object-contain cursor-zoom-in" 
                                autoPlay loop muted playsInline 
                                onClick={handleMediaOpen}
                              />
                            ) : (
                              <img 
                                src={currentMedia.url} 
-                               className="w-full h-full object-cover sm:object-contain cursor-zoom-in" 
+                               className="w-full h-full object-contain cursor-zoom-in" 
                                alt="Feud Item" 
                                onClick={handleMediaOpen}
                              />
