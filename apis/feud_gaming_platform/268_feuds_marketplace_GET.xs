@@ -67,7 +67,7 @@ query "feuds/marketplace" verb=GET {
     conditional {
       if ($rows == null) {
         db.query feud {
-          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
+          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.end_time != null
           sort = {feud.end_time: "asc"}
           return = {type: "list", paging: {page: 1, per_page: 500, totals: true}}
         } as $rows
@@ -183,7 +183,25 @@ query "feuds/marketplace" verb=GET {
         }
 
         var $end_ms {
-          value = $f.end_time|to_ms
+          value = null
+        }
+
+        try_catch {
+          try {
+            conditional {
+              if ($f.end_time != null && $f.end_time != "") {
+                var.update $end_ms {
+                  value = $f.end_time|to_ms
+                }
+              }
+            }
+          }
+
+          catch {
+            var.update $end_ms {
+              value = null
+            }
+          }
         }
 
         conditional {

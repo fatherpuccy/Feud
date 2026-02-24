@@ -12,7 +12,7 @@ query "feuds/marketplace/sections" verb=GET {
     }
 
     db.query feud {
-      where = $db.feud.status == "active" && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
+      where = $db.feud.status == "active" && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.end_time != null
       sort = {feud.end_time: "asc"}
       return = {type: "list", paging: {page: 1, per_page: 120}}
     } as $ending_source
@@ -84,7 +84,25 @@ query "feuds/marketplace/sections" verb=GET {
             } as $item
 
             var $end_ms {
-              value = $item.end_time|to_ms
+              value = null
+            }
+
+            try_catch {
+              try {
+                conditional {
+                  if ($item.end_time != null && $item.end_time != "") {
+                    var.update $end_ms {
+                      value = $item.end_time|to_ms
+                    }
+                  }
+                }
+              }
+
+              catch {
+                var.update $end_ms {
+                  value = null
+                }
+              }
             }
 
             var $time_left {
