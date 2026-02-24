@@ -15,18 +15,6 @@
       opacity: 0;
     }
 
-    .feud-watermark {
-      position: fixed;
-      left: 1.2rem;
-      bottom: 1.2rem;
-      width: clamp(88px, 10vw, 130px);
-      height: auto;
-      opacity: 0.55;
-      pointer-events: none;
-      z-index: 1000;
-      user-select: none;
-    }
-
     .hexahedral-timer {
       position: fixed;
       top: 1rem;
@@ -45,6 +33,11 @@
       min-width: 16.4rem;
       text-align: center;
     }
+
+    /* Keep the in-game move tracker clear of the parent iframe Exit button. */
+    header {
+      margin-top: 4rem !important;
+    }
   </style>
 
 </head>
@@ -59,7 +52,6 @@
   <audio preload="auto" class="win" src="audio/win.mp3"></audio>
 
   <div id="hexahedral-timer" class="hexahedral-timer">Time: 0.000s</div>
-  <img src="/feud-logo.png" alt="FEUD" class="feud-watermark">
 
 </body>
 </html>
