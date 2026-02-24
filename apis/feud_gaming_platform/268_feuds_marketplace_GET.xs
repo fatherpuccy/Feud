@@ -326,7 +326,7 @@ query "feuds/marketplace" verb=GET {
       value = $end < $total
     }
 
-    var $response {
+    var $marketplace_response {
       value = {
         items     : $paged
         pagination: {
@@ -339,5 +339,5 @@ query "feuds/marketplace" verb=GET {
     }
   }
 
-  response = $response
+  response = $marketplace_response
 }

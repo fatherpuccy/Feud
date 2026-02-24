@@ -236,7 +236,7 @@ query "feuds/marketplace/sections" verb=GET {
       }
     }
 
-    var $response {
+    var $sections_response {
       value = {
         ending_soon          : $ending_soon
         newly_created        : $newly_created
@@ -249,5 +249,5 @@ query "feuds/marketplace/sections" verb=GET {
     }
   }
 
-  response = $response
+  response = $sections_response
 }

@@ -136,7 +136,7 @@ function "feud/build_marketplace_item" {
       }
     }
 
-    var $response {
+    var $marketplace_item_response {
       value = {
         id                  : $f.id
         title               : $f.title
@@ -159,5 +159,5 @@ function "feud/build_marketplace_item" {
     }
   }
 
-  response = $response
+  response = $marketplace_item_response
 }
