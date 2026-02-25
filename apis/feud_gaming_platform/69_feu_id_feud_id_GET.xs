@@ -1,5 +1,5 @@
 // Get feud by id (dedicated id route to avoid slug conflicts)
-query "feu/id/{feud_id}" verb=GET {
+query "feud/id/{feud_id}" verb=GET {
   api_group = "Feud Gaming Platform"
 
   input {

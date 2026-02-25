@@ -62,6 +62,13 @@ query feud verb=GET {
               return = {type: "count"}
             } as $registered_player_count
           
+            // Lookup seller for profile display
+            db.get user {
+              field_name = "id"
+              field_value = $f.user_id
+              output = ["id", "username", "profile_picture"]
+            } as $seller_user
+          
             // Start with null order fields
             var $f_with_order {
               value = $f
@@ -70,6 +77,8 @@ query feud verb=GET {
                 |set:"tracking_number":null
                 |set:"carrier":null
                 |set:"players_count":$registered_player_count
+                |set:"seller_name":$seller_user.username
+                |set:"seller_profile_picture":$seller_user.profile_picture
             }
           
             // Overwrite if order exists
@@ -118,6 +127,13 @@ query feud verb=GET {
               return = {type: "count"}
             } as $registered_player_count
           
+            // Lookup seller for profile display
+            db.get user {
+              field_name = "id"
+              field_value = $f.user_id
+              output = ["id", "username", "profile_picture"]
+            } as $seller_user
+          
             var $f_with_order {
               value = $f
                 |set:"order_id":null
@@ -125,6 +141,8 @@ query feud verb=GET {
                 |set:"tracking_number":null
                 |set:"carrier":null
                 |set:"players_count":$registered_player_count
+                |set:"seller_name":$seller_user.username
+                |set:"seller_profile_picture":$seller_user.profile_picture
             }
           
             conditional {

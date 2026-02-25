@@ -292,10 +292,6 @@ function "feud/update_feud" {
       }
     }
   
-    function.run "" {
-      input = {item_specifics: $next_item_specifics}
-    } as $required_specifics
-  
     db.edit feud {
       field_name = "id"
       field_value = $feud_id

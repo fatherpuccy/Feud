@@ -17,6 +17,7 @@ function "feud/build_marketplace_item" {
     db.get user {
       field_name = "id"
       field_value = $f.user_id
+      output = ["id", "username", "profile_picture", "moderation_status", "country_of_residence"]
     } as $seller
   
     db.get game_library {
@@ -155,23 +156,24 @@ function "feud/build_marketplace_item" {
   
     var $marketplace_item_response {
       value = {
-        id                  : $f.id
-        title               : $f.title
-        slug                : $f.slug
-        primary_image       : $primary_image
-        game_type           : $game.title
-        buy_attempt_price   : $f.entry_fee_amount
-        buy_attempt_currency: $f.entry_fee_currency
-        end_time            : $f.end_time
-        best_completion_time: $best_entry.score_time_ms
-        players_count       : $players_count
-        seller_name         : $seller.username
-        seller_verified     : ($seller.moderation_status == null || $seller.moderation_status == "active")
-        ships_from_country  : $ships_from_country
-        status              : $status
-        condition           : $condition
-        category            : $category
-        created_at          : $f.created_at
+        id                    : $f.id
+        title                 : $f.title
+        slug                  : $f.slug
+        primary_image         : $primary_image
+        game_type             : $game.title
+        buy_attempt_price     : $f.entry_fee_amount
+        buy_attempt_currency  : $f.entry_fee_currency
+        end_time              : $f.end_time
+        best_completion_time  : $best_entry.score_time_ms
+        players_count         : $players_count
+        seller_name           : $seller.username
+        seller_profile_picture: $seller.profile_picture
+        seller_verified       : ($seller.moderation_status == null || $seller.moderation_status == "active")
+        ships_from_country    : $ships_from_country
+        status                : $status
+        condition             : $condition
+        category              : $category
+        created_at            : $f.created_at
       }
     }
   }
