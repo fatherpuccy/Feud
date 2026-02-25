@@ -109,7 +109,13 @@ query "feuds/marketplace" verb=GET {
         db.get user {
           field_name = "id"
           field_value = $f.user_id
-          output = ["id", "username", "profile_picture", "moderation_status", "country_of_residence"]
+          output = [
+            "id"
+            "username"
+            "profile_picture"
+            "moderation_status"
+            "country_of_residence"
+          ]
         } as $seller
       
         db.get game_library {

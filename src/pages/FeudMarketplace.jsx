@@ -547,7 +547,6 @@ function Card({ item, now, compact = false, copy }) {
           <div className="absolute bottom-3 right-3 rounded-full border border-black/10 bg-white/90 px-4 py-1.5 text-xs font-bold tracking-widest text-neutral-900">{clock(item.endTime, item.status, now, text.statusEnded)}</div>
         </div>
         <div className="space-y-3 p-4">
-          <div className="inline-flex rounded-full border border-black/10 bg-white/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-neutral-600">{item.game || text.skillGame}</div>
           <h3 className="line-clamp-2 text-lg font-medium leading-tight text-neutral-900">{item.title || text.untitledItem}</h3>
           {!compact && <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-black/10 bg-black/10"><div className="bg-white/90 p-3 text-center"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.buyAttempt}</div><div className="mt-1 text-sm font-semibold text-neutral-900">{formatMoney(item.buy, item.currency)}</div></div><div className="bg-white/90 p-3 text-center"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.estimatedItemValue}</div><div className="mt-1 text-sm font-semibold text-neutral-900">{item.value != null ? formatMoney(item.value, item.currency) : "--"}</div></div></div>}
           <div className="grid grid-cols-2 gap-2 text-xs"><div className="rounded-md border border-black/10 bg-white/70 px-3 py-2"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.bestCompletionTime}</div><div className="mt-1 font-semibold text-neutral-900">{bestTime(item.best)}</div></div><div className="rounded-md border border-black/10 bg-white/70 px-3 py-2"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.players}</div><div className="mt-1 font-semibold text-neutral-900">{item.players}</div></div></div>
@@ -734,18 +733,6 @@ export default function FeudMarketplace() {
   const heroBannerCount = HERO_BANNERS.length;
   const activeHeroBanner = HERO_BANNERS[heroSlideIndex] || HERO_BANNERS[0];
   const isBlankHeroSlide = Boolean(activeHeroBanner?.blank);
-  const goToHeroSlide = useCallback((targetIndex) => {
-    const safeLength = Math.max(1, HERO_BANNERS.length);
-    const normalized = ((targetIndex % safeLength) + safeLength) % safeLength;
-    setHeroSlideIndex(normalized);
-  }, []);
-  const goToPrevHeroSlide = useCallback(() => {
-    goToHeroSlide(heroSlideIndex - 1);
-  }, [goToHeroSlide, heroSlideIndex]);
-  const goToNextHeroSlide = useCallback(() => {
-    goToHeroSlide(heroSlideIndex + 1);
-  }, [goToHeroSlide, heroSlideIndex]);
-
   useEffect(() => {
     const id = setInterval(() => {
       if (!filterDropdownOpenRef.current) setNow(Date.now());
