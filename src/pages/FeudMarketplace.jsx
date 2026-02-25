@@ -40,17 +40,11 @@ const HERO_SLIDES = [
 const HERO_BANNERS = [
   {
     image: "/images/CF1.PNG",
-    baseClass: "bg-orange-600",
-    overlayClass: "from-orange-700/95 via-orange-600/90 to-orange-500/95",
-    verticalOverlayClass: "from-orange-500/80 via-orange-600/80 to-orange-800/90",
+    // Removing orange classes and using neutral/dark base for glow
+    baseClass: "", // Using orange-50 from parent container
+    overlayClass: "from-transparent via-transparent to-transparent", // Removed overlay
+    verticalOverlayClass: "from-transparent to-transparent",
     blank: false,
-  },
-  {
-    image: "",
-    baseClass: "bg-[#1b0a2f]",
-    overlayClass: "from-[#2a1140]/92 via-[#1f0c31]/94 to-[#140722]/96",
-    verticalOverlayClass: "from-[#30124a]/88 via-[#1f0b30]/92 to-[#11061d]/96",
-    blank: true,
   },
 ];
 const HERO_PRODUCT_SHOWCASE = [
@@ -101,6 +95,66 @@ const HERO_PRODUCT_SHOWCASE = [
     alt: "Smartwatch lineup product photo",
     cardClass: "right-0 bottom-[18px] h-[116px] w-[186px] rotate-[7deg] z-[14]",
     delay: 0.46,
+  },
+  {
+    src: "https://images.pexels.com/photos/4158/apple-iphone-smartphone-desk.jpg?auto=compress&cs=tinysrgb&w=800",
+    alt: "Apple workspace setup",
+    cardClass: "",
+    delay: 0,
+  },
+  {
+    src: "https://images.pexels.com/photos/34153/pexels-photo.jpg?auto=compress&cs=tinysrgb&w=800",
+    alt: "Mechanical keyboard",
+    cardClass: "",
+    delay: 0,
+  },
+  {
+    src: "https://images.pexels.com/photos/3584930/pexels-photo-3584930.jpeg?auto=compress&cs=tinysrgb&w=800",
+    alt: "DSLR Camera",
+    cardClass: "",
+    delay: 0,
+  },
+  {
+    src: "https://images.pexels.com/photos/788946/pexels-photo-788946.jpeg?auto=compress&cs=tinysrgb&w=800",
+    alt: "iPhone and AirPods",
+    cardClass: "",
+    delay: 0,
+  },
+  {
+    src: "https://images.pexels.com/photos/18105/pexels-photo.jpg?auto=compress&cs=tinysrgb&w=800",
+    alt: "Minimalist Apple desk",
+    cardClass: "",
+    delay: 0,
+  },
+  {
+    src: "https://images.pexels.com/photos/267394/pexels-photo-267394.jpeg?auto=compress&cs=tinysrgb&w=800",
+    alt: "White smartwatch",
+    cardClass: "",
+    delay: 0,
+  },
+  {
+    src: "https://images.pexels.com/photos/257904/pexels-photo-257904.jpeg?auto=compress&cs=tinysrgb&w=800",
+    alt: "Audio equipment",
+    cardClass: "",
+    delay: 0,
+  },
+  {
+    src: "https://images.pexels.com/photos/1117132/pexels-photo-1117132.jpeg?auto=compress&cs=tinysrgb&w=800",
+    alt: "Clapperboard film set",
+    cardClass: "",
+    delay: 0,
+  },
+  {
+    src: "https://images.pexels.com/photos/6791447/pexels-photo-6791447.jpeg?auto=compress&cs=tinysrgb&w=800",
+    alt: "Red iPhone",
+    cardClass: "",
+    delay: 0,
+  },
+  {
+    src: "https://images.pexels.com/photos/934062/pexels-photo-934062.jpeg?auto=compress&cs=tinysrgb&w=800",
+    alt: "Notebook and phone",
+    cardClass: "",
+    delay: 0,
   },
 ];
 const SORTS = [
@@ -1380,64 +1434,36 @@ export default function FeudMarketplace() {
         </header>
         <main className="w-full flex-1">
           <section className="w-full px-4 pb-8 pt-0 sm:px-6 lg:px-8">
-            <div className={`relative isolate -mx-4 overflow-hidden px-4 py-12 sm:-mx-6 sm:px-8 lg:-mx-8 ${activeHeroBanner.baseClass || "bg-orange-600"}`}>
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={`hero-banner-bg-${heroSlideIndex}`}
-                  initial={{ opacity: 0, scale: 1.05 }}
-                  animate={{ opacity: 1, scale: 1 }}
+            <div 
+              className={`relative isolate -mx-4 overflow-hidden sm:-mx-6 lg:-mx-8 ${activeHeroBanner.baseClass} bg-orange-300`}
+            >
+              <div className="relative px-4 py-12 sm:px-8 lg:px-8">
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={`hero-banner-bg-${heroSlideIndex}`}
+                      initial={{ opacity: 0, scale: 1.05 }}
+                      animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.98 }}
                   transition={{ duration: 0.6, ease: "easeInOut" }}
                   className="pointer-events-none absolute inset-0 z-0"
                   aria-hidden="true"
                 >
-                  {activeHeroBanner.image ? (
-                    <img src={activeHeroBanner.image} alt="" className="h-full w-full object-cover opacity-20 mix-blend-multiply" />
-                  ) : null}
-                  <div className={`absolute inset-0 bg-gradient-to-r ${activeHeroBanner.overlayClass}`} />
-                  <div className={`absolute inset-0 bg-gradient-to-b ${activeHeroBanner.verticalOverlayClass || "from-orange-500/80 via-orange-600/80 to-orange-800/90"}`} />
+                  {/* Overlay gradient only, removed vertical overlay to let glow show through better */}
+                   <div className={`absolute inset-0 bg-gradient-to-r ${activeHeroBanner.overlayClass}`} />
                 </motion.div>
               </AnimatePresence>
               <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: "easeOut" }} className="relative z-20 mx-auto max-w-6xl min-h-[260px] sm:min-h-[320px] lg:min-h-[360px]">
                 {isBlankHeroSlide ? (
                   <div className="flex h-[220px] flex-col justify-between sm:h-[280px] lg:h-[320px]">
-                    <div>
-                      <h2 className="max-w-[760px] text-left text-2xl font-black uppercase leading-[1] tracking-[0.04em] antialiased text-white sm:text-4xl lg:text-5xl font-['Bebas_Neue'] [text-shadow:0_1px_2px_rgba(0,0,0,0.2)]">
-                        Discover a unique way of shopping
-                      </h2>
+                    <div className={`absolute inset-0 bg-gradient-to-r ${activeHeroBanner.overlayClass}`} />
+                    <div className="relative z-10 px-4 py-12 sm:px-8 sm:py-16 lg:px-12 lg:py-20">
                       <p className="mt-3 max-w-[760px] text-left text-xl font-black uppercase leading-[1] tracking-[0.04em] text-white sm:text-2xl lg:text-3xl font-['Bebas_Neue'] [text-shadow:0_1px_2px_rgba(0,0,0,0.2)]">
                         FEUD is a platform that host skill-based game competition for players to win items of their choice
                       </p>
                     </div>
                     <div>
                       {heroBannerCount > 1 && (
-                        <div className="mt-7 flex items-center justify-start gap-2.5">
-                          <button
-                            type="button"
-                            onClick={goToPrevHeroSlide}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-black/25 text-white transition hover:bg-black/45"
-                            aria-label="Previous hero banner"
-                          >
-                            <ChevronLeft className="h-4 w-4" />
-                          </button>
-                          {HERO_BANNERS.map((_, idx) => (
-                            <button
-                              key={`hero-dot-${idx}`}
-                              type="button"
-                              onClick={() => goToHeroSlide(idx)}
-                              aria-label={`Go to hero banner ${idx + 1}`}
-                              className={`h-2 rounded-full transition-all ${idx === heroSlideIndex ? "w-7 bg-white" : "w-2 bg-white/45 hover:bg-white/70"}`}
-                            />
-                          ))}
-                          <button
-                            type="button"
-                            onClick={goToNextHeroSlide}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-black/25 text-white transition hover:bg-black/45"
-                            aria-label="Next hero banner"
-                          >
-                            <ChevronRight className="h-4 w-4" />
-                          </button>
-                        </div>
+                        <div className="mt-7 flex items-center justify-start gap-2.5" />
                       )}
                     </div>
                   </div>
@@ -1465,68 +1491,55 @@ export default function FeudMarketplace() {
                       </Link>
                     </div>
                     {heroBannerCount > 1 && (
-                      <div className="mt-7 flex items-center justify-start gap-2.5">
-                        <button
-                          type="button"
-                          onClick={goToPrevHeroSlide}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-black/25 text-white transition hover:bg-black/45"
-                          aria-label="Previous hero banner"
-                        >
-                          <ChevronLeft className="h-4 w-4" />
-                        </button>
-                        {HERO_BANNERS.map((_, idx) => (
-                          <button
-                            key={`hero-dot-${idx}`}
-                            type="button"
-                            onClick={() => goToHeroSlide(idx)}
-                            aria-label={`Go to hero banner ${idx + 1}`}
-                            className={`h-2 rounded-full transition-all ${idx === heroSlideIndex ? "w-7 bg-white" : "w-2 bg-white/45 hover:bg-white/70"}`}
-                          />
-                        ))}
-                        <button
-                          type="button"
-                          onClick={goToNextHeroSlide}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-black/25 text-white transition hover:bg-black/45"
-                          aria-label="Next hero banner"
-                        >
-                          <ChevronRight className="h-4 w-4" />
-                        </button>
-                      </div>
+                      <div className="mt-7 flex items-center justify-start gap-2.5" />
                     )}
                   </div>
-                  <div className="relative hidden lg:block">
-                    <div className="relative ml-auto h-[350px] w-full max-w-[530px]">
-                      <div className="absolute left-16 top-9 h-36 w-36 rounded-full bg-white/25 blur-2xl" />
-                      <div className="absolute right-12 top-14 h-28 w-28 rounded-full bg-black/20 blur-2xl" />
-                      <div className="absolute right-6 top-0 rounded-full border border-white/40 bg-black/45 px-4 py-1 text-[11px] font-black uppercase tracking-[0.18em] text-white">
-                        Hot Picks
-                      </div>
-                      {HERO_PRODUCT_SHOWCASE.map((product, index) => (
-                        <motion.figure
-                          key={product.src}
-                          initial={{ opacity: 0, y: 16, scale: 0.96 }}
-                          animate={{ opacity: 1, y: [0, -6, 0, 4, 0], scale: 1 }}
-                          transition={{
-                            opacity: { duration: 0.4, ease: "easeOut", delay: product.delay },
-                            scale: { duration: 0.4, ease: "easeOut", delay: product.delay },
-                            y: {
-                              duration: 5 + (index % 3) * 0.6,
-                              delay: product.delay,
-                              ease: "easeInOut",
-                              repeat: Infinity,
-                              repeatType: "loop",
-                            },
-                          }}
-                          className={`absolute overflow-hidden rounded-3xl shadow-[0_16px_30px_rgba(0,0,0,0.35)] ${product.cardClass}`}
-                        >
-                          <img src={product.src} alt={product.alt} className="h-full w-full object-cover" loading="lazy" />
-                        </motion.figure>
-                      ))}
+                   <div className="relative hidden h-[500px] w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)] lg:block">
+                    <div className="absolute inset-0 flex flex-col justify-center gap-6 opacity-100 mix-blend-normal">
+                      {/* Row 1: Left - Standard order */}
+                      <motion.div
+                        className="flex w-max gap-6"
+                        animate={{ x: [0, -2500] }}
+                        transition={{ repeat: Infinity, duration: 60, ease: "linear" }}
+                      >
+                        {[...HERO_PRODUCT_SHOWCASE, ...HERO_PRODUCT_SHOWCASE, ...HERO_PRODUCT_SHOWCASE].map((item, i) => (
+                          <div key={`r1-${i}`} className="h-32 w-52 shrink-0 overflow-hidden rounded-xl bg-white shadow-lg">
+                            <img src={item.src} className="h-full w-full object-cover" alt={item.alt} />
+                          </div>
+                        ))}
+                      </motion.div>
+
+                      {/* Row 2: Right - Reversed order */}
+                      <motion.div
+                        className="flex w-max gap-6"
+                        animate={{ x: [-2500, 0] }}
+                        transition={{ repeat: Infinity, duration: 65, ease: "linear" }}
+                      >
+                        {[...HERO_PRODUCT_SHOWCASE].reverse().concat([...HERO_PRODUCT_SHOWCASE].reverse()).concat([...HERO_PRODUCT_SHOWCASE].reverse()).map((item, i) => (
+                          <div key={`r2-${i}`} className="h-32 w-52 shrink-0 overflow-hidden rounded-xl bg-white shadow-lg">
+                            <img src={item.src} className="h-full w-full object-cover" alt={item.alt} />
+                          </div>
+                        ))}
+                      </motion.div>
+
+                      {/* Row 3: Left - Shifted order to offset from Row 1 */}
+                      <motion.div
+                        className="flex w-max gap-6"
+                        animate={{ x: [0, -2500] }}
+                        transition={{ repeat: Infinity, duration: 55, ease: "linear" }}
+                      >
+                         {[...HERO_PRODUCT_SHOWCASE.slice(9), ...HERO_PRODUCT_SHOWCASE.slice(0, 9), ...HERO_PRODUCT_SHOWCASE.slice(9), ...HERO_PRODUCT_SHOWCASE.slice(0, 9), ...HERO_PRODUCT_SHOWCASE.slice(9), ...HERO_PRODUCT_SHOWCASE.slice(0, 9)].map((item, i) => (
+                          <div key={`r3-${i}`} className="h-32 w-52 shrink-0 overflow-hidden rounded-xl bg-white shadow-lg">
+                            <img src={item.src} className="h-full w-full object-cover" alt={item.alt} />
+                          </div>
+                        ))}
+                      </motion.div>
                     </div>
                   </div>
-                </div>
+                  </div>
                 )}
               </motion.div>
+            </div>
             </div>
             <div className="mt-8 rounded-sm border border-black/10 bg-white/85 p-5 shadow-sm backdrop-blur-sm sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
