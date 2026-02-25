@@ -117,7 +117,25 @@ function "feud/build_marketplace_item" {
     }
 
     var $end_ms {
-      value = $f.end_time|to_ms
+      value = null
+    }
+
+    try_catch {
+      try {
+        conditional {
+          if ($f.end_time != null && $f.end_time != "") {
+            var.update $end_ms {
+              value = $f.end_time|to_ms
+            }
+          }
+        }
+      }
+    
+      catch {
+        var.update $end_ms {
+          value = null
+        }
+      }
     }
 
     conditional {
@@ -136,7 +154,7 @@ function "feud/build_marketplace_item" {
       }
     }
 
-    var $response {
+    var $marketplace_item_response {
       value = {
         id                  : $f.id
         title               : $f.title
@@ -159,5 +177,5 @@ function "feud/build_marketplace_item" {
     }
   }
 
-  response = $response
+  response = $marketplace_item_response
 }

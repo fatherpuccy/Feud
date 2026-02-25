@@ -839,8 +839,16 @@ export default function FeudMarketplace() {
   useEffect(() => { if (!activity) return; const id = setTimeout(() => setActivity(""), 4200); return () => clearTimeout(id); }, [activity]);
 
   const loadPool = useCallback(async () => {
-    const res = await feudGetList({ status: "active", page: 1, per_page: 300 });
-    return (Array.isArray(res) ? res : res?.items ?? []).map(toItem).filter(Boolean);
+    const perPage = 100;
+    const maxPages = 3;
+    const rows = [];
+    for (let currentPage = 1; currentPage <= maxPages; currentPage += 1) {
+      const res = await feudGetList({ status: "active", page: currentPage, per_page: perPage });
+      const batch = Array.isArray(res) ? res : res?.items ?? [];
+      rows.push(...batch);
+      if (batch.length < perPage) break;
+    }
+    return rows.map(toItem).filter(Boolean);
   }, []);
 
   const params = useMemo(() => ({
