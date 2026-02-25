@@ -167,13 +167,21 @@ const SORTS = [
 ];
 const LANGUAGE_OPTIONS = [
   { value: "en", label: "English" },
-  { value: "fr", label: "Francais" },
-  { value: "es", label: "Espanol" },
+  { value: "fr", label: "Français" },
+  { value: "es", label: "Español" },
+  { value: "pt", label: "Português" },
+  { value: "de", label: "Deutsch" },
+  { value: "it", label: "Italiano" },
+  { value: "ja", label: "日本語" },
 ];
 const DESKTOP_LANGUAGE_LABELS = {
   en: "EN",
-  fr: "PR",
+  fr: "FR",
   es: "ES",
+  pt: "PT",
+  de: "DE",
+  it: "IT",
+  ja: "JP",
 };
 const MARKETPLACE_LANGUAGE_KEY = "feud_marketplace_language";
 const MARKETPLACE_TEXT = {
@@ -260,168 +268,496 @@ const MARKETPLACE_TEXT = {
     newBestTimeForItem: "{title}: New best time achieved!",
   },
   fr: {
-    headerWords: ["Inscription", "concourir", "gagner"],
+    headerWords: ["S'inscrire", "Concourir", "Gagner"],
     languageAria: "Choisir la langue",
     searchPlaceholder: "Rechercher un article pour concourir...",
     searchButton: "Rechercher",
     heroTitle: "Jouez vite. Gagnez gros.",
     heroSubtitle: "Le meilleur temps remporte le prix.",
     browseFeuds: "Entrer en Feud",
-    createFeud: "Creer un Feud",
+    createFeud: "Créer un Feud",
     trendingWeekTitle: "Tendance cette semaine",
     trendingWeekSubtitle: "Top 10 des feuds par inscriptions cette semaine.",
     trendingWeekTracked: "{count} suivis cette semaine",
     trendingWeekEmpty: "Aucun feud en tendance pour cette semaine.",
     trendingRegistrations: "Inscriptions",
     howFeudWorksTitle: "Comment Feud fonctionne",
-    howFeudWorksSubtitle: "Chaque resultat depend de la competence et d un temps valide.",
+    howFeudWorksSubtitle: "Chaque résultat dépend de la compétence et d'un temps valide.",
     stepBuyAttempt: "Achetez une tentative",
-    stepCompeteSkill: "Participez a un jeu base sur la competence",
-    stepBestTimeWins: "Le meilleur temps valide gagne l article",
-    snapshotTitle: "Votre resume Marketplace",
-    walletBalance: "Solde du wallet",
+    stepCompeteSkill: "Participez à un jeu basé sur la compétence",
+    stepBestTimeWins: "Le meilleur temps valide gagne l'article",
+    snapshotTitle: "Votre résumé Marketplace",
+    walletBalance: "Solde du portefeuille",
     attemptsAvailable: "Tentatives disponibles",
     ongoingFeuds: "Feuds en cours",
     watchlist: "Liste de suivi",
     loadingSections: "Chargement des sections marketplace...",
-    sectionEndingSoon: "Se termine bientot",
+    sectionEndingSoon: "Se termine bientôt",
     sectionNewlyCreated: "Nouveaux",
-    sectionMostCompetitive: "Plus competitif",
+    sectionMostCompetitive: "Plus compétitif",
     sectionHighValueItems: "Articles de grande valeur",
-    sectionLowBuyAttemptCost: "Tentatives au plus bas cout",
-    sectionByGameType: "Par type de jeu: {game}",
-    sectionShipsFromCountry: "Expedie depuis votre pays",
-    skillGame: "Jeu de competence",
-    sortEndingSoon: "Se termine bientot",
+    sectionLowBuyAttemptCost: "Tentatives au plus bas coût",
+    sectionByGameType: "Par type de jeu : {game}",
+    sectionShipsFromCountry: "Expédié depuis votre pays",
+    skillGame: "Jeu de compétence",
+    sortEndingSoon: "Se termine bientôt",
     sortMostPlayers: "Plus de joueurs",
-    sortHighestItemValue: "Valeur la plus elevee",
-    sortLowestBuyAttemptPrice: "Tentative la moins chere",
-    sortNewest: "Plus recent",
+    sortHighestItemValue: "Valeur la plus élevée",
+    sortLowestBuyAttemptPrice: "Tentative la moins chère",
+    sortNewest: "Plus récent",
     sortTrending: "Tendance",
     filters: "Filtres",
-    reset: "Reinitialiser",
-    category: "Categorie",
-    minBuyAttempt: "Tentative min",
-    maxBuyAttempt: "Tentative max",
+    reset: "Réinitialiser",
+    category: "Catégorie",
+    minBuyAttempt: "Tentative min.",
+    maxBuyAttempt: "Tentative max.",
     timeLeft: "Temps restant",
     under1Hour: "Moins de 1 heure",
     under24Hours: "Moins de 24 heures",
     sellerRating: "Note du vendeur",
-    minPlayers: "Min joueurs",
-    maxPlayers: "Max joueurs",
-    minItemValue: "Valeur min",
-    maxItemValue: "Valeur max",
-    shipsFromCountry: "Pays d expedition",
-    condition: "Etat",
+    minPlayers: "Min. joueurs",
+    maxPlayers: "Max. joueurs",
+    minItemValue: "Valeur min.",
+    maxItemValue: "Valeur max.",
+    shipsFromCountry: "Pays d'expédition",
+    condition: "État",
     gameType: "Type de jeu",
     loading: "Chargement...",
-    results: "{count} resultats",
+    results: "{count} résultats",
     sort: "Tri",
-    noFeudsMatch: "Aucun feud ne correspond a ces filtres.",
-    noFeudsHint: "Essayez une recherche plus large ou reinitialisez les filtres.",
-    prev: "Prec",
-    next: "Suiv",
+    noFeudsMatch: "Aucun feud ne correspond à ces filtres.",
+    noFeudsHint: "Essayez une recherche plus large ou réinitialisez les filtres.",
+    prev: "Préc.",
+    next: "Suiv.",
     pageOf: "Page {page} sur {total}",
     untitledItem: "Article sans titre",
     sellerFallback: "vendeur",
-    noImage: "Pas d image",
+    noImage: "Pas d'image",
     statusLive: "Live",
-    statusCancelled: "Annule",
-    statusEnded: "Termine",
+    statusCancelled: "Annulé",
+    statusEnded: "Terminé",
     hot: "Hot",
-    buyAttempt: "Achat tentative",
-    estimatedItemValue: "Valeur estimee",
+    buyAttempt: "Tentative",
+    estimatedItemValue: "Valeur estimée",
     bestCompletionTime: "Meilleur temps",
     players: "Joueurs",
-    verifiedSeller: "Vendeur verifie",
-    shipsFrom: "Expedie de",
+    verifiedSeller: "Vendeur vérifié",
+    shipsFrom: "Expédié de",
     notAvailable: "N/A",
-    conditionNA: "Etat N/A",
-    shippingNote: "FEUD facilite le jeu. Le vendeur gere l expedition.",
+    conditionNA: "État N/A",
+    shippingNote: "FEUD facilite le jeu. Le vendeur gère l'expédition.",
     newBestTime: "Nouveau meilleur temps !",
-    newBestTimeForItem: "{title}: Nouveau meilleur temps !",
+    newBestTimeForItem: "{title} : Nouveau meilleur temps !",
   },
   es: {
-    headerWords: ["Registrate", "compite", "gana"],
+    headerWords: ["Regístrate", "Compite", "Gana"],
     languageAria: "Elegir idioma",
-    searchPlaceholder: "Busca un articulo para competir...",
+    searchPlaceholder: "Busca un artículo para competir...",
     searchButton: "Buscar",
-    heroTitle: "Juega rapido. Gana en grande.",
-    heroSubtitle: "El tiempo mas rapido gana el premio.",
+    heroTitle: "Juega rápido. Gana en grande.",
+    heroSubtitle: "El tiempo más rápido gana el premio.",
     browseFeuds: "Entrar al Feud",
     createFeud: "Crear Feud",
     trendingWeekTitle: "Tendencia de la semana",
     trendingWeekSubtitle: "Top 10 feuds por registros esta semana.",
     trendingWeekTracked: "{count} en seguimiento esta semana",
-    trendingWeekEmpty: "Todavia no hay feuds en tendencia esta semana.",
+    trendingWeekEmpty: "Todavía no hay feuds en tendencia esta semana.",
     trendingRegistrations: "Registros",
-    howFeudWorksTitle: "Como funciona Feud",
-    howFeudWorksSubtitle: "Cada resultado depende de habilidad y tiempo valido.",
+    howFeudWorksTitle: "¿Cómo funciona Feud?",
+    howFeudWorksSubtitle: "Cada resultado depende de habilidad y tiempo válido.",
     stepBuyAttempt: "Compra un intento",
     stepCompeteSkill: "Compite en un juego basado en habilidad",
-    stepBestTimeWins: "El mejor tiempo valido gana el articulo",
+    stepBestTimeWins: "El mejor tiempo válido gana el artículo",
     snapshotTitle: "Tu resumen del Marketplace",
-    walletBalance: "Saldo de wallet",
+    walletBalance: "Saldo de cartera",
     attemptsAvailable: "Intentos disponibles",
     ongoingFeuds: "Feuds en curso",
     watchlist: "Lista de seguimiento",
     loadingSections: "Cargando secciones del marketplace...",
     sectionEndingSoon: "Termina pronto",
-    sectionNewlyCreated: "Recien creados",
-    sectionMostCompetitive: "Mas competitivo",
-    sectionHighValueItems: "Articulos de alto valor",
+    sectionNewlyCreated: "Recién creados",
+    sectionMostCompetitive: "Más competitivo",
+    sectionHighValueItems: "Artículos de alto valor",
     sectionLowBuyAttemptCost: "Bajo costo por intento",
     sectionByGameType: "Por tipo de juego: {game}",
-    sectionShipsFromCountry: "Envia desde tu pais",
+    sectionShipsFromCountry: "Envía desde tu país",
     skillGame: "Juego de habilidad",
     sortEndingSoon: "Termina pronto",
-    sortMostPlayers: "Mas jugadores",
-    sortHighestItemValue: "Mayor valor del articulo",
+    sortMostPlayers: "Más jugadores",
+    sortHighestItemValue: "Mayor valor del artículo",
     sortLowestBuyAttemptPrice: "Menor precio de intento",
-    sortNewest: "Mas reciente",
+    sortNewest: "Más reciente",
     sortTrending: "Tendencia",
     filters: "Filtros",
     reset: "Reiniciar",
-    category: "Categoria",
-    minBuyAttempt: "Intento minimo",
-    maxBuyAttempt: "Intento maximo",
+    category: "Categoría",
+    minBuyAttempt: "Intento mínimo",
+    maxBuyAttempt: "Intento máximo",
     timeLeft: "Tiempo restante",
     under1Hour: "Menos de 1 hora",
     under24Hours: "Menos de 24 horas",
-    sellerRating: "Calificacion del vendedor",
-    minPlayers: "Min jugadores",
-    maxPlayers: "Max jugadores",
-    minItemValue: "Valor minimo",
-    maxItemValue: "Valor maximo",
-    shipsFromCountry: "Envia desde pais",
-    condition: "Condicion",
+    sellerRating: "Calificación del vendedor",
+    minPlayers: "Mín. jugadores",
+    maxPlayers: "Máx. jugadores",
+    minItemValue: "Valor mínimo",
+    maxItemValue: "Valor máximo",
+    shipsFromCountry: "Envía desde país",
+    condition: "Condición",
     gameType: "Tipo de juego",
     loading: "Cargando...",
     results: "{count} resultados",
     sort: "Ordenar",
     noFeudsMatch: "No hay feuds que coincidan con estos filtros.",
-    noFeudsHint: "Prueba una busqueda mas amplia o reinicia los filtros.",
-    prev: "Ant",
-    next: "Sig",
-    pageOf: "Pagina {page} de {total}",
-    untitledItem: "Articulo sin titulo",
+    noFeudsHint: "Prueba una búsqueda más amplia o reinicia los filtros.",
+    prev: "Ant.",
+    next: "Sig.",
+    pageOf: "Página {page} de {total}",
+    untitledItem: "Artículo sin título",
     sellerFallback: "vendedor",
     noImage: "Sin imagen",
-    statusLive: "Live",
+    statusLive: "En vivo",
     statusCancelled: "Cancelado",
     statusEnded: "Finalizado",
     hot: "Hot",
-    buyAttempt: "Compra intento",
+    buyAttempt: "Comprar intento",
     estimatedItemValue: "Valor estimado",
     bestCompletionTime: "Mejor tiempo",
     players: "Jugadores",
     verifiedSeller: "Vendedor verificado",
-    shipsFrom: "Envia desde",
+    shipsFrom: "Envía desde",
+    notAvailable: "N/D",
+    conditionNA: "Condición N/D",
+    shippingNote: "FEUD facilita el juego. El vendedor gestiona el envío.",
+    newBestTime: "¡Nuevo mejor tiempo!",
+    newBestTimeForItem: "{title}: ¡Nuevo mejor tiempo!",
+  },
+  pt: {
+    headerWords: ["Cadastre-se", "Compita", "Ganhe"],
+    languageAria: "Escolher idioma",
+    searchPlaceholder: "Busque um item para competir...",
+    searchButton: "Buscar",
+    heroTitle: "Jogue rápido. Ganhe muito.",
+    heroSubtitle: "O melhor tempo leva o prêmio.",
+    browseFeuds: "Entrar no Feud",
+    createFeud: "Criar um Feud",
+    trendingWeekTitle: "Em alta esta semana",
+    trendingWeekSubtitle: "Top 10 feuds por inscrições esta semana.",
+    trendingWeekTracked: "{count} monitorados esta semana",
+    trendingWeekEmpty: "Nenhum feud em alta esta semana.",
+    trendingRegistrations: "Inscrições",
+    howFeudWorksTitle: "Como o Feud funciona",
+    howFeudWorksSubtitle: "Cada resultado depende de habilidade e tempo válido.",
+    stepBuyAttempt: "Compre uma tentativa",
+    stepCompeteSkill: "Compita em um jogo baseado em habilidade",
+    stepBestTimeWins: "O melhor tempo válido ganha o item",
+    snapshotTitle: "Seu resumo do Marketplace",
+    walletBalance: "Saldo da carteira",
+    attemptsAvailable: "Tentativas disponíveis",
+    ongoingFeuds: "Feuds em andamento",
+    watchlist: "Lista de observação",
+    loadingSections: "Carregando seções do marketplace...",
+    sectionEndingSoon: "Encerrando em breve",
+    sectionNewlyCreated: "Recém-criados",
+    sectionMostCompetitive: "Mais competitivos",
+    sectionHighValueItems: "Itens de alto valor",
+    sectionLowBuyAttemptCost: "Baixo custo de tentativa",
+    sectionByGameType: "Por tipo de jogo: {game}",
+    sectionShipsFromCountry: "Enviado do seu país",
+    skillGame: "Jogo de habilidade",
+    sortEndingSoon: "Encerrando em breve",
+    sortMostPlayers: "Mais jogadores",
+    sortHighestItemValue: "Maior valor do item",
+    sortLowestBuyAttemptPrice: "Menor preço de tentativa",
+    sortNewest: "Mais recente",
+    sortTrending: "Em alta",
+    filters: "Filtros",
+    reset: "Redefinir",
+    category: "Categoria",
+    minBuyAttempt: "Tentativa mín.",
+    maxBuyAttempt: "Tentativa máx.",
+    timeLeft: "Tempo restante",
+    under1Hour: "Menos de 1 hora",
+    under24Hours: "Menos de 24 horas",
+    sellerRating: "Avaliação do vendedor",
+    minPlayers: "Mín. jogadores",
+    maxPlayers: "Máx. jogadores",
+    minItemValue: "Valor mínimo",
+    maxItemValue: "Valor máximo",
+    shipsFromCountry: "Enviado de",
+    condition: "Condição",
+    gameType: "Tipo de jogo",
+    loading: "Carregando...",
+    results: "{count} resultados",
+    sort: "Ordenar",
+    noFeudsMatch: "Nenhum feud corresponde a estes filtros.",
+    noFeudsHint: "Tente uma busca mais ampla ou redefina os filtros.",
+    prev: "Ant.",
+    next: "Próx.",
+    pageOf: "Página {page} de {total}",
+    untitledItem: "Item sem título",
+    sellerFallback: "vendedor",
+    noImage: "Sem imagem",
+    statusLive: "Ao vivo",
+    statusCancelled: "Cancelado",
+    statusEnded: "Encerrado",
+    hot: "Hot",
+    buyAttempt: "Comprar tentativa",
+    estimatedItemValue: "Valor estimado",
+    bestCompletionTime: "Melhor tempo",
+    players: "Jogadores",
+    verifiedSeller: "Vendedor verificado",
+    shipsFrom: "Enviado de",
+    notAvailable: "N/D",
+    conditionNA: "Condição N/D",
+    shippingNote: "O FEUD facilita o jogo. O vendedor cuida do envio.",
+    newBestTime: "Novo melhor tempo!",
+    newBestTimeForItem: "{title}: Novo melhor tempo!",
+  },
+  de: {
+    headerWords: ["Registrieren", "Antreten", "Gewinnen"],
+    languageAria: "Sprache wählen",
+    searchPlaceholder: "Artikel zum Mitspielen suchen...",
+    searchButton: "Suchen",
+    heroTitle: "Schnell spielen. Groß gewinnen.",
+    heroSubtitle: "Die beste Zeit gewinnt den Preis.",
+    browseFeuds: "Feud betreten",
+    createFeud: "Feud erstellen",
+    trendingWeekTitle: "Diese Woche im Trend",
+    trendingWeekSubtitle: "Top 10 Feuds nach Anmeldungen diese Woche.",
+    trendingWeekTracked: "{count} diese Woche verfolgt",
+    trendingWeekEmpty: "Noch keine Trends diese Woche.",
+    trendingRegistrations: "Anmeldungen",
+    howFeudWorksTitle: "Wie Feud funktioniert",
+    howFeudWorksSubtitle: "Jedes Ergebnis basiert auf Fähigkeiten und gültiger Zeit.",
+    stepBuyAttempt: "Versuch kaufen",
+    stepCompeteSkill: "In einem fähigkeitsbasierten Spiel antreten",
+    stepBestTimeWins: "Die beste gültige Zeit gewinnt den Artikel",
+    snapshotTitle: "Ihre Marktplatz-Übersicht",
+    walletBalance: "Kontostand",
+    attemptsAvailable: "Verfügbare Versuche",
+    ongoingFeuds: "Laufende Feuds",
+    watchlist: "Beobachtungsliste",
+    loadingSections: "Marktplatz-Bereiche werden geladen...",
+    sectionEndingSoon: "Endet bald",
+    sectionNewlyCreated: "Neu erstellt",
+    sectionMostCompetitive: "Am wettbewerbsfähigsten",
+    sectionHighValueItems: "Hochwertige Artikel",
+    sectionLowBuyAttemptCost: "Günstige Versuche",
+    sectionByGameType: "Nach Spieltyp: {game}",
+    sectionShipsFromCountry: "Versand aus Ihrem Land",
+    skillGame: "Geschicklichkeitsspiel",
+    sortEndingSoon: "Endet bald",
+    sortMostPlayers: "Meiste Spieler",
+    sortHighestItemValue: "Höchster Artikelwert",
+    sortLowestBuyAttemptPrice: "Günstigster Versuchspreis",
+    sortNewest: "Neueste",
+    sortTrending: "Im Trend",
+    filters: "Filter",
+    reset: "Zurücksetzen",
+    category: "Kategorie",
+    minBuyAttempt: "Min. Versuch",
+    maxBuyAttempt: "Max. Versuch",
+    timeLeft: "Verbleibende Zeit",
+    under1Hour: "Unter 1 Stunde",
+    under24Hours: "Unter 24 Stunden",
+    sellerRating: "Verkäuferbewertung",
+    minPlayers: "Min. Spieler",
+    maxPlayers: "Max. Spieler",
+    minItemValue: "Min. Artikelwert",
+    maxItemValue: "Max. Artikelwert",
+    shipsFromCountry: "Versandland",
+    condition: "Zustand",
+    gameType: "Spieltyp",
+    loading: "Wird geladen...",
+    results: "{count} Ergebnisse",
+    sort: "Sortieren",
+    noFeudsMatch: "Keine Feuds entsprechen diesen Filtern.",
+    noFeudsHint: "Versuche eine breitere Suche oder setze die Filter zurück.",
+    prev: "Zurück",
+    next: "Weiter",
+    pageOf: "Seite {page} von {total}",
+    untitledItem: "Artikel ohne Titel",
+    sellerFallback: "Verkäufer",
+    noImage: "Kein Bild",
+    statusLive: "Live",
+    statusCancelled: "Abgebrochen",
+    statusEnded: "Beendet",
+    hot: "Hot",
+    buyAttempt: "Versuch kaufen",
+    estimatedItemValue: "Geschätzter Wert",
+    bestCompletionTime: "Beste Zeit",
+    players: "Spieler",
+    verifiedSeller: "Verifizierter Verkäufer",
+    shipsFrom: "Versand aus",
+    notAvailable: "N/V",
+    conditionNA: "Zustand N/V",
+    shippingNote: "FEUD ermöglicht das Spiel. Der Verkäufer übernimmt den Versand.",
+    newBestTime: "Neue Bestzeit!",
+    newBestTimeForItem: "{title}: Neue Bestzeit!",
+  },
+  it: {
+    headerWords: ["Registrati", "Gareggia", "Vinci"],
+    languageAria: "Scegli la lingua",
+    searchPlaceholder: "Cerca un articolo per gareggiare...",
+    searchButton: "Cerca",
+    heroTitle: "Gioca veloce. Vinci in grande.",
+    heroSubtitle: "Il tempo migliore vince il premio.",
+    browseFeuds: "Entra nel Feud",
+    createFeud: "Crea un Feud",
+    trendingWeekTitle: "In tendenza questa settimana",
+    trendingWeekSubtitle: "Top 10 feuds per iscrizioni questa settimana.",
+    trendingWeekTracked: "{count} monitorati questa settimana",
+    trendingWeekEmpty: "Nessun feud in tendenza questa settimana.",
+    trendingRegistrations: "Iscrizioni",
+    howFeudWorksTitle: "Come funziona Feud",
+    howFeudWorksSubtitle: "Ogni risultato si basa su abilità e tempo valido.",
+    stepBuyAttempt: "Acquista un tentativo",
+    stepCompeteSkill: "Gareggia in un gioco basato sull'abilità",
+    stepBestTimeWins: "Il miglior tempo valido vince l'articolo",
+    snapshotTitle: "Il tuo riepilogo del Marketplace",
+    walletBalance: "Saldo portafoglio",
+    attemptsAvailable: "Tentativi disponibili",
+    ongoingFeuds: "Feuds in corso",
+    watchlist: "Lista d'osservazione",
+    loadingSections: "Caricamento sezioni marketplace...",
+    sectionEndingSoon: "In scadenza",
+    sectionNewlyCreated: "Appena creati",
+    sectionMostCompetitive: "Più competitivi",
+    sectionHighValueItems: "Articoli di alto valore",
+    sectionLowBuyAttemptCost: "Basso costo per tentativo",
+    sectionByGameType: "Per tipo di gioco: {game}",
+    sectionShipsFromCountry: "Spedito dal tuo paese",
+    skillGame: "Gioco di abilità",
+    sortEndingSoon: "In scadenza",
+    sortMostPlayers: "Più giocatori",
+    sortHighestItemValue: "Valore più alto",
+    sortLowestBuyAttemptPrice: "Prezzo tentativo più basso",
+    sortNewest: "Più recenti",
+    sortTrending: "In tendenza",
+    filters: "Filtri",
+    reset: "Reimposta",
+    category: "Categoria",
+    minBuyAttempt: "Tentativo min.",
+    maxBuyAttempt: "Tentativo max.",
+    timeLeft: "Tempo rimasto",
+    under1Hour: "Meno di 1 ora",
+    under24Hours: "Meno di 24 ore",
+    sellerRating: "Valutazione venditore",
+    minPlayers: "Min. giocatori",
+    maxPlayers: "Max. giocatori",
+    minItemValue: "Valore minimo",
+    maxItemValue: "Valore massimo",
+    shipsFromCountry: "Spedito da paese",
+    condition: "Condizione",
+    gameType: "Tipo di gioco",
+    loading: "Caricamento...",
+    results: "{count} risultati",
+    sort: "Ordina",
+    noFeudsMatch: "Nessun feud corrisponde a questi filtri.",
+    noFeudsHint: "Prova una ricerca più ampia o reimposta i filtri.",
+    prev: "Prec.",
+    next: "Succ.",
+    pageOf: "Pagina {page} di {total}",
+    untitledItem: "Articolo senza titolo",
+    sellerFallback: "venditore",
+    noImage: "Nessuna immagine",
+    statusLive: "Live",
+    statusCancelled: "Annullato",
+    statusEnded: "Terminato",
+    hot: "Hot",
+    buyAttempt: "Acquista tentativo",
+    estimatedItemValue: "Valore stimato",
+    bestCompletionTime: "Tempo migliore",
+    players: "Giocatori",
+    verifiedSeller: "Venditore verificato",
+    shipsFrom: "Spedito da",
+    notAvailable: "N/D",
+    conditionNA: "Condizione N/D",
+    shippingNote: "FEUD facilita il gioco. Il venditore gestisce la spedizione.",
+    newBestTime: "Nuovo record!",
+    newBestTimeForItem: "{title}: Nuovo record!",
+  },
+  ja: {
+    headerWords: ["登録する", "競争する", "勝つ"],
+    languageAria: "言語を選択",
+    searchPlaceholder: "競争するアイテムを検索...",
+    searchButton: "検索",
+    heroTitle: "素早くプレイ。大きく勝つ。",
+    heroSubtitle: "最速のタイムが賞品を獲得します。",
+    browseFeuds: "Feudに参加",
+    createFeud: "Feudを作成",
+    trendingWeekTitle: "今週のトレンド",
+    trendingWeekSubtitle: "今週の登録数トップ10 Feudリスト。",
+    trendingWeekTracked: "今週{count}件追跡中",
+    trendingWeekEmpty: "今週のトレンドはまだありません。",
+    trendingRegistrations: "登録数",
+    howFeudWorksTitle: "Feudの仕組み",
+    howFeudWorksSubtitle: "すべての結果はスキルと有効な完了時間に基づきます。",
+    stepBuyAttempt: "挑戦を購入する",
+    stepCompeteSkill: "スキルベースのゲームで競争する",
+    stepBestTimeWins: "最速の有効タイムがアイテムを獲得",
+    snapshotTitle: "マーケットプレイスの概要",
+    walletBalance: "ウォレット残高",
+    attemptsAvailable: "利用可能な挑戦数",
+    ongoingFeuds: "進行中のFeud",
+    watchlist: "ウォッチリスト",
+    loadingSections: "セクションを読み込み中...",
+    sectionEndingSoon: "もうすぐ終了",
+    sectionNewlyCreated: "新着",
+    sectionMostCompetitive: "最も競争が激しい",
+    sectionHighValueItems: "高価値アイテム",
+    sectionLowBuyAttemptCost: "低コスト挑戦",
+    sectionByGameType: "ゲームタイプ別: {game}",
+    sectionShipsFromCountry: "あなたの国から発送",
+    skillGame: "スキルゲーム",
+    sortEndingSoon: "もうすぐ終了",
+    sortMostPlayers: "参加者数",
+    sortHighestItemValue: "アイテム価値（高順）",
+    sortLowestBuyAttemptPrice: "挑戦価格（安順）",
+    sortNewest: "新着順",
+    sortTrending: "トレンド",
+    filters: "フィルター",
+    reset: "リセット",
+    category: "カテゴリ",
+    minBuyAttempt: "最低挑戦価格",
+    maxBuyAttempt: "最高挑戦価格",
+    timeLeft: "残り時間",
+    under1Hour: "1時間未満",
+    under24Hours: "24時間未満",
+    sellerRating: "販売者評価",
+    minPlayers: "最小参加者数",
+    maxPlayers: "最大参加者数",
+    minItemValue: "最低アイテム価値",
+    maxItemValue: "最高アイテム価値",
+    shipsFromCountry: "発送元の国",
+    condition: "状態",
+    gameType: "ゲームタイプ",
+    loading: "読み込み中...",
+    results: "{count}件の結果",
+    sort: "並び替え",
+    noFeudsMatch: "条件に一致するFeudがありません。",
+    noFeudsHint: "検索範囲を広げるか、フィルターをリセットしてください。",
+    prev: "前へ",
+    next: "次へ",
+    pageOf: "{page} / {total} ページ",
+    untitledItem: "タイトルなし",
+    sellerFallback: "販売者",
+    noImage: "画像なし",
+    statusLive: "ライブ",
+    statusCancelled: "キャンセル済み",
+    statusEnded: "終了",
+    hot: "Hot",
+    buyAttempt: "挑戦を購入",
+    estimatedItemValue: "推定価値",
+    bestCompletionTime: "最速タイム",
+    players: "プレイヤー",
+    verifiedSeller: "認証済み販売者",
+    shipsFrom: "発送元",
     notAvailable: "N/A",
-    conditionNA: "Condicion N/A",
-    shippingNote: "FEUD facilita el juego. El vendedor gestiona el envio.",
-    newBestTime: "Nuevo mejor tiempo!",
-    newBestTimeForItem: "{title}: Nuevo mejor tiempo!",
+    conditionNA: "状態 N/A",
+    shippingNote: "FEUDはゲームを仲介します。発送は販売者が行います。",
+    newBestTime: "新記録達成！",
+    newBestTimeForItem: "{title}：新記録達成！",
   },
 };
 const DEFAULT_FILTERS = {
@@ -548,8 +884,7 @@ function Card({ item, now, compact = false, copy }) {
         </div>
         <div className="space-y-3 p-4">
           <h3 className="line-clamp-2 text-lg font-medium leading-tight text-neutral-900">{item.title || text.untitledItem}</h3>
-          {!compact && <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-black/10 bg-black/10"><div className="bg-white/90 p-3 text-center"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.buyAttempt}</div><div className="mt-1 text-sm font-semibold text-neutral-900">{formatMoney(item.buy, item.currency)}</div></div><div className="bg-white/90 p-3 text-center"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.estimatedItemValue}</div><div className="mt-1 text-sm font-semibold text-neutral-900">{item.value != null ? formatMoney(item.value, item.currency) : "--"}</div></div></div>}
-          <div className="grid grid-cols-2 gap-2 text-xs"><div className="rounded-md border border-black/10 bg-white/70 px-3 py-2"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.bestCompletionTime}</div><div className="mt-1 font-semibold text-neutral-900">{bestTime(item.best)}</div></div><div className="rounded-md border border-black/10 bg-white/70 px-3 py-2"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.players}</div><div className="mt-1 font-semibold text-neutral-900">{item.players}</div></div></div>
+          <div className="grid grid-cols-2 gap-2 text-xs"><div className="rounded-md border border-black/10 bg-white/70 px-3 py-2"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.buyAttempt}</div><div className="mt-1 font-semibold text-neutral-900">{formatMoney(item.buy, item.currency)}</div></div><div className="rounded-md border border-black/10 bg-white/70 px-3 py-2"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.bestCompletionTime}</div><div className="mt-1 font-semibold text-neutral-900">{bestTime(item.best)}</div></div></div>
           <div className="rounded-md border border-black/10 bg-white/70 p-3"><div className="flex items-center justify-between"><div className="flex items-center gap-2 min-w-0">{item.sellerAvatar ? <img src={item.sellerAvatar} alt={item.seller} className="h-6 w-6 rounded-full object-cover border border-black/10 shrink-0" /> : <div className="h-6 w-6 rounded-full bg-neutral-200 border border-black/10 flex items-center justify-center shrink-0 text-[10px] font-bold text-neutral-500">{(item.seller || text.sellerFallback).charAt(0).toUpperCase()}</div>}<span className="text-sm font-medium text-neutral-900 truncate">@{item.seller || text.sellerFallback}</span></div>{item.verified && <div className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-emerald-700 shrink-0"><ShieldCheck className="h-3.5 w-3.5" />{text.verifiedSeller}</div>}</div><div className="mt-2 flex items-center justify-between text-[11px] uppercase tracking-widest text-neutral-600"><span className="inline-flex items-center gap-1"><Globe2 className="h-3.5 w-3.5" />{text.shipsFrom} {item.ships || text.notAvailable}</span><span>{item.condition || text.conditionNA}</span></div><div className="mt-2 text-[10px] uppercase tracking-widest text-neutral-500">{text.shippingNote}</div></div>
         </div>
       </article>
@@ -562,9 +897,13 @@ function applyLocal(items, params) {
   const maxP = params.max_price === "" ? null : num(params.max_price, 0);
   const minPlayers = params.min_players === "" ? null : num(params.min_players, 0);
   const maxPlayers = params.max_players === "" ? null : num(params.max_players, 0);
+  // Split query into individual words so "Tesla model" matches titles containing both words
+  const queryWords = q ? q.split(/\s+/).filter(Boolean) : [];
   let rows = items.filter((i) => {
-    const searchable = `${i.title} ${i.description} ${i.category} ${i.game}`.toLowerCase();
-    if (q && !searchable.includes(q)) return false;
+    if (queryWords.length > 0) {
+      const searchable = `${i.title} ${i.description} ${i.category} ${i.game} ${i.seller}`.toLowerCase();
+      if (!queryWords.every((w) => searchable.includes(w))) return false;
+    }
     if (txt(params.category) && i.category.toLowerCase() !== params.category.toLowerCase()) return false;
     if (minP != null && i.buy < minP) return false;
     if (maxP != null && i.buy > maxP) return false;
@@ -575,18 +914,31 @@ function applyLocal(items, params) {
     return true;
   });
   const now = Date.now();
-  rows.sort((a, b) => {
-    if (params.sort === "most_players") return b.players - a.players;
-    if (params.sort === "highest_value") return (b.value || 0) - (a.value || 0);
-    if (params.sort === "lowest_price") return a.buy - b.buy;
-    if (params.sort === "newest") return (tsMs(b.createdAt) || 0) - (tsMs(a.createdAt) || 0);
-    if (params.sort === "trending") {
-      const an = (a.players * 6) + (24 / Math.max(1, (now - (tsMs(a.createdAt) || now)) / 3600000));
-      const bn = (b.players * 6) + (24 / Math.max(1, (now - (tsMs(b.createdAt) || now)) / 3600000));
-      return bn - an;
-    }
-    return left(a.endTime, a.status, now) - left(b.endTime, b.status, now);
-  });
+  // When a query is present, sort by title relevance (title match first, then others)
+  if (queryWords.length > 0) {
+    rows.sort((a, b) => {
+      const aTitle = a.title.toLowerCase();
+      const bTitle = b.title.toLowerCase();
+      const aInTitle = queryWords.every((w) => aTitle.includes(w));
+      const bInTitle = queryWords.every((w) => bTitle.includes(w));
+      if (aInTitle && !bInTitle) return -1;
+      if (!aInTitle && bInTitle) return 1;
+      return left(a.endTime, a.status, now) - left(b.endTime, b.status, now);
+    });
+  } else {
+    rows.sort((a, b) => {
+      if (params.sort === "most_players") return b.players - a.players;
+      if (params.sort === "highest_value") return (b.value || 0) - (a.value || 0);
+      if (params.sort === "lowest_price") return a.buy - b.buy;
+      if (params.sort === "newest") return (tsMs(b.createdAt) || 0) - (tsMs(a.createdAt) || 0);
+      if (params.sort === "trending") {
+        const an = (a.players * 6) + (24 / Math.max(1, (now - (tsMs(a.createdAt) || now)) / 3600000));
+        const bn = (b.players * 6) + (24 / Math.max(1, (now - (tsMs(b.createdAt) || now)) / 3600000));
+        return bn - an;
+      }
+      return left(a.endTime, a.status, now) - left(b.endTime, b.status, now);
+    });
+  }
   const page = Math.max(1, num(params.page, 1));
   const size = Math.max(1, num(params.page_size, PAGE_SIZE));
   const start = (page - 1) * size;
@@ -619,11 +971,35 @@ function sectionData(items, country) {
 }
 
 function SectionRow({ title, items, now, copy }) {
+  const scrollRef = useRef(null);
+
+  const scroll = (direction) => {
+    if (scrollRef.current) {
+      const { current } = scrollRef;
+      const scrollAmount = direction === "left" ? -current.offsetWidth / 2 : current.offsetWidth / 2;
+      current.scrollBy({ left: scrollAmount, behavior: "smooth" });
+    }
+  };
+
   if (!items?.length) return null;
   return (
-    <section className="space-y-3">
-      <h2 className="text-2xl font-light text-neutral-900">{title}</h2>
-      <div className="overflow-x-auto pb-2 no-scrollbar"><div className="flex min-w-max gap-4">{items.map((i) => <div key={`${title}-${i.id}`} className="w-[320px] shrink-0"><Card item={i} now={now} compact copy={copy} /></div>)}</div></div>
+    <section className="space-y-3 group">
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-light text-neutral-900">{title}</h2>
+        <div className="hidden items-center gap-2 sm:flex opacity-0 transition-opacity group-hover:opacity-100">
+          <button type="button" onClick={() => scroll("left")} className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black/10 bg-white text-neutral-600 shadow-sm transition-all hover:bg-neutral-50 hover:text-neutral-900">
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <button type="button" onClick={() => scroll("right")} className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black/10 bg-white text-neutral-600 shadow-sm transition-all hover:bg-neutral-50 hover:text-neutral-900">
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+      <div ref={scrollRef} className="overflow-x-auto pb-2 no-scrollbar scroll-smooth">
+        <div className="flex min-w-max gap-4">
+          {items.map((i) => <div key={`${title}-${i.id}`} className="w-[320px] shrink-0"><Card item={i} now={now} compact copy={copy} /></div>)}
+        </div>
+      </div>
     </section>
   );
 }
@@ -828,16 +1204,51 @@ export default function FeudMarketplace() {
 
   const loadPool = useCallback(async () => {
     const perPage = 100;
-    const maxPages = 3;
     const rows = [];
-    for (let currentPage = 1; currentPage <= maxPages; currentPage += 1) {
+    let currentPage = 1;
+    // Exhaust all pages to get the full list of active feuds
+    while (true) {
       const res = await feudGetList({ status: "active", page: currentPage, per_page: perPage });
       const batch = Array.isArray(res) ? res : res?.items ?? [];
       rows.push(...batch);
       if (batch.length < perPage) break;
+      currentPage += 1;
     }
     return rows.map(toItem).filter(Boolean);
   }, []);
+
+  // Helper: collect unique items from the sections object that is already loaded
+  const collectSectionItems = useCallback(() => {
+    const map = new Map();
+    const add = (arr) => { for (const it of arr) if (it?.id && !map.has(it.id)) map.set(it.id, it); };
+    add(sections.ending_soon);
+    add(sections.newly_created);
+    add(sections.most_competitive);
+    add(sections.high_value);
+    add(sections.low_buy_attempt_cost);
+    for (const g of sections.by_game_type) add(g.items || []);
+    add(sections.ships_from_user_country);
+    return Array.from(map.values());
+  }, [sections]);
+
+  // Eagerly pre-load the full pool on mount so search is instantly available
+  useEffect(() => {
+    let stop = false;
+    (async () => {
+      try {
+        const source = await loadPool();
+        if (!stop && source.length) setPool(source);
+      } catch (_) { /* silent — fallback handled below */ }
+    })();
+    return () => { stop = true; };
+  }, [loadPool]);
+
+  // Fallback: if pool is still empty after sections loaded, seed it from sections data
+  useEffect(() => {
+    if (pool.length > 0 || sectionsLoading) return;
+    const merged = collectSectionItems();
+    if (merged.length > 0) setPool(merged);
+  }, [pool.length, sectionsLoading, collectSectionItems]);
 
   const params = useMemo(() => ({
     q: debouncedSearch || undefined,
@@ -866,10 +1277,16 @@ export default function FeudMarketplace() {
         }
       } catch (e) {
         try {
-          const source = pool.length ? pool : await loadPool();
+          let source = pool.length ? pool : null;
+          if (!source) {
+            try { source = await loadPool(); } catch (_) { /* loadPool failed */ }
+          }
+          if (!source || source.length === 0) {
+            source = collectSectionItems();
+          }
           const local = applyLocal(source, params);
           if (!stop) {
-            if (!pool.length) setPool(source);
+            if (!pool.length && source.length) setPool(source);
             setItems(local.items);
             setPagination(local.pagination);
             setError(null);
@@ -880,7 +1297,7 @@ export default function FeudMarketplace() {
       } finally { if (!stop) setLoading(false); }
     })();
     return () => { stop = true; };
-  }, [loadPool, page, params, pool]);
+  }, [collectSectionItems, loadPool, page, params, pool]);
 
   useEffect(() => {
     let stop = false;
@@ -1453,7 +1870,7 @@ export default function FeudMarketplace() {
                   <div className="flex h-[220px] flex-col justify-between sm:h-[280px] lg:h-[320px]">
                     <div className={`absolute inset-0 bg-gradient-to-r ${activeHeroBanner.overlayClass}`} />
                     <div className="relative z-10 px-4 py-12 sm:px-8 sm:py-16 lg:px-12 lg:py-20">
-                      <p className="mt-3 max-w-[760px] text-left text-xl font-black uppercase leading-[1] tracking-[0.04em] text-white sm:text-2xl lg:text-3xl font-['Bebas_Neue'] [text-shadow:0_1px_2px_rgba(0,0,0,0.2)]">
+                      <p className="mt-3 max-w-[760px] text-left text-2xl font-extrabold tracking-tight text-white drop-shadow-md sm:text-3xl lg:text-4xl">
                         FEUD is a platform that host skill-based game competition for players to win items of their choice
                       </p>
                     </div>
@@ -1464,9 +1881,9 @@ export default function FeudMarketplace() {
                     </div>
                   </div>
                 ) : (
-                <div className="grid items-end gap-8 lg:grid-cols-[1.02fr_0.98fr]">
+                <div className="grid items-center gap-8 lg:grid-cols-[1.02fr_0.98fr]">
                   <div className="text-left">
-                    <div className="relative -mt-6 min-h-[88px] sm:-mt-10 sm:min-h-[124px]">
+                    <div className="relative min-h-[88px] sm:min-h-[124px]">
                       <AnimatePresence mode="wait" initial={false}>
                         <motion.h1
                           key={`hero-slide-${heroSlideIndex}`}
@@ -1474,17 +1891,22 @@ export default function FeudMarketplace() {
                           animate={{ y: 0, opacity: 1 }}
                           exit={{ y: -22, opacity: 0 }}
                           transition={{ duration: 0.45, ease: "easeInOut" }}
-                          className="absolute inset-0 flex items-start justify-start pt-1 text-left text-4xl font-black uppercase leading-[0.95] tracking-[0.05em] text-white sm:text-6xl font-['Bebas_Neue'] [text-shadow:0_4px_0_rgba(0,0,0,0.2),0_14px_24px_rgba(0,0,0,0.36)]"
+                          className="absolute inset-0 flex items-center justify-start text-left text-5xl font-extrabold tracking-tight text-white drop-shadow-md sm:text-7xl"
                         >
                           {HERO_SLIDES[heroSlideIndex] || HERO_SLIDES[0]}
                         </motion.h1>
                       </AnimatePresence>
                     </div>
-                    <p className="mt-4 max-w-2xl text-2xl font-black uppercase leading-[0.95] tracking-[0.05em] text-white sm:text-3xl font-['Bebas_Neue'] [text-shadow:0_4px_0_rgba(0,0,0,0.2),0_10px_18px_rgba(0,0,0,0.28)]">{t("heroSubtitle")}</p>
-                    <div className="mt-6 flex flex-col items-start justify-start gap-3 sm:flex-row">
-                      <Link to={user ? "/create" : "/login"} className="inline-flex items-center justify-center rounded-full border border-white/50 bg-white/95 px-8 py-3 text-sm font-bold uppercase tracking-[0.14em] text-neutral-900 hover:bg-white">
+                    <p className="mt-2 max-w-xl text-lg font-medium leading-relaxed text-white/95 drop-shadow sm:text-xl">
+                      {t("heroSubtitle")}
+                    </p>
+                    <div className="mt-8 flex flex-col items-start justify-start gap-4 sm:flex-row">
+                      <Link to={user ? "/create" : "/login"} className="inline-flex items-center justify-center rounded-full bg-white px-8 py-4 text-sm font-bold uppercase tracking-widest text-orange-600 shadow-xl transition-all hover:scale-105 hover:bg-orange-50">
                         {t("createFeud")}
                       </Link>
+                      <button type="button" onClick={() => scrollToResults("smooth")} className="inline-flex items-center justify-center rounded-full border-2 border-white/40 bg-black/10 px-8 py-3.5 text-sm font-bold uppercase tracking-widest text-white backdrop-blur-sm transition-all hover:border-white/60 hover:bg-black/20">
+                        Explore Items
+                      </button>
                     </div>
                     {heroBannerCount > 1 && (
                       <div className="mt-7 flex items-center justify-start gap-2.5" />
@@ -1605,7 +2027,7 @@ export default function FeudMarketplace() {
           </section>
 
           <section className="w-full space-y-10 px-4 pb-10 sm:px-6 lg:px-8">
-            {sectionsLoading ? <div className="rounded-sm border border-black/10 bg-white/80 p-8 text-center text-sm uppercase tracking-widest text-neutral-500 shadow-sm">{t("loadingSections")}</div> : <><SectionRow title={t("sectionEndingSoon")} items={sections.ending_soon} now={now} copy={cardCopy} /><SectionRow title={t("sectionNewlyCreated")} items={sections.newly_created} now={now} copy={cardCopy} /><SectionRow title={t("sectionMostCompetitive")} items={sections.most_competitive} now={now} copy={cardCopy} /><SectionRow title={t("sectionHighValueItems")} items={sections.high_value} now={now} copy={cardCopy} /><SectionRow title={t("sectionLowBuyAttemptCost")} items={sections.low_buy_attempt_cost} now={now} copy={cardCopy} />{sections.by_game_type.map((g) => <SectionRow key={`game-${g.game_type}`} title={t("sectionByGameType", { game: g.game_type || t("skillGame") })} items={g.items} now={now} copy={cardCopy} />)}<SectionRow title={t("sectionShipsFromCountry")} items={sections.ships_from_user_country} now={now} copy={cardCopy} /></>}
+            {sectionsLoading ? <div className="rounded-sm border border-black/10 bg-white/80 p-8 text-center text-sm uppercase tracking-widest text-neutral-500 shadow-sm">{t("loadingSections")}</div> : <><SectionRow title={t("sectionEndingSoon")} items={sections.ending_soon} now={now} copy={cardCopy} /><SectionRow title={t("sectionNewlyCreated")} items={sections.newly_created} now={now} copy={cardCopy} /><SectionRow title={t("sectionMostCompetitive")} items={sections.most_competitive} now={now} copy={cardCopy} /><SectionRow title={t("sectionHighValueItems")} items={sections.high_value} now={now} copy={cardCopy} /><SectionRow title={t("sectionLowBuyAttemptCost")} items={sections.low_buy_attempt_cost} now={now} copy={cardCopy} /><SectionRow title={t("sectionShipsFromCountry")} items={sections.ships_from_user_country} now={now} copy={cardCopy} /></>}
           </section>
 
           <section ref={resultsRef} className="w-full px-4 pb-20 sm:px-6 lg:px-8">
