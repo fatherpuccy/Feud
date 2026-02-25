@@ -13,7 +13,13 @@ table feud_dispute_admin_log {
     }
   
     enum action {
-      values = ["mark_under_review", "release_payout", "refund_players", "release_to_platform_and_ban_seller", "resolve_platform_fulfillment"]
+      values = [
+        "mark_under_review"
+        "release_payout"
+        "refund_players"
+        "release_to_platform_and_ban_seller"
+        "resolve_platform_fulfillment"
+      ]
     }
   
     text note? filters=trim

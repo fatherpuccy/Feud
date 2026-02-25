@@ -56,16 +56,17 @@ query "admin/disputes/{dispute_id}/resolve_platform" verb=POST {
         db.edit feud_order {
           field_name = "id"
           field_value = $order.id
-          data = {status: "released", payout_status: "released", updated_at: $now_ts}
+          data = {
+            status       : "released"
+            payout_status: "released"
+            updated_at   : $now_ts
+          }
         } as $order_updated
       }
     }
   
     var $out {
-      value = {
-        ok     : true
-        dispute: $updated
-      }
+      value = {ok: true, dispute: $updated}
     }
   }
 

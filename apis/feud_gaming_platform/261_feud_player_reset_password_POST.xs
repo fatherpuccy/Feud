@@ -49,9 +49,9 @@ query "feud/player/reset_password" verb=POST {
       error_type = "notfound"
       error = "Player not found."
     }
-
+  
     var $password_hash {
-      value = ($input.password|sha256)
+      value = $input.password|sha256
     }
   
     db.edit feud_player {

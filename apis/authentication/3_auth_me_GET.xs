@@ -14,7 +14,6 @@ query "auth/me" verb=GET {
         "id"
         "created_at"
         "username"
-        "google_sub"
         "email"
         "first_name"
         "last_name"

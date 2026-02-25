@@ -26,7 +26,14 @@ table feud_dispute {
     }
   
     enum status {
-      values = ["open", "under_review", "platform_takeover_pending", "resolved_refund", "resolved_release", "resolved_platform_takeover"]
+      values = [
+        "open"
+        "under_review"
+        "platform_takeover_pending"
+        "resolved_refund"
+        "resolved_release"
+        "resolved_platform_takeover"
+      ]
     }
   
     text resolution_notes? filters=trim

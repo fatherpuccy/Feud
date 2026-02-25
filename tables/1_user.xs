@@ -7,7 +7,6 @@ table user {
   
     // username
     text username filters=trim
-    text google_sub? filters=trim
   
     email email filters=trim|lower
     password password filters=min:8|minAlpha:1|minDigit:1
@@ -38,6 +37,7 @@ table user {
     text about_me? filters=trim
   
     json total_revenue_by_currency?
+    text google_sub? filters=trim
   }
 
   index = [

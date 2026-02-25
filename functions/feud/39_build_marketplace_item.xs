@@ -8,38 +8,38 @@ function "feud/build_marketplace_item" {
     var $f {
       value = $input.feud
     }
-
+  
     precondition ($f != null) {
       error_type = "inputerror"
       error = "feud is required"
     }
-
+  
     db.get user {
       field_name = "id"
       field_value = $f.user_id
     } as $seller
-
+  
     db.get game_library {
       field_name = "id"
       field_value = $f.game_id
     } as $game
-
+  
     db.query feud_player {
       where = $db.feud_player.feud_id == $f.id
       return = {type: "count"}
     } as $players_count
-
+  
     db.query feud_player {
       where = $db.feud_player.feud_id == $f.id && $db.feud_player.score_time_ms != null
       sort = {feud_player.score_time_ms: "asc"}
       return = {type: "single"}
     } as $best_entry
-
+  
     var $primary_image {
       value = null
     }
-
-    foreach (($f.item_media|first_notnull:[])) {
+  
+    foreach ($f.item_media|first_notnull:[]) {
       each as $media {
         conditional {
           if ($primary_image == null) {
@@ -50,29 +50,29 @@ function "feud/build_marketplace_item" {
         }
       }
     }
-
+  
     var $category {
       value = null
     }
-
+  
     var $condition {
       value = null
     }
-
+  
     var $ships_from_country {
       value = null
     }
-
-    foreach (($f.item_specifics|first_notnull:[])) {
+  
+    foreach ($f.item_specifics|first_notnull:[]) {
       each as $spec {
         var $label {
           value = ($spec.label|first_notnull:"") + ""
         }
-
+      
         var $value_text {
           value = ($spec.value|first_notnull:"") + ""
         }
-
+      
         conditional {
           if ($category == null && (($label|contains:"category") || ($label|contains:"Category") || ($label|contains:"type") || ($label|contains:"Type"))) {
             var.update $category {
@@ -80,7 +80,7 @@ function "feud/build_marketplace_item" {
             }
           }
         }
-
+      
         conditional {
           if ($condition == null && (($label|contains:"condition") || ($label|contains:"Condition"))) {
             var.update $condition {
@@ -88,7 +88,7 @@ function "feud/build_marketplace_item" {
             }
           }
         }
-
+      
         conditional {
           if ($ships_from_country == null && (($label|contains:"ship") || ($label|contains:"Ship") || ($label|contains:"country") || ($label|contains:"Country"))) {
             var.update $ships_from_country {
@@ -96,10 +96,9 @@ function "feud/build_marketplace_item" {
             }
           }
         }
-
       }
     }
-
+  
     conditional {
       if ($ships_from_country == null && $seller != null) {
         var.update $ships_from_country {
@@ -107,19 +106,19 @@ function "feud/build_marketplace_item" {
         }
       }
     }
-
+  
     var $status {
       value = $f.status|first_notnull:"active"
     }
-
+  
     var $now_ms {
       value = "now"|to_timestamp|to_ms
     }
-
+  
     var $end_ms {
       value = null
     }
-
+  
     try_catch {
       try {
         conditional {
@@ -137,7 +136,7 @@ function "feud/build_marketplace_item" {
         }
       }
     }
-
+  
     conditional {
       if ($status == "completed") {
         var.update $status {
@@ -145,7 +144,7 @@ function "feud/build_marketplace_item" {
         }
       }
     }
-
+  
     conditional {
       if ($status == "active" && $end_ms != null && $end_ms <= $now_ms) {
         var.update $status {
@@ -153,7 +152,7 @@ function "feud/build_marketplace_item" {
         }
       }
     }
-
+  
     var $marketplace_item_response {
       value = {
         id                  : $f.id

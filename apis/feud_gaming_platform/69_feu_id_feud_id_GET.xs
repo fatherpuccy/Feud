@@ -1,5 +1,5 @@
 // Get feud by id (dedicated id route to avoid slug conflicts)
-query "feud/id/{feud_id}" verb=GET {
+query "feu/id/{feud_id}" verb=GET {
   api_group = "Feud Gaming Platform"
 
   input {
@@ -31,5 +31,6 @@ query "feud/id/{feud_id}" verb=GET {
     } as $registered_player_count
   }
 
-  response = $feud|set:"players_count":$registered_player_count
+  response = $feud
+    |set:"players_count":$registered_player_count
 }

@@ -5,7 +5,14 @@ query "admin/disputes" verb=GET {
 
   input {
     enum status? {
-      values = ["open", "under_review", "platform_takeover_pending", "resolved_refund", "resolved_release", "resolved_platform_takeover"]
+      values = [
+        "open"
+        "under_review"
+        "platform_takeover_pending"
+        "resolved_refund"
+        "resolved_release"
+        "resolved_platform_takeover"
+      ]
     }
   
     int feud_id?

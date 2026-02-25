@@ -202,9 +202,7 @@ query get_logged_in_user verb=GET {
             db.edit feud {
               field_name = "id"
               field_value = $feud.id
-              data = {
-                players_count: $feud_players_count
-              }
+              data = {players_count: $feud_players_count}
             } as $synced_feud
           }
         }

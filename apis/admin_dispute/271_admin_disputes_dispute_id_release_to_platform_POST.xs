@@ -48,7 +48,7 @@ query "admin/disputes/{dispute_id}/release_to_platform" verb=POST {
       value = "now"|to_timestamp
     }
   
-    function.run "payment/release_feud_payout_to_platform" {
+    function.run "" {
       input = {feud_id: $feud.id}
     } as $payout_result
   
@@ -91,7 +91,11 @@ query "admin/disputes/{dispute_id}/release_to_platform" verb=POST {
         db.edit feud_order {
           field_name = "id"
           field_value = $order.id
-          data = {status: "disputed", payout_status: "released", updated_at: $now_ts}
+          data = {
+            status       : "disputed"
+            payout_status: "released"
+            updated_at   : $now_ts
+          }
         } as $order_updated
       }
     }

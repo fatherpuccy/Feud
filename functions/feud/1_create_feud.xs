@@ -94,7 +94,7 @@ function "feud/create_feud" {
     var $now_ms {
       value = $now_ts|to_ms
     }
-
+  
     var $max_end_ms {
       value = $now_ms + 2592000000
     }
@@ -107,16 +107,16 @@ function "feud/create_feud" {
       error_type = "inputerror"
       error = "Invalid end time"
     }
-
+  
     precondition ($end_ms != null && $end_ms <= $max_end_ms) {
       error_type = "inputerror"
       error = "End time cannot exceed 30 days from start time"
     }
-
-    function.run "feud/require_marketplace_item_specifics" {
+  
+    function.run "" {
       input = {item_specifics: $input.item_specifics}
     } as $required_specifics
-
+  
     function.run "feud/generate_slug" as $slug
     db.add feud {
       data = {

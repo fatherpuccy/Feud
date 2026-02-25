@@ -42,16 +42,16 @@ function "feud/update_feud" {
       error_type = "inputerror"
       error = "Not authorized to edit this feud"
     }
-
+  
     var $start_ms {
       value = $feud.start_time|to_ms
     }
-
+  
     precondition ($start_ms != null) {
       error_type = "inputerror"
       error = "Invalid feud start time"
     }
-
+  
     var $max_end_ms {
       value = $start_ms + 2592000000
     }
@@ -240,7 +240,7 @@ function "feud/update_feud" {
       error_type = "inputerror"
       error = "Invalid end time"
     }
-
+  
     conditional {
       if ($input.end_time != null) {
         precondition ($end_ms != null && $end_ms <= $max_end_ms) {
@@ -291,11 +291,11 @@ function "feud/update_feud" {
         }
       }
     }
-
-    function.run "feud/require_marketplace_item_specifics" {
+  
+    function.run "" {
       input = {item_specifics: $next_item_specifics}
     } as $required_specifics
-
+  
     db.edit feud {
       field_name = "id"
       field_value = $feud_id

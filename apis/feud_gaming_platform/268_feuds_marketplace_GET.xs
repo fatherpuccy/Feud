@@ -12,9 +12,16 @@ query "feuds/marketplace" verb=GET {
     text country? filters=trim
     text condition? filters=trim
     enum sort?="ending_soon" {
-      values = ["ending_soon", "most_players", "highest_value", "lowest_price", "newest", "trending"]
+      values = [
+        "ending_soon"
+        "most_players"
+        "highest_value"
+        "lowest_price"
+        "newest"
+        "trending"
+      ]
     }
-
+  
     int page?=1 filters=min:1
     int page_size?=24 filters=min:1|max:100
   }
@@ -23,93 +30,108 @@ query "feuds/marketplace" verb=GET {
     var $rows {
       value = null
     }
-
+  
     conditional {
       if ($input.sort == "newest") {
         db.query feud {
           where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
           sort = {feud.created_at: "desc"}
-          return = {type: "list", paging: {page: 1, per_page: 500, totals: true}}
+          return = {
+            type  : "list"
+            paging: {page: 1, per_page: 500, totals: true}
+          }
         } as $rows
       }
     }
-
+  
     conditional {
       if ($rows == null && $input.sort == "lowest_price") {
         db.query feud {
           where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
           sort = {feud.entry_fee_amount: "asc"}
-          return = {type: "list", paging: {page: 1, per_page: 500, totals: true}}
+          return = {
+            type  : "list"
+            paging: {page: 1, per_page: 500, totals: true}
+          }
         } as $rows
       }
     }
-
+  
     conditional {
       if ($rows == null && $input.sort == "highest_value") {
         db.query feud {
           where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
           sort = {feud.entry_fee_amount: "desc"}
-          return = {type: "list", paging: {page: 1, per_page: 500, totals: true}}
+          return = {
+            type  : "list"
+            paging: {page: 1, per_page: 500, totals: true}
+          }
         } as $rows
       }
     }
-
+  
     conditional {
       if ($rows == null && ($input.sort == "most_players" || $input.sort == "trending")) {
         db.query feud {
           where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
           sort = {feud.players_count: "desc"}
-          return = {type: "list", paging: {page: 1, per_page: 500, totals: true}}
+          return = {
+            type  : "list"
+            paging: {page: 1, per_page: 500, totals: true}
+          }
         } as $rows
       }
     }
-
+  
     conditional {
       if ($rows == null) {
         db.query feud {
           where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.end_time != null
           sort = {feud.end_time: "asc"}
-          return = {type: "list", paging: {page: 1, per_page: 500, totals: true}}
+          return = {
+            type  : "list"
+            paging: {page: 1, per_page: 500, totals: true}
+          }
         } as $rows
       }
     }
-
+  
     var $items {
       value = []
     }
-
+  
     var $now_ms {
       value = "now"|to_timestamp|to_ms
     }
-
+  
     foreach ($rows.items ?? []) {
       each as $f {
         db.get user {
           field_name = "id"
           field_value = $f.user_id
         } as $seller
-
+      
         db.get game_library {
           field_name = "id"
           field_value = $f.game_id
         } as $game
-
+      
         db.query feud_player {
           where = $db.feud_player.feud_id == $f.id
           return = {type: "count"}
         } as $players_count
-
+      
         db.query feud_player {
           where = $db.feud_player.feud_id == $f.id && $db.feud_player.score_time_ms != null
           sort = {feud_player.score_time_ms: "asc"}
           return = {type: "single"}
         } as $best_entry
-
+      
         var $primary_image {
           value = null
         }
-
-        foreach (($f.item_media|first_notnull:[])) {
+      
+        foreach ($f.item_media|first_notnull:[]) {
           each as $media {
             conditional {
               if ($primary_image == null) {
@@ -120,29 +142,29 @@ query "feuds/marketplace" verb=GET {
             }
           }
         }
-
+      
         var $category {
           value = null
         }
-
+      
         var $condition {
           value = null
         }
-
+      
         var $ships_from_country {
           value = null
         }
-
-        foreach (($f.item_specifics|first_notnull:[])) {
+      
+        foreach ($f.item_specifics|first_notnull:[]) {
           each as $spec {
             var $label {
               value = ($spec.label|first_notnull:"") + ""
             }
-
+          
             var $value_text {
               value = ($spec.value|first_notnull:"") + ""
             }
-
+          
             conditional {
               if ($category == null && (($label|contains:"category") || ($label|contains:"Category") || ($label|contains:"type") || ($label|contains:"Type"))) {
                 var.update $category {
@@ -150,7 +172,7 @@ query "feuds/marketplace" verb=GET {
                 }
               }
             }
-
+          
             conditional {
               if ($condition == null && (($label|contains:"condition") || ($label|contains:"Condition"))) {
                 var.update $condition {
@@ -158,7 +180,7 @@ query "feuds/marketplace" verb=GET {
                 }
               }
             }
-
+          
             conditional {
               if ($ships_from_country == null && (($label|contains:"ship") || ($label|contains:"Ship") || ($label|contains:"country") || ($label|contains:"Country"))) {
                 var.update $ships_from_country {
@@ -166,10 +188,9 @@ query "feuds/marketplace" verb=GET {
                 }
               }
             }
-
           }
         }
-
+      
         conditional {
           if ($ships_from_country == null && $seller != null) {
             var.update $ships_from_country {
@@ -177,15 +198,15 @@ query "feuds/marketplace" verb=GET {
             }
           }
         }
-
+      
         var $status {
           value = $f.status|first_notnull:"active"
         }
-
+      
         var $end_ms {
           value = null
         }
-
+      
         try_catch {
           try {
             conditional {
@@ -196,14 +217,14 @@ query "feuds/marketplace" verb=GET {
               }
             }
           }
-
+        
           catch {
             var.update $end_ms {
               value = null
             }
           }
         }
-
+      
         conditional {
           if ($status == "completed") {
             var.update $status {
@@ -211,7 +232,7 @@ query "feuds/marketplace" verb=GET {
             }
           }
         }
-
+      
         conditional {
           if ($status == "active" && $end_ms != null && $end_ms <= $now_ms) {
             var.update $status {
@@ -219,17 +240,17 @@ query "feuds/marketplace" verb=GET {
             }
           }
         }
-
+      
         var $include {
           value = true
         }
-
+      
         conditional {
           if ($input.q != null && $input.q != "") {
             var $matches {
               value = (($f.title|first_notnull:"")|contains:$input.q) || (($f.description|first_notnull:"")|contains:$input.q) || (($game.title|first_notnull:"")|contains:$input.q)
             }
-
+          
             conditional {
               if ($matches == false) {
                 var.update $include {
@@ -239,7 +260,7 @@ query "feuds/marketplace" verb=GET {
             }
           }
         }
-
+      
         conditional {
           if ($input.category != null && $input.category != "" && ($category == null || ($category|trim) != ($input.category|trim))) {
             var.update $include {
@@ -247,7 +268,7 @@ query "feuds/marketplace" verb=GET {
             }
           }
         }
-
+      
         conditional {
           if ($input.min_price != null && ($f.entry_fee_amount|first_notnull:0) < $input.min_price) {
             var.update $include {
@@ -255,7 +276,7 @@ query "feuds/marketplace" verb=GET {
             }
           }
         }
-
+      
         conditional {
           if ($input.max_price != null && ($f.entry_fee_amount|first_notnull:0) > $input.max_price) {
             var.update $include {
@@ -263,7 +284,7 @@ query "feuds/marketplace" verb=GET {
             }
           }
         }
-
+      
         conditional {
           if ($input.min_players != null && ($players_count|first_notnull:0) < $input.min_players) {
             var.update $include {
@@ -271,7 +292,7 @@ query "feuds/marketplace" verb=GET {
             }
           }
         }
-
+      
         conditional {
           if ($input.max_players != null && ($players_count|first_notnull:0) > $input.max_players) {
             var.update $include {
@@ -279,7 +300,7 @@ query "feuds/marketplace" verb=GET {
             }
           }
         }
-
+      
         conditional {
           if ($input.condition != null && $input.condition != "" && ($condition == null || ($condition|trim) != ($input.condition|trim))) {
             var.update $include {
@@ -287,7 +308,7 @@ query "feuds/marketplace" verb=GET {
             }
           }
         }
-
+      
         conditional {
           if ($input.country != null && $input.country != "" && $ships_from_country != null && (($ships_from_country|contains:$input.country) == false)) {
             var.update $include {
@@ -295,7 +316,7 @@ query "feuds/marketplace" verb=GET {
             }
           }
         }
-
+      
         conditional {
           if ($include) {
             array.push $items {
@@ -323,27 +344,27 @@ query "feuds/marketplace" verb=GET {
         }
       }
     }
-
+  
     var $total {
       value = $items|count
     }
-
+  
     var $start {
       value = ($input.page - 1) * $input.page_size
     }
-
+  
     var $end {
       value = $start + $input.page_size
     }
-
+  
     var $paged {
       value = $items|slice:$start:$end
     }
-
+  
     var $has_more {
       value = $end < $total
     }
-
+  
     var $marketplace_response {
       value = {
         items     : $paged

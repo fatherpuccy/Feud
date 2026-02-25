@@ -4,7 +4,7 @@ query "feud/{feud_id}/player/login" verb=POST {
 
   input {
     int feud_id filters=min:1
-    email email filters=trim|lower
+    text email filters=trim|min:1
     text password filters=min:1
   }
 
@@ -36,17 +36,9 @@ query "feud/{feud_id}/player/login" verb=POST {
       }
     
       else {
-        var $input_password_hash {
-          value = ($input.password|sha256)
-        }
-
-        var $stored_password_hash {
-          value = ($player.password_hash|first_notnull:"")|trim
-        }
-
-        // Accept current SHA-256 hashes and temporarily allow legacy plaintext rows.
+        // Support both plain text and legacy SHA256-hashed passwords
         var $valid {
-          value = $stored_password_hash == $input_password_hash || $stored_password_hash == $input.password
+          value = $player.password_hash == $input.password || $player.password_hash == ($input.password|sha256)
         }
       
         conditional {
@@ -57,20 +49,6 @@ query "feud/{feud_id}/player/login" verb=POST {
           }
         
           else {
-            conditional {
-              if ($stored_password_hash == $input.password) {
-                db.edit feud_player {
-                  field_name = "id"
-                  field_value = $player.id
-                  data = {password_hash: $input_password_hash}
-                } as $player_upgraded
-              
-                var.update $player {
-                  value = $player_upgraded
-                }
-              }
-            }
-
             var $resp {
               value = {
                 success: true

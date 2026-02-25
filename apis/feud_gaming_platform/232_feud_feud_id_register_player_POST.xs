@@ -23,9 +23,9 @@ query "feud/{feud_id}/register_player" verb=POST {
       error_type = "notfound"
       error = "Feud not found"
     }
-
+  
     var $password_hash {
-      value = ($input.password|sha256)
+      value = $input.password|sha256
     }
   
     db.add feud_player {
@@ -53,9 +53,7 @@ query "feud/{feud_id}/register_player" verb=POST {
     db.edit feud {
       field_name = "id"
       field_value = $input.feud_id
-      data = {
-        players_count: $registered_player_count
-      }
+      data = {players_count: $registered_player_count}
     } as $updated_feud
   
     // Find referrer if a referral code was provided
@@ -83,21 +81,23 @@ query "feud/{feud_id}/register_player" verb=POST {
 
   response = {
     success: true
-    id: $player.id
-    player: {
-      id                : $player.id
-      feud_id           : $player.feud_id
-      full_name         : $player.full_name
-      email             : $player.email
-      address           : $player.address
-      phone             : $player.phone
-      username          : $player.username
-      referral_code     : $player.referral_code
-      referrer_code_used: $player.referrer_code_used
-      status            : $player.status
-      attempts_available: $player.attempts_available|first_notnull:0
-      created_at        : $player.created_at
-    }
-    error: null
+    id     : $player.id
+    player : ```
+      {
+        id                : $player.id
+        feud_id           : $player.feud_id
+        full_name         : $player.full_name
+        email             : $player.email
+        address           : $player.address
+        phone             : $player.phone
+        username          : $player.username
+        referral_code     : $player.referral_code
+        referrer_code_used: $player.referrer_code_used
+        status            : $player.status
+        attempts_available: $player.attempts_available|first_notnull:0
+        created_at        : $player.created_at
+      }
+      ```
+    error  : null
   }
 }
