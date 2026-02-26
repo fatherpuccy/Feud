@@ -17,7 +17,7 @@ query stripe_webhook verb=POST {
     }
   
     conditional {
-      if ($payload.type == `payment_intent.succeeded`) {
+      if ($payload.type == `\`payment_intent.succeeded\``) {
         var $intent {
           value = $payload.data.object
         }
@@ -323,7 +323,7 @@ query stripe_webhook verb=POST {
         }
       }
     
-      elseif ($payload.type == `payment_intent.payment_failed`) {
+      elseif ($payload.type == `\`payment_intent.payment_failed\``) {
         var $intent {
           value = $payload.data.object
         }

@@ -840,8 +840,15 @@ function toItem(raw) {
   const specs = Array.isArray(raw.item_specifics) ? raw.item_specifics : [];
   const valueRaw = txt(raw.estimated_item_value || specVal(specs, ["estimated", "value", "retail", "msrp"]));
   const valueNum = Number(valueRaw.replace(/[^0-9.,-]/g, "").replace(/,/g, ""));
-  // Build a tags string from all item_specifics values so brand/model names are searchable
-  const tags = specs.map((s) => txt(s?.value || "")).filter(Boolean).join(" ");
+  // Build a tags string from item_specifics labels + values so brand/model names are searchable
+  const tags = specs
+    .map((s) => {
+      const label = txt(s?.label || "");
+      const value = typeof s?.value === "string" ? txt(s.value) : txt(JSON.stringify(s?.value ?? ""));
+      return `${label} ${value}`.trim();
+    })
+    .filter(Boolean)
+    .join(" ");
   return {
     id: raw.id,
     slug: raw.slug || raw.ref || raw.id,
@@ -1207,17 +1214,40 @@ export default function FeudMarketplace() {
 
   const loadPool = useCallback(async () => {
     const perPage = 100;
-    const rows = [];
-    let currentPage = 1;
-    // Exhaust all pages to get the full list of active feuds
-    while (true) {
-      const res = await feudGetList({ status: "active", page: currentPage, per_page: perPage });
-      const batch = Array.isArray(res) ? res : res?.items ?? [];
-      rows.push(...batch);
-      if (batch.length < perPage) break;
-      currentPage += 1;
+    const map = new Map();
+    const addBatch = (batch) => {
+      for (const raw of (batch || [])) {
+        const item = toItem(raw);
+        if (item?.id && !map.has(item.id)) map.set(item.id, item);
+      }
+    };
+
+    const fetchPaged = async (baseParams = {}) => {
+      let currentPage = 1;
+      while (true) {
+        const res = await feudGetList({ ...baseParams, page: currentPage, per_page: perPage });
+        const batch = Array.isArray(res) ? res : res?.items ?? [];
+        addBatch(batch);
+        if (batch.length < perPage) break;
+        currentPage += 1;
+      }
+    };
+
+    // Try all marketplace-relevant statuses first.
+    for (const status of ["active", "completed", "cancelled"]) {
+      try {
+        await fetchPaged({ status });
+      } catch (_) { /* continue with other statuses */ }
     }
-    return rows.map(toItem).filter(Boolean);
+
+    // Last fallback: attempt a generic list fetch if status-scoped calls returned nothing.
+    if (map.size === 0) {
+      try {
+        await fetchPaged({});
+      } catch (_) { /* no-op */ }
+    }
+
+    return Array.from(map.values());
   }, []);
 
   // Helper: collect unique items from the sections object that is already loaded
@@ -1273,45 +1303,67 @@ export default function FeudMarketplace() {
       setLoading(true); setError(null);
       try {
         const res = await feudMarketplaceGet(params);
-        const rows = (res?.items ?? []).map(toItem).filter(Boolean);
-        // If API returned 0 results for a search query, fall back to local search
-        // so brand/model names stored in item_specifics are still matched
-        if (!stop && rows.length === 0 && params.q) {
-          let source = pool.length ? pool : null;
-          if (!source) {
-            try { source = await loadPool(); } catch (_) { /* silent */ }
+        const apiRows = (res?.items ?? []).map(toItem).filter(Boolean);
+
+        if (params.q) {
+          let poolSource = pool.length ? pool : null;
+          if (!poolSource || poolSource.length === 0) {
+            try { poolSource = await loadPool(); } catch (_) { /* silent */ }
           }
-          if (!source || source.length === 0) source = collectSectionItems();
-          if (source && source.length > 0) {
+          const sectionRows = collectSectionItems();
+          const merged = new Map();
+          const add = (arr) => { for (const item of (arr || [])) if (item?.id && !merged.has(item.id)) merged.set(item.id, item); };
+          add(apiRows);
+          add(poolSource);
+          add(sectionRows);
+          const source = Array.from(merged.values());
+
+          if (!stop && poolSource && poolSource.length > 0 && !pool.length) {
+            setPool(poolSource);
+          }
+
+          if (source.length > 0) {
             const local = applyLocal(source, params);
-            if (!pool.length && source.length) setPool(source);
-            setItems(local.items);
-            setPagination(local.pagination);
-            return;
+            // Use local results whenever available for query mode (it searches tags/item_specifics).
+            if (!stop && (local.pagination.total > 0 || apiRows.length === 0)) {
+              setItems(local.items);
+              setPagination(local.pagination);
+              return;
+            }
           }
         }
+
         if (!stop) {
-          setItems(rows);
-          setPagination({ page: Math.max(1, num(res?.pagination?.page, page)), page_size: Math.max(1, num(res?.pagination?.page_size, PAGE_SIZE)), total: Math.max(0, num(res?.pagination?.total, rows.length)), has_more: Boolean(res?.pagination?.has_more) });
+          setItems(apiRows);
+          setPagination({ page: Math.max(1, num(res?.pagination?.page, page)), page_size: Math.max(1, num(res?.pagination?.page_size, PAGE_SIZE)), total: Math.max(0, num(res?.pagination?.total, apiRows.length)), has_more: Boolean(res?.pagination?.has_more) });
         }
       } catch (e) {
-        try {
-          let source = pool.length ? pool : null;
-          if (!source) {
-            try { source = await loadPool(); } catch (_) { /* loadPool failed */ }
+        // If no search query, don't show anything — let the sections browsing UI take over.
+        if (!params.q) {
+          if (!stop) { setItems([]); setPagination({ page, page_size: PAGE_SIZE, total: 0, has_more: false }); setError(null); }
+        } else {
+          try {
+            let poolSource = pool.length ? pool : null;
+            if (!poolSource) {
+              try { poolSource = await loadPool(); } catch (_) { /* loadPool failed */ }
+            }
+            const sectionSource = collectSectionItems();
+            const merged = new Map();
+            const add = (arr) => { for (const item of (arr || [])) if (item?.id && !merged.has(item.id)) merged.set(item.id, item); };
+            add(poolSource);
+            add(sectionSource);
+            const source = Array.from(merged.values());
+
+            const local = applyLocal(source, params);
+            if (!stop) {
+              if (!pool.length && poolSource && poolSource.length) setPool(poolSource);
+              setItems(local.items);
+              setPagination(local.pagination);
+              setError(null);
+            }
+          } catch (_) {
+            if (!stop) { setItems([]); setError(e); setPagination({ page, page_size: PAGE_SIZE, total: 0, has_more: false }); }
           }
-          if (!source || source.length === 0) {
-            source = collectSectionItems();
-          }
-          const local = applyLocal(source, params);
-          if (!stop) {
-            if (!pool.length && source.length) setPool(source);
-            setItems(local.items);
-            setPagination(local.pagination);
-            setError(null);
-          }
-        } catch (_) {
-          if (!stop) { setItems([]); setError(e); setPagination({ page, page_size: PAGE_SIZE, total: 0, has_more: false }); }
         }
       } finally { if (!stop) setLoading(false); }
     })();
