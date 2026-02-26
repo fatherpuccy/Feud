@@ -255,11 +255,11 @@ query "feuds/marketplace" verb=GET {
         conditional {
           if ($input.q != null && $input.q != "") {
             var $q_lower {
-              value = $input.q|lowercase
+              value = $input.q|to_lower
             }
           
             var $matches {
-              value = (($f.title|first_notnull:"")|lowercase|contains:$q_lower) || (($f.description|first_notnull:"")|lowercase|contains:$q_lower) || (($game.title|first_notnull:"")|lowercase|contains:$q_lower)
+              value = (($f.title|first_notnull:"")|to_lower|contains:$q_lower) || (($f.description|first_notnull:"")|to_lower|contains:$q_lower) || (($game.title|first_notnull:"")|to_lower|contains:$q_lower)
             }
           
             conditional {
