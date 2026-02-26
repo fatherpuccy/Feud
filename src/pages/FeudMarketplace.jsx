@@ -840,11 +840,14 @@ function toItem(raw) {
   const specs = Array.isArray(raw.item_specifics) ? raw.item_specifics : [];
   const valueRaw = txt(raw.estimated_item_value || specVal(specs, ["estimated", "value", "retail", "msrp"]));
   const valueNum = Number(valueRaw.replace(/[^0-9.,-]/g, "").replace(/,/g, ""));
+  // Build a tags string from all item_specifics values so brand/model names are searchable
+  const tags = specs.map((s) => txt(s?.value || "")).filter(Boolean).join(" ");
   return {
     id: raw.id,
     slug: raw.slug || raw.ref || raw.id,
     title: txt(raw.title),
     description: txt(raw.description),
+    tags,
     image: resolveImageUrl(raw.primary_image || raw.item_media || raw.image) || "",
     game: txt(raw.game_type || raw?.game_library?.title || ""),
     buy: num(raw.buy_attempt_price ?? raw.entry_fee_amount, 0),
@@ -901,7 +904,7 @@ function applyLocal(items, params) {
   const queryWords = q ? q.split(/\s+/).filter(Boolean) : [];
   let rows = items.filter((i) => {
     if (queryWords.length > 0) {
-      const searchable = `${i.title} ${i.description} ${i.category} ${i.game} ${i.seller}`.toLowerCase();
+      const searchable = `${i.title} ${i.description} ${i.category} ${i.tags || ""} ${i.game} ${i.seller}`.toLowerCase();
       if (!queryWords.every((w) => searchable.includes(w))) return false;
     }
     if (txt(params.category) && i.category.toLowerCase() !== params.category.toLowerCase()) return false;
@@ -1271,6 +1274,22 @@ export default function FeudMarketplace() {
       try {
         const res = await feudMarketplaceGet(params);
         const rows = (res?.items ?? []).map(toItem).filter(Boolean);
+        // If API returned 0 results for a search query, fall back to local search
+        // so brand/model names stored in item_specifics are still matched
+        if (!stop && rows.length === 0 && params.q) {
+          let source = pool.length ? pool : null;
+          if (!source) {
+            try { source = await loadPool(); } catch (_) { /* silent */ }
+          }
+          if (!source || source.length === 0) source = collectSectionItems();
+          if (source && source.length > 0) {
+            const local = applyLocal(source, params);
+            if (!pool.length && source.length) setPool(source);
+            setItems(local.items);
+            setPagination(local.pagination);
+            return;
+          }
+        }
         if (!stop) {
           setItems(rows);
           setPagination({ page: Math.max(1, num(res?.pagination?.page, page)), page_size: Math.max(1, num(res?.pagination?.page_size, PAGE_SIZE)), total: Math.max(0, num(res?.pagination?.total, rows.length)), has_more: Boolean(res?.pagination?.has_more) });

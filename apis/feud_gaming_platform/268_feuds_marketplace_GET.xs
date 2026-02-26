@@ -162,6 +162,10 @@ query "feuds/marketplace" verb=GET {
           value = null
         }
       
+        var $specs_text {
+          value = ""
+        }
+      
         foreach ($f.item_specifics|first_notnull:[]) {
           each as $spec {
             var $label {
@@ -170,6 +174,10 @@ query "feuds/marketplace" verb=GET {
           
             var $value_text {
               value = ($spec.value|first_notnull:"") + ""
+            }
+          
+            text.append $specs_text {
+              value = " " + $value_text
             }
           
             conditional {
@@ -259,7 +267,7 @@ query "feuds/marketplace" verb=GET {
             }
           
             var $matches {
-              value = (($f.title|first_notnull:"")|to_lower|contains:$q_lower) || (($f.description|first_notnull:"")|to_lower|contains:$q_lower) || (($game.title|first_notnull:"")|to_lower|contains:$q_lower)
+              value = (($f.title|first_notnull:"")|to_lower|contains:$q_lower) || (($f.description|first_notnull:"")|to_lower|contains:$q_lower) || (($game.title|first_notnull:"")|to_lower|contains:$q_lower) || (($category|first_notnull:"")|to_lower|contains:$q_lower) || (($specs_text|first_notnull:"")|to_lower|contains:$q_lower) || (($seller.username|first_notnull:"")|to_lower|contains:$q_lower)
             }
           
             conditional {
