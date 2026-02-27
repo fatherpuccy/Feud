@@ -91,6 +91,15 @@ For any task that creates, edits, reviews, or refactors `*.xs` files:
 2. Treat it as the primary style and syntax reference unless the user explicitly overrides it.
 3. If a generated `.xs` change conflicts with that reference, revise before final output.
 
+## Mandatory Centrobill Payment Reference Rule
+
+For any task that creates, edits, reviews, refactors, or migrates payment-related files (including `apis/payment/*`, `functions/payment/*`, `tables/*payment*`, and frontend payment clients such as `src/api/paymentService.js`):
+
+1. Read `docs/centrobill_reference.md` first.
+2. Treat it as the primary payment integration source of truth unless the user explicitly overrides it.
+3. Before editing, state which Centrobill endpoint(s) or operation(s) are being used as reference.
+4. If a proposed payment change conflicts with that reference, revise before final output.
+
 ## Development Workflow Overview
 
 Xano development follows a phased approach where you work with specialized AI agents, each expert in a specific area of the platform. The general workflow is:

@@ -1,0 +1,578 @@
+# Centrobill Migration Tracker
+
+## Objective
+Migrate all payment, payout, refund, and dispute money flows from Stripe to Centrobill while preserving Feud business rules:
+- Capture player payments.
+- Hold funds until winner confirms receipt.
+- Release 90 percent to seller and keep 10 percent platform fee after confirmation.
+- Refund all players when feud is cancelled.
+- Retain 100 percent for platform when dispute review confirms scam or non-delivery and platform takes over fulfillment.
+
+## Primary References
+- `docs/centrobill_reference.md` (payment provider source of truth)
+- `docs/xanoscript_reference.md` (all `.xs` syntax and style)
+- `AGENTS.md` (project migration rules)
+
+## Tracking Rules
+- Keep every step status updated before and after each implementation change.
+- Each step must include: implementation notes, test evidence, and unresolved risks.
+- Do not mark any step complete without passing the listed acceptance criteria.
+
+## Status Legend
+- `not_started`
+- `in_progress`
+- `blocked`
+- `done`
+
+## Progress Board
+| ID | Step | Status | Owner | Started | Completed | Notes |
+|---|---|---|---|---|---|---|
+| P0-01 | Baseline audit and branch safety | not_started |  |  |  |  |
+| P1-01 | Seller payout setup UX entry points | not_started |  |  |  |  |
+| P1-02 | Seller payout setup form and validation | not_started |  |  |  |  |
+| P1-03 | Seller payout setup status UI and gating | not_started |  |  |  |  |
+| P2-01 | Add seller Centrobill identity fields | not_started |  |  |  |  |
+| P2-02 | Add payment and payout provider tracking fields | not_started |  |  |  |  |
+| P2-03 | Add migration-safe provider defaults | not_started |  |  |  |  |
+| P3-01 | Seller payout setup backend endpoints | not_started |  |  |  |  |
+| P3-02 | Centrobill consumer creation/upsert | not_started |  |  |  |  |
+| P3-03 | Payout destination account storage flow | not_started |  |  |  |  |
+| P4-01 | Replace checkout API with Centrobill payment page | not_started |  |  |  |  |
+| P4-02 | Replace Stripe webhook with Centrobill IPN | not_started |  |  |  |  |
+| P4-03 | Replace payment status lookup endpoint | not_started |  |  |  |  |
+| P5-01 | Winner confirmation payout release (90/10) | not_started |  |  |  |  |
+| P5-02 | Feud cancellation refunds for all players | not_started |  |  |  |  |
+| P5-03 | Dispute refund-all flow | not_started |  |  |  |  |
+| P5-04 | Dispute platform-retain flow (100 percent) | not_started |  |  |  |  |
+| P6-01 | Remove Stripe connect onboarding and status APIs | not_started |  |  |  |  |
+| P6-02 | Migrate payment frontend service methods | not_started |  |  |  |  |
+| P6-03 | Replace Stripe UI components and redirect flow | not_started |  |  |  |  |
+| P6-04 | Admin dispute UI alignment to new backend outcomes | not_started |  |  |  |  |
+| P7-01 | Remove Stripe-only schema and code paths | not_started |  |  |  |  |
+| P7-02 | Remove Stripe frontend dependencies and env usage | not_started |  |  |  |  |
+| P8-01 | End-to-end sandbox test matrix execution | not_started |  |  |  |  |
+| P8-02 | Production rollout and monitoring checklist | not_started |  |  |  |  |
+
+---
+
+## Phase 0 - Baseline
+
+### P0-01 Baseline audit and branch safety
+Status: `not_started`
+
+Objective:
+- Freeze migration scope and capture current behavior before changing payment flows.
+
+Scope:
+- `apis/payment/*`
+- `functions/payment/*`
+- `functions/feud/*`
+- `apis/admin_dispute/*`
+- `apis/orders/*`
+- `src/api/paymentService.js`
+- `src/components/FeudCheckoutModal.jsx`
+- `src/components/BuyAccessModal.jsx`
+
+Implementation checklist:
+- [ ] Record current endpoint list and function map.
+- [ ] Record existing Stripe environment variable usage.
+- [ ] Record current dispute and payout statuses used in UI and backend.
+- [ ] Confirm no active production-only hard-coded assumptions in payment flows.
+
+Acceptance criteria:
+- A baseline summary is logged in this file under "Execution Log".
+- No migration code is changed in this step.
+
+---
+
+## Phase 1 - Seller Payout Setup UX (Start Here)
+
+### P1-01 Seller payout setup UX entry points
+Status: `not_started`
+
+Objective:
+- Add a clear place for sellers to configure payout details.
+
+Scope:
+- Seller dashboard/settings navigation pages.
+- Any publish-feud or create-feud preflight screens.
+
+Implementation checklist:
+- [ ] Add "Payout Setup" link in seller account navigation.
+- [ ] Add banner callout when payout is not configured.
+- [ ] Add feud publish blocker with CTA to payout setup when missing.
+
+Acceptance criteria:
+- Seller can find payout setup from at least 2 surfaces.
+- Publishing a feud is blocked when payout status is not ready.
+
+### P1-02 Seller payout setup form and validation
+Status: `not_started`
+
+Objective:
+- Collect payout destination details safely and clearly.
+
+Scope:
+- New payout form UI and validation logic.
+
+Implementation checklist:
+- [ ] Add payout method selector (methods allowed by current Centrobill integration decision).
+- [ ] Add conditional fields per selected method.
+- [ ] Add client-side validation with actionable error copy.
+- [ ] Add loading, success, and failure states.
+
+Acceptance criteria:
+- Invalid fields are blocked client-side and server-side.
+- Form submission only sends required fields for the chosen method.
+
+### P1-03 Seller payout setup status UI and gating
+Status: `not_started`
+
+Objective:
+- Expose current payout readiness to seller and internal flows.
+
+Scope:
+- Seller settings page, feud creation/publish, optional admin views.
+
+Implementation checklist:
+- [ ] Display status badge: `not_set`, `pending`, `ready`, `error`.
+- [ ] Show last update time and last error message when available.
+- [ ] Gate payout-sensitive actions until status is `ready`.
+
+Acceptance criteria:
+- Status is visible and consistent across pages.
+- Gating logic is enforced in UI and validated by backend checks.
+
+---
+
+## Phase 2 - Schema Updates
+
+### P2-01 Add seller Centrobill identity fields
+Status: `not_started`
+
+Objective:
+- Persist provider-level seller mapping IDs.
+
+Scope:
+- `tables/1_user.xs`
+
+Implementation checklist:
+- [ ] Add `centrobill_consumer_id`.
+- [ ] Add `centrobill_payment_account_id`.
+- [ ] Add `centrobill_payout_method`.
+- [ ] Add `centrobill_payout_status`.
+- [ ] Add `centrobill_payout_ready_at`.
+- [ ] Add `centrobill_last_error`.
+
+Acceptance criteria:
+- Fields are nullable and migration-safe for existing users.
+- Read and write paths compile and return expected payloads.
+
+### P2-02 Add payment and payout provider tracking fields
+Status: `not_started`
+
+Objective:
+- Persist Centrobill order and transaction references for all monetary events.
+
+Scope:
+- `tables/16_feud_payment.xs`
+- `tables/17_feud_payout.xs`
+- `tables/23_feud_order.xs`
+
+Implementation checklist:
+- [ ] Add provider order ID and transaction ID fields.
+- [ ] Add provider status code and status text fields.
+- [ ] Add optional raw payload storage for audit (`json`).
+- [ ] Replace Stripe-specific order field (`stripe_payment_intent_id`) with provider-agnostic field(s).
+
+Acceptance criteria:
+- Existing records remain readable.
+- New Centrobill events can be recorded without schema patching.
+
+### P2-03 Add migration-safe provider defaults
+Status: `not_started`
+
+Objective:
+- Ensure default provider labels reflect Centrobill after cutover.
+
+Scope:
+- `tables/16_feud_payment.xs`
+- `tables/17_feud_payout.xs`
+
+Implementation checklist:
+- [ ] Update default provider values from Stripe naming to Centrobill naming.
+- [ ] Keep backward compatibility for historical Stripe records.
+
+Acceptance criteria:
+- New writes default to Centrobill provider value.
+- Historical Stripe rows are still valid.
+
+---
+
+## Phase 3 - Seller Payout Backend
+
+### P3-01 Seller payout setup backend endpoints
+Status: `not_started`
+
+Objective:
+- Implement APIs used by payout setup UX.
+
+Scope:
+- New endpoints in `apis/payment/`:
+  - `seller_payout_status` (GET)
+  - `seller_payout_setup` (POST)
+  - optional `seller_payout_methods` (GET)
+
+Implementation checklist:
+- [ ] Add authenticated seller-only endpoints.
+- [ ] Validate required fields by payout method.
+- [ ] Return normalized status object for UI.
+
+Acceptance criteria:
+- Frontend can render and update payout setup without provider-specific coupling.
+
+### P3-02 Centrobill consumer creation/upsert
+Status: `not_started`
+
+Objective:
+- Create or reuse Centrobill consumer identity for each seller.
+
+Reference:
+- `createConsumer` in `docs/centrobill_reference.md`.
+
+Implementation checklist:
+- [ ] Build helper to call Centrobill with proper headers.
+- [ ] Upsert `centrobill_consumer_id` on seller.
+- [ ] Store and surface provider errors cleanly.
+
+Acceptance criteria:
+- Seller gets stable `centrobill_consumer_id` and it is reused.
+
+### P3-03 Payout destination account storage flow
+Status: `not_started`
+
+Objective:
+- Persist reusable payout destination ID for each seller.
+
+Reference:
+- `/payout` payload supports `paymentAccountId` and `consumerId`.
+- `listPaymentaccountIDsByConsumerId` in docs.
+
+Implementation checklist:
+- [ ] Decide supported payout method(s) for first release.
+- [ ] Create/store payout account token/id flow.
+- [ ] Save `centrobill_payment_account_id`.
+- [ ] Mark payout status `ready` only when both consumer and account IDs are valid.
+
+Acceptance criteria:
+- A seller with completed setup can receive payouts without re-entering payout details.
+
+---
+
+## Phase 4 - Payment Capture Migration
+
+### P4-01 Replace checkout API with Centrobill payment page
+Status: `not_started`
+
+Objective:
+- Replace Stripe intent creation with Centrobill payment page URL generation.
+
+Scope:
+- `apis/payment/36_payment_checkout_POST.xs`
+
+Reference:
+- `/paymentPage` operation in `docs/centrobill_reference.md`.
+
+Implementation checklist:
+- [ ] Build Centrobill `paymentPage` payload with feud metadata and callback URLs.
+- [ ] Return redirect URL instead of Stripe `client_secret`.
+- [ ] Persist pending payment row with correlation IDs.
+
+Acceptance criteria:
+- Frontend receives a URL and can redirect user to hosted checkout.
+
+### P4-02 Replace Stripe webhook with Centrobill IPN
+Status: `not_started`
+
+Objective:
+- Process payment callbacks from Centrobill reliably and idempotently.
+
+Scope:
+- `apis/payment/42_stripe_webhook_POST.xs` (rename or replace)
+- New helper functions for verification and status mapping.
+
+Implementation checklist:
+- [ ] Validate source callback rules per Centrobill docs.
+- [ ] Map provider statuses to internal states.
+- [ ] Ensure idempotent upserts by provider IDs.
+- [ ] Update feud entry, attempts, and revenue totals only once.
+
+Acceptance criteria:
+- Duplicate IPN delivery does not duplicate attempts or revenue.
+
+### P4-03 Replace payment status lookup endpoint
+Status: `not_started`
+
+Objective:
+- Replace Stripe status endpoint with Centrobill-compatible status query.
+
+Scope:
+- `apis/payment/45_stripe_payment_status_GET.xs`
+
+Implementation checklist:
+- [ ] Accept provider order/transaction reference.
+- [ ] Return normalized status for frontend polling if needed.
+
+Acceptance criteria:
+- Endpoint no longer references Stripe API.
+
+---
+
+## Phase 5 - Funds Lifecycle Rules
+
+### P5-01 Winner confirmation payout release (90/10)
+Status: `not_started`
+
+Objective:
+- Release seller payout only after winner confirmation.
+
+Scope:
+- `functions/feud/7_confirm_receipt.xs`
+- `apis/orders/168_confirm_receipt_POST.xs`
+- `functions/payment/10_release_feud_payout.xs`
+
+Reference:
+- `/payout` operation in `docs/centrobill_reference.md`.
+
+Implementation checklist:
+- [ ] Compute seller amount and platform fee from held payments.
+- [ ] Execute payout using seller `consumerId + paymentAccountId`.
+- [ ] Mark payments and order statuses correctly.
+- [ ] Persist payout provider references in `feud_payout`.
+
+Acceptance criteria:
+- Confirm receipt always results in one payout transaction and correct 90/10 accounting.
+
+### P5-02 Feud cancellation refunds for all players
+Status: `not_started`
+
+Objective:
+- Refund all eligible player payments when feud is cancelled.
+
+Scope:
+- `functions/feud/5_cancel_feud.xs`
+- `functions/payment/11_refund_feud_payments.xs`
+
+Reference:
+- Credit/refund endpoint in `docs/centrobill_reference.md`.
+
+Implementation checklist:
+- [ ] Refund only `held` and refundable payment states.
+- [ ] Update `feud_entry` states to `refunded` where applicable.
+- [ ] Make operation idempotent.
+
+Acceptance criteria:
+- Cancelled feud leaves no unreconciled held player funds.
+
+### P5-03 Dispute refund-all flow
+Status: `not_started`
+
+Objective:
+- Resolve dispute by refunding all players.
+
+Scope:
+- `apis/admin_dispute/258_admin_disputes_dispute_id_refund_players_POST.xs`
+- Related feud dispute helper functions if still used.
+
+Implementation checklist:
+- [ ] Replace placeholder empty function calls.
+- [ ] Execute refund function and audit-log action.
+- [ ] Enforce terminal statuses after completion.
+
+Acceptance criteria:
+- Admin refund action reliably triggers full refund path.
+
+### P5-04 Dispute platform-retain flow (100 percent)
+Status: `not_started`
+
+Objective:
+- Resolve scam disputes by retaining funds to platform and preventing seller payout.
+
+Scope:
+- `apis/admin_dispute/271_admin_disputes_dispute_id_release_to_platform_POST.xs`
+- `apis/admin_dispute/272_admin_disputes_dispute_id_resolve_platform_POST.xs`
+- `functions/payment/40_release_feud_payout_to_platform.xs`
+
+Implementation checklist:
+- [ ] Replace placeholder empty function calls.
+- [ ] Mark full amount as platform-retained.
+- [ ] Close seller account per moderation rules.
+- [ ] Preserve audit logs for legal traceability.
+
+Acceptance criteria:
+- No seller payout occurs in platform-retain disputes.
+
+---
+
+## Phase 6 - API and Frontend Alignment
+
+### P6-01 Remove Stripe connect onboarding and status APIs
+Status: `not_started`
+
+Objective:
+- Remove irrelevant Stripe Connect endpoints.
+
+Scope:
+- `apis/payment/84_stripe_connect_onboarding_POST.xs`
+- `apis/payment/85_stripe_connect_status_GET.xs`
+
+Implementation checklist:
+- [ ] Deprecate routes or replace with Centrobill equivalents.
+- [ ] Remove references from frontend service layer.
+
+Acceptance criteria:
+- No active frontend call path depends on Stripe connect endpoints.
+
+### P6-02 Migrate payment frontend service methods
+Status: `not_started`
+
+Objective:
+- Update JS API client methods to new payment endpoints.
+
+Scope:
+- `src/api/paymentService.js`
+- `src/api/index.js`
+
+Implementation checklist:
+- [ ] Rename Stripe methods to provider-agnostic/Centrobill methods.
+- [ ] Add payout setup status/setup endpoints.
+- [ ] Remove dead webhook receiver stubs if unused.
+
+Acceptance criteria:
+- Frontend compiles and all payment calls resolve to non-Stripe APIs.
+
+### P6-03 Replace Stripe UI components and redirect flow
+Status: `not_started`
+
+Objective:
+- Remove Stripe Elements checkout and use hosted-page redirect flow.
+
+Scope:
+- `src/components/FeudCheckoutModal.jsx`
+- `src/components/BuyAccessModal.jsx`
+
+Implementation checklist:
+- [ ] Remove Stripe Elements dependencies and `client_secret` logic.
+- [ ] Redirect to provider hosted page URL from backend.
+- [ ] Handle return/success/failure states in app UX.
+
+Acceptance criteria:
+- Checkout works without `@stripe/*` runtime dependencies.
+
+### P6-04 Admin dispute UI alignment to backend outcomes
+Status: `not_started`
+
+Objective:
+- Ensure admin UI actions match new backend payout/refund outcomes.
+
+Scope:
+- `src/pages/Admin/AdminDisputes.jsx`
+- `src/pages/Admin/AdminResolveToPlatform.jsx`
+
+Implementation checklist:
+- [ ] Validate button states against terminal dispute statuses.
+- [ ] Display action outcomes from updated backend responses.
+
+Acceptance criteria:
+- Admin actions produce consistent UI state and backend state.
+
+---
+
+## Phase 7 - Cleanup and Decommission
+
+### P7-01 Remove Stripe-only schema and code paths
+Status: `not_started`
+
+Objective:
+- Complete backend cleanup after Centrobill cutover.
+
+Scope:
+- Stripe-specific fields, names, comments, and old wrapper functions.
+
+Implementation checklist:
+- [ ] Remove or deprecate Stripe-only wrappers and endpoints.
+- [ ] Keep historical records readable where needed.
+
+Acceptance criteria:
+- No production payment flow depends on Stripe code paths.
+
+### P7-02 Remove Stripe frontend dependencies and env usage
+Status: `not_started`
+
+Objective:
+- Remove Stripe packages and env keys from frontend.
+
+Scope:
+- `package.json`
+- frontend components and build config
+
+Implementation checklist:
+- [ ] Remove `@stripe/react-stripe-js` and `@stripe/stripe-js`.
+- [ ] Remove Stripe publishable key references.
+
+Acceptance criteria:
+- App builds and runs without Stripe libraries.
+
+---
+
+## Phase 8 - Test and Rollout
+
+### P8-01 End-to-end sandbox test matrix execution
+Status: `not_started`
+
+Objective:
+- Validate full money lifecycle in Centrobill sandbox.
+
+Required scenarios:
+- [ ] Successful player checkout and IPN processing.
+- [ ] Duplicate IPN delivery idempotency.
+- [ ] Winner confirmation triggers 90/10 payout.
+- [ ] Feud cancellation refunds all players.
+- [ ] Dispute refund-all path.
+- [ ] Dispute platform-retain path.
+- [ ] Seller payout setup missing blocks publish.
+- [ ] Seller payout setup complete allows publish.
+
+Acceptance criteria:
+- All scenarios pass with evidence links or logs recorded.
+
+### P8-02 Production rollout and monitoring checklist
+Status: `not_started`
+
+Objective:
+- Safely release migration with rollback readiness.
+
+Implementation checklist:
+- [ ] Enable feature flag in staged rollout.
+- [ ] Monitor payment success, refund success, payout success, and callback errors.
+- [ ] Keep rollback procedure documented for first 48 hours.
+
+Acceptance criteria:
+- No unresolved critical payment issues after rollout window.
+
+---
+
+## Execution Log
+Use this section to append timestamped implementation notes.
+
+- `YYYY-MM-DD HH:MM` - Step ID - summary of changes - test evidence - remaining risk
+
+## Decisions Log
+Use this section to capture provider and product decisions.
+
+- `YYYY-MM-DD` - Decision - Rationale - Impacted steps
+
+## Blockers
+Use this section to track blockers and escalation owners.
+
+- `YYYY-MM-DD` - Step ID - blocker - owner - ETA
