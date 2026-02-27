@@ -1233,18 +1233,18 @@ export default function FeudMarketplace() {
       }
     };
 
-    // Try all marketplace-relevant statuses first.
-    for (const status of ["active", "completed", "cancelled"]) {
-      try {
-        await fetchPaged({ status });
-      } catch (_) { /* continue with other statuses */ }
-    }
+    // Fetch all feuds with no status filter so every status (active, ended, closed, cancelled, etc.) is searchable.
+    try {
+      await fetchPaged({});
+    } catch (_) { /* no-op */ }
 
-    // Last fallback: attempt a generic list fetch if status-scoped calls returned nothing.
+    // If the generic fetch returned nothing, try individual known statuses as a fallback.
     if (map.size === 0) {
-      try {
-        await fetchPaged({});
-      } catch (_) { /* no-op */ }
+      for (const status of ["active", "ended", "completed", "cancelled", "closed", "expired", "finished"]) {
+        try {
+          await fetchPaged({ status });
+        } catch (_) { /* continue with other statuses */ }
+      }
     }
 
     return Array.from(map.values());
