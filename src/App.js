@@ -177,27 +177,13 @@ function AppSidebarContent() {
           <Link
             to={payoutSetupRoute}
             className="relative group/sidebar inline-flex items-center justify-center"
-            aria-label={
-              missingPayoutSetupCount > 0
-                ? `${missingPayoutSetupCount} payout setup fields required`
-                : "Payout setup"
-            }
+            aria-label="Payout setup"
           >
             <img src="/favicon.ico" alt="Feud" className="h-10 w-10 shrink-0" />
-            {missingPayoutSetupCount > 0 && (
-              <span
-                className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none text-white"
-                aria-hidden="true"
-              >
-                {missingPayoutSetupCount > 99 ? "99+" : missingPayoutSetupCount}
-              </span>
-            )}
             {!open && (
               <span className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 hidden group-hover/sidebar:block z-50">
                 <span className="inline-block whitespace-nowrap rounded-md bg-neutral-900 text-white text-xs px-2 py-1 shadow-lg">
-                  {missingPayoutSetupCount > 0
-                    ? `Payout setup (${missingPayoutSetupCount} required)`
-                    : "Payout setup"}
+                  Payout setup
                 </span>
               </span>
             )}

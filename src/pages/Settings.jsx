@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { feudGamingPlatformGetLoggedInUserGET } from "../api/feudgamingplatformService";
 import { authenticationUserUpdateProfilePATCH } from "../api/authenticationService";
 import { authenticationAuthMeGET } from "../api/authenticationService";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
+import { PayoutStatusBanner } from "../components/PayoutStatusBanner";
 import { useAuth } from "../hooks/useAuth";
 import { SHIPS_FROM_COUNTRIES } from "../constants/shipsFromCountries";
 import { getMissingRequiredSettingsFieldsFromForm } from "../lib/profileCompleteness";
-import { getPayoutSetupRoute, isSellerPayoutReady } from "../lib/payoutSetup";
 
 const normalizeCountryOption = (value) => {
   const normalized = String(value || "").trim().toLowerCase();
@@ -19,8 +18,6 @@ const normalizeCountryOption = (value) => {
 
 export default function Settings() {
   const { user, loading, refresh, setUser } = useAuth();
-  const payoutReady = isSellerPayoutReady(user);
-  const payoutSetupRoute = getPayoutSetupRoute();
   const [form, setForm] = useState({
     email: "",
     username: "",
@@ -284,32 +281,16 @@ export default function Settings() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
-      <div className="w-full px-4 sm:px-6 lg:px-10 py-10">
+      <div className="w-full">
+        <PayoutStatusBanner user={user} />
+      </div>
+      <div className="w-full px-4 sm:px-6 lg:px-10 py-6">
         <div className="mb-8">
           <h1 className="mt-2 text-3xl font-bold text-gray-900">Settings</h1>
           <p className="mt-2 text-sm text-gray-600">
             Update the information you provided when signing up. These details are used for your profile and payouts.
           </p>
         </div>
-
-        {!payoutReady && (
-          <div className="mb-4 rounded-xl border border-orange-200 bg-orange-50 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="text-sm font-semibold text-orange-900">Payout setup required</div>
-                <p className="mt-1 text-sm text-orange-800">
-                  Before publishing a feud, complete payout setup so releases can be sent.
-                </p>
-              </div>
-              <Link
-                to={payoutSetupRoute}
-                className="inline-flex items-center rounded-lg bg-orange-600 px-3 py-2 text-sm font-semibold text-white hover:bg-orange-700"
-              >
-                Open Payout Setup
-              </Link>
-            </div>
-          </div>
-        )}
 
         {error && (
           <div className="mb-4">

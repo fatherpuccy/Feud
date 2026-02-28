@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, PlusCircle, X } from 'lucide-react';
-import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { Loading } from '../components/Loading';
+import { PayoutStatusBanner } from '../components/PayoutStatusBanner';
 import { feudCreate, feudGetById, feudUpdate, gameLibraryList, uploadFile } from '../api/feudMarketplaceService';
 import { useAuth } from '../hooks/useAuth';
 import resolveImageUrl from '../lib/resolveImageUrl';
 import { CURRENCY_OPTIONS, DEFAULT_CURRENCY, currencyHasMinorUnits, formatMoney, normalizeCurrency } from '../lib/money';
-import { getPayoutSetupRoute, isSellerPayoutReady } from '../lib/payoutSetup';
+import { isSellerPayoutReady } from '../lib/payoutSetup';
 import { SHIPS_FROM_COUNTRIES } from '../constants/shipsFromCountries';
 import { ITEM_CONDITIONS } from '../constants/itemConditions';
 import { ITEM_CATEGORIES } from '../constants/itemCategories';
@@ -208,7 +209,6 @@ export default function CreateFeud() {
   const location = useLocation();
   const cloneFrom = location.state?.cloneFrom || null;
   const payoutReady = isSellerPayoutReady(user);
-  const payoutSetupRoute = getPayoutSetupRoute();
   const imageInputRef = useRef(null);
   const videoInputRef = useRef(null);
   const itemSpecificIdRef = useRef(REQUIRED_ITEM_SPECIFICS.length);
@@ -652,7 +652,13 @@ export default function CreateFeud() {
   };
 
   return (
-    <div className='max-w-7xl mx-0 px-4 sm:px-6 lg:px-8 py-10 bg-white'>
+    <div className='min-h-screen bg-white'>
+      {step === 2 && (
+        <div className='w-full'>
+          <PayoutStatusBanner user={user} />
+        </div>
+      )}
+      <div className='max-w-7xl mx-0 px-4 sm:px-6 lg:px-8 py-10'>
       <div className='mt-8 grid gap-10 lg:grid-cols-[260px_minmax(0,1fr)]'>
         <div>
           <Stepper
@@ -1141,25 +1147,6 @@ export default function CreateFeud() {
           </div>
         )}
 
-        {step === 2 && !payoutReady && (
-          <div className='rounded-xl border border-orange-200 bg-orange-50 p-4'>
-            <div className='flex flex-wrap items-center justify-between gap-3'>
-              <div>
-                <div className='text-sm font-semibold text-orange-900'>Publishing is blocked</div>
-                <p className='mt-1 text-sm text-orange-800'>
-                  Set up your payout destination before creating a feud.
-                </p>
-              </div>
-              <Link
-                to={payoutSetupRoute}
-                className='inline-flex items-center rounded-lg bg-orange-600 px-3 py-2 text-sm font-semibold text-white hover:bg-orange-700'
-              >
-                Open Payout Setup
-              </Link>
-            </div>
-          </div>
-        )}
-
             <div className='flex items-center justify-between'>
           <button
             type='button'
@@ -1220,6 +1207,7 @@ export default function CreateFeud() {
             </div>
           </form>
         </div>
+      </div>
       </div>
     </div>
   );
