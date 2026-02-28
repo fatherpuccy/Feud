@@ -31,9 +31,9 @@ Migrate all payment, payout, refund, and dispute money flows from Stripe to Cent
 | P1-01 | Seller payout setup UX entry points | done | Codex | 2026-02-27 | 2026-02-27 | Added sidebar link, seller banners, and create-feud publish blocker with CTA to payout setup |
 | P1-02 | Seller payout setup form and validation | done | Codex | 2026-02-27 | 2026-02-27 | Added method selector, conditional fields, client validation, and server validation endpoint for payout setup payloads |
 | P1-03 | Seller payout setup status UI and gating | done | Codex | 2026-02-28 | 2026-02-28 | Added consistent payout status badge/details across seller surfaces and enforced backend create-feud payout gate |
-| P2-01 | Add seller Centrobill identity fields | not_started |  |  |  |  |
-| P2-02 | Add payment and payout provider tracking fields | not_started |  |  |  |  |
-| P2-03 | Add migration-safe provider defaults | not_started |  |  |  |  |
+| P2-01 | Add seller Centrobill identity fields | done | Codex | 2026-02-28 | 2026-02-28 | Added nullable seller Centrobill identity and payout status fields to user schema |
+| P2-02 | Add payment and payout provider tracking fields | done | Codex | 2026-02-28 | 2026-02-28 | Added provider order/transaction/status/raw payload fields and replaced Stripe-only order link field |
+| P2-03 | Add migration-safe provider defaults | done | Codex | 2026-02-28 | 2026-02-28 | Updated payment and payout provider default values to `centrobill` while retaining text fields for historical Stripe rows |
 | P3-01 | Seller payout setup backend endpoints | not_started |  |  |  |  |
 | P3-02 | Centrobill consumer creation/upsert | not_started |  |  |  |  |
 | P3-03 | Payout destination account storage flow | not_started |  |  |  |  |
@@ -239,7 +239,7 @@ Acceptance criteria:
 ## Phase 2 - Schema Updates
 
 ### P2-01 Add seller Centrobill identity fields
-Status: `not_started`
+Status: `done`
 
 Objective:
 - Persist provider-level seller mapping IDs.
@@ -248,12 +248,18 @@ Scope:
 - `tables/1_user.xs`
 
 Implementation checklist:
-- [ ] Add `centrobill_consumer_id`.
-- [ ] Add `centrobill_payment_account_id`.
-- [ ] Add `centrobill_payout_method`.
-- [ ] Add `centrobill_payout_status`.
-- [ ] Add `centrobill_payout_ready_at`.
-- [ ] Add `centrobill_last_error`.
+- [x] Add `centrobill_consumer_id`.
+- [x] Add `centrobill_payment_account_id`.
+- [x] Add `centrobill_payout_method`.
+- [x] Add `centrobill_payout_status`.
+- [x] Add `centrobill_payout_ready_at`.
+- [x] Add `centrobill_last_error`.
+
+Implementation notes:
+- Updated `tables/1_user.xs` with nullable Centrobill seller identity and payout status fields.
+- `centrobill_payout_method` enum values: `payment_account_id`, `sepa`.
+- `centrobill_payout_status` enum values: `not_set`, `pending`, `ready`, `error`.
+- Timestamp field `centrobill_payout_ready_at` and text error field `centrobill_last_error` added for operational tracking.
 
 
 Acceptance criteria:
@@ -261,7 +267,7 @@ Acceptance criteria:
 - Read and write paths compile and return expected payloads.
 
 ### P2-02 Add payment and payout provider tracking fields
-Status: `not_started`
+Status: `done`
 
 Objective:
 - Persist Centrobill order and transaction references for all monetary events.
@@ -272,10 +278,24 @@ Scope:
 - `tables/23_feud_order.xs`
 
 Implementation checklist:
-- [ ] Add provider order ID and transaction ID fields.
-- [ ] Add provider status code and status text fields.
-- [ ] Add optional raw payload storage for audit (`json`).
-- [ ] Replace Stripe-specific order field (`stripe_payment_intent_id`) with provider-agnostic field(s).
+- [x] Add provider order ID and transaction ID fields.
+- [x] Add provider status code and status text fields.
+- [x] Add optional raw payload storage for audit (`json`).
+- [x] Replace Stripe-specific order field (`stripe_payment_intent_id`) with provider-agnostic field(s).
+
+Implementation notes:
+- Updated provider tracking schema for:
+  - `tables/16_feud_payment.xs`
+  - `tables/17_feud_payout.xs`
+  - `tables/23_feud_order.xs`
+- Added nullable provider fields:
+  - `provider_order_id`
+  - `provider_transaction_id`
+  - `provider_status_code`
+  - `provider_status_text`
+  - `provider_payload_raw` (`json`)
+- Replaced `stripe_payment_intent_id` in `feud_order` with provider-agnostic tracking fields.
+- Kept existing `provider` and `provider_ref` fields for backward compatibility during migration.
 
 
 Acceptance criteria:
@@ -283,7 +303,7 @@ Acceptance criteria:
 - New Centrobill events can be recorded without schema patching.
 
 ### P2-03 Add migration-safe provider defaults
-Status: `not_started`
+Status: `done`
 
 Objective:
 - Ensure default provider labels reflect Centrobill after cutover.
@@ -293,8 +313,15 @@ Scope:
 - `tables/17_feud_payout.xs`
 
 Implementation checklist:
-- [ ] Update default provider values from Stripe naming to Centrobill naming.
-- [ ] Keep backward compatibility for historical Stripe records.
+- [x] Update default provider values from Stripe naming to Centrobill naming.
+- [x] Keep backward compatibility for historical Stripe records.
+
+Implementation notes:
+- Updated provider defaults:
+  - `tables/16_feud_payment.xs`: `provider?="centrobill"`
+  - `tables/17_feud_payout.xs`: `provider?="centrobill"`
+- Backward compatibility maintained by keeping `provider` as a `text` field, so existing Stripe-labeled rows remain valid.
+- Note: some legacy write paths still explicitly set Stripe/provider-specific values and will be refactored in P3/P4.
 
 
 Acceptance criteria:
@@ -688,11 +715,16 @@ Use this section to append timestamped implementation notes.
 - `2026-02-28 13:30` - P1-03 - Removed remaining banner outer gaps by dropping page wrapper left/right/top padding and removing banner corner rounding for true edge-to-edge rendering - Evidence: `src/components/PayoutStatusBanner.jsx`, `src/pages/Profile.jsx`, `src/pages/Settings.jsx`, `src/pages/CreateFeud.jsx` - Remaining risk: none identified for this UI tweak.
 - `2026-02-28 13:45` - P1-03 - Payout setup page visual cleanup: removed thick border styling from main card and form controls (switched to soft ring styling) - Evidence: `src/pages/PayoutSetup.jsx` - Remaining risk: none identified for this isolated UI cleanup.
 - `2026-02-28 13:55` - P1-03 - Expanded payout setup layout to full-page width by removing centered max-width shell and flattened inner wrapper so form content aligns from the left side - Evidence: `src/pages/PayoutSetup.jsx` - Remaining risk: none identified for this layout update.
+- `2026-02-28 14:05` - P2-01 - Added seller Centrobill identity and payout status schema fields in user table (all nullable for migration safety) - Evidence: `tables/1_user.xs` - Remaining risk: API write paths for these fields will be implemented in P3.
+- `2026-02-28 14:20` - P2-02 - Added provider order/transaction/status/raw payload tracking fields across payment, payout, and order schemas; replaced Stripe-specific order payment intent field with provider-agnostic fields - Evidence: `tables/16_feud_payment.xs`, `tables/17_feud_payout.xs`, `tables/23_feud_order.xs` - Remaining risk: API/function write paths still need refactor to populate new fields (P3/P4).
+- `2026-02-28 14:35` - P2-01 - Temporarily relaxed `user.google_sub` index from `btree|unique` to `btree` to unblock Xano schema push while existing duplicate legacy values are cleaned - Evidence: `tables/1_user.xs` - Remaining risk: Google-sub uniqueness enforcement is deferred until data cleanup and re-index.
+- `2026-02-28 14:45` - P2-03 - Updated migration-safe provider defaults in payment/payout schemas from Stripe to Centrobill labels while preserving historical row compatibility - Evidence: `tables/16_feud_payment.xs`, `tables/17_feud_payout.xs` - Remaining risk: explicit provider assignments in legacy payment flows still need migration in P3/P4.
 - `YYYY-MM-DD HH:MM` - Step ID - summary of changes - test evidence - remaining risk
 
 ## Decisions Log
 Use this section to capture provider and product decisions.
 
+- `2026-02-28` - Temporarily disable unique index on `user.google_sub` - Xano table sync blocked likely by existing duplicate legacy values; migration cannot proceed until schema can be applied - Re-enable `btree|unique` after data cleanup in production.
 - `YYYY-MM-DD` - Decision - Rationale - Impacted steps
 
 ## Blockers

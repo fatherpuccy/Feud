@@ -62,9 +62,13 @@ table feud_order {
       values = ["held", "released"]
     }
   
-    // Link to payment
-    text stripe_payment_intent_id? filters=trim
+    // Provider-level payment tracking
+    text provider_order_id? filters=trim
   
+    text provider_transaction_id? filters=trim
+    text provider_status_code? filters=trim
+    text provider_status_text? filters=trim
+    json provider_payload_raw?
     int payment_id? {
       table = "feud_payment"
     }
