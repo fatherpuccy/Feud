@@ -116,7 +116,6 @@ const validateClientSide = (form) => {
 export default function PayoutSetup() {
   const { user } = useAuth();
   const payoutStatusDetails = getSellerPayoutStatusDetails(user);
-  const payoutStatus = payoutStatusDetails.status;
   const payoutReady = isSellerPayoutReady(user);
 
   const [form, setForm] = useState(DEFAULT_FORM);
