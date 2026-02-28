@@ -9,6 +9,7 @@ import { authenticationUserUpdateProfilePATCH } from "../api/authenticationServi
 import { feudGamingPlatformUploadPOST } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { formatMoney, normalizeCurrency } from "../lib/money";
+import { getPayoutSetupRoute, isSellerPayoutReady } from "../lib/payoutSetup";
 
 const ACTIVE_STATUSES = ["active"];
 const CLOSED_STATUSES = ["completed", "cancelled", "ended"];
@@ -79,6 +80,8 @@ const normalizeAttachment = (attachment) => {
 export default function Profile() {
   const navigate = useNavigate();
   const { user, loading, refresh, setUser } = useAuth();
+  const payoutReady = isSellerPayoutReady(user);
+  const payoutSetupRoute = getPayoutSetupRoute();
   const [filter, setFilter] = useState(STATUS_FILTERS[0]);
   const [feuds, setFeuds] = useState([]);
   const [loadingFeuds, setLoadingFeuds] = useState(false);
@@ -949,6 +952,24 @@ const completedFeudsDisplay = useMemo(() => {
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
         {error && <ErrorAlert error={error} />}
+        {!payoutReady && (
+          <div className="mb-6 rounded-xl border border-orange-200 bg-orange-50 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-sm font-semibold text-orange-900">Payout setup required</div>
+                <p className="mt-1 text-sm text-orange-800">
+                  Configure your payout destination before publishing new feuds.
+                </p>
+              </div>
+              <Link
+                to={payoutSetupRoute}
+                className="inline-flex items-center rounded-lg bg-orange-600 px-3 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+              >
+                Open Payout Setup
+              </Link>
+            </div>
+          </div>
+        )}
         {filter.id === "analytics" ? (
           <div className="space-y-6">
             {loadingAnalytics && <Loading />}

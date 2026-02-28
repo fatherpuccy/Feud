@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import NavBar from './components/NavBar';
 import CreateFeud from './pages/CreateFeud';
@@ -21,12 +21,14 @@ import Contact from './pages/Contact';
 import { AuthProvider } from './hooks/useAuth';
 import { useAuth } from './hooks/useAuth';
 import { Sidebar, SidebarBody, SidebarLink, useSidebar } from './components/Sidebar';
-import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings, FileText, Store } from 'lucide-react';
+import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings, FileText, Store, Wallet } from 'lucide-react';
 import { motion } from 'framer-motion';
 import SettingsPage from './pages/Settings';
+import PayoutSetup from './pages/PayoutSetup';
 import MobileNotice from './pages/MobileNotice';
 import Guidelines from './pages/Guidelines';
 import { getMissingRequiredSettingsFieldsFromUser } from './lib/profileCompleteness';
+import { getMissingPayoutSetupCountFromUser, getPayoutSetupRoute } from './lib/payoutSetup';
 import { feudGetList, feudGetWinnerList } from './api/feudMarketplaceService';
 
 const WINNER_BADGE_FETCH_STATUSES = ["completed", "disputed", "cancelled"];
@@ -50,6 +52,11 @@ function AppSidebarContent() {
     if (loading || !user) return 0;
     return getMissingRequiredSettingsFieldsFromUser(user).length;
   }, [loading, user]);
+  const missingPayoutSetupCount = useMemo(() => {
+    if (loading || !user) return 0;
+    return getMissingPayoutSetupCountFromUser(user);
+  }, [loading, user]);
+  const payoutSetupRoute = getPayoutSetupRoute();
 
   useEffect(() => {
     if (loading || !user?.id) {
@@ -132,8 +139,27 @@ function AppSidebarContent() {
     { label: 'Marketplace', href: '/marketplace', icon: <Store className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Create', href: '/create', icon: <PlusCircle className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Profile', href: '/profile', icon: <User className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
-    { label: 'Settings', href: '/settings', icon: <Settings className="h-5 w-5 text-neutral-600 dark:text-neutral-300" />, badgeCount: missingSettingsFieldsCount },
-    { label: 'Winners', href: '/winners', icon: <Trophy className="h-5 w-5 text-neutral-600 dark:text-neutral-300" />, badgeCount: pendingWinnerOrdersCount },
+    {
+      label: 'Settings',
+      href: '/settings',
+      icon: <Settings className="h-5 w-5 text-neutral-600 dark:text-neutral-300" />,
+      badgeCount: missingSettingsFieldsCount,
+      badgeAriaLabel: `${missingSettingsFieldsCount} required settings fields missing`,
+    },
+    {
+      label: 'Payout Setup',
+      href: '/settings/payout',
+      icon: <Wallet className="h-5 w-5 text-neutral-600 dark:text-neutral-300" />,
+      badgeCount: missingPayoutSetupCount,
+      badgeAriaLabel: missingPayoutSetupCount ? 'Payout setup is required' : '',
+    },
+    {
+      label: 'Winners',
+      href: '/winners',
+      icon: <Trophy className="h-5 w-5 text-neutral-600 dark:text-neutral-300" />,
+      badgeCount: pendingWinnerOrdersCount,
+      badgeAriaLabel: `${pendingWinnerOrdersCount} winner orders need action`,
+    },
     { label: 'Guidelines', href: '/guidelines', icon: <FileText className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Contact', href: '/contact', icon: <Mail className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Disclaimer', href: '/disclaimer', icon: <Info className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
@@ -148,7 +174,34 @@ function AppSidebarContent() {
     <SidebarBody className="h-screen">
       <div className="flex h-full flex-col gap-6">
         <div className="flex items-center px-1 min-w-[2.5rem]">
-          <img src="/favicon.ico" alt="Feud" className="h-10 w-10 shrink-0" />
+          <Link
+            to={payoutSetupRoute}
+            className="relative group/sidebar inline-flex items-center justify-center"
+            aria-label={
+              missingPayoutSetupCount > 0
+                ? `${missingPayoutSetupCount} payout setup fields required`
+                : "Payout setup"
+            }
+          >
+            <img src="/favicon.ico" alt="Feud" className="h-10 w-10 shrink-0" />
+            {missingPayoutSetupCount > 0 && (
+              <span
+                className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none text-white"
+                aria-hidden="true"
+              >
+                {missingPayoutSetupCount > 99 ? "99+" : missingPayoutSetupCount}
+              </span>
+            )}
+            {!open && (
+              <span className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 hidden group-hover/sidebar:block z-50">
+                <span className="inline-block whitespace-nowrap rounded-md bg-neutral-900 text-white text-xs px-2 py-1 shadow-lg">
+                  {missingPayoutSetupCount > 0
+                    ? `Payout setup (${missingPayoutSetupCount} required)`
+                    : "Payout setup"}
+                </span>
+              </span>
+            )}
+          </Link>
         </div>
         <div className="flex flex-1 flex-col gap-1">
           {links.map((link) => (
@@ -298,6 +351,14 @@ function AppShell() {
         element={(
           <RequireAuth>
             <SettingsPage />
+          </RequireAuth>
+        )}
+      />
+      <Route
+        path="/settings/payout"
+        element={(
+          <RequireAuth>
+            <PayoutSetup />
           </RequireAuth>
         )}
       />

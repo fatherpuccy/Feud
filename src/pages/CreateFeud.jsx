@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, PlusCircle, X } from 'lucide-react';
-import { useNavigate, useParams, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { Loading } from '../components/Loading';
 import { feudCreate, feudGetById, feudUpdate, gameLibraryList, uploadFile } from '../api/feudMarketplaceService';
 import { useAuth } from '../hooks/useAuth';
 import resolveImageUrl from '../lib/resolveImageUrl';
 import { CURRENCY_OPTIONS, DEFAULT_CURRENCY, currencyHasMinorUnits, formatMoney, normalizeCurrency } from '../lib/money';
+import { getPayoutSetupRoute, isSellerPayoutReady } from '../lib/payoutSetup';
 import { SHIPS_FROM_COUNTRIES } from '../constants/shipsFromCountries';
 import { ITEM_CONDITIONS } from '../constants/itemConditions';
 import { ITEM_CATEGORIES } from '../constants/itemCategories';
@@ -206,6 +207,8 @@ export default function CreateFeud() {
   const navigate = useNavigate();
   const location = useLocation();
   const cloneFrom = location.state?.cloneFrom || null;
+  const payoutReady = isSellerPayoutReady(user);
+  const payoutSetupRoute = getPayoutSetupRoute();
   const imageInputRef = useRef(null);
   const videoInputRef = useRef(null);
   const itemSpecificIdRef = useRef(REQUIRED_ITEM_SPECIFICS.length);
@@ -458,8 +461,8 @@ export default function CreateFeud() {
   };
 
   const canSubmit = useMemo(() => {
-    return Boolean(endDate) && isEntryFeeValid && acceptedTerms && isEndTimeWithinCap && !saving;
-  }, [acceptedTerms, endDate, isEndTimeWithinCap, isEntryFeeValid, saving]);
+    return Boolean(endDate) && isEntryFeeValid && acceptedTerms && isEndTimeWithinCap && payoutReady && !saving;
+  }, [acceptedTerms, endDate, isEndTimeWithinCap, isEntryFeeValid, payoutReady, saving]);
   const entryFeeErrorMessage = useMemo(() => {
     if (requiresIntegerFee) {
       return `Please enter a whole-number entry fee greater than 0 (${entryFeeCurrencyNormalized.toUpperCase()}).`;
@@ -569,6 +572,11 @@ export default function CreateFeud() {
     }
     if (!acceptedTerms) {
       setError(new Error('Please accept the Terms & Conditions to continue.'));
+      setStep(2);
+      return;
+    }
+    if (!payoutReady) {
+      setError(new Error('Payout setup is required before publishing a feud.'));
       setStep(2);
       return;
     }
@@ -1129,6 +1137,25 @@ export default function CreateFeud() {
                 />
                 <span>I agree to the Terms &amp; Conditions of Feud.</span>
               </label>
+            </div>
+          </div>
+        )}
+
+        {step === 2 && !payoutReady && (
+          <div className='rounded-xl border border-orange-200 bg-orange-50 p-4'>
+            <div className='flex flex-wrap items-center justify-between gap-3'>
+              <div>
+                <div className='text-sm font-semibold text-orange-900'>Publishing is blocked</div>
+                <p className='mt-1 text-sm text-orange-800'>
+                  Set up your payout destination before creating a feud.
+                </p>
+              </div>
+              <Link
+                to={payoutSetupRoute}
+                className='inline-flex items-center rounded-lg bg-orange-600 px-3 py-2 text-sm font-semibold text-white hover:bg-orange-700'
+              >
+                Open Payout Setup
+              </Link>
             </div>
           </div>
         )}

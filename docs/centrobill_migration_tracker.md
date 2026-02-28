@@ -27,9 +27,9 @@ Migrate all payment, payout, refund, and dispute money flows from Stripe to Cent
 ## Progress Board
 | ID | Step | Status | Owner | Started | Completed | Notes |
 |---|---|---|---|---|---|---|
-| P0-01 | Baseline audit and branch safety | not_started |  |  |  |  |
-| P1-01 | Seller payout setup UX entry points | not_started |  |  |  |  |
-| P1-02 | Seller payout setup form and validation | not_started |  |  |  |  |
+| P0-01 | Baseline audit and branch safety | done | Codex | 2026-02-27 | 2026-02-27 | Baseline captured: endpoints, env usage, statuses, hardcoded assumptions |
+| P1-01 | Seller payout setup UX entry points | done | Codex | 2026-02-27 | 2026-02-27 | Added sidebar link, seller banners, and create-feud publish blocker with CTA to payout setup |
+| P1-02 | Seller payout setup form and validation | done | Codex | 2026-02-27 | 2026-02-27 | Added method selector, conditional fields, client validation, and server validation endpoint for payout setup payloads |
 | P1-03 | Seller payout setup status UI and gating | not_started |  |  |  |  |
 | P2-01 | Add seller Centrobill identity fields | not_started |  |  |  |  |
 | P2-02 | Add payment and payout provider tracking fields | not_started |  |  |  |  |
@@ -58,7 +58,7 @@ Migrate all payment, payout, refund, and dispute money flows from Stripe to Cent
 ## Phase 0 - Baseline
 
 ### P0-01 Baseline audit and branch safety
-Status: `not_started`
+Status: `done`
 
 Objective:
 - Freeze migration scope and capture current behavior before changing payment flows.
@@ -74,11 +74,62 @@ Scope:
 - `src/components/BuyAccessModal.jsx`
 
 Implementation checklist:
-- [ ] Record current endpoint list and function map.
-- [ ] Record existing Stripe environment variable usage.
-- [ ] Record current dispute and payout statuses used in UI and backend.
-- [ ] Confirm no active production-only hard-coded assumptions in payment flows.
+- [x] Record current endpoint list and function map.
+- [x] Record existing Stripe environment variable usage.
+- [x] Record current dispute and payout statuses used in UI and backend.
+- [x] Confirm no active production-only hard-coded assumptions in payment flows.
 
+
+Baseline findings:
+- Branch safety snapshot:
+  - Branch state at audit start: `main...origin/main` (clean).
+  - Baseline commit inspected: `9ca066a`.
+- Current payment endpoint map (`apis/payment/*`):
+  - `payment_checkout` (`POST`) in `36_payment_checkout_POST.xs`.
+  - `stripe_webhook` (`POST`) in `42_stripe_webhook_POST.xs`.
+  - `stripe/payment_status` (`GET`) in `45_stripe_payment_status_GET.xs`.
+  - `finalize_game_prizes` (`POST`) in `48_finalize_game_prizes_POST.xs`.
+  - `stripe_connect_onboarding` (`POST`) in `84_stripe_connect_onboarding_POST.xs`.
+  - `stripe_connect_status` (`GET`) in `85_stripe_connect_status_GET.xs`.
+- Current payment function map (`functions/payment/*`):
+  - `payment/release_feud_payout`.
+  - `payment/release_feud_payout_to_platform`.
+  - `payment/refund_feud_payments`.
+  - `payment/normalize_currency`.
+- Stripe environment variable usage confirmed:
+  - Backend uses `$env.STRIPE_SECRET_KEY` in:
+    - `apis/payment/36_payment_checkout_POST.xs`.
+    - `apis/payment/45_stripe_payment_status_GET.xs`.
+    - `apis/payment/84_stripe_connect_onboarding_POST.xs`.
+    - `apis/payment/85_stripe_connect_status_GET.xs`.
+    - `functions/payment/10_release_feud_payout.xs`.
+    - `functions/payment/11_refund_feud_payments.xs`.
+  - Frontend uses Stripe publishable env vars and Stripe SDK in:
+    - `src/components/FeudCheckoutModal.jsx`.
+    - `src/components/BuyAccessModal.jsx`.
+  - Frontend dependencies still include:
+    - `@stripe/react-stripe-js`.
+    - `@stripe/stripe-js`.
+- Current dispute/payout status inventory:
+  - `tables/16_feud_payment.xs`: `authorized`, `held`, `released`, `refunded`, `failed`.
+  - `tables/17_feud_payout.xs`: `pending`, `released`, `failed`.
+  - `tables/18_feud_dispute.xs`: `open`, `under_review`, `platform_takeover_pending`, `resolved_refund`, `resolved_release`, `resolved_platform_takeover`.
+  - `tables/23_feud_order.xs`:
+    - `status`: `awaiting_tracking`, `awaiting_confirmation`, `disputed`, `released`.
+    - `payout_status`: `held`, `released`.
+  - Admin UI/backend are already wired to platform/dispute terminal statuses (`resolved_*`, `platform_takeover_pending`) in:
+    - `apis/admin_dispute/*`.
+    - `src/pages/Admin/AdminDisputes.jsx`.
+    - `src/pages/Admin/AdminResolveToPlatform.jsx`.
+- Hard-coded payment assumptions detected (migration risks to remove in later phases):
+  - Hardcoded live publishable key fallback `pk_live_...` in:
+    - `src/components/FeudCheckoutModal.jsx`.
+    - `src/components/BuyAccessModal.jsx`.
+  - Stripe-specific client routes in `src/api/paymentService.js`:
+    - `/stripe/payment_status`, `/stripe_webhook`, `/stripe_connect_onboarding`, `/stripe_connect_status`.
+  - Stripe-specific provider defaults still present in schema:
+    - `tables/16_feud_payment.xs` (`provider="stripe_connect"`).
+    - `tables/17_feud_payout.xs` (`provider="stripe_connect"`).
 Acceptance criteria:
 - A baseline summary is logged in this file under "Execution Log".
 - No migration code is changed in this step.
@@ -88,7 +139,7 @@ Acceptance criteria:
 ## Phase 1 - Seller Payout Setup UX (Start Here)
 
 ### P1-01 Seller payout setup UX entry points
-Status: `not_started`
+Status: `done`
 
 Objective:
 - Add a clear place for sellers to configure payout details.
@@ -98,16 +149,24 @@ Scope:
 - Any publish-feud or create-feud preflight screens.
 
 Implementation checklist:
-- [ ] Add "Payout Setup" link in seller account navigation.
-- [ ] Add banner callout when payout is not configured.
-- [ ] Add feud publish blocker with CTA to payout setup when missing.
+- [x] Add "Payout Setup" link in seller account navigation.
+- [x] Add banner callout when payout is not configured.
+- [x] Add feud publish blocker with CTA to payout setup when missing.
+
+Implementation notes:
+- Added `Payout Setup` route (`/settings/payout`) and page as the dedicated seller payout entry point.
+- Added `Payout Setup` link in authenticated sidebar navigation (desktop + mobile sidebar overlay).
+- Added not-configured payout callouts on `Profile` and `Settings`.
+- Added publish blocker + CTA in `CreateFeud` when payout is not ready.
+- Centralized readiness logic in `src/lib/payoutSetup.js` with migration-safe fallback (`centrobill_*` status/ids first, `stripe_account_id` temporary fallback).
+
 
 Acceptance criteria:
 - Seller can find payout setup from at least 2 surfaces.
 - Publishing a feud is blocked when payout status is not ready.
 
 ### P1-02 Seller payout setup form and validation
-Status: `not_started`
+Status: `done`
 
 Objective:
 - Collect payout destination details safely and clearly.
@@ -116,10 +175,23 @@ Scope:
 - New payout form UI and validation logic.
 
 Implementation checklist:
-- [ ] Add payout method selector (methods allowed by current Centrobill integration decision).
-- [ ] Add conditional fields per selected method.
-- [ ] Add client-side validation with actionable error copy.
-- [ ] Add loading, success, and failure states.
+- [x] Add payout method selector (methods allowed by current Centrobill integration decision).
+- [x] Add conditional fields per selected method.
+- [x] Add client-side validation with actionable error copy.
+- [x] Add loading, success, and failure states.
+
+Implementation notes:
+- Implemented payout methods aligned to current Centrobill integration direction:
+  - `payment_account_id` (recommended): requires `consumer_id` + `payment_account_id`.
+  - `sepa`: requires `full_name` + `iban` + `email`.
+- Added conditional UI fields in `src/pages/PayoutSetup.jsx` based on selected payout method.
+- Added client-side validation with actionable inline field errors.
+- Added async submission states: validating (loading), validation success, and error handling.
+- Added server-side validation endpoint:
+  - `POST /payout_setup/validate` in `apis/payment/86_payout_setup_validate_POST.xs`.
+- Updated frontend payment client with `paymentPayoutSetupValidatePOST` and wired payout form submission through this endpoint.
+- Form payload builder now sends only required keys for the selected method.
+
 
 Acceptance criteria:
 - Invalid fields are blocked client-side and server-side.
@@ -138,6 +210,7 @@ Implementation checklist:
 - [ ] Display status badge: `not_set`, `pending`, `ready`, `error`.
 - [ ] Show last update time and last error message when available.
 - [ ] Gate payout-sensitive actions until status is `ready`.
+
 
 Acceptance criteria:
 - Status is visible and consistent across pages.
@@ -164,6 +237,7 @@ Implementation checklist:
 - [ ] Add `centrobill_payout_ready_at`.
 - [ ] Add `centrobill_last_error`.
 
+
 Acceptance criteria:
 - Fields are nullable and migration-safe for existing users.
 - Read and write paths compile and return expected payloads.
@@ -185,6 +259,7 @@ Implementation checklist:
 - [ ] Add optional raw payload storage for audit (`json`).
 - [ ] Replace Stripe-specific order field (`stripe_payment_intent_id`) with provider-agnostic field(s).
 
+
 Acceptance criteria:
 - Existing records remain readable.
 - New Centrobill events can be recorded without schema patching.
@@ -202,6 +277,7 @@ Scope:
 Implementation checklist:
 - [ ] Update default provider values from Stripe naming to Centrobill naming.
 - [ ] Keep backward compatibility for historical Stripe records.
+
 
 Acceptance criteria:
 - New writes default to Centrobill provider value.
@@ -228,6 +304,7 @@ Implementation checklist:
 - [ ] Validate required fields by payout method.
 - [ ] Return normalized status object for UI.
 
+
 Acceptance criteria:
 - Frontend can render and update payout setup without provider-specific coupling.
 
@@ -244,6 +321,7 @@ Implementation checklist:
 - [ ] Build helper to call Centrobill with proper headers.
 - [ ] Upsert `centrobill_consumer_id` on seller.
 - [ ] Store and surface provider errors cleanly.
+
 
 Acceptance criteria:
 - Seller gets stable `centrobill_consumer_id` and it is reused.
@@ -263,6 +341,7 @@ Implementation checklist:
 - [ ] Create/store payout account token/id flow.
 - [ ] Save `centrobill_payment_account_id`.
 - [ ] Mark payout status `ready` only when both consumer and account IDs are valid.
+
 
 Acceptance criteria:
 - A seller with completed setup can receive payouts without re-entering payout details.
@@ -288,6 +367,7 @@ Implementation checklist:
 - [ ] Return redirect URL instead of Stripe `client_secret`.
 - [ ] Persist pending payment row with correlation IDs.
 
+
 Acceptance criteria:
 - Frontend receives a URL and can redirect user to hosted checkout.
 
@@ -307,6 +387,7 @@ Implementation checklist:
 - [ ] Ensure idempotent upserts by provider IDs.
 - [ ] Update feud entry, attempts, and revenue totals only once.
 
+
 Acceptance criteria:
 - Duplicate IPN delivery does not duplicate attempts or revenue.
 
@@ -322,6 +403,7 @@ Scope:
 Implementation checklist:
 - [ ] Accept provider order/transaction reference.
 - [ ] Return normalized status for frontend polling if needed.
+
 
 Acceptance criteria:
 - Endpoint no longer references Stripe API.
@@ -350,6 +432,7 @@ Implementation checklist:
 - [ ] Mark payments and order statuses correctly.
 - [ ] Persist payout provider references in `feud_payout`.
 
+
 Acceptance criteria:
 - Confirm receipt always results in one payout transaction and correct 90/10 accounting.
 
@@ -371,6 +454,7 @@ Implementation checklist:
 - [ ] Update `feud_entry` states to `refunded` where applicable.
 - [ ] Make operation idempotent.
 
+
 Acceptance criteria:
 - Cancelled feud leaves no unreconciled held player funds.
 
@@ -388,6 +472,7 @@ Implementation checklist:
 - [ ] Replace placeholder empty function calls.
 - [ ] Execute refund function and audit-log action.
 - [ ] Enforce terminal statuses after completion.
+
 
 Acceptance criteria:
 - Admin refund action reliably triggers full refund path.
@@ -408,6 +493,7 @@ Implementation checklist:
 - [ ] Mark full amount as platform-retained.
 - [ ] Close seller account per moderation rules.
 - [ ] Preserve audit logs for legal traceability.
+
 
 Acceptance criteria:
 - No seller payout occurs in platform-retain disputes.
@@ -430,6 +516,7 @@ Implementation checklist:
 - [ ] Deprecate routes or replace with Centrobill equivalents.
 - [ ] Remove references from frontend service layer.
 
+
 Acceptance criteria:
 - No active frontend call path depends on Stripe connect endpoints.
 
@@ -447,6 +534,7 @@ Implementation checklist:
 - [ ] Rename Stripe methods to provider-agnostic/Centrobill methods.
 - [ ] Add payout setup status/setup endpoints.
 - [ ] Remove dead webhook receiver stubs if unused.
+
 
 Acceptance criteria:
 - Frontend compiles and all payment calls resolve to non-Stripe APIs.
@@ -466,6 +554,7 @@ Implementation checklist:
 - [ ] Redirect to provider hosted page URL from backend.
 - [ ] Handle return/success/failure states in app UX.
 
+
 Acceptance criteria:
 - Checkout works without `@stripe/*` runtime dependencies.
 
@@ -482,6 +571,7 @@ Scope:
 Implementation checklist:
 - [ ] Validate button states against terminal dispute statuses.
 - [ ] Display action outcomes from updated backend responses.
+
 
 Acceptance criteria:
 - Admin actions produce consistent UI state and backend state.
@@ -503,6 +593,7 @@ Implementation checklist:
 - [ ] Remove or deprecate Stripe-only wrappers and endpoints.
 - [ ] Keep historical records readable where needed.
 
+
 Acceptance criteria:
 - No production payment flow depends on Stripe code paths.
 
@@ -519,6 +610,7 @@ Scope:
 Implementation checklist:
 - [ ] Remove `@stripe/react-stripe-js` and `@stripe/stripe-js`.
 - [ ] Remove Stripe publishable key references.
+
 
 Acceptance criteria:
 - App builds and runs without Stripe libraries.
@@ -543,6 +635,7 @@ Required scenarios:
 - [ ] Seller payout setup missing blocks publish.
 - [ ] Seller payout setup complete allows publish.
 
+
 Acceptance criteria:
 - All scenarios pass with evidence links or logs recorded.
 
@@ -557,6 +650,7 @@ Implementation checklist:
 - [ ] Monitor payment success, refund success, payout success, and callback errors.
 - [ ] Keep rollback procedure documented for first 48 hours.
 
+
 Acceptance criteria:
 - No unresolved critical payment issues after rollout window.
 
@@ -565,6 +659,10 @@ Acceptance criteria:
 ## Execution Log
 Use this section to append timestamped implementation notes.
 
+- `2026-02-27 00:00` - P0-01 - Completed baseline audit and branch safety snapshot (endpoints, function map, Stripe env usage, dispute/payout statuses, hardcoded assumptions) - Evidence: `git status`, `git rev-parse`, `rg` scans across `apis/payment`, `functions/payment`, `tables`, `src/components`, `src/api/paymentService.js` - Remaining risk: none for baseline; migration risks documented under P0-01 findings.
+- `2026-02-27 00:20` - P1-01 - Completed payout setup UX entry points (sidebar link, payout setup page, not-configured banners, create-feud publish blocker + CTA) - Evidence: updates in `src/App.js`, `src/pages/PayoutSetup.jsx`, `src/pages/Profile.jsx`, `src/pages/Settings.jsx`, `src/pages/CreateFeud.jsx`, `src/lib/payoutSetup.js`, `src/components/Sidebar.jsx` - Remaining risk: backend payout setup APIs and persistence are not implemented yet (covered by P2/P3).
+- `2026-02-27 00:45` - P1-02 - Completed payout setup form and validation (method selector, conditional fields, client validation, loading/success/failure states, server validation endpoint) - Evidence: `src/pages/PayoutSetup.jsx`, `src/api/paymentService.js`, `apis/payment/86_payout_setup_validate_POST.xs` - Remaining risk: payout setup persistence to user schema and Centrobill upsert calls are pending P2/P3.
+- `2026-02-27 01:00` - P1-02 - Added required-fields badge count for payout setup on sidebar favicon button and payout sidebar link; badge persists while payout is not configured and clears when configured - Evidence: `src/App.js`, `src/lib/payoutSetup.js` - Remaining risk: final readiness transition still depends on P2/P3 persistence.
 - `YYYY-MM-DD HH:MM` - Step ID - summary of changes - test evidence - remaining risk
 
 ## Decisions Log
