@@ -160,6 +160,8 @@ export const SidebarLink = ({ link, className, ...props }) => {
   const location = useLocation();
   const badgeCount = Number.isFinite(Number(link?.badgeCount)) ? Math.max(0, Math.floor(Number(link.badgeCount))) : 0;
   const badgeLabel = badgeCount > 99 ? "99+" : String(badgeCount);
+  const badgeAriaLabel =
+    link?.badgeAriaLabel || `${badgeCount} ${String(link?.label || "sidebar")} notifications`;
   const isActive =
     location.pathname === link.href ||
     location.pathname.startsWith(`${link.href}/`);
@@ -193,7 +195,7 @@ export const SidebarLink = ({ link, className, ...props }) => {
         {badgeCount > 0 && (
           <span
             className="absolute -right-2 -top-2 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none text-white"
-            aria-label={`${badgeCount} required settings fields missing`}
+            aria-label={badgeAriaLabel}
           >
             {badgeLabel}
           </span>
