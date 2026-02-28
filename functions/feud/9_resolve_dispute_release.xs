@@ -38,7 +38,7 @@ function "feud/resolve_dispute_release" {
       error = "Dispute not found"
     }
   
-    function.run "" {
+    function.run "payment/release_feud_payout" {
       input = {feud_id: $feud.id}
     } as $payout
   

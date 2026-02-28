@@ -1,0 +1,11 @@
+border-white/60
+border-b
+border-black/10
+border-none
+border-black/5
+border-neutral-500
+border-neutral-900
+border-black
+border-l
+border-2
+border-white/40

@@ -37,7 +37,7 @@ table feud {
   
     timestamp reviewed_at?
     int reviewed_by_admin_id? {
-      table = ""
+      table = "feud_admin"
     }
   
     timestamp removed_at?

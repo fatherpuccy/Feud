@@ -113,10 +113,6 @@ function "feud/create_feud" {
       error = "End time cannot exceed 30 days from start time"
     }
   
-    function.run "" {
-      input = {item_specifics: $input.item_specifics}
-    } as $required_specifics
-  
     function.run "feud/generate_slug" as $slug
     db.add feud {
       data = {

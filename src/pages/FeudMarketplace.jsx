@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ChevronDown,
@@ -882,20 +882,20 @@ function Card({ item, now, compact = false, copy }) {
   const endingSoon = s === "live" && left(item.endTime, item.status, now) <= 3600000 && left(item.endTime, item.status, now) > 0;
   return (
     <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} className="group block">
-      <article className="overflow-hidden rounded-sm border border-black/10 bg-white/80 shadow-sm backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:shadow-lg">
-        <div className="relative aspect-[4/3] border-b border-black/10 bg-neutral-100">
+      <article className="overflow-hidden rounded-2xl bg-white/80 shadow-sm backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-md hover:bg-white/95">
+        <div className="relative aspect-[4/3] border-b border-black/5 bg-black/[0.03] backdrop-blur-sm">
           {item.image ? <img src={item.image} alt={item.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" /> : <div className="flex h-full items-center justify-center text-xs uppercase tracking-widest text-neutral-500">{text.noImage}</div>}
           <div className="absolute left-3 top-3 flex items-center gap-2">
             <span className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-white ${s === "live" ? "bg-emerald-500/90" : s === "cancelled" ? "bg-red-700/90" : "bg-neutral-700/90"}`}>{s === "live" ? text.statusLive : s === "cancelled" ? text.statusCancelled : text.statusEnded}</span>
             {item.hot && <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/90 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-white"><Flame className="h-3 w-3" />{text.hot}</span>}
             {endingSoon && <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/95 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-neutral-900"><Clock3 className="h-3 w-3" />{text.sectionEndingSoon}</span>}
           </div>
-          <div className="absolute bottom-3 right-3 rounded-full border border-black/10 bg-white/90 px-4 py-1.5 text-xs font-bold tracking-widest text-neutral-900">{clock(item.endTime, item.status, now, text.statusEnded)}</div>
+          <div className="absolute bottom-3 right-3 rounded-full border-none bg-white/90 px-4 py-1.5 text-xs font-bold tracking-widest text-neutral-900">{clock(item.endTime, item.status, now, text.statusEnded)}</div>
         </div>
         <div className="space-y-3 p-4">
           <h3 className="line-clamp-2 text-lg font-medium leading-tight text-neutral-900">{item.title || text.untitledItem}</h3>
-          <div className="grid grid-cols-2 gap-2 text-xs"><div className="rounded-md border border-black/10 bg-white/70 px-3 py-2"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.buyAttempt}</div><div className="mt-1 font-semibold text-neutral-900">{formatMoney(item.buy, item.currency)}</div></div><div className="rounded-md border border-black/10 bg-white/70 px-3 py-2"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.bestCompletionTime}</div><div className="mt-1 font-semibold text-neutral-900">{bestTime(item.best)}</div></div></div>
-          <div className="rounded-md border border-black/10 bg-white/70 p-3"><div className="flex items-center justify-between"><div className="flex items-center gap-2 min-w-0">{item.sellerAvatar ? <img src={item.sellerAvatar} alt={item.seller} className="h-6 w-6 rounded-full object-cover border border-black/10 shrink-0" /> : <div className="h-6 w-6 rounded-full bg-neutral-200 border border-black/10 flex items-center justify-center shrink-0 text-[10px] font-bold text-neutral-500">{(item.seller || text.sellerFallback).charAt(0).toUpperCase()}</div>}<span className="text-sm font-medium text-neutral-900 truncate">@{item.seller || text.sellerFallback}</span></div>{item.verified && <div className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-emerald-700 shrink-0"><ShieldCheck className="h-3.5 w-3.5" />{text.verifiedSeller}</div>}</div><div className="mt-2 flex items-center justify-between text-[11px] uppercase tracking-widest text-neutral-600"><span className="inline-flex items-center gap-1"><Globe2 className="h-3.5 w-3.5" />{text.shipsFrom} {item.ships || text.notAvailable}</span><span>{item.condition || text.conditionNA}</span></div><div className="mt-2 text-[10px] uppercase tracking-widest text-neutral-500">{text.shippingNote}</div></div>
+          <div className="grid grid-cols-2 gap-2 text-xs"><div className="rounded-2xl shadow-sm bg-white/70 px-3 py-2"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.buyAttempt}</div><div className="mt-1 font-semibold text-neutral-900">{formatMoney(item.buy, item.currency)}</div></div><div className="rounded-2xl shadow-sm bg-white/70 px-3 py-2"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.bestCompletionTime}</div><div className="mt-1 font-semibold text-neutral-900">{bestTime(item.best)}</div></div></div>
+          <div className="rounded-xl bg-black/[0.03] p-3"><div className="flex items-center justify-between"><div className="flex items-center gap-2 min-w-0">{item.sellerAvatar ? <img src={item.sellerAvatar} alt={item.seller} className="h-6 w-6 rounded-full object-cover border-none shrink-0" /> : <div className="h-6 w-6 rounded-full bg-neutral-200 border-none flex items-center justify-center shrink-0 text-[10px] font-bold text-neutral-500">{(item.seller || text.sellerFallback).charAt(0).toUpperCase()}</div>}<span className="text-sm font-medium text-neutral-900 truncate">@{item.seller || text.sellerFallback}</span></div>{item.verified && <div className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-emerald-700 shrink-0"><ShieldCheck className="h-3.5 w-3.5" />{text.verifiedSeller}</div>}</div><div className="mt-2 flex items-center justify-between text-[11px] uppercase tracking-widest text-neutral-600"><span className="inline-flex items-center gap-1"><Globe2 className="h-3.5 w-3.5" />{text.shipsFrom} {item.ships || text.notAvailable}</span><span>{item.condition || text.conditionNA}</span></div><div className="mt-2 text-[10px] uppercase tracking-widest text-neutral-500">{text.shippingNote}</div></div>
         </div>
       </article>
     </Link>
@@ -997,10 +997,10 @@ function SectionRow({ title, items, now, copy }) {
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-light text-neutral-900">{title}</h2>
         <div className="hidden items-center gap-2 sm:flex opacity-0 transition-opacity group-hover:opacity-100">
-          <button type="button" onClick={() => scroll("left")} className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black/10 bg-white text-neutral-600 shadow-sm transition-all hover:bg-neutral-50 hover:text-neutral-900">
+          <button type="button" onClick={() => scroll("left")} className="inline-flex h-8 w-8 items-center justify-center rounded-full border-none bg-white text-neutral-600 shadow-sm transition-all hover:bg-orange-50 hover:text-orange-500">
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <button type="button" onClick={() => scroll("right")} className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black/10 bg-white text-neutral-600 shadow-sm transition-all hover:bg-neutral-50 hover:text-neutral-900">
+          <button type="button" onClick={() => scroll("right")} className="inline-flex h-8 w-8 items-center justify-center rounded-full border-none bg-white text-neutral-600 shadow-sm transition-all hover:bg-orange-50 hover:text-orange-500">
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
@@ -1018,8 +1018,8 @@ function TrendingMiniCard({ item, rank, now, copy }) {
   const text = copy || MARKETPLACE_TEXT.en;
   return (
     <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} className="group block">
-      <article className="flex h-full items-center gap-3 rounded-md border border-black/10 bg-white/85 p-3 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
-        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md border border-black/10 bg-neutral-100">
+      <article className="flex h-full items-center gap-3 rounded-2xl bg-white/80 p-3 shadow-md backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:shadow-sm hover:bg-white/95">
+        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-black/[0.03] backdrop-blur-sm">
           {item.image ? (
             <img src={item.image} alt={item.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
           ) : (
@@ -1049,6 +1049,7 @@ function TrendingMiniCard({ item, rank, now, copy }) {
 
 export default function FeudMarketplace() {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [language, setLanguage] = useState(() => {
     if (typeof window === "undefined") return "en";
     const supported = new Set(LANGUAGE_OPTIONS.map((option) => option.value));
@@ -1057,13 +1058,34 @@ export default function FeudMarketplace() {
     const browserLanguage = String(window.navigator?.language || "").slice(0, 2).toLowerCase();
     return supported.has(browserLanguage) ? browserLanguage : "en";
   });
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("q") || "";
+  });
   const [headerWordIndex, setHeaderWordIndex] = useState(0);
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
   const [trendingSlideIndex, setTrendingSlideIndex] = useState(0);
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [filters, setFilters] = useState({ ...DEFAULT_FILTERS });
-  const [sort, setSort] = useState("ending_soon");
+  const [debouncedSearch, setDebouncedSearch] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("q") || "";
+  });
+  const [filters, setFilters] = useState(() => {
+    if (typeof window === "undefined") return { ...DEFAULT_FILTERS };
+    const _p = new URLSearchParams(window.location.search);
+    return {
+      category: _p.get("category") || "",
+      min_price: _p.get("min_price") || "",
+      max_price: _p.get("max_price") || "",
+      min_players: _p.get("min_players") || "",
+      max_players: _p.get("max_players") || "",
+      country: _p.get("country") || "",
+      condition: _p.get("condition") || "",
+    };
+  });
+  const [sort, setSort] = useState(() => {
+    if (typeof window === "undefined") return "ending_soon";
+    return new URLSearchParams(window.location.search).get("sort") || "ending_soon";
+  });
   const [page, setPage] = useState(1);
   const [items, setItems] = useState([]);
   const [pool, setPool] = useState([]);
@@ -1519,13 +1541,39 @@ export default function FeudMarketplace() {
     const top = el.getBoundingClientRect().top + window.scrollY - headerOffset;
     window.scrollTo({ top: Math.max(0, top), behavior });
   }, []);
+
+  const buildSearchURL = useCallback((q, f, s) => {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (f.category) params.set("category", f.category);
+    if (f.min_price) params.set("min_price", String(f.min_price));
+    if (f.max_price) params.set("max_price", String(f.max_price));
+    if (f.min_players) params.set("min_players", String(f.min_players));
+    if (f.max_players) params.set("max_players", String(f.max_players));
+    if (f.country) params.set("country", f.country);
+    if (f.condition) params.set("condition", f.condition);
+    if (s && s !== "ending_soon") params.set("sort", s);
+    return `/marketplace${params.toString() ? `?${params.toString()}` : ""}`;
+  }, []);
+
   const runSearch = useCallback(() => {
-    setDebouncedSearch(search.trim());
+    const q = search.trim();
+    setDebouncedSearch(q);
     setPage(1);
-    scrollToResults("smooth");
-  }, [scrollToResults, search]);
+    navigate(buildSearchURL(q, filters, sort));
+    setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 60);
+  }, [search, filters, sort, navigate, buildSearchURL]);
+
   const setFilter = (k, v) => { setFilters((f) => ({ ...f, [k]: v })); setPage(1); };
-  const clear = () => { setFilters({ ...DEFAULT_FILTERS }); setSearch(""); setDebouncedSearch(""); setPage(1); };
+  const clear = () => {
+    setFilters({ ...DEFAULT_FILTERS });
+    setSearch("");
+    setDebouncedSearch("");
+    setPage(1);
+    navigate("/marketplace");
+  };
+
+  const isSearchMode = !!debouncedSearch || Object.entries(filters).some(([k, v]) => v !== "" && v !== DEFAULT_FILTERS[k]);
 
   const filterInteractionProps = {
     onFocus: () => { filterDropdownOpenRef.current = true; },
@@ -1533,18 +1581,18 @@ export default function FeudMarketplace() {
   };
 
   const renderFilters = (onClose = null) => (
-    <div className="rounded-sm border border-black/10 bg-white/85 p-5 shadow-sm backdrop-blur-sm">
-      <div className="mb-4 flex items-center justify-between border-b border-black/10 pb-3">
+    <div className="rounded-2xl bg-white/85 p-5 shadow-sm backdrop-blur-sm">
+      <div className="mb-4 flex items-center justify-between border-b border-black/5 pb-3">
         <div className="flex items-center gap-2">
           <SlidersHorizontal className="h-4 w-4 text-neutral-700" />
           <span className="text-xs font-bold uppercase tracking-widest text-neutral-700">{t("filters")}</span>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={clear} className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 hover:text-neutral-900">
+          <button type="button" onClick={clear} className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 hover:text-orange-500">
             {t("reset")}
           </button>
           {onClose && (
-            <button type="button" onClick={onClose} className="rounded-full border border-black/10 bg-white p-1 text-neutral-500 hover:text-neutral-900">
+            <button type="button" onClick={onClose} className="rounded-full border-none bg-white p-1 text-neutral-500 hover:text-orange-500">
               <X className="h-4 w-4" />
             </button>
           )}
@@ -1554,24 +1602,24 @@ export default function FeudMarketplace() {
         <select
           value={filters.category}
           onChange={(e) => { setFilter("category", e.target.value); filterDropdownOpenRef.current = false; }}
-          className="w-full rounded-md border border-black/15 bg-white px-3 py-2"
+          className="w-full rounded-xl shadow-sm bg-white/70 backdrop-blur-md px-3 py-2"
           {...filterInteractionProps}
         >
           <option value="">{t("category")}</option>
           {ITEM_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
         </select>
         <div className="grid grid-cols-2 gap-2">
-          <input type="number" min="0" placeholder={t("minBuyAttempt")} value={filters.min_price} onChange={(e) => setFilter("min_price", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" {...filterInteractionProps} />
-          <input type="number" min="0" placeholder={t("maxBuyAttempt")} value={filters.max_price} onChange={(e) => setFilter("max_price", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" {...filterInteractionProps} />
+          <input type="number" min="0" placeholder={t("minBuyAttempt")} value={filters.min_price} onChange={(e) => setFilter("min_price", e.target.value)} className="rounded-xl shadow-sm bg-white/70 backdrop-blur-md px-3 py-2" {...filterInteractionProps} />
+          <input type="number" min="0" placeholder={t("maxBuyAttempt")} value={filters.max_price} onChange={(e) => setFilter("max_price", e.target.value)} className="rounded-xl shadow-sm bg-white/70 backdrop-blur-md px-3 py-2" {...filterInteractionProps} />
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <input type="number" min="0" placeholder={t("minPlayers")} value={filters.min_players} onChange={(e) => setFilter("min_players", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" {...filterInteractionProps} />
-          <input type="number" min="0" placeholder={t("maxPlayers")} value={filters.max_players} onChange={(e) => setFilter("max_players", e.target.value)} className="rounded-md border border-black/15 bg-white px-3 py-2" {...filterInteractionProps} />
+          <input type="number" min="0" placeholder={t("minPlayers")} value={filters.min_players} onChange={(e) => setFilter("min_players", e.target.value)} className="rounded-xl shadow-sm bg-white/70 backdrop-blur-md px-3 py-2" {...filterInteractionProps} />
+          <input type="number" min="0" placeholder={t("maxPlayers")} value={filters.max_players} onChange={(e) => setFilter("max_players", e.target.value)} className="rounded-xl shadow-sm bg-white/70 backdrop-blur-md px-3 py-2" {...filterInteractionProps} />
         </div>
         <select
           value={filters.country}
           onChange={(e) => { setFilter("country", e.target.value); filterDropdownOpenRef.current = false; }}
-          className="w-full rounded-md border border-black/15 bg-white px-3 py-2"
+          className="w-full rounded-xl shadow-sm bg-white/70 backdrop-blur-md px-3 py-2"
           {...filterInteractionProps}
         >
           <option value="">{t("shipsFromCountry")}</option>
@@ -1580,7 +1628,7 @@ export default function FeudMarketplace() {
         <select
           value={filters.condition}
           onChange={(e) => { setFilter("condition", e.target.value); filterDropdownOpenRef.current = false; }}
-          className="w-full rounded-md border border-black/15 bg-white px-3 py-2"
+          className="w-full rounded-xl shadow-sm bg-white/70 backdrop-blur-md px-3 py-2"
           {...filterInteractionProps}
         >
           <option value="">{t("condition")}</option>
@@ -1594,7 +1642,7 @@ export default function FeudMarketplace() {
     <div className="relative min-h-screen text-neutral-900 selection:bg-neutral-900 selection:text-white font-sans antialiased">
       <div className="pointer-events-none fixed inset-0 z-0 bg-[#f7f8fa]"><div className="absolute -left-[10%] -top-[12%] h-[36%] w-[36%] rounded-full bg-white/80 blur-[120px]" /><div className="absolute -bottom-[8%] -right-[10%] h-[36%] w-[36%] rounded-full bg-black/[0.04] blur-[130px]" /></div>
       <div className="relative z-10 flex min-h-screen flex-col">
-        <header className="sticky top-0 z-50 w-full border-b border-black/10 bg-white/85 backdrop-blur-xl">
+        <header className="sticky top-0 z-50 w-full border-b border-black/5 bg-white/85 backdrop-blur-xl">
           <div
             className="relative grid h-20 w-full grid-cols-[auto,1fr] items-center gap-3 px-4 sm:px-6 lg:px-8 md:grid-cols-[auto,1fr,auto] md:gap-4"
             ref={mobileHeaderLayoutRef}
@@ -1619,13 +1667,13 @@ export default function FeudMarketplace() {
                       }
                     }}
                     placeholder={t("searchPlaceholder")}
-                    className="w-full rounded-full border border-black/15 bg-white/90 py-3 pl-14 pr-6 text-base text-neutral-900 shadow-sm focus:border-neutral-500 focus:outline-none"
+                    className="w-full rounded-full bg-white/90 py-3 pl-14 pr-6 text-base text-neutral-900 shadow-sm focus:border-orange-500 focus:outline-none"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={runSearch}
-                  className="inline-flex shrink-0 items-center justify-center rounded-full border border-orange-600 bg-orange-600 px-4 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-white transition hover:bg-orange-700 sm:px-6"
+                  className="inline-flex shrink-0 items-center justify-center rounded-full bg-orange-500 border border-transparent px-4 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-white transition hover:bg-orange-600 sm:px-6"
                 >
                   {t("searchButton")}
                 </button>
@@ -1663,7 +1711,7 @@ export default function FeudMarketplace() {
                 }}
                 aria-label={mobileHeaderSearchOpen ? "Close search" : "Open search"}
                 aria-expanded={mobileHeaderSearchOpen}
-                className="inline-flex h-10 min-w-[10.2rem] items-center justify-center rounded-full border border-black bg-white/85 px-3 text-neutral-800 shadow-sm"
+                className="inline-flex h-10 min-w-[10.2rem] items-center justify-center rounded-full bg-white/85 px-3 text-neutral-800 shadow-sm"
               >
                 {mobileHeaderSearchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
               </button>
@@ -1677,7 +1725,7 @@ export default function FeudMarketplace() {
                 }}
                 aria-label={mobileHeaderMenuOpen ? "Close header menu" : "Open header menu"}
                 aria-expanded={mobileHeaderMenuOpen}
-                className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-black bg-white/85 text-neutral-800 shadow-sm"
+                className="relative inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/85 text-neutral-800 shadow-sm"
                 ref={mobileMenuButtonRef}
               >
                 <span
@@ -1697,7 +1745,7 @@ export default function FeudMarketplace() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -8 }}
                     transition={{ duration: 0.18, ease: "easeOut" }}
-                    className="absolute right-0 top-full z-[75] mt-2 w-56 rounded-md border border-black/10 bg-white/95 p-2 shadow-lg backdrop-blur-sm"
+                    className="absolute right-0 top-full z-[75] mt-2 w-56 rounded-2xl shadow-sm bg-white/95 p-2 shadow-sm backdrop-blur-sm"
                   >
                     <div className="flex flex-col gap-2">
                       {user ? (
@@ -1706,9 +1754,9 @@ export default function FeudMarketplace() {
                             to="/profile"
                             onClick={() => setMobileHeaderMenuOpen(false)}
                             aria-label="Open dashboard"
-                            className="inline-flex h-9 w-full items-center gap-2 rounded-full border border-black bg-white/85 px-2 text-neutral-700 shadow-sm transition hover:bg-white hover:text-neutral-900"
+                            className="inline-flex h-9 w-full items-center gap-2 rounded-full bg-white/85 px-2 text-neutral-700 shadow-sm transition hover:bg-white hover:text-orange-500"
                           >
-                            <span className="inline-flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border border-black/15 bg-white">
+                            <span className="inline-flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-white">
                               {headerAvatar ? (
                                 <img src={headerAvatar} alt="Profile" className="h-full w-full object-cover" />
                               ) : (
@@ -1721,7 +1769,7 @@ export default function FeudMarketplace() {
                             type="button"
                             onClick={handleLogout}
                             aria-label="Log out"
-                            className="inline-flex h-9 w-full items-center justify-center rounded-full border border-black bg-white/85 px-2 text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-700 shadow-sm transition hover:bg-white hover:text-neutral-900"
+                            className="inline-flex h-9 w-full items-center justify-center rounded-full bg-white/85 px-2 text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-700 shadow-sm transition hover:bg-white hover:text-orange-500"
                           >
                             Log Out
                           </button>
@@ -1733,9 +1781,9 @@ export default function FeudMarketplace() {
                           rel="noopener noreferrer"
                           onClick={() => setMobileHeaderMenuOpen(false)}
                           aria-label="Go to login"
-                          className="inline-flex h-9 w-full items-center gap-2 rounded-full border border-black bg-white/85 px-2 text-neutral-700 shadow-sm transition hover:bg-white hover:text-neutral-900"
+                          className="inline-flex h-9 w-full items-center gap-2 rounded-full bg-white/85 px-2 text-neutral-700 shadow-sm transition hover:bg-white hover:text-orange-500"
                         >
-                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-black/15 bg-white">
+                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white">
                             <User className="h-3.5 w-3.5" />
                           </span>
                           <span className="text-[11px] font-bold uppercase tracking-[0.12em]">Login</span>
@@ -1747,7 +1795,7 @@ export default function FeudMarketplace() {
                           value={language}
                           onChange={(e) => setLanguage(e.target.value)}
                           aria-label={t("languageAria")}
-                          className="h-9 w-full appearance-none rounded-full border border-black bg-white/85 pl-8 pr-8 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-700 shadow-sm focus:outline-none"
+                          className="h-9 w-full appearance-none rounded-full bg-white/85 pl-8 pr-8 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-700 shadow-sm focus:outline-none"
                         >
                           {LANGUAGE_OPTIONS.map((option) => (
                             <option key={option.value} value={option.value}>{option.label}</option>
@@ -1768,10 +1816,10 @@ export default function FeudMarketplace() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.18, ease: "easeOut" }}
-                  className="absolute top-full z-[76] mt-2 rounded-md border border-black/10 bg-white/95 p-2 shadow-lg backdrop-blur-sm md:hidden"
+                  className="absolute top-full z-[76] mt-2 rounded-2xl shadow-sm bg-white/95 p-2 shadow-sm backdrop-blur-sm md:hidden"
                   style={mobileSearchDropdownStyle || { left: "0px", right: "0px" }}
                 >
-                  <div className="relative overflow-hidden rounded-full border border-black/15 bg-white/90 shadow-sm focus-within:border-neutral-500">
+                  <div className="relative overflow-hidden rounded-full bg-white/90 shadow-sm focus-within:border-orange-500">
                     <input
                       type="search"
                       value={search}
@@ -1792,7 +1840,7 @@ export default function FeudMarketplace() {
                         setMobileHeaderSearchOpen(false);
                       }}
                       aria-label={t("searchButton")}
-                      className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center border-l border-black/15 bg-white/70 text-neutral-700 transition hover:bg-white/90"
+                      className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center border-l border-black/5 bg-white/70 text-neutral-700 transition hover:bg-white/90"
                     >
                       <Search className="h-4 w-4" />
                     </button>
@@ -1808,7 +1856,7 @@ export default function FeudMarketplace() {
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
                   aria-label={t("languageAria")}
-                  className="h-9 appearance-none rounded-full border border-black bg-white/85 pl-8 pr-8 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-700 shadow-sm focus:outline-none"
+                  className="h-9 appearance-none rounded-full bg-white/85 pl-8 pr-8 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-700 shadow-sm focus:outline-none"
                 >
                   {LANGUAGE_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -1827,7 +1875,7 @@ export default function FeudMarketplace() {
                       aria-haspopup="menu"
                       aria-expanded={profileMenuOpen}
                       aria-label="Open profile menu"
-                      className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-black bg-white/85 text-neutral-700 shadow-sm transition hover:bg-white hover:text-neutral-900"
+                      className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-white/85 text-neutral-700 shadow-sm transition hover:bg-white hover:text-orange-500"
                     >
                       {headerAvatar ? (
                         <img src={headerAvatar} alt="Profile" className="h-full w-full object-cover" />
@@ -1842,13 +1890,13 @@ export default function FeudMarketplace() {
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -6 }}
                           transition={{ duration: 0.16, ease: "easeOut" }}
-                          className="absolute right-0 top-full z-[70] mt-2 w-44 rounded-md border border-black/10 bg-white/95 p-1.5 shadow-lg backdrop-blur-sm"
+                          className="absolute right-0 top-full z-[70] mt-2 w-44 rounded-2xl shadow-sm bg-white/95 p-1.5 shadow-sm backdrop-blur-sm"
                           role="menu"
                         >
                           <Link
                             to="/profile"
                             onClick={() => setProfileMenuOpen(false)}
-                            className="block rounded-md px-3 py-2 text-sm font-medium text-neutral-800 hover:bg-black/5"
+                            className="block rounded-xl px-3 py-2 transition-all text-sm font-medium text-neutral-800 hover:bg-orange-600/5"
                             role="menuitem"
                           >
                             Dashboard
@@ -1856,7 +1904,7 @@ export default function FeudMarketplace() {
                           <button
                             type="button"
                             onClick={handleLogout}
-                            className="block w-full rounded-md px-3 py-2 text-left text-sm font-medium text-neutral-800 hover:bg-black/5"
+                            className="block w-full rounded-xl px-3 py-2 transition-all text-left text-sm font-medium text-neutral-800 hover:bg-orange-600/5"
                             role="menuitem"
                           >
                             Log Out
@@ -1873,7 +1921,7 @@ export default function FeudMarketplace() {
                       aria-haspopup="menu"
                       aria-expanded={profileMenuOpen}
                       aria-label="Open authentication menu"
-                      className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-black bg-white/85 text-neutral-700 shadow-sm transition hover:bg-white hover:text-neutral-900"
+                      className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-white/85 text-neutral-700 shadow-sm transition hover:bg-white hover:text-orange-500"
                     >
                       <User className="h-4 w-4" />
                     </button>
@@ -1884,7 +1932,7 @@ export default function FeudMarketplace() {
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -6 }}
                           transition={{ duration: 0.16, ease: "easeOut" }}
-                          className="absolute right-0 top-full z-[70] mt-2 w-44 rounded-md border border-black/10 bg-white/95 p-1.5 shadow-lg backdrop-blur-sm"
+                          className="absolute right-0 top-full z-[70] mt-2 w-44 rounded-2xl shadow-sm bg-white/95 p-1.5 shadow-sm backdrop-blur-sm"
                           role="menu"
                         >
                           <Link
@@ -1892,7 +1940,7 @@ export default function FeudMarketplace() {
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => setProfileMenuOpen(false)}
-                            className="block rounded-md px-3 py-2 text-sm font-medium text-neutral-800 hover:bg-black/5"
+                            className="block rounded-xl px-3 py-2 transition-all text-sm font-medium text-neutral-800 hover:bg-orange-600/5"
                             role="menuitem"
                           >
                             Login
@@ -1902,7 +1950,7 @@ export default function FeudMarketplace() {
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => setProfileMenuOpen(false)}
-                            className="block rounded-md px-3 py-2 text-sm font-medium text-neutral-800 hover:bg-black/5"
+                            className="block rounded-xl px-3 py-2 transition-all text-sm font-medium text-neutral-800 hover:bg-orange-600/5"
                             role="menuitem"
                           >
                             Sign up
@@ -1917,6 +1965,82 @@ export default function FeudMarketplace() {
           </div>
         </header>
         <main className="w-full flex-1">
+          {isSearchMode ? (
+            <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
+              <nav className="mb-4 flex items-center gap-1.5 text-sm text-neutral-500">
+                <button type="button" onClick={clear} className="hover:text-orange-500 transition-colors">Home</button>
+                <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                {debouncedSearch ? (
+                  <><span>Search</span><ChevronRight className="h-3.5 w-3.5 shrink-0 mx-0.5" /><span className="truncate font-medium text-neutral-900 max-w-[280px]">&ldquo;{debouncedSearch}&rdquo;</span></>
+                ) : (
+                  <span className="font-medium text-neutral-900">Browse</span>
+                )}
+              </nav>
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <h1 className="text-3xl font-bold tracking-tight text-neutral-900">
+                    {debouncedSearch ? <>Results for <span className="text-orange-500">&ldquo;{debouncedSearch}&rdquo;</span></> : "All Listings"}
+                  </h1>
+                  <p className="mt-1.5 text-sm text-neutral-500">
+                    {loading ? "Searching…" : `${pagination.total.toLocaleString()} listing${pagination.total !== 1 ? "s" : ""} found`}
+                  </p>
+                </div>
+                <button type="button" onClick={clear} className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-600 transition-all hover:bg-neutral-200 hover:text-orange-500">
+                  <X className="h-3.5 w-3.5" /> Clear search
+                </button>
+              </div>
+              <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
+                <aside className="hidden lg:block">
+                  <div className="sticky top-24">{renderFilters()}</div>
+                </aside>
+                <div className="space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/80 p-4 shadow-sm backdrop-blur-sm">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button type="button" onClick={() => setMobileFiltersOpen(true)} className="inline-flex items-center gap-2 rounded-full border-none bg-white px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-neutral-700 lg:hidden"><SlidersHorizontal className="h-3.5 w-3.5" />{t("filters")}</button>
+                      {Object.entries(filters).filter(([, v]) => v !== "").map(([k, v]) => (
+                        <span key={k} className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-medium text-orange-700">
+                          {v}<button type="button" onClick={() => setFilter(k, "")} className="ml-0.5 rounded-full hover:bg-orange-100 p-0.5"><X className="h-3 w-3" /></button>
+                        </span>
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] uppercase tracking-widest text-neutral-500">{t("sort")}</span>
+                      <select value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }} className="rounded-xl shadow-sm bg-white/70 px-3 py-2 text-sm text-neutral-900">{SORTS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}</select>
+                    </div>
+                  </div>
+                  {error && !loading && <ErrorAlert error={error} />}
+                  {loading ? (
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                      {Array.from({ length: 12 }).map((_, i) => (
+                        <div key={`sk-${i}`} className="overflow-hidden rounded-2xl bg-white/80 shadow-sm">
+                          <div className="aspect-[4/3] animate-pulse bg-neutral-200" />
+                          <div className="space-y-3 p-4"><div className="h-4 w-2/5 animate-pulse rounded bg-neutral-200" /><div className="h-5 w-4/5 animate-pulse rounded bg-neutral-200" /><div className="h-20 animate-pulse rounded bg-neutral-200" /></div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : items.length === 0 ? (
+                    <div className="rounded-2xl bg-white/80 px-6 py-24 text-center shadow-sm backdrop-blur-sm">
+                      <Search className="mx-auto mb-4 h-10 w-10 text-neutral-300" />
+                      <div className="text-xl font-light text-neutral-900">{t("noFeudsMatch")}</div>
+                      <p className="mx-auto mt-2 max-w-xl text-sm text-neutral-600">{t("noFeudsHint")}</p>
+                      <button type="button" onClick={clear} className="mt-6 inline-flex items-center gap-1.5 rounded-full bg-orange-500 px-6 py-2.5 text-sm font-bold uppercase tracking-widest text-white hover:bg-orange-600 transition-colors">Back to marketplace</button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                      {items.map((i) => <Card key={i.id} item={i} now={now} copy={cardCopy} />)}
+                    </div>
+                  )}
+                  {pagination.total > pagination.page_size && (
+                    <div className="flex items-center justify-between rounded-2xl bg-white/80 px-4 py-3 shadow-sm backdrop-blur-sm">
+                      <button type="button" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="inline-flex items-center gap-2 rounded-full border-none bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-neutral-700 disabled:opacity-50"><ChevronLeft className="h-3.5 w-3.5" />{t("prev")}</button>
+                      <div className="text-xs font-bold uppercase tracking-widest text-neutral-600">{t("pageOf", { page, total: totalPages })}</div>
+                      <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className="inline-flex items-center gap-2 rounded-full border-none bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-neutral-700 disabled:opacity-50">{t("next")}<ChevronRight className="h-3.5 w-3.5" /></button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (<>
           <section className="w-full px-4 pb-8 pt-0 sm:px-6 lg:px-8">
             <div 
               className={`relative isolate -mx-4 overflow-hidden sm:-mx-6 lg:-mx-8 ${activeHeroBanner.baseClass} bg-orange-300`}
@@ -1972,10 +2096,10 @@ export default function FeudMarketplace() {
                       {t("heroSubtitle")}
                     </p>
                     <div className="mt-8 flex flex-col items-start justify-start gap-4 sm:flex-row">
-                      <Link to={user ? "/create" : "/login"} className="inline-flex items-center justify-center rounded-full bg-white px-8 py-4 text-sm font-bold uppercase tracking-widest text-orange-600 shadow-xl transition-all hover:scale-105 hover:bg-orange-50">
+                      <Link to={user ? "/create" : "/login"} className="inline-flex items-center justify-center rounded-full bg-white px-8 py-4 text-sm font-bold uppercase tracking-widest text-[#111113] shadow-sm transition-all duration-300 hover:scale-105 hover:bg-neutral-50">
                         {t("createFeud")}
                       </Link>
-                      <button type="button" onClick={() => scrollToResults("smooth")} className="inline-flex items-center justify-center rounded-full border-2 border-white/40 bg-black/10 px-8 py-3.5 text-sm font-bold uppercase tracking-widest text-white backdrop-blur-sm transition-all hover:border-white/60 hover:bg-black/20">
+                      <button type="button" onClick={() => scrollToResults("smooth")} className="inline-flex items-center justify-center rounded-full bg-orange-500 px-8 py-3.5 text-xs font-bold uppercase tracking-widest text-white shadow-sm transition-all duration-300 hover:bg-orange-600 hover:scale-105">
                         Explore Items
                       </button>
                     </div>
@@ -1992,7 +2116,7 @@ export default function FeudMarketplace() {
                         transition={{ repeat: Infinity, duration: 60, ease: "linear" }}
                       >
                         {[...HERO_PRODUCT_SHOWCASE, ...HERO_PRODUCT_SHOWCASE, ...HERO_PRODUCT_SHOWCASE].map((item, i) => (
-                          <div key={`r1-${i}`} className="h-32 w-52 shrink-0 overflow-hidden rounded-xl bg-white shadow-lg">
+                          <div key={`r1-${i}`} className="h-32 w-52 shrink-0 overflow-hidden rounded-xl bg-white shadow-sm">
                             <img src={item.src} className="h-full w-full object-cover" alt={item.alt} />
                           </div>
                         ))}
@@ -2005,7 +2129,7 @@ export default function FeudMarketplace() {
                         transition={{ repeat: Infinity, duration: 65, ease: "linear" }}
                       >
                         {[...HERO_PRODUCT_SHOWCASE].reverse().concat([...HERO_PRODUCT_SHOWCASE].reverse()).concat([...HERO_PRODUCT_SHOWCASE].reverse()).map((item, i) => (
-                          <div key={`r2-${i}`} className="h-32 w-52 shrink-0 overflow-hidden rounded-xl bg-white shadow-lg">
+                          <div key={`r2-${i}`} className="h-32 w-52 shrink-0 overflow-hidden rounded-xl bg-white shadow-sm">
                             <img src={item.src} className="h-full w-full object-cover" alt={item.alt} />
                           </div>
                         ))}
@@ -2018,7 +2142,7 @@ export default function FeudMarketplace() {
                         transition={{ repeat: Infinity, duration: 55, ease: "linear" }}
                       >
                          {[...HERO_PRODUCT_SHOWCASE.slice(9), ...HERO_PRODUCT_SHOWCASE.slice(0, 9), ...HERO_PRODUCT_SHOWCASE.slice(9), ...HERO_PRODUCT_SHOWCASE.slice(0, 9), ...HERO_PRODUCT_SHOWCASE.slice(9), ...HERO_PRODUCT_SHOWCASE.slice(0, 9)].map((item, i) => (
-                          <div key={`r3-${i}`} className="h-32 w-52 shrink-0 overflow-hidden rounded-xl bg-white shadow-lg">
+                          <div key={`r3-${i}`} className="h-32 w-52 shrink-0 overflow-hidden rounded-xl bg-white shadow-sm">
                             <img src={item.src} className="h-full w-full object-cover" alt={item.alt} />
                           </div>
                         ))}
@@ -2030,18 +2154,18 @@ export default function FeudMarketplace() {
               </motion.div>
             </div>
             </div>
-            <div className="mt-8 rounded-sm border border-black/10 bg-white/85 p-5 shadow-sm backdrop-blur-sm sm:p-6">
+            <div className="mt-8 rounded-[2rem] bg-white/70 p-5 shadow-sm backdrop-blur-xl sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="text-xl font-medium text-neutral-900">{t("trendingWeekTitle")}</h2>
                   <p className="mt-1 text-sm text-neutral-600">{t("trendingWeekSubtitle")}</p>
                 </div>
-                <div className="rounded-full border border-black/10 bg-white/90 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-neutral-700">
+                <div className="rounded-full border-none bg-white/90 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-neutral-700">
                   {t("trendingWeekTracked", { count: trendingFeuds.length })}
                 </div>
               </div>
               {trendingSlides.length === 0 ? (
-                <div className="mt-5 rounded-md border border-black/10 bg-white/80 px-4 py-8 text-center text-sm text-neutral-600">
+                <div className="mt-5 rounded-2xl shadow-sm bg-white/80 px-4 py-8 text-center text-sm text-neutral-600">
                   {t("trendingWeekEmpty")}
                 </div>
               ) : (
@@ -2073,9 +2197,11 @@ export default function FeudMarketplace() {
                           key={`trend-dot-${idx}`}
                           type="button"
                           onClick={() => setTrendingSlideIndex(idx)}
-                          className={`h-1.5 rounded-full transition-all ${idx === trendingSlideIndex ? "w-6 bg-neutral-900" : "w-2 bg-neutral-300 hover:bg-neutral-500"}`}
+                          className="group flex items-center justify-center focus:outline-none"
                           aria-label={`Go to trending slide ${idx + 1}`}
-                        />
+                        >
+                          <span className={`block h-1.5 rounded-full transition-all ${idx === trendingSlideIndex ? "w-6 bg-orange-500" : "w-2 bg-neutral-300 group-hover:bg-neutral-500"}`} />
+                        </button>
                       ))}
                     </div>
                   )}
@@ -2083,11 +2209,11 @@ export default function FeudMarketplace() {
               )}
             </div>
             {personalCards.length > 0 && (
-              <div className="mt-8 rounded-sm border border-black/10 bg-white/80 p-5 shadow-sm backdrop-blur-sm">
+              <div className="mt-8 rounded-3xl bg-white/70 p-5 shadow-sm backdrop-blur-xl">
                 <div className="mb-4 text-xs font-bold uppercase tracking-widest text-neutral-600">{t("snapshotTitle")}</div>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {personalCards.map((c) => (
-                    <div key={c.key} className="rounded-sm border border-black/10 bg-white/80 px-4 py-3">
+                    <div key={c.key} className="rounded-2xl bg-white/80 px-4 py-3 shadow-md">
                       <div className="text-[10px] uppercase tracking-widest text-neutral-500">{c.label}</div>
                       <div className="mt-1 text-xl font-medium text-neutral-900">{c.value}</div>
                     </div>
@@ -2098,25 +2224,14 @@ export default function FeudMarketplace() {
           </section>
 
           <section className="w-full space-y-10 px-4 pb-10 sm:px-6 lg:px-8">
-            {sectionsLoading ? <div className="rounded-sm border border-black/10 bg-white/80 p-8 text-center text-sm uppercase tracking-widest text-neutral-500 shadow-sm">{t("loadingSections")}</div> : <><SectionRow title={t("sectionEndingSoon")} items={sections.ending_soon} now={now} copy={cardCopy} /><SectionRow title={t("sectionNewlyCreated")} items={sections.newly_created} now={now} copy={cardCopy} /><SectionRow title={t("sectionMostCompetitive")} items={sections.most_competitive} now={now} copy={cardCopy} /><SectionRow title={t("sectionHighValueItems")} items={sections.high_value} now={now} copy={cardCopy} /><SectionRow title={t("sectionLowBuyAttemptCost")} items={sections.low_buy_attempt_cost} now={now} copy={cardCopy} /><SectionRow title={t("sectionShipsFromCountry")} items={sections.ships_from_user_country} now={now} copy={cardCopy} /></>}
+            {sectionsLoading ? <div className="rounded-2xl bg-white/80 p-8 text-center text-sm uppercase tracking-widest text-neutral-500 shadow-sm">{t("loadingSections")}</div> : <><SectionRow title={t("sectionEndingSoon")} items={sections.ending_soon} now={now} copy={cardCopy} /><SectionRow title={t("sectionNewlyCreated")} items={sections.newly_created} now={now} copy={cardCopy} /><SectionRow title={t("sectionMostCompetitive")} items={sections.most_competitive} now={now} copy={cardCopy} /><SectionRow title={t("sectionHighValueItems")} items={sections.high_value} now={now} copy={cardCopy} /><SectionRow title={t("sectionLowBuyAttemptCost")} items={sections.low_buy_attempt_cost} now={now} copy={cardCopy} /><SectionRow title={t("sectionShipsFromCountry")} items={sections.ships_from_user_country} now={now} copy={cardCopy} /></>}
           </section>
-
-          <section ref={resultsRef} className="w-full px-4 pb-20 sm:px-6 lg:px-8">
-            <div className="grid gap-8 lg:grid-cols-[290px_1fr]">
-              <aside className="hidden lg:block"><div className="sticky top-24">{renderFilters()}</div></aside>
-              <div className="space-y-5">
-                <div className="flex flex-col gap-3 rounded-sm border border-black/10 bg-white/80 p-4 shadow-sm backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between"><div className="flex items-center gap-3"><button type="button" onClick={() => setMobileFiltersOpen(true)} className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-neutral-700 lg:hidden"><SlidersHorizontal className="h-3.5 w-3.5" />{t("filters")}</button><div className="text-sm font-medium text-neutral-800">{loading ? t("loading") : t("results", { count: pagination.total.toLocaleString() })}</div></div><div className="flex items-center gap-2"><span className="text-[10px] uppercase tracking-widest text-neutral-500">{t("sort")}</span><select value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }} className="rounded-md border border-black/15 bg-white px-3 py-2 text-sm text-neutral-900">{SORTS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}</select></div></div>
-                {error && !loading && <ErrorAlert error={error} />}
-                {loading ? <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 9 }).map((_, i) => <div key={`sk-${i}`} className="overflow-hidden rounded-sm border border-black/10 bg-white/80 shadow-sm"><div className="aspect-[4/3] animate-pulse bg-neutral-200" /><div className="space-y-3 p-4"><div className="h-4 w-2/5 animate-pulse rounded bg-neutral-200" /><div className="h-5 w-4/5 animate-pulse rounded bg-neutral-200" /><div className="h-20 animate-pulse rounded bg-neutral-200" /></div></div>)}</div> : items.length === 0 ? <div className="rounded-sm border border-black/10 bg-white/80 px-6 py-16 text-center shadow-sm backdrop-blur-sm"><div className="text-xl font-light text-neutral-900">{t("noFeudsMatch")}</div><p className="mx-auto mt-2 max-w-xl text-sm text-neutral-600">{t("noFeudsHint")}</p></div> : <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">{items.map((i) => <Card key={i.id} item={i} now={now} copy={cardCopy} />)}</div>}
-                {pagination.total > pagination.page_size && <div className="flex items-center justify-between rounded-sm border border-black/10 bg-white/80 px-4 py-3 shadow-sm backdrop-blur-sm"><button type="button" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-neutral-700 disabled:opacity-50"><ChevronLeft className="h-3.5 w-3.5" />{t("prev")}</button><div className="text-xs font-bold uppercase tracking-widest text-neutral-600">{t("pageOf", { page, total: totalPages })}</div><button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-neutral-700 disabled:opacity-50">{t("next")}<ChevronRight className="h-3.5 w-3.5" /></button></div>}
-              </div>
-            </div>
-          </section>
+          </>)}
         </main>
       </div>
 
       <AnimatePresence>{mobileFiltersOpen && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm lg:hidden" onClick={() => setMobileFiltersOpen(false)}><motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", stiffness: 280, damping: 28 }} className="absolute right-0 top-0 h-full w-[92%] max-w-sm overflow-y-auto border-l border-black/10 bg-[#f7f8fa] p-4" onClick={(e) => e.stopPropagation()}>{renderFilters(() => setMobileFiltersOpen(false))}</motion.div></motion.div>}</AnimatePresence>
-      <AnimatePresence>{activity && <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} className="fixed bottom-5 right-5 z-[95] max-w-sm rounded-sm border border-black/10 bg-white/95 px-4 py-3 shadow-lg backdrop-blur-sm"><div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-neutral-700"><Sparkles className="h-3.5 w-3.5 text-emerald-600" />{t("newBestTime")}</div><div className="mt-1 text-sm text-neutral-800">{activity}</div></motion.div>}</AnimatePresence>
+      <AnimatePresence>{activity && <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} className="fixed bottom-5 right-5 z-[95] max-w-sm rounded-2xl bg-white/95 px-4 py-3 shadow-sm backdrop-blur-sm"><div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-neutral-700"><Sparkles className="h-3.5 w-3.5 text-emerald-600" />{t("newBestTime")}</div><div className="mt-1 text-sm text-neutral-800">{activity}</div></motion.div>}</AnimatePresence>
     </div>
   );
 }
