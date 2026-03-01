@@ -28,8 +28,13 @@ table feud_payment {
       values = ["authorized", "held", "released", "refunded", "failed"]
     }
   
-    text provider?="stripe_connect" filters=trim
+    text provider?=centrobill filters=trim
     text provider_ref? filters=trim
+    text provider_order_id? filters=trim
+    text provider_transaction_id? filters=trim
+    text provider_status_code? filters=trim
+    text provider_status_text? filters=trim
+    json provider_payload_raw?
     decimal amount? filters=min:0
     text currency?=usd filters=trim
   }

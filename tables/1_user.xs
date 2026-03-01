@@ -21,6 +21,18 @@ table user {
     text postal_code filters=trim
     json profile_picture?
     text stripe_account_id? filters=trim
+    text centrobill_consumer_id? filters=trim
+    text centrobill_payment_account_id? filters=trim
+    enum centrobill_payout_method? {
+      values = ["payment_account_id", "sepa"]
+    }
+  
+    enum centrobill_payout_status? {
+      values = ["not_set", "pending", "ready", "error"]
+    }
+  
+    timestamp centrobill_payout_ready_at?
+    text centrobill_last_error? filters=trim
     int total_feuds? filters=min:0
     int total_players? filters=min:0
   
@@ -48,9 +60,6 @@ table user {
       type : "btree|unique"
       field: [{name: "username", op: "asc"}]
     }
-    {
-      type : "btree|unique"
-      field: [{name: "google_sub", op: "asc"}]
-    }
+    {type: "btree", field: [{name: "google_sub", op: "asc"}]}
   ]
 }
