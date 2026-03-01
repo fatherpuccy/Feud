@@ -36,7 +36,7 @@ Migrate all payment, payout, refund, and dispute money flows from Stripe to Cent
 | P2-03 | Add migration-safe provider defaults | done | Codex | 2026-02-28 | 2026-02-28 | Updated payment and payout provider default values to `centrobill` while retaining text fields for historical Stripe rows |
 | P3-01 | Seller payout setup backend endpoints | done | Codex | 2026-02-28 | 2026-02-28 | Added authenticated seller payout status/setup/methods endpoints with method-based validation and normalized status response |
 | P3-02 | Centrobill consumer creation/upsert | done | Codex | 2026-02-28 | 2026-02-28 | Added Centrobill consumer upsert helper (reuse/create) and wired seller payout setup flow to persist `centrobill_consumer_id` with provider error surfacing |
-| P3-03 | Payout destination account storage flow | not_started |  |  |  |  |
+| P3-03 | Payout destination account storage flow | done | Codex | 2026-03-01 | 2026-03-01 | Added Centrobill payment-account validation/storage helper and wired ready-status gating to validated consumer+account IDs |
 | P4-01 | Replace checkout API with Centrobill payment page | not_started |  |  |  |  |
 | P4-02 | Replace Stripe webhook with Centrobill IPN | not_started |  |  |  |  |
 | P4-03 | Replace payment status lookup endpoint | not_started |  |  |  |  |
@@ -399,7 +399,7 @@ Acceptance criteria:
 - Seller gets stable `centrobill_consumer_id` and it is reused.
 
 ### P3-03 Payout destination account storage flow
-Status: `not_started`
+Status: `done`
 
 Objective:
 - Persist reusable payout destination ID for each seller.
@@ -409,10 +409,29 @@ Reference:
 - `listPaymentaccountIDsByConsumerId` in docs.
 
 Implementation checklist:
-- [ ] Decide supported payout method(s) for first release.
-- [ ] Create/store payout account token/id flow.
-- [ ] Save `centrobill_payment_account_id`.
-- [ ] Mark payout status `ready` only when both consumer and account IDs are valid.
+- [x] Decide supported payout method(s) for first release.
+- [x] Create/store payout account token/id flow.
+- [x] Save `centrobill_payment_account_id`.
+- [x] Mark payout status `ready` only when both consumer and account IDs are valid.
+
+Implementation notes:
+- First-release payout destination method remains `payment_account_id`; `sepa` remains supported as `pending` only.
+- Added helper function:
+  - `functions/payment/42_centrobill_validate_payment_account.xs`
+  - validates submitted account via Centrobill `GET /consumer/{id}/paymentAccounts` (`listPaymentaccountIDsByConsumerId`)
+  - ensures account belongs to the seller consumer and is not disabled before persisting
+  - writes provider error details to `centrobill_last_error` and marks `centrobill_payout_status = "error"` on provider/account validation failure
+- Updated seller payout setup endpoint:
+  - `apis/payment/88_seller_payout_setup_POST.xs`
+  - after consumer upsert (`POST /consumer`/`GET /consumer/{id}` flow), runs payment-account validation helper and only sets `ready` when both validations pass
+  - persists validated `centrobill_payment_account_id` returned by provider list match
+- Tightened ready-state resolution:
+  - `apis/payment/87_seller_payout_status_GET.xs` and `apis/payment/88_seller_payout_setup_POST.xs` no longer infer `ready` from IDs alone when stored status is `not_set`
+  - both endpoints now downgrade invalid `ready` rows (missing IDs) to `not_set`
+- Updated backend publish gate to Centrobill readiness:
+  - `functions/feud/1_create_feud.xs` now blocks publish unless `centrobill_payout_status == "ready"` and both Centrobill IDs are present
+- Updated frontend payout readiness helper:
+  - `src/lib/payoutSetup.js` now requires stored status `ready` plus both IDs for readiness (removes IDs-only fallback)
 
 
 Acceptance criteria:
@@ -749,6 +768,7 @@ Use this section to append timestamped implementation notes.
 - `2026-02-28 15:10` - P3-01 - Implemented seller payout backend endpoints (status/setup/methods) with auth checks, method-scoped validation, user field persistence, and normalized status responses; added frontend API wrappers - Evidence: `apis/payment/87_seller_payout_status_GET.xs`, `apis/payment/88_seller_payout_setup_POST.xs`, `apis/payment/89_seller_payout_methods_GET.xs`, `src/api/paymentService.js` - Remaining risk: direct Centrobill API upsert/create flows still pending P3-02/P3-03.
 - `2026-02-28 17:50` - P3-01 - Fixed frontend payout readiness resolution to remove legacy Stripe/generic fallback and require Centrobill IDs for green-ready banner state - Evidence: `src/lib/payoutSetup.js` - Remaining risk: none for banner/status consistency with empty Centrobill fields.
 - `2026-02-28 18:20` - P3-02 - Implemented Centrobill consumer upsert helper and integrated it into seller payout setup flow (reuse existing consumer id or create new via provider API; persist and surface provider errors) - Evidence: `functions/payment/41_centrobill_upsert_consumer.xs`, `apis/payment/88_seller_payout_setup_POST.xs` - Remaining risk: payment account provisioning/listing flows remain for P3-03.
+- `2026-03-01 09:35` - P3-03 - Implemented payout destination account storage/validation flow and readiness gating (Centrobill payment account list verification, validated account persistence, ready-status hardening, create-feud gate moved to Centrobill readiness) - Evidence: `functions/payment/42_centrobill_validate_payment_account.xs`, `apis/payment/88_seller_payout_setup_POST.xs`, `apis/payment/87_seller_payout_status_GET.xs`, `functions/feud/1_create_feud.xs`, `src/lib/payoutSetup.js` - Remaining risk: frontend payout setup page still calls validate endpoint only and does not yet call `seller_payout_setup` persistence endpoint in the current UX wiring.
 - `YYYY-MM-DD HH:MM` - Step ID - summary of changes - test evidence - remaining risk
 
 ## Decisions Log

@@ -82,6 +82,21 @@ query seller_payout_setup verb=POST {
       value = $consumer_id
     }
   
+    var $payment_account_sync {
+      value = {
+        ok                : false
+        source            : "none"
+        consumer_id       : ""
+        payment_account_id: ""
+        method            : ""
+        message           : ""
+      }
+    }
+  
+    var $effective_payment_account_id {
+      value = $payment_account_id
+    }
+  
     conditional {
       if ($method != "payment_account_id" && $method != "sepa") {
         var.update $errors {
@@ -207,6 +222,38 @@ query seller_payout_setup verb=POST {
     }
   
     conditional {
+      if ($method == "payment_account_id" && $has_errors != true) {
+        function.run "payment/centrobill_validate_payment_account" {
+          input = {
+            user_id           : $auth.id
+            consumer_id       : $effective_consumer_id
+            payment_account_id: $payment_account_id
+          }
+        } as $payment_account_sync
+      
+        conditional {
+          if ($payment_account_sync.ok) {
+            var.update $effective_payment_account_id {
+              value = ($payment_account_sync.payment_account_id|first_notnull:"")|trim
+            }
+          }
+        
+          else {
+            var.update $errors {
+              value = $errors
+                |set:"payment_account_id":(($payment_account_sync.message|first_notnull:"")|to_text)
+                |first_notempty:"Unable to verify Centrobill payment account."
+            }
+          
+            var.update $has_errors {
+              value = true
+            }
+          }
+        }
+      }
+    }
+  
+    conditional {
       if ($has_errors) {
         var.update $message {
           value = "Validation failed. Review highlighted fields."
@@ -222,7 +269,7 @@ query seller_payout_setup verb=POST {
               data = {
                 centrobill_payout_method     : "payment_account_id"
                 centrobill_consumer_id       : $effective_consumer_id
-                centrobill_payment_account_id: $payment_account_id
+                centrobill_payment_account_id: $effective_payment_account_id
                 centrobill_payout_status     : "ready"
                 centrobill_payout_ready_at   : "now"
                 centrobill_last_error        : ""
@@ -273,9 +320,9 @@ query seller_payout_setup verb=POST {
     }
   
     conditional {
-      if ($resolved_status == "not_set" && $final_consumer_id != "" && $final_payment_account_id != "") {
+      if ($resolved_status == "ready" && ($final_consumer_id == "" || $final_payment_account_id == "")) {
         var.update $resolved_status {
-          value = "ready"
+          value = "not_set"
         }
       }
     }

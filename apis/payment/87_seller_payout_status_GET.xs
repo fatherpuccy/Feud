@@ -42,9 +42,9 @@ query seller_payout_status verb=GET {
     }
   
     conditional {
-      if ($resolved_status == "not_set" && $consumer_id != "" && $payment_account_id != "") {
+      if ($resolved_status == "ready" && ($consumer_id == "" || $payment_account_id == "")) {
         var.update $resolved_status {
-          value = "ready"
+          value = "not_set"
         }
       }
     }

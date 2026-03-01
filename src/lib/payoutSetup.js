@@ -73,8 +73,6 @@ export const getSellerPayoutStatus = (user) => {
     return centrobillStatus;
   }
 
-  if (hasCentrobillDestination) return READY_STATUS;
-
   const localMeta = readLocalPayoutStatusMeta();
   const localStatus = toKnownStatus(localMeta.status);
   if (localStatus && localStatus !== NOT_SET_STATUS && localStatus !== READY_STATUS) {
@@ -95,9 +93,7 @@ export const isCentrobillPayoutReady = (user) => {
   const hasCentrobillDestination = hasCentrobillConsumerId && hasCentrobillPaymentAccountId;
 
   const centrobillStatus = toKnownStatus(source.centrobill_payout_status);
-  if (centrobillStatus === READY_STATUS) return hasCentrobillDestination;
-
-  return hasCentrobillDestination;
+  return centrobillStatus === READY_STATUS && hasCentrobillDestination;
 };
 
 export const getMissingPayoutSetupFieldsFromUser = (user) => {
