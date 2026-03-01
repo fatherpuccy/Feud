@@ -30,7 +30,7 @@ Migrate all payment, payout, refund, and dispute money flows from Stripe to Cent
 | P0-01 | Baseline audit and branch safety | done | Codex | 2026-02-27 | 2026-02-27 | Baseline captured: endpoints, env usage, statuses, hardcoded assumptions |
 | P1-01 | Seller payout setup UX entry points | done | Codex | 2026-02-27 | 2026-02-27 | Added sidebar link, seller banners, and create-feud publish blocker with CTA to payout setup |
 | P1-02 | Seller payout setup form and validation | done | Codex | 2026-02-27 | 2026-02-27 | Added method selector, conditional fields, client validation, and server validation endpoint for payout setup payloads |
-| P1-03 | Seller payout setup status UI and gating | not_started |  |  |  |  |
+| P1-03 | Seller payout setup status UI and gating | done | Codex | 2026-02-28 | 2026-02-28 | Added consistent payout status badge/details across seller surfaces and enforced backend create-feud payout gate |
 | P2-01 | Add seller Centrobill identity fields | not_started |  |  |  |  |
 | P2-02 | Add payment and payout provider tracking fields | not_started |  |  |  |  |
 | P2-03 | Add migration-safe provider defaults | not_started |  |  |  |  |
@@ -198,7 +198,7 @@ Acceptance criteria:
 - Form submission only sends required fields for the chosen method.
 
 ### P1-03 Seller payout setup status UI and gating
-Status: `not_started`
+Status: `done`
 
 Objective:
 - Expose current payout readiness to seller and internal flows.
@@ -207,9 +207,27 @@ Scope:
 - Seller settings page, feud creation/publish, optional admin views.
 
 Implementation checklist:
-- [ ] Display status badge: `not_set`, `pending`, `ready`, `error`.
-- [ ] Show last update time and last error message when available.
-- [ ] Gate payout-sensitive actions until status is `ready`.
+- [x] Display status badge: `not_set`, `pending`, `ready`, `error`.
+- [x] Show last update time and last error message when available.
+- [x] Gate payout-sensitive actions until status is `ready`.
+
+Implementation notes:
+- Added shared payout status helpers in `src/lib/payoutSetup.js`:
+  - status labels/styles
+  - status details resolver (`status`, `lastUpdatedAt`, `lastError`)
+  - local status metadata bridge for pending/error display after validation events
+- Updated seller-facing UI surfaces to show consistent payout status badge/details:
+  - `src/pages/PayoutSetup.jsx`
+  - `src/pages/Settings.jsx`
+  - `src/pages/Profile.jsx`
+  - `src/pages/CreateFeud.jsx` (publish step card)
+- Refined seller-facing status UX to a thin top-of-page, single-line banner:
+  - green when payout is configured
+  - yellow when payout is not configured
+  - inline redirection link to payout setup when not configured
+- Added backend guard in `functions/feud/1_create_feud.xs` to reject feud publishing when payout destination is not configured.
+  - Returns `accessdenied` with `Payout setup is required before publishing a feud.`
+  - Implemented as temporary persisted-gate pending Centrobill schema fields in P2/P3.
 
 
 Acceptance criteria:
@@ -663,6 +681,13 @@ Use this section to append timestamped implementation notes.
 - `2026-02-27 00:20` - P1-01 - Completed payout setup UX entry points (sidebar link, payout setup page, not-configured banners, create-feud publish blocker + CTA) - Evidence: updates in `src/App.js`, `src/pages/PayoutSetup.jsx`, `src/pages/Profile.jsx`, `src/pages/Settings.jsx`, `src/pages/CreateFeud.jsx`, `src/lib/payoutSetup.js`, `src/components/Sidebar.jsx` - Remaining risk: backend payout setup APIs and persistence are not implemented yet (covered by P2/P3).
 - `2026-02-27 00:45` - P1-02 - Completed payout setup form and validation (method selector, conditional fields, client validation, loading/success/failure states, server validation endpoint) - Evidence: `src/pages/PayoutSetup.jsx`, `src/api/paymentService.js`, `apis/payment/86_payout_setup_validate_POST.xs` - Remaining risk: payout setup persistence to user schema and Centrobill upsert calls are pending P2/P3.
 - `2026-02-27 01:00` - P1-02 - Added required-fields badge count for payout setup on sidebar favicon button and payout sidebar link; badge persists while payout is not configured and clears when configured - Evidence: `src/App.js`, `src/lib/payoutSetup.js` - Remaining risk: final readiness transition still depends on P2/P3 persistence.
+- `2026-02-28 10:30` - P1-02 - Fixed payout badge visibility logic to track Centrobill setup completeness (consumer/payment account fields) instead of Stripe fallback readiness - Evidence: `src/lib/payoutSetup.js` - Remaining risk: readiness source-of-truth fields will be finalized in P2/P3.
+- `2026-02-28 11:00` - P1-03 - Completed payout status UI consistency and gating (status badges, last update/error visibility, publish-step status card, backend create-feud payout guard) - Evidence: `src/lib/payoutSetup.js`, `src/pages/PayoutSetup.jsx`, `src/pages/Settings.jsx`, `src/pages/Profile.jsx`, `src/pages/CreateFeud.jsx`, `functions/feud/1_create_feud.xs` - Remaining risk: backend guard currently uses legacy persisted payout destination until Centrobill schema fields land in P2/P3.
+- `2026-02-28 12:35` - P1-03 - Refined payout status UI to thin, one-line top banners with yellow warning + setup link when incomplete and green status when ready - Evidence: `src/components/PayoutStatusBanner.jsx`, `src/pages/Profile.jsx`, `src/pages/Settings.jsx`, `src/pages/CreateFeud.jsx` - Remaining risk: banner text can horizontally scroll on very small screens to preserve one-line requirement.
+- `2026-02-28 13:20` - P1-03 - Repositioned payout banner to top-of-page above page headers, expanded banner width to full content span from sidebar edge to right side, and centered all banner text/actions - Evidence: `src/components/PayoutStatusBanner.jsx`, `src/pages/Profile.jsx`, `src/pages/Settings.jsx`, `src/pages/CreateFeud.jsx` - Remaining risk: create page banner is intentionally shown only on step 2 where payout gating applies.
+- `2026-02-28 13:30` - P1-03 - Removed remaining banner outer gaps by dropping page wrapper left/right/top padding and removing banner corner rounding for true edge-to-edge rendering - Evidence: `src/components/PayoutStatusBanner.jsx`, `src/pages/Profile.jsx`, `src/pages/Settings.jsx`, `src/pages/CreateFeud.jsx` - Remaining risk: none identified for this UI tweak.
+- `2026-02-28 13:45` - P1-03 - Payout setup page visual cleanup: removed thick border styling from main card and form controls (switched to soft ring styling) - Evidence: `src/pages/PayoutSetup.jsx` - Remaining risk: none identified for this isolated UI cleanup.
+- `2026-02-28 13:55` - P1-03 - Expanded payout setup layout to full-page width by removing centered max-width shell and flattened inner wrapper so form content aligns from the left side - Evidence: `src/pages/PayoutSetup.jsx` - Remaining risk: none identified for this layout update.
 - `YYYY-MM-DD HH:MM` - Step ID - summary of changes - test evidence - remaining risk
 
 ## Decisions Log

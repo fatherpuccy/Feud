@@ -2,23 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { useAuth } from "../hooks/useAuth";
 import { paymentPayoutSetupValidatePOST } from "../api/paymentService";
-import { getSellerPayoutStatus, isSellerPayoutReady } from "../lib/payoutSetup";
+import {
+  formatPayoutStatusTimestamp,
+  getSellerPayoutStatusDetails,
+  isSellerPayoutReady,
+  setLocalPayoutStatusMeta,
+} from "../lib/payoutSetup";
 
 const STORAGE_KEY = "feud_payout_setup_draft_v1";
-
-const STATUS_STYLES = {
-  ready: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  pending: "bg-amber-50 text-amber-700 border-amber-200",
-  error: "bg-red-50 text-red-700 border-red-200",
-  not_set: "bg-gray-50 text-gray-700 border-gray-200",
-};
-
-const STATUS_LABELS = {
-  ready: "Ready",
-  pending: "Pending",
-  error: "Error",
-  not_set: "Not set",
-};
 
 const METHOD_OPTIONS = [
   {
@@ -124,7 +115,8 @@ const validateClientSide = (form) => {
 
 export default function PayoutSetup() {
   const { user } = useAuth();
-  const payoutStatus = getSellerPayoutStatus(user);
+  const payoutStatusDetails = getSellerPayoutStatusDetails(user);
+  const payoutStatus = payoutStatusDetails.status;
   const payoutReady = isSellerPayoutReady(user);
 
   const [form, setForm] = useState(DEFAULT_FORM);
@@ -192,6 +184,11 @@ export default function PayoutSetup() {
     setFieldErrors(clientErrors);
     if (Object.keys(clientErrors).length > 0) {
       setSubmitError(new Error("Fix validation errors before continuing."));
+      setLocalPayoutStatusMeta({
+        status: "error",
+        lastUpdatedAt: new Date().toISOString(),
+        lastError: "Fix validation errors before continuing.",
+      });
       return;
     }
 
@@ -207,13 +204,28 @@ export default function PayoutSetup() {
       if (!isValid) {
         setServerErrors(responseErrors);
         setSubmitError(new Error("Server validation failed. Review highlighted fields."));
+        setLocalPayoutStatusMeta({
+          status: "error",
+          lastUpdatedAt: new Date().toISOString(),
+          lastError: "Server validation failed. Review highlighted fields.",
+        });
         return;
       }
 
       setLastValidatedPayload(response?.normalized_payload || payload);
       setSubmitSuccess("Payout setup details validated successfully.");
+      setLocalPayoutStatusMeta({
+        status: payoutReady ? "ready" : "pending",
+        lastUpdatedAt: new Date().toISOString(),
+        lastError: "",
+      });
     } catch (error) {
       setSubmitError(new Error(toMessage(error)));
+      setLocalPayoutStatusMeta({
+        status: "error",
+        lastUpdatedAt: new Date().toISOString(),
+        lastError: toMessage(error),
+      });
     } finally {
       setSubmitting(false);
     }
@@ -221,8 +233,8 @@ export default function PayoutSetup() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-10">
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+      <div className="w-full px-4 sm:px-6 lg:px-10 py-8">
+        <div className="w-full">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="text-2xl font-bold text-gray-900">Payout Setup</h1>
@@ -231,16 +243,26 @@ export default function PayoutSetup() {
               </p>
             </div>
             <span
-              className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${
-                STATUS_STYLES[payoutStatus] || STATUS_STYLES.not_set
+              className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${
+                payoutStatusDetails.styleClass
               }`}
             >
-              {STATUS_LABELS[payoutStatus] || STATUS_LABELS.not_set}
+              {payoutStatusDetails.label}
             </span>
+          </div>
+          <div className="mt-2 text-xs text-gray-500">
+            {payoutStatusDetails.lastUpdatedAt ? (
+              <div>Last updated: {formatPayoutStatusTimestamp(payoutStatusDetails.lastUpdatedAt)}</div>
+            ) : (
+              <div>Last updated: not available yet</div>
+            )}
+            {payoutStatusDetails.lastError && (
+              <div className="mt-1 text-red-600">Last error: {payoutStatusDetails.lastError}</div>
+            )}
           </div>
 
           {!payoutReady && (
-            <div className="mt-5 rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm text-orange-900">
+            <div className="mt-5 rounded-xl bg-orange-50 p-4 text-sm text-orange-900 ring-1 ring-orange-200">
               Payout is not configured yet. Publishing remains blocked until payout setup is ready.
             </div>
           )}
@@ -254,7 +276,7 @@ export default function PayoutSetup() {
                 id="method"
                 value={form.method}
                 onChange={handleMethodChange}
-                className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
+                className="w-full rounded-lg bg-white px-3 py-2 text-sm text-gray-900 shadow-sm ring-1 ring-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-200"
               >
                 {METHOD_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -277,7 +299,7 @@ export default function PayoutSetup() {
                     value={form.consumerId}
                     onChange={handleChange("consumerId")}
                     placeholder="e.g. 41098035"
-                    className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
+                    className="w-full rounded-lg px-3 py-2 text-sm text-gray-900 shadow-sm ring-1 ring-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-200"
                   />
                   {(fieldErrors.consumer_id || serverErrors.consumer_id) && (
                     <p className="text-xs text-red-600">
@@ -295,7 +317,7 @@ export default function PayoutSetup() {
                     value={form.paymentAccountId}
                     onChange={handleChange("paymentAccountId")}
                     placeholder="UUID"
-                    className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
+                    className="w-full rounded-lg px-3 py-2 text-sm text-gray-900 shadow-sm ring-1 ring-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-200"
                   />
                   {(fieldErrors.payment_account_id || serverErrors.payment_account_id) && (
                     <p className="text-xs text-red-600">
@@ -316,7 +338,7 @@ export default function PayoutSetup() {
                     value={form.fullName}
                     onChange={handleChange("fullName")}
                     placeholder="Account holder full name"
-                    className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
+                    className="w-full rounded-lg px-3 py-2 text-sm text-gray-900 shadow-sm ring-1 ring-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-200"
                   />
                   {(fieldErrors.full_name || serverErrors.full_name) && (
                     <p className="text-xs text-red-600">{fieldErrors.full_name || serverErrors.full_name}</p>
@@ -332,7 +354,7 @@ export default function PayoutSetup() {
                     value={form.iban}
                     onChange={handleChange("iban")}
                     placeholder="SEPA IBAN"
-                    className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
+                    className="w-full rounded-lg px-3 py-2 text-sm text-gray-900 shadow-sm ring-1 ring-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-200"
                   />
                   {(fieldErrors.iban || serverErrors.iban) && (
                     <p className="text-xs text-red-600">{fieldErrors.iban || serverErrors.iban}</p>
@@ -348,7 +370,7 @@ export default function PayoutSetup() {
                     value={form.email}
                     onChange={handleChange("email")}
                     placeholder="name@example.com"
-                    className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
+                    className="w-full rounded-lg px-3 py-2 text-sm text-gray-900 shadow-sm ring-1 ring-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-200"
                   />
                   {(fieldErrors.email || serverErrors.email) && (
                     <p className="text-xs text-red-600">{fieldErrors.email || serverErrors.email}</p>
@@ -364,13 +386,13 @@ export default function PayoutSetup() {
             )}
 
             {submitSuccess && (
-              <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+              <div className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800 ring-1 ring-green-200">
                 {submitSuccess}
               </div>
             )}
 
             {lastValidatedPayload && (
-              <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
+              <div className="rounded-lg bg-gray-50 px-4 py-3 ring-1 ring-gray-200">
                 <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                   Last validated payload
                 </div>

@@ -71,6 +71,13 @@ function "feud/create_feud" {
       error_type = "accessdenied"
       error = "Seller account is closed"
     }
+
+    // Temporary backend payout gate: block feud publishing when payout destination is not configured.
+    // This is backed by legacy persisted seller payout destination and will be replaced by Centrobill fields in P2/P3.
+    precondition ($seller.stripe_account_id != null && $seller.stripe_account_id != "") {
+      error_type = "accessdenied"
+      error = "Payout setup is required before publishing a feud."
+    }
   
     db.get game_library {
       field_name = "id"
