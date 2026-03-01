@@ -4,7 +4,7 @@ query "feud/{feud_id}/player/login" verb=POST {
 
   input {
     int feud_id filters=min:1
-    text email filters=trim|min:1
+    text email filters=trim|lower|min:1
     text password filters=min:1
   }
 

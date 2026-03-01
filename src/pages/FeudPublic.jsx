@@ -1614,7 +1614,7 @@ export default function FeudPublic() {
                     <button
                       onClick={handlePlayNowClick}
                       disabled={attemptsAvailable <= 0 || consumingAttempt}
-                      className="group relative inline-flex w-full sm:w-auto justify-center items-center gap-4 px-10 py-4 bg-neutral-900 text-white rounded-full overflow-hidden transition-transform hover:scale-105 hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+                      className="group relative inline-flex w-full sm:w-auto justify-center items-center gap-4 px-10 py-4 rounded-full overflow-hidden transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:shadow-none disabled:bg-neutral-400 bg-orange-500 text-white hover:bg-orange-400 hover:scale-105 hover:shadow-[0_0_28px_6px_rgba(249,115,22,0.55)] active:scale-100"
                     >
                       <span className="relative z-10 text-sm font-bold uppercase tracking-widest">
                         {consumingAttempt ? "Preparing..." : "Start Attempt"}
@@ -1902,7 +1902,7 @@ export default function FeudPublic() {
                          <button
                            onClick={handlePlayNowClick}
                            disabled={attemptsAvailable <= 0 || consumingAttempt}
-                           className="w-full max-w-xs mx-auto px-8 py-3 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed"
+                           className="w-full max-w-xs mx-auto px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-orange-500 hover:bg-orange-400 hover:shadow-[0_0_24px_6px_rgba(249,115,22,0.5)] hover:scale-[1.02] active:scale-100"
                          >
                            {consumingAttempt ? "Preparing..." : "Start Attempt"}
                          </button>
@@ -2346,7 +2346,7 @@ export default function FeudPublic() {
                            setShowGameResult(false);
                            handlePlayNowClick();
                          }}
-                        className="w-full py-4 bg-transparent border border-white/10 text-white text-xs font-bold uppercase tracking-widest hover:bg-white/5 transition-colors"
+                        className="w-full py-4 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 hover:bg-orange-400 hover:shadow-[0_0_28px_8px_rgba(249,115,22,0.55)] hover:scale-[1.02] active:scale-100"
                     >
                       Start Attempt ({attemptsAvailable})
                     </button>
