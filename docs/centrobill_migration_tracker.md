@@ -34,8 +34,8 @@ Migrate all payment, payout, refund, and dispute money flows from Stripe to Cent
 | P2-01 | Add seller Centrobill identity fields | done | Codex | 2026-02-28 | 2026-02-28 | Added nullable seller Centrobill identity and payout status fields to user schema |
 | P2-02 | Add payment and payout provider tracking fields | done | Codex | 2026-02-28 | 2026-02-28 | Added provider order/transaction/status/raw payload fields and replaced Stripe-only order link field |
 | P2-03 | Add migration-safe provider defaults | done | Codex | 2026-02-28 | 2026-02-28 | Updated payment and payout provider default values to `centrobill` while retaining text fields for historical Stripe rows |
-| P3-01 | Seller payout setup backend endpoints | not_started |  |  |  |  |
-| P3-02 | Centrobill consumer creation/upsert | not_started |  |  |  |  |
+| P3-01 | Seller payout setup backend endpoints | done | Codex | 2026-02-28 | 2026-02-28 | Added authenticated seller payout status/setup/methods endpoints with method-based validation and normalized status response |
+| P3-02 | Centrobill consumer creation/upsert | done | Codex | 2026-02-28 | 2026-02-28 | Added Centrobill consumer upsert helper (reuse/create) and wired seller payout setup flow to persist `centrobill_consumer_id` with provider error surfacing |
 | P3-03 | Payout destination account storage flow | not_started |  |  |  |  |
 | P4-01 | Replace checkout API with Centrobill payment page | not_started |  |  |  |  |
 | P4-02 | Replace Stripe webhook with Centrobill IPN | not_started |  |  |  |  |
@@ -333,7 +333,7 @@ Acceptance criteria:
 ## Phase 3 - Seller Payout Backend
 
 ### P3-01 Seller payout setup backend endpoints
-Status: `not_started`
+Status: `done`
 
 Objective:
 - Implement APIs used by payout setup UX.
@@ -345,16 +345,27 @@ Scope:
   - optional `seller_payout_methods` (GET)
 
 Implementation checklist:
-- [ ] Add authenticated seller-only endpoints.
-- [ ] Validate required fields by payout method.
-- [ ] Return normalized status object for UI.
+- [x] Add authenticated seller-only endpoints.
+- [x] Validate required fields by payout method.
+- [x] Return normalized status object for UI.
+
+Implementation notes:
+- Added authenticated backend endpoints in `apis/payment/`:
+  - `87_seller_payout_status_GET.xs` (`seller_payout_status`)
+  - `88_seller_payout_setup_POST.xs` (`seller_payout_setup`)
+  - `89_seller_payout_methods_GET.xs` (`seller_payout_methods`)
+- `seller_payout_setup` supports:
+  - `payment_account_id` (requires `consumer_id`, `payment_account_id`)
+  - `sepa` (requires `full_name`, `iban`, `email`)
+- `seller_payout_setup` persists to user Centrobill fields introduced in P2-01 and returns a normalized payout status payload for UI use.
+- Added frontend API client wrappers in `src/api/paymentService.js` for all three new endpoints.
 
 
 Acceptance criteria:
 - Frontend can render and update payout setup without provider-specific coupling.
 
 ### P3-02 Centrobill consumer creation/upsert
-Status: `not_started`
+Status: `done`
 
 Objective:
 - Create or reuse Centrobill consumer identity for each seller.
@@ -363,9 +374,25 @@ Reference:
 - `createConsumer` in `docs/centrobill_reference.md`.
 
 Implementation checklist:
-- [ ] Build helper to call Centrobill with proper headers.
-- [ ] Upsert `centrobill_consumer_id` on seller.
-- [ ] Store and surface provider errors cleanly.
+- [x] Build helper to call Centrobill with proper headers.
+- [x] Upsert `centrobill_consumer_id` on seller.
+- [x] Store and surface provider errors cleanly.
+
+Implementation notes:
+- Added helper function:
+  - `functions/payment/41_centrobill_upsert_consumer.xs`
+  - Reuse path: validates existing/override consumer ID via `GET /consumer/{id}`
+  - Create path: creates consumer via `POST /consumer` using seller data and merchant `externalId`
+- Headers implemented per Centrobill auth spec:
+  - `Authorization: <CENTROBILL_API_KEY>`
+  - `Content-Type: application/json`
+  - `Accept: application/json`
+- Environment variables used:
+  - `CENTROBILL_API_KEY` (required)
+  - `CENTROBILL_API_BASE_URL` (optional, defaults to `https://stage.api.centrobill.com`)
+- Wired into payout setup endpoint:
+  - `apis/payment/88_seller_payout_setup_POST.xs` now calls the helper for `payment_account_id` method before persisting payout setup.
+- On provider failure, helper sets `centrobill_last_error` and `centrobill_payout_status = "error"` and returns a clear message that is surfaced back in endpoint validation errors.
 
 
 Acceptance criteria:
@@ -719,6 +746,9 @@ Use this section to append timestamped implementation notes.
 - `2026-02-28 14:20` - P2-02 - Added provider order/transaction/status/raw payload tracking fields across payment, payout, and order schemas; replaced Stripe-specific order payment intent field with provider-agnostic fields - Evidence: `tables/16_feud_payment.xs`, `tables/17_feud_payout.xs`, `tables/23_feud_order.xs` - Remaining risk: API/function write paths still need refactor to populate new fields (P3/P4).
 - `2026-02-28 14:35` - P2-01 - Temporarily relaxed `user.google_sub` index from `btree|unique` to `btree` to unblock Xano schema push while existing duplicate legacy values are cleaned - Evidence: `tables/1_user.xs` - Remaining risk: Google-sub uniqueness enforcement is deferred until data cleanup and re-index.
 - `2026-02-28 14:45` - P2-03 - Updated migration-safe provider defaults in payment/payout schemas from Stripe to Centrobill labels while preserving historical row compatibility - Evidence: `tables/16_feud_payment.xs`, `tables/17_feud_payout.xs` - Remaining risk: explicit provider assignments in legacy payment flows still need migration in P3/P4.
+- `2026-02-28 15:10` - P3-01 - Implemented seller payout backend endpoints (status/setup/methods) with auth checks, method-scoped validation, user field persistence, and normalized status responses; added frontend API wrappers - Evidence: `apis/payment/87_seller_payout_status_GET.xs`, `apis/payment/88_seller_payout_setup_POST.xs`, `apis/payment/89_seller_payout_methods_GET.xs`, `src/api/paymentService.js` - Remaining risk: direct Centrobill API upsert/create flows still pending P3-02/P3-03.
+- `2026-02-28 17:50` - P3-01 - Fixed frontend payout readiness resolution to remove legacy Stripe/generic fallback and require Centrobill IDs for green-ready banner state - Evidence: `src/lib/payoutSetup.js` - Remaining risk: none for banner/status consistency with empty Centrobill fields.
+- `2026-02-28 18:20` - P3-02 - Implemented Centrobill consumer upsert helper and integrated it into seller payout setup flow (reuse existing consumer id or create new via provider API; persist and surface provider errors) - Evidence: `functions/payment/41_centrobill_upsert_consumer.xs`, `apis/payment/88_seller_payout_setup_POST.xs` - Remaining risk: payment account provisioning/listing flows remain for P3-03.
 - `YYYY-MM-DD HH:MM` - Step ID - summary of changes - test evidence - remaining risk
 
 ## Decisions Log

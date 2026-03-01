@@ -59,17 +59,20 @@ export const getPayoutSetupRoute = () => "/settings/payout";
 
 export const getSellerPayoutStatus = (user) => {
   const source = user && typeof user === "object" ? user : {};
-
-  const centrobillStatus = toKnownStatus(
-    source.centrobill_payout_status || source.payout_status
+  const hasCentrobillConsumerId = Boolean(normalizeText(source.centrobill_consumer_id));
+  const hasCentrobillPaymentAccountId = Boolean(
+    normalizeText(source.centrobill_payment_account_id)
   );
+  const hasCentrobillDestination = hasCentrobillConsumerId && hasCentrobillPaymentAccountId;
+
+  const centrobillStatus = toKnownStatus(source.centrobill_payout_status);
+  if (centrobillStatus === READY_STATUS) {
+    return hasCentrobillDestination ? READY_STATUS : NOT_SET_STATUS;
+  }
   if (centrobillStatus && centrobillStatus !== NOT_SET_STATUS) {
     return centrobillStatus;
   }
 
-  const hasCentrobillDestination = Boolean(
-    normalizeText(source.centrobill_payment_account_id)
-  );
   if (hasCentrobillDestination) return READY_STATUS;
 
   const localMeta = readLocalPayoutStatusMeta();
@@ -78,10 +81,6 @@ export const getSellerPayoutStatus = (user) => {
     return localStatus;
   }
 
-  // Temporary fallback while Stripe-based sellers are still being migrated.
-  const hasStripeDestination = Boolean(normalizeText(source.stripe_account_id));
-  if (hasStripeDestination) return READY_STATUS;
-
   return NOT_SET_STATUS;
 };
 
@@ -89,14 +88,16 @@ export const isSellerPayoutReady = (user) => getSellerPayoutStatus(user) === REA
 
 export const isCentrobillPayoutReady = (user) => {
   const source = user && typeof user === "object" ? user : {};
-  const centrobillStatus = toKnownStatus(source.centrobill_payout_status);
-  if (centrobillStatus === READY_STATUS) return true;
-
   const hasCentrobillConsumerId = Boolean(normalizeText(source.centrobill_consumer_id));
   const hasCentrobillPaymentAccountId = Boolean(
     normalizeText(source.centrobill_payment_account_id)
   );
-  return hasCentrobillConsumerId && hasCentrobillPaymentAccountId;
+  const hasCentrobillDestination = hasCentrobillConsumerId && hasCentrobillPaymentAccountId;
+
+  const centrobillStatus = toKnownStatus(source.centrobill_payout_status);
+  if (centrobillStatus === READY_STATUS) return hasCentrobillDestination;
+
+  return hasCentrobillDestination;
 };
 
 export const getMissingPayoutSetupFieldsFromUser = (user) => {
