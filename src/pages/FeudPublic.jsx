@@ -1,7 +1,7 @@
 // ...existing code...
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, Check } from "lucide-react";
+import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, Check, RotateCcw } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
@@ -267,6 +267,7 @@ export default function FeudPublic() {
   const [playVisible, setPlayVisible] = useState(false);
   const wasPlayVisibleRef = useRef(false);
   const [isTestPlay, setIsTestPlay] = useState(false);
+  const [gameKey, setGameKey] = useState(0);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
   const playUrl = useMemo(() => getPlayUrl(game), [game]);
   const [isMobilePortraitGame, setIsMobilePortraitGame] = useState(false);
@@ -2139,31 +2140,60 @@ export default function FeudPublic() {
                 : undefined
             }
           >
-            <button
-              onClick={() => setShowExitConfirm(true)}
-              className="pointer-events-auto bg-black/50 backdrop-blur-md text-white border border-white/10 px-6 py-2 rounded-full text-xs font-bold uppercase tracking-widest hover:bg-white hover:text-black transition-colors shadow-lg"
-              style={
-                shouldRotateGameForMobile
-                  ? {
-                      minWidth: 44,
-                      minHeight: 132,
-                      padding: "12px 8px",
-                      writingMode: "vertical-lr",
-                      textOrientation: "mixed",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      textAlign: "center",
-                      lineHeight: 1,
-                    }
-                  : { minWidth: 120 }
-              }
-            >
-              Exit Game
-            </button>
+            <div className="pointer-events-auto flex items-center gap-2">
+              {isTestPlay && (
+                <button
+                  onClick={() => setGameKey((k) => k + 1)}
+                  className="bg-black/50 backdrop-blur-md text-white border border-white/10 rounded-full text-xs font-bold uppercase tracking-widest hover:bg-white hover:text-black transition-colors shadow-lg flex items-center justify-center gap-1.5"
+                  style={
+                    shouldRotateGameForMobile
+                      ? {
+                          minWidth: 44,
+                          minHeight: 100,
+                          padding: "10px 8px",
+                          writingMode: "vertical-lr",
+                          textOrientation: "mixed",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          textAlign: "center",
+                          lineHeight: 1,
+                        }
+                      : { minWidth: 44, padding: "8px 16px" }
+                  }
+                  title="Restart game"
+                >
+                  <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                  <span className={shouldRotateGameForMobile ? "" : "hidden sm:inline"}>Restart</span>
+                </button>
+              )}
+              <button
+                onClick={() => setShowExitConfirm(true)}
+                className="bg-black/50 backdrop-blur-md text-white border border-white/10 px-6 py-2 rounded-full text-xs font-bold uppercase tracking-widest hover:bg-white hover:text-black transition-colors shadow-lg"
+                style={
+                  shouldRotateGameForMobile
+                    ? {
+                        minWidth: 44,
+                        minHeight: 132,
+                        padding: "12px 8px",
+                        writingMode: "vertical-lr",
+                        textOrientation: "mixed",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        textAlign: "center",
+                        lineHeight: 1,
+                      }
+                    : { minWidth: 120 }
+                }
+              >
+                Exit Game
+              </button>
+            </div>
           </div>
           <div className="absolute inset-0 overflow-hidden">
             <iframe
+              key={gameKey}
               ref={gameFrameRef}
               src={gameIframeSrc}
               className={
@@ -2279,17 +2309,17 @@ export default function FeudPublic() {
       
       {/* Game Result Modal */}
       {showGameResult && gameResult && (
-        <div className="fixed inset-0 z-[170] flex items-center justify-center bg-black/95 px-6 backdrop-blur-md">
+        <div className="fixed inset-0 z-[170] flex items-center justify-center bg-black/95 px-4 sm:px-6 backdrop-blur-md">
            <motion.div 
              initial={{ opacity: 0, scale: 0.9 }}
              animate={{ opacity: 1, scale: 1 }}
-             className="bg-[#0A0A0A] border border-white/10 p-12 text-center max-w-lg w-full"
+             className="bg-[#0A0A0A] border border-white/10 p-6 sm:p-10 md:p-12 text-center max-w-lg w-full rounded-sm max-h-[90vh] overflow-y-auto"
            >
-              <div className="mx-auto w-16 h-16 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 mb-6">
-                 <Trophy className="w-8 h-8" />
+              <div className="mx-auto w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4 sm:mb-6">
+                 <Trophy className="w-6 h-6 sm:w-8 sm:h-8" />
               </div>
-              <h2 className="text-3xl font-light text-white mb-2">Run Completed</h2>
-              <div className="text-5xl font-mono text-white mb-4 tracking-tight">{formatTimeMs(gameResult.completionTime)}</div>
+              <h2 className="text-2xl sm:text-3xl font-light text-white mb-2">Run Completed</h2>
+              <div className="text-4xl sm:text-5xl font-mono text-white mb-4 tracking-tight">{formatTimeMs(gameResult.completionTime)}</div>
               
               {gameResult.isTestRun ? (
                 <div className="text-xs uppercase tracking-widest text-white/40 mb-4">
@@ -2310,43 +2340,57 @@ export default function FeudPublic() {
               )}
 
               {gameResult.rank && (
-                 <div className="inline-block px-4 py-1 bg-white/5 border border-white/5 rounded-full text-xs uppercase tracking-widest text-white/60 mb-8">
+                 <div className="inline-block px-4 py-1 bg-white/5 border border-white/5 rounded-full text-xs uppercase tracking-widest text-white/60 mb-6 sm:mb-8">
                     Rank #{gameResult.rank}
                  </div>
               )}
               
               <div className="grid gap-3">
+                 {gameResult.isTestRun && (
+                   <button
+                     onClick={() => {
+                       setShowGameResult(false);
+                       setGameKey((k) => k + 1);
+                     }}
+                     className="w-full py-3 sm:py-4 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-2"
+                   >
+                     <RotateCcw className="w-3.5 h-3.5" />
+                     Restart Free Trial
+                   </button>
+                 )}
                  <button 
                     onClick={() => {
                         closeGameWindow();
                         fetchLeaderboard();
                     }}
-                    className="w-full py-4 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors"
+                    className="w-full py-3 sm:py-4 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors"
                  >
-                    OK
+                    {gameResult.isTestRun ? "Exit" : "OK"}
                  </button>
-                 <div className="mt-3 border-t border-white/10 pt-5">
-                   <p className="text-[11px] uppercase tracking-widest text-white/45 mb-4">
-                     Attempts available (paid + referral):{" "}
-                     <span className="text-white font-semibold">{attemptsAvailable}</span>
-                   </p>
-                   <button
-                     onClick={() => {
-                       setShowGameResult(false);
-                       setCheckoutOpen(true);
-                     }}
-                     className="w-full py-4 bg-gradient-to-r from-amber-300 via-orange-400 to-red-500 text-black text-xs font-extrabold uppercase tracking-[0.18em] hover:brightness-105 transition-all"
-                   >
-                     Buy Attempt
-                   </button>
-                 </div>
-                  {attemptsAvailable > 0 && (
+                 {!gameResult.isTestRun && (
+                   <div className="mt-3 border-t border-white/10 pt-5">
+                     <p className="text-[11px] uppercase tracking-widest text-white/45 mb-4">
+                       Attempts available (paid + referral):{" "}
+                       <span className="text-white font-semibold">{attemptsAvailable}</span>
+                     </p>
+                     <button
+                       onClick={() => {
+                         setShowGameResult(false);
+                         setCheckoutOpen(true);
+                       }}
+                       className="w-full py-3 sm:py-4 bg-gradient-to-r from-amber-300 via-orange-400 to-red-500 text-black text-xs font-extrabold uppercase tracking-[0.18em] hover:brightness-105 transition-all"
+                     >
+                       Buy Attempt
+                     </button>
+                   </div>
+                 )}
+                  {!gameResult.isTestRun && attemptsAvailable > 0 && (
                     <button 
                         onClick={() => {
                            setShowGameResult(false);
                            handlePlayNowClick();
                          }}
-                        className="w-full py-4 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 hover:bg-orange-400 hover:shadow-[0_0_28px_8px_rgba(249,115,22,0.55)] hover:scale-[1.02] active:scale-100"
+                        className="w-full py-3 sm:py-4 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 hover:bg-orange-400 hover:shadow-[0_0_28px_8px_rgba(249,115,22,0.55)] hover:scale-[1.02] active:scale-100"
                     >
                       Start Attempt ({attemptsAvailable})
                     </button>

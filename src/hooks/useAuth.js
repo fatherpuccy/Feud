@@ -81,7 +81,6 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener("storage", onStorage);
   }, [refresh]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const login = useCallback(
     async (payload) => {
       setError(null);
@@ -100,10 +99,9 @@ export function AuthProvider({ children }) {
         setLoading(false);
       }
     },
-    [refresh]
+    [] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const signup = useCallback(
     async (payload) => {
       setError(null);
@@ -115,7 +113,7 @@ export function AuthProvider({ children }) {
       await refresh();
       return res;
     },
-    [refresh]
+    [] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   // eslint-disable-next-line react-hooks/exhaustive-deps

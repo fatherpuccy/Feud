@@ -29,14 +29,18 @@ import { ITEM_CONDITIONS } from "../constants/itemConditions";
 import { ITEM_CATEGORIES } from "../constants/itemCategories";
 
 const PAGE_SIZE = 24;
+const ANNOUNCEMENTS = [
+  { prefix: "New Games Just Dropped!", highlight: "Compete Now", suffix: "And Win Big" },
+  { prefix: "Show Off Your Skills!", highlight: "Claim The Top Spot", suffix: "And Earn Exclusive Rewards" },
+  { prefix: "Flash Feuds Ending Soon!", highlight: "Don't Miss Out", suffix: "Join The Action Before It's Over" },
+  { prefix: "Secure Escrow & Fair Play!", highlight: "Verified Items Only", suffix: "Play With Total Confidence" },
+  { prefix: "The Arena Awaits!", highlight: "Challenge Other Players", suffix: "And Claim Your Victory Today" },
+  { prefix: "Incredible Prizes Inside!", highlight: "Reach Elite Tiers", suffix: "And Unlock Rare Trophies" },
+];
 const TRENDING_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const TRENDING_MAX_ITEMS = 10;
 const TRENDING_ITEMS_PER_SLIDE = 3;
 const HERO_AUTOSLIDE_ENABLED = false;
-const HERO_SLIDES = [
-  "Explore the FEUDs",
-  "",
-];
 const HERO_BANNERS = [
   {
     image: "/images/CF1.PNG",
@@ -47,6 +51,7 @@ const HERO_BANNERS = [
     blank: false,
   },
 ];
+// eslint-disable-next-line
 const HERO_PRODUCT_SHOWCASE = [
   {
     src: "https://images.pexels.com/photos/3184463/pexels-photo-3184463.jpeg?auto=compress&cs=tinysrgb&w=1200",
@@ -1063,6 +1068,7 @@ export default function FeudMarketplace() {
     return new URLSearchParams(window.location.search).get("q") || "";
   });
   const [headerWordIndex, setHeaderWordIndex] = useState(0);
+  const [announcementIndex, setAnnouncementIndex] = useState(0);
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
   const [trendingSlideIndex, setTrendingSlideIndex] = useState(0);
   const [debouncedSearch, setDebouncedSearch] = useState(() => {
@@ -1140,6 +1146,7 @@ export default function FeudMarketplace() {
   }), [t]);
   const heroBannerCount = HERO_BANNERS.length;
   const activeHeroBanner = HERO_BANNERS[heroSlideIndex] || HERO_BANNERS[0];
+  // eslint-disable-next-line
   const isBlankHeroSlide = Boolean(activeHeroBanner?.blank);
   useEffect(() => {
     const id = setInterval(() => {
@@ -1163,6 +1170,12 @@ export default function FeudMarketplace() {
     }, 3000);
     return () => clearInterval(id);
   }, [headerWords.length]);
+  useEffect(() => {
+    const id = setInterval(() => {
+      setAnnouncementIndex((i) => (i + 1) % ANNOUNCEMENTS.length);
+    }, 4500);
+    return () => clearInterval(id);
+  }, []);
   useEffect(() => {
     const safeLength = Math.max(1, heroBannerCount);
     if (!HERO_AUTOSLIDE_ENABLED || safeLength <= 1) return undefined;
@@ -1534,6 +1547,7 @@ export default function FeudMarketplace() {
   }, [mobileHeaderSearchOpen, updateMobileSearchDropdownStyle]);
   const totalPages = Math.max(1, Math.ceil(Math.max(0, num(pagination.total, 0)) / Math.max(1, num(pagination.page_size, PAGE_SIZE))));
 
+  // eslint-disable-next-line
   const scrollToResults = useCallback((behavior = "smooth") => {
     const el = resultsRef.current;
     if (!el || typeof window === "undefined") return;
@@ -1642,7 +1656,7 @@ export default function FeudMarketplace() {
     <div className="relative min-h-screen text-neutral-900 selection:bg-neutral-900 selection:text-white font-sans antialiased">
       <div className="pointer-events-none fixed inset-0 z-0 bg-[#f7f8fa]"><div className="absolute -left-[10%] -top-[12%] h-[36%] w-[36%] rounded-full bg-white/80 blur-[120px]" /><div className="absolute -bottom-[8%] -right-[10%] h-[36%] w-[36%] rounded-full bg-black/[0.04] blur-[130px]" /></div>
       <div className="relative z-10 flex min-h-screen flex-col">
-        <header className="sticky top-0 z-50 w-full border-b border-black/5 bg-white/85 backdrop-blur-xl">
+        <header className="sticky top-0 z-50 w-full bg-orange-50/85 backdrop-blur-xl">
           <div
             className="relative grid h-20 w-full grid-cols-[auto,1fr] items-center gap-3 px-4 sm:px-6 lg:px-8 md:grid-cols-[auto,1fr,auto] md:gap-4"
             ref={mobileHeaderLayoutRef}
@@ -1964,6 +1978,25 @@ export default function FeudMarketplace() {
             </div>
           </div>
         </header>
+
+        {/* Small banner under nav bar */}
+        <div className="w-full bg-orange-50/85 backdrop-blur-xl border-b border-black/5 py-2 overflow-hidden relative min-h-[40px] flex items-center justify-center">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`announcement-${announcementIndex}`}
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -15 }}
+              transition={{ duration: 0.5, ease: "easeInOut" }}
+              className="absolute inset-0 flex items-center justify-center gap-2 z-10"
+            >
+              <p className="text-xs font-bold uppercase tracking-widest text-neutral-700 text-center">
+                {ANNOUNCEMENTS[announcementIndex].prefix} <span className="text-orange-600 font-extrabold mx-1">{ANNOUNCEMENTS[announcementIndex].highlight}</span> {ANNOUNCEMENTS[announcementIndex].suffix}
+              </p>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
         <main className="w-full flex-1">
           {isSearchMode ? (
             <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
@@ -2042,92 +2075,6 @@ export default function FeudMarketplace() {
             </div>
           ) : (<>
           <section className="w-full">
-            <div className="relative overflow-hidden bg-orange-500">
-              {/* Scrolling product image mosaic background */}
-              <div className="pointer-events-none absolute inset-0 z-0 flex flex-col gap-0 overflow-hidden" aria-hidden="true">
-                <motion.div
-                  className="flex w-max gap-2 will-change-transform"
-                  animate={{ x: [0, -2400] }}
-                  transition={{ repeat: Infinity, duration: 45, ease: "linear" }}
-                >
-                  {[...HERO_PRODUCT_SHOWCASE, ...HERO_PRODUCT_SHOWCASE, ...HERO_PRODUCT_SHOWCASE].map((item, i) => (
-                    <div key={`bg-r1-${i}`} className="h-[180px] w-[270px] shrink-0 overflow-hidden">
-                      <img src={item.src} className="h-full w-full object-cover" alt="" draggable={false} />
-                    </div>
-                  ))}
-                </motion.div>
-                <motion.div
-                  className="flex w-max gap-2 will-change-transform"
-                  animate={{ x: [-2400, 0] }}
-                  transition={{ repeat: Infinity, duration: 55, ease: "linear" }}
-                >
-                  {[...HERO_PRODUCT_SHOWCASE].reverse().concat([...HERO_PRODUCT_SHOWCASE].reverse()).concat([...HERO_PRODUCT_SHOWCASE].reverse()).map((item, i) => (
-                    <div key={`bg-r2-${i}`} className="h-[180px] w-[270px] shrink-0 overflow-hidden">
-                      <img src={item.src} className="h-full w-full object-cover" alt="" draggable={false} />
-                    </div>
-                  ))}
-                </motion.div>
-              </div>
-
-              {/* Orange gradient overlay on top of images */}
-              <div className="absolute inset-0 z-10 bg-gradient-to-b from-orange-500/88 via-orange-500/82 to-orange-600/92" />
-              {/* Subtle vignette on sides */}
-              <div className="absolute inset-0 z-10 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(0,0,0,0.18)_100%)]" />
-
-              {/* Content */}
-              <div className="relative z-20 mx-auto flex max-w-4xl flex-col items-center justify-center px-6 py-14 text-center sm:px-10 sm:py-20">
-                <motion.div
-                  initial="hidden"
-                  animate="visible"
-                  variants={{
-                    visible: { transition: { staggerChildren: 0.1 } },
-                    hidden: {}
-                  }}
-                  className="space-y-4"
-                >
-                  <motion.h1
-                    variants={{
-                      hidden: { opacity: 0, y: 20 },
-                      visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } }
-                    }}
-                    className="text-4xl font-extrabold tracking-tight text-white drop-shadow sm:text-5xl lg:text-6xl"
-                  >
-                    Play Fast. <span className="text-orange-100">Win Big.</span>
-                  </motion.h1>
-
-                  <motion.p
-                    variants={{
-                      hidden: { opacity: 0, y: 15 },
-                      visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } }
-                    }}
-                    className="mx-auto max-w-2xl text-base font-medium leading-relaxed text-white/95 drop-shadow-sm sm:text-lg"
-                  >
-                    FEUD is a platform that hosts skill-based game competitions for players to win items of their choice. Compete in simple games and the best time wins.
-                  </motion.p>
-                </motion.div>
-
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.4, duration: 0.5, ease: "easeOut" }}
-                  className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row"
-                >
-                  <Link
-                    to={user ? "/create" : "/login"}
-                    className="inline-flex items-center justify-center rounded-full bg-white px-8 py-3.5 text-xs font-bold uppercase tracking-widest text-[#111113] shadow-sm transition-all duration-300 hover:scale-105 hover:bg-neutral-50"
-                  >
-                    {t("createFeud")}
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => scrollToResults("smooth")}
-                    className="inline-flex items-center justify-center rounded-full border border-white/20 bg-orange-700/40 px-8 py-3.5 text-xs font-bold uppercase tracking-widest text-white backdrop-blur-md shadow-sm transition-all duration-300 hover:scale-105 hover:bg-orange-700/60"
-                  >
-                    Explore Items
-                  </button>
-                </motion.div>
-              </div>
-            </div>
 
           <div className="mt-8 rounded-[2rem] bg-white/70 p-5 shadow-sm backdrop-blur-xl sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
