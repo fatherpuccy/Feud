@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { useAuth } from "../hooks/useAuth";
-import { paymentPayoutSetupValidatePOST } from "../api/paymentService";
+import { paymentPayoutSetupValidatePOST, paymentSellerPayoutSetupPOST } from "../api/paymentService";
 import {
   formatPayoutStatusTimestamp,
   getSellerPayoutStatusDetails,
@@ -195,10 +195,12 @@ export default function PayoutSetup() {
 
     setSubmitting(true);
     try {
-      const response = await paymentPayoutSetupValidatePOST({ data: payload });
-      const isValid = response?.valid === true;
+      const validationResponse = await paymentPayoutSetupValidatePOST({ data: payload });
+      const isValid = validationResponse?.valid === true;
       const responseErrors =
-        response?.errors && typeof response.errors === "object" ? response.errors : {};
+        validationResponse?.errors && typeof validationResponse.errors === "object"
+          ? validationResponse.errors
+          : {};
 
       if (!isValid) {
         setServerErrors(responseErrors);
@@ -211,10 +213,14 @@ export default function PayoutSetup() {
         return;
       }
 
-      setLastValidatedPayload(response?.normalized_payload || payload);
-      setSubmitSuccess("Payout setup details validated successfully.");
+      const normalizedPayload = validationResponse?.normalized_payload || payload;
+      const setupResponse = await paymentSellerPayoutSetupPOST({ data: normalizedPayload });
+      const setupStatus = String(setupResponse?.status || "").trim().toLowerCase();
+
+      setLastValidatedPayload(normalizedPayload);
+      setSubmitSuccess("Payout setup details saved successfully.");
       setLocalPayoutStatusMeta({
-        status: payoutReady ? "ready" : "pending",
+        status: setupStatus === "ready" ? "ready" : "pending",
         lastUpdatedAt: new Date().toISOString(),
         lastError: "",
       });
@@ -407,7 +413,7 @@ export default function PayoutSetup() {
                 disabled={submitting}
                 className="inline-flex items-center justify-center rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {submitting ? "Validating..." : "Validate payout setup"}
+                {submitting ? "Saving..." : "Save payout setup"}
               </button>
             </div>
           </form>

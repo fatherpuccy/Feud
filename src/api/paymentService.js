@@ -28,9 +28,9 @@ export async function paymentPaymentCheckoutPOST(options = {}) {
   }
 }
 
-export async function paymentStripePaymentStatusGET(options = {}) {
+export async function paymentPaymentStatusGET(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
-  let url = "/stripe/payment_status";
+  let url = "/payment/status";
   url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
   try {
     const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
@@ -139,7 +139,7 @@ export async function paymentWebhookReceiverPOST(options = {}) {
 const paymentService = {
   paymentFinalizeGamePrizesPOST,
   paymentPaymentCheckoutPOST,
-  paymentStripePaymentStatusGET,
+  paymentPaymentStatusGET,
   paymentStripeWebhookPOST,
   paymentStripeConnectOnboardingPOST,
   paymentStripeConnectStatusGET,

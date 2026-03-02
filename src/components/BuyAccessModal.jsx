@@ -1,125 +1,39 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
-import { loadStripe } from "@stripe/stripe-js";
 import { ErrorAlert } from "./ErrorAlert";
 import { paymentPaymentCheckoutPOST } from "../api/paymentService";
-
-const stripePromise = loadStripe(
-  (() => {
-    const liveKey = process.env.REACT_APP_STRIPE_PUBLISHABLE_KEY || "pk_live_QguvhWkzvUZGbJ0X0LXhDZC300N4ItPd2j";
-    const testKey = process.env.REACT_APP_STRIPE_PUBLISHABLE_KEY_TEST || process.env.REACT_APP_STRIPE_TEST_KEY;
-    const isSecure =
-      typeof window !== "undefined" &&
-      (window.location.protocol === "https:" || window.location.hostname === "localhost");
-    return !isSecure && testKey ? testKey : liveKey;
-  })()
-);
-
-function CardPaymentSheet({ clientSecret, onSuccess, onCancel, amountLabel = "Pay" }) {
-  const stripe = useStripe();
-  const elements = useElements();
-  const [submitting, setSubmitting] = useState(false);
-  const [message, setMessage] = useState(null);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!stripe || !elements || submitting) return;
-    setSubmitting(true);
-    setMessage(null);
-    const { error, paymentIntent } = await stripe.confirmPayment({
-      elements,
-      confirmParams: {
-        return_url: window.location.href,
-      },
-      redirect: "if_required",
-    });
-    if (error) {
-      setMessage(error.message || "Payment failed. Please try again.");
-      setSubmitting(false);
-      return;
-    }
-    const status = paymentIntent?.status;
-    if (status === "succeeded" || status === "processing") {
-      onSuccess?.();
-    } else {
-      setMessage("Additional authentication is required to finish payment.");
-    }
-    setSubmitting(false);
-  };
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <PaymentElement options={{ layout: "tabs" }} />
-      {message && (
-        <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-md p-2">
-          {message}
-        </div>
-      )}
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={submitting}
-          className="flex-1 border border-gray-300 text-gray-700 rounded-md py-2 hover:bg-gray-50 disabled:opacity-50"
-        >
-          Cancel
-        </button>
-        <button
-          type="submit"
-          disabled={!stripe || submitting}
-          className="flex-1 bg-primary-600 text-white rounded-md py-2 hover:bg-primary-700 disabled:opacity-50"
-        >
-          {submitting ? "Processing..." : amountLabel}
-        </button>
-      </div>
-    </form>
-  );
-}
 
 export default function BuyAccessModal({ open, onClose, gameId, onPurchased }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [done, setDone] = useState(false);
-  // Stripe checkout pop up state
-  const [clientSecret, setClientSecret] = useState(null);
-  const [showStripeSheet, setShowStripeSheet] = useState(false);
 
-  // Reset modal state whenever it opens for a different game or is reopened
   useEffect(() => {
     if (open) {
       setLoading(false);
       setError(null);
       setDone(false);
-      setClientSecret(null);
-      setShowStripeSheet(false);
     }
   }, [open, gameId]);
-
-  const stripeOptions = useMemo(() => (clientSecret ? { clientSecret, appearance: { theme: "stripe" } } : null), [clientSecret]);
 
   const handleCheckout = async () => {
     setLoading(true);
     setError(null);
     try {
       const res = await paymentPaymentCheckoutPOST({ data: { feud_id: Number(gameId) } });
-      const clientSecretValue =
-        res?.client_secret ||
-        res?.clientSecret ||
-        res?.data?.client_secret ||
-        res?.response?.client_secret;
-      if (clientSecretValue) {
-        setClientSecret(clientSecretValue);
-        setShowStripeSheet(true);
+      const redirectUrl =
+        res?.redirect_url ||
+        res?.redirectUrl ||
+        res?.data?.redirect_url ||
+        res?.url;
+      if (redirectUrl) {
+        window.location.href = redirectUrl;
       } else {
         const apiMessage = res?.message || res?.error || res?.detail;
-        const fallbackMessage = "Unable to start card checkout. Please try again.";
-        console.error("payment_checkout response missing client_secret", res);
-        throw new Error(apiMessage || fallbackMessage);
+        throw new Error(apiMessage || "Unable to start card checkout. Please try again.");
       }
     } catch (e) {
       setError(e);
-    } finally {
       setLoading(false);
     }
   };
@@ -153,10 +67,12 @@ export default function BuyAccessModal({ open, onClose, gameId, onPurchased }) {
                 {!done ? (
                   <>
                     <p className="text-gray-700">Complete your purchase for Game #{gameId}.</p>
+                    {loading && (
+                      <p className="text-sm text-gray-500">Redirecting to secure checkout...</p>
+                    )}
                     <button onClick={handleCheckout} disabled={loading} className="w-full bg-primary-600 text-white py-2 rounded-md hover:bg-primary-700 disabled:opacity-50">
-                      {loading ? "Preparing checkout..." : "Pay with Card"}
+                      {loading ? "Redirecting..." : "Pay with Card"}
                     </button>
-
                     <p className="text-sm text-gray-600 text-center">Want free attempts? Refer friends after your first run!</p>
                   </>
                 ) : (
@@ -169,45 +85,6 @@ export default function BuyAccessModal({ open, onClose, gameId, onPurchased }) {
           </motion.div>
         </div>
       )}
-      {/* Stripe checkout pop up */}
-      {open && showStripeSheet && clientSecret && stripeOptions && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/50" onClick={() => !loading && setShowStripeSheet(false)} />
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            className="relative bg-white rounded-xl shadow-2xl w-full max-w-lg p-6 border border-gray-100"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <p className="text-sm text-gray-500">Secure checkout</p>
-                <h4 className="text-xl font-semibold text-gray-900">Pay with card</h4>
-              </div>
-              <button
-                className="text-gray-500 hover:text-gray-700"
-                onClick={() => setShowStripeSheet(false)}
-                disabled={loading}
-              >
-                Close
-              </button>
-            </div>
-            <Elements stripe={stripePromise} options={stripeOptions}>
-              <CardPaymentSheet
-                clientSecret={clientSecret}
-                amountLabel="Pay $6"
-                onSuccess={() => {
-                  setDone(true);
-                  setShowStripeSheet(false);
-                  onPurchased?.(gameId);
-                }}
-                onCancel={() => setShowStripeSheet(false)}
-              />
-            </Elements>
-          </motion.div>
-        </div>
-      )}
     </AnimatePresence>
   );
 }
-

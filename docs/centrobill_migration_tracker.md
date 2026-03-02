@@ -36,10 +36,10 @@ Migrate all payment, payout, refund, and dispute money flows from Stripe to Cent
 | P2-03 | Add migration-safe provider defaults | done | Codex | 2026-02-28 | 2026-02-28 | Updated payment and payout provider default values to `centrobill` while retaining text fields for historical Stripe rows |
 | P3-01 | Seller payout setup backend endpoints | done | Codex | 2026-02-28 | 2026-02-28 | Added authenticated seller payout status/setup/methods endpoints with method-based validation and normalized status response |
 | P3-02 | Centrobill consumer creation/upsert | done | Codex | 2026-02-28 | 2026-02-28 | Added Centrobill consumer upsert helper (reuse/create) and wired seller payout setup flow to persist `centrobill_consumer_id` with provider error surfacing |
-| P3-03 | Payout destination account storage flow | done | Codex | 2026-03-01 | 2026-03-01 | Added Centrobill payment-account validation/storage helper and wired ready-status gating to validated consumer+account IDs |
-| P4-01 | Replace checkout API with Centrobill payment page | not_started |  |  |  |  |
-| P4-02 | Replace Stripe webhook with Centrobill IPN | not_started |  |  |  |  |
-| P4-03 | Replace payment status lookup endpoint | not_started |  |  |  |  |
+| P3-03 | Payout destination account storage flow | done | Codex | 2026-03-01 | 2026-03-01 | Added Centrobill payment-account validation/storage helper, ready-status gating, and payout setup frontend persistence wiring |
+| P4-01 | Replace checkout API with Centrobill payment page | done | Codex | 2026-03-02 | 2026-03-02 | Replaced Stripe payment intent with Centrobill /paymentPage hosted redirect; updated both checkout modals and added payment return detection |
+| P4-02 | Replace Stripe webhook with Centrobill IPN | done | Codex | 2026-03-02 | 2026-03-02 | Added Centrobill IPN endpoint with idempotent processing, attempt granting for buyer and referrer, entry/revenue updates |
+| P4-03 | Replace payment status lookup endpoint | done | Codex | 2026-03-02 | 2026-03-02 | Replaced Stripe API call with local feud_payment lookup; renamed route and frontend method |
 | P5-01 | Winner confirmation payout release (90/10) | not_started |  |  |  |  |
 | P5-02 | Feud cancellation refunds for all players | not_started |  |  |  |  |
 | P5-03 | Dispute refund-all flow | not_started |  |  |  |  |
@@ -442,58 +442,100 @@ Acceptance criteria:
 ## Phase 4 - Payment Capture Migration
 
 ### P4-01 Replace checkout API with Centrobill payment page
-Status: `not_started`
+Status: `done`
 
 Objective:
 - Replace Stripe intent creation with Centrobill payment page URL generation.
 
 Scope:
 - `apis/payment/36_payment_checkout_POST.xs`
+- `src/components/FeudCheckoutModal.jsx`
+- `src/components/BuyAccessModal.jsx`
+- `src/pages/FeudPublic.jsx`
 
 Reference:
 - `/paymentPage` operation in `docs/centrobill_reference.md`.
 
 Implementation checklist:
-- [ ] Build Centrobill `paymentPage` payload with feud metadata and callback URLs.
-- [ ] Return redirect URL instead of Stripe `client_secret`.
-- [ ] Persist pending payment row with correlation IDs.
+- [x] Build Centrobill `paymentPage` payload with feud metadata and callback URLs.
+- [x] Return redirect URL instead of Stripe `client_secret`.
+- [x] Persist pending payment row with correlation IDs.
+- [x] Update FeudCheckoutModal to redirect to hosted payment page.
+- [x] Update BuyAccessModal to redirect to hosted payment page.
+- [x] Add payment return detection on FeudPublic page.
+
+Implementation notes:
+- Backend `payment_checkout` now calls Centrobill `POST /paymentPage` with SKU containing feud entry fee, IPN URL, and redirect URL.
+- Environment variables required: `CENTROBILL_API_KEY`, `CENTROBILL_SITE_ID`, `APP_BASE_URL`, `XANO_API_BASE_URL`.
+- IPN URL points to `/api:EJJ0vu-B/centrobill_ipn` (to be implemented in P4-02).
+- Redirect URL includes `?payment_status=success&feud_id=X&player_id=Y` query params for frontend return detection.
+- Payment row persisted with `provider=centrobill`, `provider_ref=payment_page_url`, and `provider_payload_raw` for audit.
+- Consumer object includes `externalId` mapped to `feud_player_{id}` and optional email/firstName.
+- FeudCheckoutModal and BuyAccessModal fully stripped of Stripe Elements/SDK imports; now redirect to hosted page URL.
+- FeudPublic page detects `?payment_status=success` on load, fetches player data, restores session, cleans URL, and shows purchase notice.
+- Metadata includes `feud_id`, `feud_player_id`, `entry_id`, `username`, `referrer_code_used` for IPN correlation.
 
 
 Acceptance criteria:
 - Frontend receives a URL and can redirect user to hosted checkout.
 
 ### P4-02 Replace Stripe webhook with Centrobill IPN
-Status: `not_started`
+Status: `done`
 
 Objective:
 - Process payment callbacks from Centrobill reliably and idempotently.
 
 Scope:
-- `apis/payment/42_stripe_webhook_POST.xs` (rename or replace)
-- New helper functions for verification and status mapping.
+- New endpoint `apis/payment/90_centrobill_ipn_POST.xs`
+- Existing `apis/payment/42_stripe_webhook_POST.xs` retained for legacy (will be removed in P7)
+
+Reference:
+- `paymentStatusCallback` IPN schema in `docs/centrobill_reference.md`
 
 Implementation checklist:
-- [ ] Validate source callback rules per Centrobill docs.
-- [ ] Map provider statuses to internal states.
-- [ ] Ensure idempotent upserts by provider IDs.
-- [ ] Update feud entry, attempts, and revenue totals only once.
+- [x] Parse Centrobill IPN payload (payment, consumer, metadata objects).
+- [x] Map provider statuses to internal states (code "0" / status "success" -> "held", status "fail" -> "failed").
+- [x] Ensure idempotent upserts by provider transaction ID (skip if already held/released).
+- [x] Update feud entry, attempts, and revenue totals only once.
+- [x] Grant attempt to paying player on success.
+- [x] Grant referral bonus attempt to referrer on success.
+- [x] Persist provider_order_id, provider_transaction_id, provider_status_code, provider_status_text, provider_payload_raw.
+
+Implementation notes:
+- Endpoint is unauthenticated (IPN callback from Centrobill).
+- Success path: finds pending payment by transaction_id (idempotency), then order_id, then feud+player+authorized fallback.
+- Grants +1 attempt to paying player and +1 to referrer (looked up by `referrer_code_used` matching `referral_code` or `username` on a different player in the same feud).
+- Entry status set to "paid" only on first successful payment for the player.
+- Feud revenue and player counts recalculated from all held/released payments.
+- Failure path: marks payment as "failed" and entry as "cancelled" (if not already paid).
+- Pending/unrecognized IPN statuses are acknowledged but not actioned.
 
 
 Acceptance criteria:
 - Duplicate IPN delivery does not duplicate attempts or revenue.
 
 ### P4-03 Replace payment status lookup endpoint
-Status: `not_started`
+Status: `done`
 
 Objective:
 - Replace Stripe status endpoint with Centrobill-compatible status query.
 
 Scope:
 - `apis/payment/45_stripe_payment_status_GET.xs`
+- `src/api/paymentService.js`
 
 Implementation checklist:
-- [ ] Accept provider order/transaction reference.
-- [ ] Return normalized status for frontend polling if needed.
+- [x] Accept payment record ID instead of Stripe payment intent ID.
+- [x] Return normalized status from local feud_payment record.
+- [x] Rename frontend service method from Stripe-specific to provider-agnostic.
+
+Implementation notes:
+- Endpoint renamed from `stripe/payment_status` to `payment/status`.
+- Now queries local `feud_payment` table by record ID instead of calling Stripe API.
+- Returns `payment_id`, `status`, `succeeded` (true when held or released), `amount`, `currency`, and all provider tracking fields.
+- No `STRIPE_SECRET_KEY` usage remains in this endpoint.
+- Frontend method renamed from `paymentStripePaymentStatusGET` to `paymentPaymentStatusGET` with updated URL.
+- No frontend callers currently use this method; rename is non-breaking.
 
 
 Acceptance criteria:
@@ -769,6 +811,10 @@ Use this section to append timestamped implementation notes.
 - `2026-02-28 17:50` - P3-01 - Fixed frontend payout readiness resolution to remove legacy Stripe/generic fallback and require Centrobill IDs for green-ready banner state - Evidence: `src/lib/payoutSetup.js` - Remaining risk: none for banner/status consistency with empty Centrobill fields.
 - `2026-02-28 18:20` - P3-02 - Implemented Centrobill consumer upsert helper and integrated it into seller payout setup flow (reuse existing consumer id or create new via provider API; persist and surface provider errors) - Evidence: `functions/payment/41_centrobill_upsert_consumer.xs`, `apis/payment/88_seller_payout_setup_POST.xs` - Remaining risk: payment account provisioning/listing flows remain for P3-03.
 - `2026-03-01 09:35` - P3-03 - Implemented payout destination account storage/validation flow and readiness gating (Centrobill payment account list verification, validated account persistence, ready-status hardening, create-feud gate moved to Centrobill readiness) - Evidence: `functions/payment/42_centrobill_validate_payment_account.xs`, `apis/payment/88_seller_payout_setup_POST.xs`, `apis/payment/87_seller_payout_status_GET.xs`, `functions/feud/1_create_feud.xs`, `src/lib/payoutSetup.js` - Remaining risk: frontend payout setup page still calls validate endpoint only and does not yet call `seller_payout_setup` persistence endpoint in the current UX wiring.
+- `2026-03-01 10:05` - P3-03 - Completed frontend payout setup persistence wiring by chaining validation and `seller_payout_setup` save call from payout setup page submit flow; submit CTA now reflects save action - Evidence: `src/pages/PayoutSetup.jsx` (`paymentPayoutSetupValidatePOST` + `paymentSellerPayoutSetupPOST`) - Remaining risk: none identified for P3-03 residual scope.
+- `2026-03-02 00:00` - P4-01 - Replaced Stripe payment intent with Centrobill hosted payment page redirect flow; rewrote backend checkout to call POST /paymentPage with SKU, consumer, metadata, IPN/redirect URLs; stripped Stripe Elements/SDK from FeudCheckoutModal and BuyAccessModal; added payment return detection in FeudPublic - Evidence: `apis/payment/36_payment_checkout_POST.xs`, `src/components/FeudCheckoutModal.jsx`, `src/components/BuyAccessModal.jsx`, `src/pages/FeudPublic.jsx` - Remaining risk: IPN endpoint not yet implemented (P4-02); payment row status transitions depend on IPN processing.
+- `2026-03-02 01:00` - P4-02 - Created Centrobill IPN endpoint with idempotent payment processing; maps IPN code/status to internal held/failed states; grants +1 attempt to buyer and +1 to referrer on success; marks entry paid on first payment; recalculates feud revenue; persists all provider tracking fields - Evidence: `apis/payment/90_centrobill_ipn_POST.xs` - Remaining risk: no IPN source IP/signature validation (Centrobill does not provide HMAC; consider IP allowlist in production).
+- `2026-03-02 01:30` - P4-03 - Replaced Stripe payment status endpoint with local feud_payment lookup; renamed route to payment/status; renamed frontend method to paymentPaymentStatusGET; removed Stripe API dependency - Evidence: `apis/payment/45_stripe_payment_status_GET.xs`, `src/api/paymentService.js` - Remaining risk: none; no frontend callers currently use this method.
 - `YYYY-MM-DD HH:MM` - Step ID - summary of changes - test evidence - remaining risk
 
 ## Decisions Log

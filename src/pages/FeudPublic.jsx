@@ -419,6 +419,54 @@ export default function FeudPublic() {
   }, [storageKey, registrationSummary]);
 
   useEffect(() => {
+    if (!feud?.id) return;
+    const params = new URLSearchParams(window.location.search);
+    const paymentStatus = params.get("payment_status");
+    const returnedPlayerId = params.get("player_id");
+    if (paymentStatus !== "success" || !returnedPlayerId) return;
+    const cleanUrl = window.location.pathname + window.location.hash;
+    window.history.replaceState({}, "", cleanUrl);
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await feudGamingPlatformFeudFeudIdPlayerPlayerIdGET({
+          pathParams: { feud_id: feud.id, player_id: returnedPlayerId },
+        });
+        if (cancelled) return;
+        if (res) {
+          setRegistrationSummary((prev) => ({
+            ...(prev || {}),
+            player_id: Number(returnedPlayerId),
+            name: res.full_name ?? prev?.name ?? "",
+            email: res.email ?? prev?.email ?? "",
+            username: res.username ?? prev?.username ?? "",
+            attempts_available: res.attempts_available ?? ((prev?.attempts_available ?? 0) + 1),
+          }));
+        } else {
+          setRegistrationSummary((prev) => ({
+            ...(prev || {}),
+            player_id: Number(returnedPlayerId),
+            attempts_available: (prev?.attempts_available ?? 0) + 1,
+          }));
+        }
+        setCheckoutOpen(false);
+        setPlayNotice("Attempt purchased! You can now play.");
+      } catch (_) {
+        if (!cancelled) {
+          setRegistrationSummary((prev) => ({
+            ...(prev || {}),
+            player_id: Number(returnedPlayerId),
+            attempts_available: (prev?.attempts_available ?? 0) + 1,
+          }));
+          setCheckoutOpen(false);
+          setPlayNotice("Attempt purchased! You can now play.");
+        }
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [feud?.id]);
+
+  useEffect(() => {
     if (!registrationSummary) return undefined;
     setShowLandingNotice(false);
     const spamNoticeTimer = setTimeout(() => {
