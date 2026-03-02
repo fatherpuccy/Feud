@@ -1059,7 +1059,7 @@ export default function FeudMarketplace() {
     return new URLSearchParams(window.location.search).get("q") || "";
   });
   const [headerWordIndex, setHeaderWordIndex] = useState(0);
-  const [heroSlideIndex, setHeroSlideIndex] = useState(0);
+  const [, setHeroSlideIndex] = useState(0);
   const [trendingSlideIndex, setTrendingSlideIndex] = useState(0);
   const [debouncedSearch, setDebouncedSearch] = useState(() => {
     if (typeof window === "undefined") return "";
