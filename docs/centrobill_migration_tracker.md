@@ -44,10 +44,10 @@ Migrate all payment, payout, refund, and dispute money flows from Stripe to Cent
 | P5-02 | Feud cancellation refunds for all players | done | Codex | 2026-03-02 | 2026-03-02 | Replaced Stripe POST /v1/refunds with Centrobill POST /payment/{id}/credit; per-payment try_catch for resilience; authorized payments marked refunded locally; entries updated to refunded; response includes refunded/failed/skipped counts and error details |
 | P5-03 | Dispute refund-all flow | not_applicable |  |  | 2026-03-02 | Business rule: no refund-all dispute resolution exists; only platform-retain (P5-04) is valid |
 | P5-04 | Dispute platform-retain flow (100 percent) | done | Codex | 2026-03-02 | 2026-03-02 | Wired release_to_platform endpoint to call release_feud_payout_to_platform; disabled refund_players endpoint; added platform_revenue record; no external provider call needed (funds stay on platform) |
-| P6-01 | Remove Stripe connect onboarding and status APIs | not_started |  |  |  |  |
-| P6-02 | Migrate payment frontend service methods | not_started |  |  |  |  |
-| P6-03 | Replace Stripe UI components and redirect flow | not_started |  |  |  |  |
-| P6-04 | Admin dispute UI alignment to new backend outcomes | not_started |  |  |  |  |
+| P6-01 | Remove Stripe connect onboarding and status APIs | done | Codex | 2026-03-02 | 2026-03-02 | Disabled backend endpoints with precondition stubs; removed frontend methods and default export references; also removed dead stripe_webhook and webhook_receiver methods |
+| P6-02 | Migrate payment frontend service methods | done | Codex | 2026-03-02 | 2026-03-02 | All methods already provider-agnostic from prior phases; verified no Stripe method references remain; only non-code Stripe mention is legal copy in DisclaimerContent |
+| P6-03 | Replace Stripe UI components and redirect flow | done | Codex | 2026-03-02 | 2026-03-02 | Already completed in P4-01; verified no @stripe imports, no Elements/CardElement/client_secret references remain in src/ |
+| P6-04 | Admin dispute UI alignment to new backend outcomes | done | Codex | 2026-03-02 | 2026-03-02 | Removed resolved_refund from UI isResolved check; both admin actions (release_payout and release_to_platform) already call Centrobill-backed endpoints; AdminResolveToPlatform already correct |
 | P7-01 | Remove Stripe-only schema and code paths | not_started |  |  |  |  |
 | P7-02 | Remove Stripe frontend dependencies and env usage | not_started |  |  |  |  |
 | P8-01 | End-to-end sandbox test matrix execution | not_started |  |  |  |  |
@@ -671,7 +671,7 @@ Acceptance criteria:
 ## Phase 6 - API and Frontend Alignment
 
 ### P6-01 Remove Stripe connect onboarding and status APIs
-Status: `not_started`
+Status: `done`
 
 Objective:
 - Remove irrelevant Stripe Connect endpoints.
@@ -679,17 +679,29 @@ Objective:
 Scope:
 - `apis/payment/84_stripe_connect_onboarding_POST.xs`
 - `apis/payment/85_stripe_connect_status_GET.xs`
+- `src/api/paymentService.js`
 
 Implementation checklist:
-- [ ] Deprecate routes or replace with Centrobill equivalents.
-- [ ] Remove references from frontend service layer.
+- [x] Deprecate routes or replace with Centrobill equivalents.
+- [x] Remove references from frontend service layer.
+
+Implementation notes:
+- Disabled both backend endpoints with `precondition(false)` stubs that return descriptive error messages pointing to the Centrobill replacements (`/seller_payout_setup` and `/seller_payout_status`).
+- Endpoint files retained as stubs to avoid unexpected 404s during transition; all Stripe API calls and `STRIPE_SECRET_KEY` usage removed.
+- Removed from `src/api/paymentService.js`:
+  - `paymentStripeConnectOnboardingPOST` (Stripe Connect onboarding)
+  - `paymentStripeConnectStatusGET` (Stripe Connect status)
+  - `paymentStripeWebhookPOST` (dead Stripe webhook method)
+  - `paymentWebhookReceiverPOST` (dead webhook receiver stub)
+- Cleaned default export object to only include active methods.
+- Confirmed no other frontend files import the removed methods.
 
 
 Acceptance criteria:
 - No active frontend call path depends on Stripe connect endpoints.
 
 ### P6-02 Migrate payment frontend service methods
-Status: `not_started`
+Status: `done`
 
 Objective:
 - Update JS API client methods to new payment endpoints.
@@ -699,16 +711,27 @@ Scope:
 - `src/api/index.js`
 
 Implementation checklist:
-- [ ] Rename Stripe methods to provider-agnostic/Centrobill methods.
-- [ ] Add payout setup status/setup endpoints.
-- [ ] Remove dead webhook receiver stubs if unused.
+- [x] Rename Stripe methods to provider-agnostic/Centrobill methods.
+- [x] Add payout setup status/setup endpoints.
+- [x] Remove dead webhook receiver stubs if unused.
+
+Implementation notes:
+- All Stripe-specific methods were already removed in P6-01 (`paymentStripeConnectOnboardingPOST`, `paymentStripeConnectStatusGET`, `paymentStripeWebhookPOST`, `paymentWebhookReceiverPOST`).
+- Remaining methods are already provider-agnostic:
+  - `paymentPaymentCheckoutPOST` -> `/payment_checkout` (Centrobill paymentPage, migrated P4-01)
+  - `paymentPaymentStatusGET` -> `/payment/status` (local query, renamed P4-03)
+  - `paymentFinalizeGamePrizesPOST` -> `/finalize_game_prizes` (provider-agnostic)
+- Payout setup methods already present from P3-01:
+  - `paymentPayoutSetupValidatePOST`, `paymentSellerPayoutStatusGET`, `paymentSellerPayoutSetupPOST`, `paymentSellerPayoutMethodsGET`
+- `src/api/index.js` re-exports all paymentService named exports — no changes needed.
+- Full frontend Stripe reference audit: only remaining mention is legal copy text in `src/components/DisclaimerContent.jsx` ("Stripe payout account") which is a content update, not a code path.
 
 
 Acceptance criteria:
 - Frontend compiles and all payment calls resolve to non-Stripe APIs.
 
 ### P6-03 Replace Stripe UI components and redirect flow
-Status: `not_started`
+Status: `done`
 
 Objective:
 - Remove Stripe Elements checkout and use hosted-page redirect flow.
@@ -718,16 +741,25 @@ Scope:
 - `src/components/BuyAccessModal.jsx`
 
 Implementation checklist:
-- [ ] Remove Stripe Elements dependencies and `client_secret` logic.
-- [ ] Redirect to provider hosted page URL from backend.
-- [ ] Handle return/success/failure states in app UX.
+- [x] Remove Stripe Elements dependencies and `client_secret` logic.
+- [x] Redirect to provider hosted page URL from backend.
+- [x] Handle return/success/failure states in app UX.
+
+Implementation notes:
+- All three checklist items were completed in P4-01 (payment capture migration).
+- Verification audit confirms:
+  - No `@stripe/react-stripe-js` or `@stripe/stripe-js` imports anywhere in `src/`.
+  - No `loadStripe`, `Elements`, `CardElement`, `useStripe`, `useElements` references.
+  - No `client_secret` or `clientSecret` references.
+  - Both `FeudCheckoutModal.jsx` and `BuyAccessModal.jsx` use `paymentPaymentCheckoutPOST` -> redirect to hosted page URL.
+  - `FeudPublic.jsx` handles `?payment_status=success` return detection (done in P4-01).
 
 
 Acceptance criteria:
 - Checkout works without `@stripe/*` runtime dependencies.
 
 ### P6-04 Admin dispute UI alignment to backend outcomes
-Status: `not_started`
+Status: `done`
 
 Objective:
 - Ensure admin UI actions match new backend payout/refund outcomes.
@@ -737,8 +769,17 @@ Scope:
 - `src/pages/Admin/AdminResolveToPlatform.jsx`
 
 Implementation checklist:
-- [ ] Validate button states against terminal dispute statuses.
-- [ ] Display action outcomes from updated backend responses.
+- [x] Validate button states against terminal dispute statuses.
+- [x] Display action outcomes from updated backend responses.
+
+Implementation notes:
+- Removed `resolved_refund` from `isResolved()` check in `AdminDisputes.jsx` since dispute refund-all is no longer a valid resolution (P5-03 marked not_applicable).
+- Verified both admin dispute actions are already aligned to Centrobill-backed endpoints:
+  - "Release payout to seller" -> `POST /admin/disputes/{id}/release_payout` -> calls `payment/release_feud_payout` (Centrobill payout, P5-01)
+  - "Resolve to platform & ban seller" -> `POST /admin/disputes/{id}/release_to_platform` -> calls `payment/release_feud_payout_to_platform` (P5-04)
+- `AdminResolveToPlatform.jsx` unchanged — already calls `/admin/disputes/{id}/resolve_platform` for platform fulfillment finalization (endpoint 272, correct).
+- Terminal dispute statuses recognized by UI: `platform_takeover_pending`, `resolved_platform_takeover`, `resolved_release`.
+- `resolved_refund` kept in `feud_dispute` table enum for backward compatibility with historical rows but is no longer reachable from any active code path.
 
 
 Acceptance criteria:
@@ -854,6 +895,10 @@ Use this section to append timestamped implementation notes.
 - `2026-03-02 07:15` - P5-02 - Replaced Stripe POST /v1/refunds with Centrobill POST /payment/{transactionId}/credit in refund_feud_payments; per-payment try_catch for batch resilience; payments without provider_transaction_id marked refunded locally; authorized (never-captured) payments swept and marked refunded; entry statuses updated to refunded; provider tracking fields persisted on success; declined refunds recorded but do not abort batch; response includes refunded/failed/skipped counts and errors array - Evidence: `functions/payment/11_refund_feud_payments.xs` - Remaining risk: if a provider refund fails for a specific payment, it remains in "held" status and is reported in the errors array; manual reconciliation may be needed.
 - `2026-03-02 07:30` - P5-03 - Marked not_applicable — business rule: no dispute refund-all resolution exists; only platform-retain is valid - Disabled refund_players endpoint with precondition blocker - Evidence: `apis/admin_dispute/258_admin_disputes_dispute_id_refund_players_POST.xs` - Remaining risk: none.
 - `2026-03-02 07:30` - P5-04 - Wired release_to_platform endpoint (271) to call release_feud_payout_to_platform; updated function with idempotent double-release guard, 100% platform-retained payout record, payment status transitions, and platform_revenue recording; disabled refund_players endpoint (258); resolve_platform endpoint (272) unchanged (already correct) - Evidence: `apis/admin_dispute/271_admin_disputes_dispute_id_release_to_platform_POST.xs`, `functions/payment/40_release_feud_payout_to_platform.xs`, `apis/admin_dispute/258_admin_disputes_dispute_id_refund_players_POST.xs` - Remaining risk: none identified.
+- `2026-03-02 07:45` - P6-01 - Disabled Stripe Connect onboarding/status backend endpoints with precondition stubs; removed four dead Stripe frontend methods (paymentStripeConnectOnboardingPOST, paymentStripeConnectStatusGET, paymentStripeWebhookPOST, paymentWebhookReceiverPOST) and cleaned default export - Evidence: `apis/payment/84_stripe_connect_onboarding_POST.xs`, `apis/payment/85_stripe_connect_status_GET.xs`, `src/api/paymentService.js` - Remaining risk: none; confirmed no frontend callers reference removed methods.
+- `2026-03-02 08:00` - P6-02 - Verified all payment frontend service methods are already provider-agnostic; no Stripe method references remain in src/api/paymentService.js or src/api/index.js; payout setup methods already present from P3-01; only remaining Stripe mention is legal copy in DisclaimerContent.jsx (not a code path) - Evidence: `src/api/paymentService.js`, `src/api/index.js`, full grep audit across src/**/*.{js,jsx} - Remaining risk: DisclaimerContent.jsx legal text still says "Stripe payout account" (content-only update).
+- `2026-03-02 08:05` - P6-03 - Verified Stripe UI components already fully replaced in P4-01; no @stripe imports, no Elements/CardElement/client_secret references in src/; both checkout modals use hosted redirect flow; payment return detection in FeudPublic confirmed - Evidence: grep audit across src/**/*.{js,jsx} for @stripe, loadStripe, Elements, CardElement, useStripe, useElements, client_secret, clientSecret - Remaining risk: none.
+- `2026-03-02 08:10` - P6-04 - Removed resolved_refund from AdminDisputes isResolved check; verified both admin actions (release_payout, release_to_platform) already call Centrobill-backed endpoints; AdminResolveToPlatform unchanged and correct; no refund references remain in admin UI - Evidence: `src/pages/Admin/AdminDisputes.jsx` - Remaining risk: resolved_refund enum value kept in feud_dispute schema for historical rows but unreachable from active code.
 - `YYYY-MM-DD HH:MM` - Step ID - summary of changes - test evidence - remaining risk
 
 ## Decisions Log

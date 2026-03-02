@@ -142,8 +142,7 @@ export default function AdminDisputes() {
     return (
       status === "platform_takeover_pending" ||
       status === "resolved_platform_takeover" ||
-      status === "resolved_release" ||
-      status === "resolved_refund"
+      status === "resolved_release"
     );
   };
 
