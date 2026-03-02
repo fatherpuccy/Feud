@@ -33,10 +33,6 @@ const TRENDING_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const TRENDING_MAX_ITEMS = 10;
 const TRENDING_ITEMS_PER_SLIDE = 3;
 const HERO_AUTOSLIDE_ENABLED = false;
-const HERO_SLIDES = [
-  "Explore the FEUDs",
-  "",
-];
 const HERO_BANNERS = [
   {
     image: "/images/CF1.PNG",
@@ -1140,7 +1136,6 @@ export default function FeudMarketplace() {
   }), [t]);
   const heroBannerCount = HERO_BANNERS.length;
   const activeHeroBanner = HERO_BANNERS[heroSlideIndex] || HERO_BANNERS[0];
-  const isBlankHeroSlide = Boolean(activeHeroBanner?.blank);
   useEffect(() => {
     const id = setInterval(() => {
       if (!filterDropdownOpenRef.current) setNow(Date.now());
