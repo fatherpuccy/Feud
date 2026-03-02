@@ -1135,7 +1135,6 @@ export default function FeudMarketplace() {
     shippingNote: t("shippingNote"),
   }), [t]);
   const heroBannerCount = HERO_BANNERS.length;
-  const activeHeroBanner = HERO_BANNERS[heroSlideIndex] || HERO_BANNERS[0];
   useEffect(() => {
     const id = setInterval(() => {
       if (!filterDropdownOpenRef.current) setNow(Date.now());
