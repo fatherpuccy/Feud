@@ -40,10 +40,10 @@ Migrate all payment, payout, refund, and dispute money flows from Stripe to Cent
 | P4-01 | Replace checkout API with Centrobill payment page | done | Codex | 2026-03-02 | 2026-03-02 | Replaced Stripe payment intent with Centrobill /paymentPage hosted redirect; updated both checkout modals and added payment return detection |
 | P4-02 | Replace Stripe webhook with Centrobill IPN | done | Codex | 2026-03-02 | 2026-03-02 | Added Centrobill IPN endpoint with idempotent processing, attempt granting for buyer and referrer, entry/revenue updates |
 | P4-03 | Replace payment status lookup endpoint | done | Codex | 2026-03-02 | 2026-03-02 | Replaced Stripe API call with local feud_payment lookup; renamed route and frontend method |
-| P5-01 | Winner confirmation payout release (90/10) | not_started |  |  |  |  |
-| P5-02 | Feud cancellation refunds for all players | not_started |  |  |  |  |
-| P5-03 | Dispute refund-all flow | not_started |  |  |  |  |
-| P5-04 | Dispute platform-retain flow (100 percent) | not_started |  |  |  |  |
+| P5-01 | Winner confirmation payout release (90/10) | done | Codex | 2026-03-02 | 2026-03-02 | Replaced Stripe transfer with Centrobill POST /payout; 90/10 split with idempotent double-release guard; pending payout record created before provider call; provider response mapped to released/pending/failed; all held payments marked released on success; platform revenue recorded; confirm_receipt wired to payout call; order tracking fields updated |
+| P5-02 | Feud cancellation refunds for all players | done | Codex | 2026-03-02 | 2026-03-02 | Replaced Stripe POST /v1/refunds with Centrobill POST /payment/{id}/credit; per-payment try_catch for resilience; authorized payments marked refunded locally; entries updated to refunded; response includes refunded/failed/skipped counts and error details |
+| P5-03 | Dispute refund-all flow | not_applicable |  |  | 2026-03-02 | Business rule: no refund-all dispute resolution exists; only platform-retain (P5-04) is valid |
+| P5-04 | Dispute platform-retain flow (100 percent) | done | Codex | 2026-03-02 | 2026-03-02 | Wired release_to_platform endpoint to call release_feud_payout_to_platform; disabled refund_players endpoint; added platform_revenue record; no external provider call needed (funds stay on platform) |
 | P6-01 | Remove Stripe connect onboarding and status APIs | not_started |  |  |  |  |
 | P6-02 | Migrate payment frontend service methods | not_started |  |  |  |  |
 | P6-03 | Replace Stripe UI components and redirect flow | not_started |  |  |  |  |
@@ -546,7 +546,7 @@ Acceptance criteria:
 ## Phase 5 - Funds Lifecycle Rules
 
 ### P5-01 Winner confirmation payout release (90/10)
-Status: `not_started`
+Status: `done`
 
 Objective:
 - Release seller payout only after winner confirmation.
@@ -560,17 +560,31 @@ Reference:
 - `/payout` operation in `docs/centrobill_reference.md`.
 
 Implementation checklist:
-- [ ] Compute seller amount and platform fee from held payments.
-- [ ] Execute payout using seller `consumerId + paymentAccountId`.
-- [ ] Mark payments and order statuses correctly.
-- [ ] Persist payout provider references in `feud_payout`.
+- [x] Compute seller amount and platform fee from held payments.
+- [x] Execute payout using seller `consumerId + paymentAccountId`.
+- [x] Mark payments and order statuses correctly.
+- [x] Persist payout provider references in `feud_payout`.
+
+Implementation notes:
+- Replaced Stripe `POST /v1/transfers` with Centrobill `POST /payout` using seller's `centrobill_consumer_id` and `centrobill_payment_account_id`.
+- Seller readiness preconditions: consumer ID, payment account ID, and `centrobill_payout_status == "ready"` all required.
+- Idempotent double-release guard: checks for existing `released` payout record before proceeding.
+- Pending payout record created in `feud_payout` before calling provider (audit trail even on failure).
+- Provider response mapping: code "0" + status "success" -> "released", code "0" + status "pending" -> "pending", all other codes -> "failed" with error throw.
+- On success: all held `feud_payment` records marked `released`, `feud_payout` updated with provider order/transaction IDs and raw payload.
+- On failure: `feud_payout` marked `failed` with error details, error re-thrown to caller.
+- Platform revenue recorded in `platform_revenue` table on success.
+- 90/10 split preserved: `platform_fee_percent` from feud (default 10%), with rounding for 2-decimal and 0-decimal currencies.
+- `functions/feud/7_confirm_receipt.xs` updated: removed TODO placeholder, now calls `payment/release_feud_payout` inside try_catch; re-throws payout errors.
+- `apis/orders/168_confirm_receipt_POST.xs` updated: extracts payout provider tracking fields into order update and includes `payoutStatus` in response.
+- Env vars required: `CENTROBILL_API_KEY`, `CENTROBILL_API_BASE_URL` (defaults to stage), `CENTROBILL_SITE_ID` (optional).
 
 
 Acceptance criteria:
 - Confirm receipt always results in one payout transaction and correct 90/10 accounting.
 
 ### P5-02 Feud cancellation refunds for all players
-Status: `not_started`
+Status: `done`
 
 Objective:
 - Refund all eligible player payments when feud is cancelled.
@@ -581,51 +595,72 @@ Scope:
 
 Reference:
 - Credit/refund endpoint in `docs/centrobill_reference.md`.
+- `POST /payment/{transactionId}/credit` with `reason` (required) and optional `amount`.
 
 Implementation checklist:
-- [ ] Refund only `held` and refundable payment states.
-- [ ] Update `feud_entry` states to `refunded` where applicable.
-- [ ] Make operation idempotent.
+- [x] Refund only `held` and refundable payment states.
+- [x] Update `feud_entry` states to `refunded` where applicable.
+- [x] Make operation idempotent.
+
+Implementation notes:
+- Replaced Stripe `POST /v1/refunds` with Centrobill `POST /payment/{transactionId}/credit` using full refund (no amount = full credit).
+- Per-payment `try_catch` wrapping: individual refund failures do not abort the entire batch; errors are collected and reported.
+- Payments with `provider_transaction_id`: call Centrobill credit endpoint, verify response code "0" + status "success"/"pending", then mark payment as "refunded" and persist provider tracking fields.
+- Payments without `provider_transaction_id` (authorized but never captured): marked as "refunded" locally with explanatory status text.
+- Second pass: any remaining `authorized` status payments are also swept and marked "refunded" with "Cancelled before capture".
+- Entry status updated to "refunded" for each successfully refunded payment (skipped if already "refunded").
+- Provider decline responses: payment status unchanged, error recorded in `provider_status_code`/`provider_status_text`/`provider_payload_raw`, counted as failed.
+- Response includes `refunded_count`, `failed_count`, `skipped_count`, and `errors` array for operational visibility.
+- `functions/feud/5_cancel_feud.xs` unchanged — already calls `refund_feud_payments` and sets feud status to "cancelled".
+- Env vars required: `CENTROBILL_API_KEY`, `CENTROBILL_API_BASE_URL` (defaults to stage).
 
 
 Acceptance criteria:
 - Cancelled feud leaves no unreconciled held player funds.
 
 ### P5-03 Dispute refund-all flow
-Status: `not_started`
+Status: `not_applicable`
 
 Objective:
-- Resolve dispute by refunding all players.
+- ~~Resolve dispute by refunding all players.~~
 
-Scope:
-- `apis/admin_dispute/258_admin_disputes_dispute_id_refund_players_POST.xs`
-- Related feud dispute helper functions if still used.
+Decision:
+- Business rule clarification: there is no dispute refund-all resolution flow. The only dispute resolution when a seller does not ship is platform-retain (P5-04), where the platform retains 100% of funds and sends the item to the winner directly.
+- The `refund_players` admin endpoint has been disabled with a precondition blocker and descriptive error message.
+- No refund logic is needed for disputes.
 
-Implementation checklist:
-- [ ] Replace placeholder empty function calls.
-- [ ] Execute refund function and audit-log action.
-- [ ] Enforce terminal statuses after completion.
-
-
-Acceptance criteria:
-- Admin refund action reliably triggers full refund path.
 
 ### P5-04 Dispute platform-retain flow (100 percent)
-Status: `not_started`
+Status: `done`
 
 Objective:
-- Resolve scam disputes by retaining funds to platform and preventing seller payout.
+- Resolve disputes by retaining 100% of funds on the platform so the platform can fulfill the order directly. No funds go to the seller.
 
 Scope:
 - `apis/admin_dispute/271_admin_disputes_dispute_id_release_to_platform_POST.xs`
 - `apis/admin_dispute/272_admin_disputes_dispute_id_resolve_platform_POST.xs`
 - `functions/payment/40_release_feud_payout_to_platform.xs`
+- `apis/admin_dispute/258_admin_disputes_dispute_id_refund_players_POST.xs` (disabled)
 
 Implementation checklist:
-- [ ] Replace placeholder empty function calls.
-- [ ] Mark full amount as platform-retained.
-- [ ] Close seller account per moderation rules.
-- [ ] Preserve audit logs for legal traceability.
+- [x] Replace placeholder empty function calls.
+- [x] Mark full amount as platform-retained.
+- [x] Close seller account per moderation rules.
+- [x] Preserve audit logs for legal traceability.
+- [x] Disable refund_players endpoint (not a valid dispute resolution).
+
+Implementation notes:
+- Wired `release_to_platform` endpoint (271) to call `payment/release_feud_payout_to_platform` (was empty `function.run ""`).
+- `resolve_platform` endpoint (272) already correctly finalizes the dispute as `resolved_platform_takeover` and updates order status — no changes needed.
+- Updated `release_feud_payout_to_platform` function:
+  - Added idempotent double-release guard (checks for existing released payout).
+  - 100% of held funds retained: `platform_fee = total_collected`, `seller_amount = 0`.
+  - Payout record created with `provider = "platform_takeover"` (no external API call needed).
+  - All held `feud_payment` records marked as "released".
+  - Platform revenue recorded in `platform_revenue` table with `source = "platform_takeover"`.
+  - Currency rounding for 0-exponent and 2-decimal currencies.
+- Disabled `refund_players` endpoint (258) with `precondition(false)` and descriptive error.
+- Seller account closure logic already present in endpoint 271 (flag_count increment, moderation_status = "closed", timestamps).
 
 
 Acceptance criteria:
@@ -815,6 +850,10 @@ Use this section to append timestamped implementation notes.
 - `2026-03-02 00:00` - P4-01 - Replaced Stripe payment intent with Centrobill hosted payment page redirect flow; rewrote backend checkout to call POST /paymentPage with SKU, consumer, metadata, IPN/redirect URLs; stripped Stripe Elements/SDK from FeudCheckoutModal and BuyAccessModal; added payment return detection in FeudPublic - Evidence: `apis/payment/36_payment_checkout_POST.xs`, `src/components/FeudCheckoutModal.jsx`, `src/components/BuyAccessModal.jsx`, `src/pages/FeudPublic.jsx` - Remaining risk: IPN endpoint not yet implemented (P4-02); payment row status transitions depend on IPN processing.
 - `2026-03-02 01:00` - P4-02 - Created Centrobill IPN endpoint with idempotent payment processing; maps IPN code/status to internal held/failed states; grants +1 attempt to buyer and +1 to referrer on success; marks entry paid on first payment; recalculates feud revenue; persists all provider tracking fields - Evidence: `apis/payment/90_centrobill_ipn_POST.xs` - Remaining risk: no IPN source IP/signature validation (Centrobill does not provide HMAC; consider IP allowlist in production).
 - `2026-03-02 01:30` - P4-03 - Replaced Stripe payment status endpoint with local feud_payment lookup; renamed route to payment/status; renamed frontend method to paymentPaymentStatusGET; removed Stripe API dependency - Evidence: `apis/payment/45_stripe_payment_status_GET.xs`, `src/api/paymentService.js` - Remaining risk: none; no frontend callers currently use this method.
+- `2026-03-02 06:50` - P5-01 - Replaced Stripe transfer with Centrobill POST /payout in release_feud_payout; added seller Centrobill readiness preconditions (consumer ID, payment account ID, payout status ready); added idempotent double-release guard; pending payout record created before provider call; provider response mapped to released/pending/failed; all held payments marked released on success; platform revenue recorded; confirm_receipt function now calls release_feud_payout with try_catch; confirm_receipt API endpoint updated with payout tracking fields in order update and response - Evidence: `functions/payment/10_release_feud_payout.xs`, `functions/feud/7_confirm_receipt.xs`, `apis/orders/168_confirm_receipt_POST.xs` - Remaining risk: no IPN callback for payout status changes (Centrobill payout IPN not yet wired; synchronous response is primary source of truth).
+- `2026-03-02 07:15` - P5-02 - Replaced Stripe POST /v1/refunds with Centrobill POST /payment/{transactionId}/credit in refund_feud_payments; per-payment try_catch for batch resilience; payments without provider_transaction_id marked refunded locally; authorized (never-captured) payments swept and marked refunded; entry statuses updated to refunded; provider tracking fields persisted on success; declined refunds recorded but do not abort batch; response includes refunded/failed/skipped counts and errors array - Evidence: `functions/payment/11_refund_feud_payments.xs` - Remaining risk: if a provider refund fails for a specific payment, it remains in "held" status and is reported in the errors array; manual reconciliation may be needed.
+- `2026-03-02 07:30` - P5-03 - Marked not_applicable — business rule: no dispute refund-all resolution exists; only platform-retain is valid - Disabled refund_players endpoint with precondition blocker - Evidence: `apis/admin_dispute/258_admin_disputes_dispute_id_refund_players_POST.xs` - Remaining risk: none.
+- `2026-03-02 07:30` - P5-04 - Wired release_to_platform endpoint (271) to call release_feud_payout_to_platform; updated function with idempotent double-release guard, 100% platform-retained payout record, payment status transitions, and platform_revenue recording; disabled refund_players endpoint (258); resolve_platform endpoint (272) unchanged (already correct) - Evidence: `apis/admin_dispute/271_admin_disputes_dispute_id_release_to_platform_POST.xs`, `functions/payment/40_release_feud_payout_to_platform.xs`, `apis/admin_dispute/258_admin_disputes_dispute_id_refund_players_POST.xs` - Remaining risk: none identified.
 - `YYYY-MM-DD HH:MM` - Step ID - summary of changes - test evidence - remaining risk
 
 ## Decisions Log

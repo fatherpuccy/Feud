@@ -1,7 +1,6 @@
-// Mark held feud funds as released to the platform (no seller transfer)
+// Mark held feud funds as released to the platform (no seller transfer, 100% retained)
 function "payment/release_feud_payout_to_platform" {
   input {
-    // Feud id to release funds for
     int feud_id
   }
 
@@ -14,6 +13,17 @@ function "payment/release_feud_payout_to_platform" {
     precondition ($feud != null) {
       error_type = "inputerror"
       error = "Feud not found"
+    }
+  
+    // Check for existing platform-retain payout to prevent double-release
+    db.query feud_payout {
+      where = $db.feud_payout.feud_id == $feud.id && $db.feud_payout.status == "released"
+      return = {type: "count"}
+    } as $existing_payout_count
+  
+    precondition ($existing_payout_count == 0) {
+      error_type = "inputerror"
+      error = "Payout already released for this feud"
     }
   
     db.query feud_payment {
@@ -35,12 +45,8 @@ function "payment/release_feud_payout_to_platform" {
   
     foreach ($payments) {
       each as $payment {
-        var $payment_amount {
-          value = $payment.amount
-        }
-      
-        math.add $total_collected {
-          value = $payment_amount
+        var.update $total_collected {
+          value = $total_collected + ($payment.amount|first_notnull:0)
         }
       
         conditional {
@@ -69,22 +75,31 @@ function "payment/release_feud_payout_to_platform" {
           value = $total_collected|round:0
         }
       }
+    
+      else {
+        var.update $total_collected {
+          value = $total_collected|round:2
+        }
+      }
     }
   
+    // 100% retained by platform — no external payout call needed
     db.add feud_payout {
       data = {
-        feud_id        : $feud.id
-        seller_user_id : $feud.user_id
-        total_collected: $total_collected
-        platform_fee   : $total_collected
-        seller_amount  : 0
-        currency       : $currency_info.currency
-        status         : "released"
-        provider       : "platform_takeover"
-        provider_ref   : "platform_retained:" ~ ($feud.id|to_text)
+        feud_id             : $feud.id
+        seller_user_id      : $feud.user_id
+        total_collected     : $total_collected
+        platform_fee        : $total_collected
+        seller_amount       : 0
+        currency            : $currency_info.currency
+        status              : "released"
+        provider            : "platform_takeover"
+        provider_ref        : "platform_retained:" ~ ($feud.id|to_text)
+        provider_status_text: "Dispute — funds retained by platform for fulfillment"
       }
     } as $payout
   
+    // Mark all held payments as released
     foreach ($payments) {
       each as $payment {
         db.edit feud_payment {
@@ -94,6 +109,16 @@ function "payment/release_feud_payout_to_platform" {
         } as $payment
       }
     }
+  
+    // Record platform revenue (100% of collected funds)
+    db.add platform_revenue {
+      data = {
+        feud_id : $feud.id
+        amount  : $total_collected
+        currency: $currency_info.currency
+        source  : "platform_takeover"
+      }
+    } as $revenue_record
   }
 
   response = $payout

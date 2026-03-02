@@ -62,31 +62,43 @@ query "confirm-receipt" verb=POST {
       }
     } as $feud_confirmation
   
-    // 6) Update order (confirmation)
+    // 6) Extract payout provider details for order tracking
+    var $payout_order_id {
+      value = $feud_confirmation.payout.provider_order_id|first_notnull:""
+    }
+  
+    var $payout_transaction_id {
+      value = $feud_confirmation.payout.provider_transaction_id|first_notnull:""
+    }
+  
+    // 7) Update order (confirmation + payout tracking)
     db.edit feud_order {
       field_name = "id"
       field_value = $order.id
       data = {
-        confirmed_at       : $now_ms|to_timestamp
-        confirmed_full_name: $input.full_name
-        confirmation_ip    : $ip_clean
-        status             : "released"
-        payout_status      : "released"
-        updated_at         : $now_ms|to_timestamp
+        confirmed_at           : $now_ms|to_timestamp
+        confirmed_full_name    : $input.full_name
+        confirmation_ip        : $ip_clean
+        status                 : "released"
+        payout_status          : "released"
+        provider_order_id      : $payout_order_id
+        provider_transaction_id: $payout_transaction_id
+        updated_at             : $now_ms|to_timestamp
       }
     } as $updated
   
-    // 7) Response (camelCase keys only)
+    // 8) Response (camelCase keys only)
     var $out {
       value = {
         success: true
         data   : {
-          orderId     : $updated.id
-          feudId      : $updated.feud_id
-          feudStatus  : $feud_confirmation.feud.status
-          status      : $updated.status
-          confirmedAt : $updated.confirmed_at
-          message     : "Receipt confirmed successfully."
+          orderId      : $updated.id
+          feudId       : $updated.feud_id
+          feudStatus   : $feud_confirmation.feud.status
+          status       : $updated.status
+          payoutStatus : $updated.payout_status
+          confirmedAt  : $updated.confirmed_at
+          message      : "Receipt confirmed and payout released successfully."
         }
         error  : null
       }

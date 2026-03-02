@@ -1,10 +1,7 @@
-// Confirm receipt of the item and complete the feud
+// Confirm receipt of the item and release payout to seller
 function "feud/confirm_receipt" {
   input {
-    // Feud id to confirm
     int feud_id
-  
-    // Winner player id confirming receipt
     int winner_feud_player_id
   }
 
@@ -19,7 +16,6 @@ function "feud/confirm_receipt" {
       error = "Feud not found"
     }
   
-    // Allow confirmation only if feud is completed
     precondition (($feud.status|trim) == "completed") {
       error_type = "inputerror"
       error = "Feud is not completed"
@@ -30,13 +26,32 @@ function "feud/confirm_receipt" {
       error = "Only the winner can confirm receipt"
     }
   
-    // TODO: If you later create a payout-release function, call it here.
-    // For now, keep payout as null so confirm-receipt can succeed.
+    // Release payout to seller (90/10 split via Centrobill)
     var $payout {
       value = null
     }
   
-    // (Optional) no change needed, feud already completed; keep if you want an updated_at touch
+    try_catch {
+      try {
+        function.run "payment/release_feud_payout" {
+          input = {feud_id: $feud.id}
+        } as $payout
+      }
+    
+      catch {
+        var $payout_error {
+          value = $error.message
+            |first_notnull:$error.result
+            |first_notnull:"Payout release failed"
+        }
+      
+        throw {
+          name = "PayoutError"
+          value = $payout_error
+        }
+      }
+    }
+  
     db.edit feud {
       field_name = "id"
       field_value = $feud.id

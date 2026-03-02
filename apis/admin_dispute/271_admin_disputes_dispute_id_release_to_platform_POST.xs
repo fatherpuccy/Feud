@@ -48,7 +48,7 @@ query "admin/disputes/{dispute_id}/release_to_platform" verb=POST {
       value = "now"|to_timestamp
     }
   
-    function.run "" {
+    function.run "payment/release_feud_payout_to_platform" {
       input = {feud_id: $feud.id}
     } as $payout_result
   
