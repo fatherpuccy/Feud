@@ -1,4 +1,4 @@
-// Handles all payment-related operations for Feud, including creating Stripe checkout sessions, verifying payments, and recording game access purchases.
+// Handles all payment-related operations for Feud, including checkout, payouts, refunds, and seller payout setup via Centrobill.
 api_group Payment {
   canonical = "EJJ0vu-B"
   swagger = {token: "5UbNWuK8l68TfHTEql65o0HqWpY"}

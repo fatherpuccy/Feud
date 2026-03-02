@@ -48,8 +48,8 @@ Migrate all payment, payout, refund, and dispute money flows from Stripe to Cent
 | P6-02 | Migrate payment frontend service methods | done | Codex | 2026-03-02 | 2026-03-02 | All methods already provider-agnostic from prior phases; verified no Stripe method references remain; only non-code Stripe mention is legal copy in DisclaimerContent |
 | P6-03 | Replace Stripe UI components and redirect flow | done | Codex | 2026-03-02 | 2026-03-02 | Already completed in P4-01; verified no @stripe imports, no Elements/CardElement/client_secret references remain in src/ |
 | P6-04 | Admin dispute UI alignment to new backend outcomes | done | Codex | 2026-03-02 | 2026-03-02 | Removed resolved_refund from UI isResolved check; both admin actions (release_payout and release_to_platform) already call Centrobill-backed endpoints; AdminResolveToPlatform already correct |
-| P7-01 | Remove Stripe-only schema and code paths | not_started |  |  |  |  |
-| P7-02 | Remove Stripe frontend dependencies and env usage | not_started |  |  |  |  |
+| P7-01 | Remove Stripe-only schema and code paths | done | Codex | 2026-03-02 | 2026-03-02 | Disabled Stripe webhook with precondition stub; replaced stripe_account_id with Centrobill fields in auth/me; updated api_group comment; stripe_account_id kept in user schema for historical rows |
+| P7-02 | Remove Stripe frontend dependencies and env usage | done | Codex | 2026-03-02 | 2026-03-02 | Removed @stripe/react-stripe-js and @stripe/stripe-js from package.json; deleted 4 disabled stub files (42, 84, 85 Stripe + 258 refund_players); updated DisclaimerContent legal text from Stripe to Centrobill; no .env Stripe keys found in repo; zero Stripe references remain in src/ |
 | P8-01 | End-to-end sandbox test matrix execution | not_started |  |  |  |  |
 | P8-02 | Production rollout and monitoring checklist | not_started |  |  |  |  |
 
@@ -790,7 +790,7 @@ Acceptance criteria:
 ## Phase 7 - Cleanup and Decommission
 
 ### P7-01 Remove Stripe-only schema and code paths
-Status: `not_started`
+Status: `done`
 
 Objective:
 - Complete backend cleanup after Centrobill cutover.
@@ -799,15 +799,26 @@ Scope:
 - Stripe-specific fields, names, comments, and old wrapper functions.
 
 Implementation checklist:
-- [ ] Remove or deprecate Stripe-only wrappers and endpoints.
-- [ ] Keep historical records readable where needed.
+- [x] Remove or deprecate Stripe-only wrappers and endpoints.
+- [x] Keep historical records readable where needed.
+
+Implementation notes:
+- Full codebase audit across `apis/`, `functions/`, `tables/`, `tasks/` for any remaining Stripe references.
+- **Disabled** `apis/payment/42_stripe_webhook_POST.xs` — replaced 384-line active Stripe webhook handler with `precondition(false)` stub. Centrobill IPN (`90_centrobill_ipn_POST.xs`) is the active replacement (P4-02).
+- **Updated** `apis/authentication/3_auth_me_GET.xs` — replaced `stripe_account_id` in output projection with `centrobill_payout_status`, `centrobill_consumer_id`, `centrobill_payment_account_id`. Frontend payout readiness helper (`src/lib/payoutSetup.js`) already reads these fields.
+- **Updated** `apis/payment/api_group.xs` — replaced stale Stripe comment with Centrobill description.
+- **Kept** `tables/1_user.xs` `stripe_account_id` column (nullable) for backward compatibility with historical user records. No active write paths remain.
+- Previously deprecated stubs still in place (from P6-01):
+  - `apis/payment/84_stripe_connect_onboarding_POST.xs` (precondition stub)
+  - `apis/payment/85_stripe_connect_status_GET.xs` (precondition stub)
+- `functions/` and `tasks/` directories: zero Stripe references remain.
 
 
 Acceptance criteria:
 - No production payment flow depends on Stripe code paths.
 
 ### P7-02 Remove Stripe frontend dependencies and env usage
-Status: `not_started`
+Status: `done`
 
 Objective:
 - Remove Stripe packages and env keys from frontend.
@@ -815,10 +826,25 @@ Objective:
 Scope:
 - `package.json`
 - frontend components and build config
+- Disabled stub files from prior phases
 
 Implementation checklist:
-- [ ] Remove `@stripe/react-stripe-js` and `@stripe/stripe-js`.
-- [ ] Remove Stripe publishable key references.
+- [x] Remove `@stripe/react-stripe-js` and `@stripe/stripe-js`.
+- [x] Remove Stripe publishable key references.
+- [x] Delete disabled stub files (42, 84, 85, 258).
+- [x] Update DisclaimerContent legal text from Stripe to Centrobill.
+
+Implementation notes:
+- Removed `@stripe/react-stripe-js` (^5.4.0) and `@stripe/stripe-js` (^8.5.2) from `package.json` dependencies.
+- Deleted 4 disabled stub files that were previously left as `precondition(false)` placeholders:
+  - `apis/payment/42_stripe_webhook_POST.xs` (disabled P7-01)
+  - `apis/payment/84_stripe_connect_onboarding_POST.xs` (disabled P6-01)
+  - `apis/payment/85_stripe_connect_status_GET.xs` (disabled P6-01)
+  - `apis/admin_dispute/258_admin_disputes_dispute_id_refund_players_POST.xs` (disabled P5-03)
+- Updated `src/components/DisclaimerContent.jsx` legal text: "Stripe payout account" -> "Centrobill payout account".
+- No `.env` files with Stripe keys exist in the repository.
+- Full grep audit confirms zero Stripe references remain in `src/**/*.{js,jsx}`.
+- Auto-generated `src/api/swagger/feudgamingplatform.json` contains historical `stripe_account_id` field reference (not a code path, no action needed).
 
 
 Acceptance criteria:
@@ -899,6 +925,8 @@ Use this section to append timestamped implementation notes.
 - `2026-03-02 08:00` - P6-02 - Verified all payment frontend service methods are already provider-agnostic; no Stripe method references remain in src/api/paymentService.js or src/api/index.js; payout setup methods already present from P3-01; only remaining Stripe mention is legal copy in DisclaimerContent.jsx (not a code path) - Evidence: `src/api/paymentService.js`, `src/api/index.js`, full grep audit across src/**/*.{js,jsx} - Remaining risk: DisclaimerContent.jsx legal text still says "Stripe payout account" (content-only update).
 - `2026-03-02 08:05` - P6-03 - Verified Stripe UI components already fully replaced in P4-01; no @stripe imports, no Elements/CardElement/client_secret references in src/; both checkout modals use hosted redirect flow; payment return detection in FeudPublic confirmed - Evidence: grep audit across src/**/*.{js,jsx} for @stripe, loadStripe, Elements, CardElement, useStripe, useElements, client_secret, clientSecret - Remaining risk: none.
 - `2026-03-02 08:10` - P6-04 - Removed resolved_refund from AdminDisputes isResolved check; verified both admin actions (release_payout, release_to_platform) already call Centrobill-backed endpoints; AdminResolveToPlatform unchanged and correct; no refund references remain in admin UI - Evidence: `src/pages/Admin/AdminDisputes.jsx` - Remaining risk: resolved_refund enum value kept in feud_dispute schema for historical rows but unreachable from active code.
+- `2026-03-02 08:20` - P7-01 - Disabled Stripe webhook (42_stripe_webhook_POST.xs) with precondition stub; replaced stripe_account_id with Centrobill payout fields in auth/me output projection; updated api_group.xs comment; kept stripe_account_id in user schema for historical data; full audit confirmed zero active Stripe code paths remain in apis/, functions/, tasks/ - Evidence: `apis/payment/42_stripe_webhook_POST.xs`, `apis/authentication/3_auth_me_GET.xs`, `apis/payment/api_group.xs` - Remaining risk: stripe_account_id column retained in user table for historical rows (no write paths).
+- `2026-03-02 08:35` - P7-02 - Removed @stripe/react-stripe-js and @stripe/stripe-js from package.json; deleted 4 disabled stub files (42_stripe_webhook_POST.xs, 84_stripe_connect_onboarding_POST.xs, 85_stripe_connect_status_GET.xs, 258_admin_disputes_dispute_id_refund_players_POST.xs); updated DisclaimerContent.jsx legal text from Stripe to Centrobill; confirmed no .env Stripe keys in repo; full grep audit shows zero Stripe references in src/**/*.{js,jsx} - Evidence: `package.json`, `src/components/DisclaimerContent.jsx`, file deletion verification - Remaining risk: auto-generated swagger JSON still contains historical stripe_account_id field (not a code path).
 - `YYYY-MM-DD HH:MM` - Step ID - summary of changes - test evidence - remaining risk
 
 ## Decisions Log

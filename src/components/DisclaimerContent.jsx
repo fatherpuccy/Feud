@@ -11,7 +11,7 @@ export default function DisclaimerContent() {
       <ul className="mt-6 list-disc pl-6 space-y-4">
         <li className="text-sm text-neutral-700">FEUD maintains strict standards for acceptable content. Any listing that contains unlawful, abusive, hateful, sexually explicit, exploitative, or otherwise unethical material will be removed. Users who post such content may have their accounts suspended or permanently banned; enforcement actions will be taken in accordance with FEUD’s Terms of Service and applicable law.</li>
 
-        <li className="text-sm text-neutral-700">Gross revenues from each FEUD are held in escrow until the winner confirms receipt of the prize. After receipt is confirmed, the proceeds will be released to the FEUD creator’s configured Stripe payout account.</li>
+        <li className="text-sm text-neutral-700">Gross revenues from each FEUD are held in escrow until the winner confirms receipt of the prize. After receipt is confirmed, the proceeds will be released to the FEUD creator’s configured Centrobill payout account.</li>
 
         <li className="text-sm text-neutral-700">FEUD retains a 10% platform fee from the gross revenue of every FEUD; 90% of gross revenue is payable to the FEUD creator.</li>
 
