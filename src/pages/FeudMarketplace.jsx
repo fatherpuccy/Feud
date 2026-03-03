@@ -892,7 +892,7 @@ function Card({ item, now, compact = false, copy }) {
         whileInView={{ opacity: 1, scale: 1 }}
         viewport={{ once: true, margin: "-40px" }}
         transition={{ duration: 0.4, ease: "easeOut" }}
-        className="relative flex flex-col overflow-hidden rounded-2xl bg-white border border-neutral-200 shadow-sm transition-all duration-200 hover:border-neutral-300 hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-blue-500"
+        className="relative flex flex-col overflow-hidden rounded-2xl bg-white border border-neutral-200 shadow-sm transition-all duration-200 hover:border-neutral-300 hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-orange-500"
       >
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-50">
           {item.image ? (
@@ -924,7 +924,7 @@ function Card({ item, now, compact = false, copy }) {
 
         <div className="flex flex-1 flex-col p-4">
           <div className="mb-4">
-            <h3 className="line-clamp-2 text-[16px] font-medium leading-snug tracking-tight text-neutral-900 group-hover:text-blue-600 transition-colors duration-200">
+            <h3 className="line-clamp-2 text-[16px] font-medium leading-snug tracking-tight text-neutral-900 group-hover:text-orange-600 transition-colors duration-200">
               {item.title || text.untitledItem}
             </h3>
           </div>
@@ -1091,7 +1091,7 @@ function TrendingMiniCard({ item, rank, now, copy }) {
         whileInView={{ opacity: 1, scale: 1 }}
         viewport={{ once: true }}
         transition={{ duration: 0.3 }}
-        className="relative flex h-full items-center gap-4 rounded-2xl bg-white p-3 border border-neutral-200 shadow-sm transition-all duration-200 hover:border-neutral-300 hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-blue-500"
+        className="relative flex h-full items-center gap-4 rounded-2xl bg-white p-3 border border-neutral-200 shadow-sm transition-all duration-200 hover:border-neutral-300 hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-orange-500"
       >
         <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-neutral-50/50">
           {item.image ? (
@@ -1105,7 +1105,7 @@ function TrendingMiniCard({ item, rank, now, copy }) {
           </div>
         </div>
         <div className="flex flex-1 flex-col justify-center min-w-0 py-1 pr-2">
-          <h3 className="line-clamp-2 text-[14px] font-medium leading-snug tracking-tight text-neutral-900 group-hover:text-blue-600 transition-colors">
+          <h3 className="line-clamp-2 text-[14px] font-medium leading-snug tracking-tight text-neutral-900 group-hover:text-orange-600 transition-colors">
             {item.title || text.untitledItem}
           </h3>
           <div className="mt-2.5 flex items-center justify-between">
@@ -1727,68 +1727,63 @@ export default function FeudMarketplace() {
   );
 
   return (
-    <div className="relative h-screen overflow-hidden text-neutral-900 selection:bg-blue-500 selection:text-white font-sans antialiased">
-      <div className="pointer-events-none fixed inset-0 z-0 bg-gradient-to-b from-[#1C76DF] via-[#328CF1] to-[#76BEFA]">
-        <div className="absolute top-[10%] left-[20%] w-[30%] h-[20%] bg-white/20 blur-[100px] rounded-full mix-blend-screen" />
-        <div className="absolute top-[30%] right-[10%] w-[40%] h-[25%] bg-white/20 blur-[120px] rounded-full mix-blend-screen" />
-      </div>
-      <div className="relative z-10 flex h-screen flex-col mx-auto w-full max-w-[1500px] px-2 sm:px-4 lg:px-6 pb-6 pt-4">
-        <header className="shrink-0 z-50 w-full mb-4">
-          <div
-            className="relative grid h-16 w-full grid-cols-[auto,1fr] items-center gap-3 md:grid-cols-[auto,1fr,auto] md:gap-4"
-            ref={mobileHeaderLayoutRef}
-          >
-            <div className="flex items-center gap-4 pl-2" ref={mobileLogoRef}>
-              <Link to="/">
-                <img src="/feud-logo.png" alt="FEUD" className="h-12 w-auto opacity-100 transition-opacity hover:opacity-80" style={{ filter: "brightness(0) invert(1)" }} />
-              </Link>
-            </div>
-            <div className="hidden justify-center md:flex">
-              <div className="flex w-full max-w-[980px] items-center gap-3">
-                <div className="relative min-w-0 flex-1">
-                  <Search className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" />
-                  <input
-                    type="search"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        runSearch();
-                      }
-                    }}
-                    placeholder={t("searchPlaceholder")}
-                    className="w-full rounded-full bg-white/90 py-3 pl-14 pr-6 text-base text-neutral-900 shadow-sm focus:border-orange-500 focus:outline-none"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={runSearch}
-                  className="inline-flex shrink-0 items-center justify-center rounded-full bg-orange-500 border border-transparent px-4 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-white transition hover:bg-orange-600 sm:px-6"
-                >
-                  {t("searchButton")}
-                </button>
-                <div className="hidden md:block">
-                  <div className="relative h-11 w-[150px] overflow-hidden">
-                    <AnimatePresence mode="wait" initial={false}>
-                      <motion.div
-                        key={headerWordIndex}
-                        initial={{ y: 18, opacity: 0 }}
-                        animate={{ y: 0, opacity: 1 }}
-                        exit={{ y: -18, opacity: 0 }}
-                        transition={{ duration: 0.45, ease: "easeInOut" }}
-                        className="absolute inset-0 flex items-center justify-center text-xs font-bold uppercase tracking-[0.18em] text-white"
-                      >
-                        {headerWords[headerWordIndex]}
-                      </motion.div>
-                    </AnimatePresence>
-                  </div>
+    <div className="relative min-h-screen bg-white text-neutral-900 selection:bg-neutral-900 selection:text-white font-sans antialiased flex flex-col">
+      <header className="sticky top-0 z-50 w-full bg-white/90 backdrop-blur-md border-b border-neutral-100">
+        <div
+          className="relative grid h-16 w-full grid-cols-[auto,1fr] items-center gap-3 px-4 sm:px-6 lg:px-8 md:grid-cols-[auto,1fr,auto] md:gap-4 max-w-[1440px] mx-auto"
+          ref={mobileHeaderLayoutRef}
+        >
+          <div className="flex items-center gap-4" ref={mobileLogoRef}>
+            <Link to="/">
+              <img src="/feud-logo.png" alt="FEUD" className="h-9 w-auto opacity-90 transition-opacity hover:opacity-100" style={{ filter: "invert(1)" }} />
+            </Link>
+          </div>
+          <div className="hidden justify-center md:flex">
+            <div className="flex w-full max-w-[720px] items-center gap-3">
+              <div className="relative min-w-0 flex-1">
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      runSearch();
+                    }
+                  }}
+                  placeholder={t("searchPlaceholder")}
+                  className="w-full rounded-md bg-neutral-50 border border-neutral-200 py-2.5 pl-11 pr-4 text-sm text-neutral-900 transition-colors focus:border-neutral-900 focus:bg-white focus:outline-none"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={runSearch}
+                className="inline-flex shrink-0 items-center justify-center rounded-md bg-neutral-900 px-5 py-2.5 text-xs font-medium tracking-wide text-white transition-colors hover:bg-neutral-800"
+              >
+                {t("searchButton")}
+              </button>
+              <div className="hidden md:block">
+                <div className="relative h-10 w-[120px] overflow-hidden ml-2">
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={headerWordIndex}
+                      initial={{ y: 15, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      exit={{ y: -15, opacity: 0 }}
+                      transition={{ duration: 0.4, ease: "easeOut" }}
+                      className="absolute inset-0 flex items-center justify-start text-[11px] font-medium tracking-widest text-neutral-500 uppercase"
+                    >
+                      {headerWords[headerWordIndex]}
+                    </motion.div>
+                  </AnimatePresence>
                 </div>
               </div>
             </div>
-            <div className="invisible hidden items-center md:flex pr-2">
-              <img src="/feud-logo.png" alt="" className="h-12 w-auto" />
-            </div>
+          </div>
+          <div className="invisible hidden items-center md:flex pr-2">
+            <div className="h-9 w-16" />
+          </div>
             <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 md:hidden" ref={mobileHeaderSearchRef}>
               <button
                 type="button"
@@ -2056,22 +2051,21 @@ export default function FeudMarketplace() {
           </div>
         </header>
 
-        <div className="flex-1 flex flex-col bg-[#F9FAFB] rounded-3xl shadow-2xl shadow-blue-900/20 ring-1 ring-white/30 relative overflow-hidden">
-          <div className="h-full overflow-y-auto no-scrollbar w-full relative">
-
-        {/* Small banner under nav bar */}
-        <div className="w-full bg-blue-50/50 backdrop-blur-xl border-b border-blue-100/50 py-2 overflow-hidden relative min-h-[40px] flex items-center justify-center" style={{ display: isSearchMode ? 'none' : undefined }}>
+        <main className="flex-1 flex flex-col relative w-full pt-4">
+          <div>
+            {/* Small banner under nav bar */}
+        <div className="w-full bg-neutral-900 border-b border-black py-2.5 overflow-hidden relative flex items-center justify-center mb-6" style={{ display: isSearchMode ? 'none' : undefined }}>
           <AnimatePresence mode="wait">
             <motion.div
               key={`announcement-${announcementIndex}`}
-              initial={{ opacity: 0, y: 15 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.5, ease: "easeInOut" }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.4, ease: "easeInOut" }}
               className="absolute inset-0 flex items-center justify-center gap-2 z-10"
             >
-              <p className="text-[11px] font-bold uppercase tracking-widest text-neutral-600 text-center">
-                {ANNOUNCEMENTS[announcementIndex].prefix} <span className="text-blue-600 font-extrabold mx-1">{ANNOUNCEMENTS[announcementIndex].highlight}</span> {ANNOUNCEMENTS[announcementIndex].suffix}
+              <p className="text-[11px] font-medium tracking-wide text-neutral-300 text-center uppercase">
+                {ANNOUNCEMENTS[announcementIndex].prefix} <span className="text-white font-semibold mx-1">{ANNOUNCEMENTS[announcementIndex].highlight}</span> {ANNOUNCEMENTS[announcementIndex].suffix}
               </p>
             </motion.div>
           </AnimatePresence>
@@ -2079,9 +2073,9 @@ export default function FeudMarketplace() {
 
         {/* Section nav strip */}
         {!isSearchMode && (
-          <div className="sticky top-0 z-40 w-full border-b border-neutral-200 bg-white/95 backdrop-blur-xl shadow-sm">
-            <div className="mx-auto w-full max-w-[1440px] overflow-x-auto no-scrollbar">
-              <div className="flex items-center justify-center gap-1 px-4 sm:px-6 lg:px-8 py-2">
+          <div className="sticky top-[64px] z-40 w-full mb-8">
+            <div className="mx-auto w-full max-w-[1440px] overflow-x-auto no-scrollbar pb-2">
+              <div className="flex items-center justify-center gap-4 px-4 sm:px-6 lg:px-8 py-2 border-b border-neutral-200">
                 {[
                   { id: "section-ending-soon",    label: t("sectionEndingSoon"),        key: "ending_soon" },
                   { id: "section-newly-created",  label: t("sectionNewlyCreated"),      key: "newly_created" },
@@ -2095,16 +2089,12 @@ export default function FeudMarketplace() {
                     type="button"
                     onClick={(e) => {
                       e.preventDefault();
-                      const parent = document.querySelector('.overflow-y-auto.no-scrollbar');
                       const el = document.getElementById(id);
-                      if (el && parent) {
-                        const top = el.offsetTop - 56;
-                        parent.scrollTo({ top, behavior: 'smooth' });
-                      } else if (el) {
+                      if (el) {
                         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
                       }
                     }}
-                    className="shrink-0 rounded-full px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.13em] text-neutral-600 transition-colors hover:bg-blue-50 hover:text-blue-600 whitespace-nowrap"
+                    className="shrink-0 pb-2 text-[11px] font-medium uppercase tracking-widest text-neutral-500 transition-colors hover:text-neutral-900 whitespace-nowrap"
                   >
                     {label}
                   </button>
@@ -2114,171 +2104,174 @@ export default function FeudMarketplace() {
           </div>
         )}
 
-        <main className="w-full flex-1">
-          {isSearchMode ? (
-            <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
-              <nav className="mb-4 flex items-center gap-1.5 text-sm text-neutral-500">
-                <button type="button" onClick={clear} className="hover:text-orange-500 transition-colors">Home</button>
-                <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-                {debouncedSearch ? (
-                  <><span>Search</span><ChevronRight className="h-3.5 w-3.5 shrink-0 mx-0.5" /><span className="truncate font-medium text-neutral-900 max-w-[280px]">&ldquo;{debouncedSearch}&rdquo;</span></>
-                ) : (
-                  <span className="font-medium text-neutral-900">Browse</span>
-                )}
-              </nav>
-              <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <h1 className="text-3xl font-bold tracking-tight text-neutral-900">
-                    {debouncedSearch ? <>Results for <span className="text-orange-500">&ldquo;{debouncedSearch}&rdquo;</span></> : "All Listings"}
-                  </h1>
-                  <p className="mt-1.5 text-sm text-neutral-500">
-                    {loading ? "Searching…" : `${pagination.total.toLocaleString()} listing${pagination.total !== 1 ? "s" : ""} found`}
-                  </p>
-                </div>
-                <button type="button" onClick={clear} className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-600 transition-all hover:bg-neutral-200 hover:text-orange-500">
-                  <X className="h-3.5 w-3.5" /> Clear search
-                </button>
-              </div>
-              <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
-                <aside className="hidden lg:block">
-                  <div className="sticky top-24">{renderFilters()}</div>
-                </aside>
-                <div className="space-y-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/80 p-4 shadow-sm backdrop-blur-sm">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button type="button" onClick={() => setMobileFiltersOpen(true)} className="inline-flex items-center gap-2 rounded-full border-none bg-white px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-neutral-700 lg:hidden"><SlidersHorizontal className="h-3.5 w-3.5" />{t("filters")}</button>
-                      {Object.entries(filters).filter(([, v]) => v !== "").map(([k, v]) => (
-                        <span key={k} className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-medium text-orange-700">
-                          {v}<button type="button" onClick={() => setFilter(k, "")} className="ml-0.5 rounded-full hover:bg-orange-100 p-0.5"><X className="h-3 w-3" /></button>
-                        </span>
-                      ))}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] uppercase tracking-widest text-neutral-500">{t("sort")}</span>
-                      <select value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }} className="rounded-xl shadow-sm bg-white/70 px-3 py-2 text-sm text-neutral-900">{SORTS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}</select>
-                    </div>
-                  </div>
-                  {error && !loading && <ErrorAlert error={error} />}
-                  {loading ? (
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                      {Array.from({ length: 12 }).map((_, i) => (
-                        <div key={`sk-${i}`} className="overflow-hidden rounded-2xl bg-white/80 shadow-sm">
-                          <div className="aspect-[4/3] animate-pulse bg-neutral-200" />
-                          <div className="space-y-3 p-4"><div className="h-4 w-2/5 animate-pulse rounded bg-neutral-200" /><div className="h-5 w-4/5 animate-pulse rounded bg-neutral-200" /><div className="h-20 animate-pulse rounded bg-neutral-200" /></div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : items.length === 0 ? (
-                    <div className="rounded-2xl bg-white/80 px-6 py-24 text-center shadow-sm backdrop-blur-sm">
-                      <Search className="mx-auto mb-4 h-10 w-10 text-neutral-300" />
-                      <div className="text-xl font-light text-neutral-900">{t("noFeudsMatch")}</div>
-                      <p className="mx-auto mt-2 max-w-xl text-sm text-neutral-600">{t("noFeudsHint")}</p>
-                      <button type="button" onClick={clear} className="mt-6 inline-flex items-center gap-1.5 rounded-full bg-orange-500 px-6 py-2.5 text-sm font-bold uppercase tracking-widest text-white hover:bg-orange-600 transition-colors">Back to marketplace</button>
-                    </div>
+          <div className="w-full flex-1">
+            {isSearchMode ? (
+              <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
+                <nav className="mb-4 flex items-center gap-1.5 text-sm text-neutral-500">
+                  <button type="button" onClick={clear} className="hover:text-orange-500 transition-colors">Home</button>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                  {debouncedSearch ? (
+                    <><span>Search</span><ChevronRight className="h-3.5 w-3.5 shrink-0 mx-0.5" /><span className="truncate font-medium text-neutral-900 max-w-[280px]">&ldquo;{debouncedSearch}&rdquo;</span></>
                   ) : (
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                      {items.map((i) => <Card key={i.id} item={i} now={now} copy={cardCopy} />)}
-                    </div>
+                    <span className="font-medium text-neutral-900">Browse</span>
                   )}
-                  {pagination.total > pagination.page_size && (
-                    <div className="flex items-center justify-between rounded-2xl bg-white/80 px-4 py-3 shadow-sm backdrop-blur-sm">
-                      <button type="button" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="inline-flex items-center gap-2 rounded-full border-none bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-neutral-700 disabled:opacity-50"><ChevronLeft className="h-3.5 w-3.5" />{t("prev")}</button>
-                      <div className="text-xs font-bold uppercase tracking-widest text-neutral-600">{t("pageOf", { page, total: totalPages })}</div>
-                      <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className="inline-flex items-center gap-2 rounded-full border-none bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-neutral-700 disabled:opacity-50">{t("next")}<ChevronRight className="h-3.5 w-3.5" /></button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          ) : (<>
-            <section className="w-full px-4 sm:px-6 lg:px-8 max-w-[1440px] mx-auto">
-
-              <div className="mt-8 rounded-[2rem] bg-white/70 p-5 shadow-sm backdrop-blur-xl sm:p-6">
-                <div className="flex flex-wrap items-start justify-between gap-3">
+                </nav>
+                <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
                   <div>
-                    <h2 className="text-xl font-medium text-neutral-900">{t("trendingWeekTitle")}</h2>
-                    <p className="mt-1 text-sm text-neutral-600">{t("trendingWeekSubtitle")}</p>
+                    <h1 className="text-3xl font-bold tracking-tight text-neutral-900">
+                      {debouncedSearch ? <>Results for <span className="text-orange-500">&ldquo;{debouncedSearch}&rdquo;</span></> : "All Listings"}
+                    </h1>
+                    <p className="mt-1.5 text-sm text-neutral-500">
+                      {loading ? "Searching…" : `${pagination.total.toLocaleString()} listing${pagination.total !== 1 ? "s" : ""} found`}
+                    </p>
                   </div>
-                  <div className="rounded-full border-none bg-white/90 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-neutral-700">
-                    {t("trendingWeekTracked", { count: trendingFeuds.length })}
-                  </div>
+                  <button type="button" onClick={clear} className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-600 transition-all hover:bg-neutral-200 hover:text-orange-500">
+                    <X className="h-3.5 w-3.5" /> Clear search
+                  </button>
                 </div>
-                {trendingSlides.length === 0 ? (
-                  <div className="mt-5 rounded-2xl shadow-sm bg-white/80 px-4 py-8 text-center text-sm text-neutral-600">
-                    {t("trendingWeekEmpty")}
-                  </div>
-                ) : (
-                  <div className="mt-5 space-y-3">
-                    <AnimatePresence mode="wait" initial={false}>
-                      <motion.div
-                        key={`trending-slide-${trendingSlideIndex}`}
-                        initial={{ opacity: 0, x: 24 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -24 }}
-                        transition={{ duration: 0.45, ease: "easeInOut" }}
-                        className="grid gap-3 md:grid-cols-3"
-                      >
-                        {activeTrendingSlide.map((item, slot) => (
-                          <TrendingMiniCard
-                            key={`trend-slide-${trendingSlideIndex}-${slot}-${item.id}`}
-                            item={item}
-                            rank={trendingRankById.get(item.id) || (slot + 1)}
-                            now={now}
-                            copy={cardCopy}
-                          />
+                <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
+                  <aside className="hidden lg:block">
+                    <div className="sticky top-24">{renderFilters()}</div>
+                  </aside>
+                  <div className="space-y-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/80 p-4 shadow-sm backdrop-blur-sm">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button type="button" onClick={() => setMobileFiltersOpen(true)} className="inline-flex items-center gap-2 rounded-full border-none bg-white px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-neutral-700 lg:hidden"><SlidersHorizontal className="h-3.5 w-3.5" />{t("filters")}</button>
+                        {Object.entries(filters).filter(([, v]) => v !== "").map(([k, v]) => (
+                          <span key={k} className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-medium text-orange-700">
+                            {v}<button type="button" onClick={() => setFilter(k, "")} className="ml-0.5 rounded-full hover:bg-orange-100 p-0.5"><X className="h-3 w-3" /></button>
+                          </span>
                         ))}
-                      </motion.div>
-                    </AnimatePresence>
-                    {trendingSlides.length > 1 && (
-                      <div className="flex items-center justify-center gap-1.5 pt-1">
-                        {trendingSlides.map((_, idx) => (
-                          <button
-                            key={`trend-dot-${idx}`}
-                            type="button"
-                            onClick={() => setTrendingSlideIndex(idx)}
-                            className="group flex items-center justify-center focus:outline-none"
-                            aria-label={`Go to trending slide ${idx + 1}`}
-                          >
-                            <span className={`block h-1.5 rounded-full transition-all ${idx === trendingSlideIndex ? "w-6 bg-orange-500" : "w-2 bg-neutral-300 group-hover:bg-neutral-500"}`} />
-                          </button>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] uppercase tracking-widest text-neutral-500">{t("sort")}</span>
+                        <select value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }} className="rounded-xl shadow-sm bg-white/70 px-3 py-2 text-sm text-neutral-900">{SORTS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}</select>
+                      </div>
+                    </div>
+                    {error && !loading && <ErrorAlert error={error} />}
+                    {loading ? (
+                      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                        {Array.from({ length: 12 }).map((_, i) => (
+                          <div key={`sk-${i}`} className="overflow-hidden rounded-2xl bg-white/80 shadow-sm">
+                            <div className="aspect-[4/3] animate-pulse bg-neutral-200" />
+                            <div className="space-y-3 p-4"><div className="h-4 w-2/5 animate-pulse rounded bg-neutral-200" /><div className="h-5 w-4/5 animate-pulse rounded bg-neutral-200" /><div className="h-20 animate-pulse rounded bg-neutral-200" /></div>
+                          </div>
                         ))}
+                      </div>
+                    ) : items.length === 0 ? (
+                      <div className="rounded-2xl bg-white/80 px-6 py-24 text-center shadow-sm backdrop-blur-sm">
+                        <Search className="mx-auto mb-4 h-10 w-10 text-neutral-300" />
+                        <div className="text-xl font-light text-neutral-900">{t("noFeudsMatch")}</div>
+                        <p className="mx-auto mt-2 max-w-xl text-sm text-neutral-600">{t("noFeudsHint")}</p>
+                        <button type="button" onClick={clear} className="mt-6 inline-flex items-center gap-1.5 rounded-full bg-orange-500 px-6 py-2.5 text-sm font-bold uppercase tracking-widest text-white hover:bg-orange-600 transition-colors">Back to marketplace</button>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                        {items.map((i) => <Card key={i.id} item={i} now={now} copy={cardCopy} />)}
+                      </div>
+                    )}
+                    {pagination.total > pagination.page_size && (
+                      <div className="flex items-center justify-between rounded-2xl bg-white/80 px-4 py-3 shadow-sm backdrop-blur-sm">
+                        <button type="button" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="inline-flex items-center gap-2 rounded-full border-none bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-neutral-700 disabled:opacity-50"><ChevronLeft className="h-3.5 w-3.5" />{t("prev")}</button>
+                        <div className="text-xs font-bold uppercase tracking-widest text-neutral-600">{t("pageOf", { page, total: totalPages })}</div>
+                        <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className="inline-flex items-center gap-2 rounded-full border-none bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-neutral-700 disabled:opacity-50">{t("next")}<ChevronRight className="h-3.5 w-3.5" /></button>
                       </div>
                     )}
                   </div>
-                )}
-              </div>
-              {personalCards.length > 0 && (
-                <div className="mt-8 rounded-3xl bg-white/70 p-5 shadow-sm backdrop-blur-xl">
-                  <div className="mb-4 text-xs font-bold uppercase tracking-widest text-neutral-600">{t("snapshotTitle")}</div>
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    {personalCards.map((c) => (
-                      <div key={c.key} className="rounded-2xl bg-white/80 px-4 py-3 shadow-md">
-                        <div className="text-[10px] uppercase tracking-widest text-neutral-500">{c.label}</div>
-                        <div className="mt-1 text-xl font-medium text-neutral-900">{c.value}</div>
-                      </div>
-                    ))}
-                  </div>
                 </div>
-              )}
-            </section>
-
-            <section className="w-full space-y-12 px-4 pb-12 sm:px-6 lg:px-8 max-w-[1440px] mx-auto mt-6">
-              {sectionsLoading ? <div className="rounded-2xl bg-white/80 p-8 text-center text-sm uppercase tracking-widest text-neutral-500 shadow-sm">{t("loadingSections")}</div> : <>
-                <SectionRow id="section-ending-soon"    title={t("sectionEndingSoon")}        items={sections.ending_soon}              now={now} copy={cardCopy} />
-                <SectionRow id="section-newly-created"  title={t("sectionNewlyCreated")}      items={sections.newly_created}            now={now} copy={cardCopy} />
-                <SectionRow id="section-competitive"    title={t("sectionMostCompetitive")}   items={sections.most_competitive}         now={now} copy={cardCopy} />
-                <SectionRow id="section-high-value"     title={t("sectionHighValueItems")}    items={sections.high_value}               now={now} copy={cardCopy} />
-                <SectionRow id="section-low-cost"       title={t("sectionLowBuyAttemptCost")} items={sections.low_buy_attempt_cost}     now={now} copy={cardCopy} />
-                <SectionRow id="section-ships-country"  title={t("sectionShipsFromCountry")} items={sections.ships_from_user_country} now={now} copy={cardCopy} /></>}
-            </section>
-          </>)}
-        </main>
+              </div>
+            ) : (
+              <>
+              <section className="w-full px-4 sm:px-6 lg:px-8 max-w-[1440px] mx-auto">
+  
+                <div className="mt-8 rounded-[2rem] bg-white/70 p-5 shadow-sm backdrop-blur-xl sm:p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h2 className="text-xl font-medium text-neutral-900">{t("trendingWeekTitle")}</h2>
+                      <p className="mt-1 text-sm text-neutral-600">{t("trendingWeekSubtitle")}</p>
+                    </div>
+                    <div className="rounded-full border-none bg-white/90 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-neutral-700">
+                      {t("trendingWeekTracked", { count: trendingFeuds.length })}
+                    </div>
+                  </div>
+                  {trendingSlides.length === 0 ? (
+                    <div className="mt-5 rounded-2xl shadow-sm bg-white/80 px-4 py-8 text-center text-sm text-neutral-600">
+                      {t("trendingWeekEmpty")}
+                    </div>
+                  ) : (
+                    <div className="mt-5 space-y-3">
+                      <AnimatePresence mode="wait" initial={false}>
+                        <motion.div
+                          key={`trending-slide-${trendingSlideIndex}`}
+                          initial={{ opacity: 0, x: 24 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          exit={{ opacity: 0, x: -24 }}
+                          transition={{ duration: 0.45, ease: "easeInOut" }}
+                          className="grid gap-3 md:grid-cols-3"
+                        >
+                          {activeTrendingSlide.map((item, slot) => (
+                            <TrendingMiniCard
+                              key={`trend-slide-${trendingSlideIndex}-${slot}-${item.id}`}
+                              item={item}
+                              rank={trendingRankById.get(item.id) || (slot + 1)}
+                              now={now}
+                              copy={cardCopy}
+                            />
+                          ))}
+                        </motion.div>
+                      </AnimatePresence>
+                      {trendingSlides.length > 1 && (
+                        <div className="flex items-center justify-center gap-1.5 pt-1">
+                          {trendingSlides.map((_, idx) => (
+                            <button
+                              key={`trend-dot-${idx}`}
+                              type="button"
+                              onClick={() => setTrendingSlideIndex(idx)}
+                              className="group flex items-center justify-center focus:outline-none"
+                              aria-label={`Go to trending slide ${idx + 1}`}
+                            >
+                              <span className={`block h-1.5 rounded-full transition-all ${idx === trendingSlideIndex ? "w-6 bg-orange-500" : "w-2 bg-neutral-300 group-hover:bg-neutral-500"}`} />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+                {personalCards.length > 0 && (
+                  <div className="mt-8 rounded-3xl bg-white/70 p-5 shadow-sm backdrop-blur-xl">
+                    <div className="mb-4 text-xs font-bold uppercase tracking-widest text-neutral-600">{t("snapshotTitle")}</div>
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      {personalCards.map((c) => (
+                        <div key={c.key} className="rounded-2xl bg-white/80 px-4 py-3 shadow-md">
+                          <div className="text-[10px] uppercase tracking-widest text-neutral-500">{c.label}</div>
+                          <div className="mt-1 text-xl font-medium text-neutral-900">{c.value}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+  
+              <section className="w-full space-y-12 px-4 pb-12 sm:px-6 lg:px-8 max-w-[1440px] mx-auto mt-6">
+                {sectionsLoading ? <div className="rounded-2xl bg-white/80 p-8 text-center text-sm uppercase tracking-widest text-neutral-500 shadow-sm">{t("loadingSections")}</div> : <>
+                  <SectionRow id="section-ending-soon"    title={t("sectionEndingSoon")}        items={sections.ending_soon}              now={now} copy={cardCopy} />
+                  <SectionRow id="section-newly-created"  title={t("sectionNewlyCreated")}      items={sections.newly_created}            now={now} copy={cardCopy} />
+                  <SectionRow id="section-competitive"    title={t("sectionMostCompetitive")}   items={sections.most_competitive}         now={now} copy={cardCopy} />
+                  <SectionRow id="section-high-value"     title={t("sectionHighValueItems")}    items={sections.high_value}               now={now} copy={cardCopy} />
+                  <SectionRow id="section-low-cost"       title={t("sectionLowBuyAttemptCost")} items={sections.low_buy_attempt_cost}     now={now} copy={cardCopy} />
+                  <SectionRow id="section-ships-country"  title={t("sectionShipsFromCountry")} items={sections.ships_from_user_country} now={now} copy={cardCopy} />
+                </>
+                }
+              </section>
+            </>
+            )}
           </div>
-        </div>
+  
+          <AnimatePresence>{mobileFiltersOpen && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm lg:hidden" onClick={() => setMobileFiltersOpen(false)}><motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", stiffness: 280, damping: 28 }} className="absolute right-0 top-0 h-full w-[92%] max-w-sm overflow-y-auto border-l border-black/10 bg-[#f7f8fa] p-4" onClick={(e) => e.stopPropagation()}>{renderFilters(() => setMobileFiltersOpen(false))}</motion.div></motion.div>}</AnimatePresence>
+          <AnimatePresence>{activity && <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} className="fixed bottom-5 right-5 z-[95] max-w-sm rounded-2xl bg-white/95 px-4 py-3 shadow-sm backdrop-blur-sm"><div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-neutral-700"><Sparkles className="h-3.5 w-3.5 text-emerald-600" />{t("newBestTime")}</div><div className="mt-1 text-sm text-neutral-800">{activity}</div></motion.div>}</AnimatePresence>
+          </div>
+        </main>
       </div>
-
-      <AnimatePresence>{mobileFiltersOpen && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm lg:hidden" onClick={() => setMobileFiltersOpen(false)}><motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", stiffness: 280, damping: 28 }} className="absolute right-0 top-0 h-full w-[92%] max-w-sm overflow-y-auto border-l border-black/10 bg-[#f7f8fa] p-4" onClick={(e) => e.stopPropagation()}>{renderFilters(() => setMobileFiltersOpen(false))}</motion.div></motion.div>}</AnimatePresence>
-      <AnimatePresence>{activity && <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} className="fixed bottom-5 right-5 z-[95] max-w-sm rounded-2xl bg-white/95 px-4 py-3 shadow-sm backdrop-blur-sm"><div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-neutral-700"><Sparkles className="h-3.5 w-3.5 text-emerald-600" />{t("newBestTime")}</div><div className="mt-1 text-sm text-neutral-800">{activity}</div></motion.div>}</AnimatePresence>
-    </div>
   );
 }
