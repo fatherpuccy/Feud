@@ -2347,16 +2347,40 @@ export default function FeudPublic() {
               
               <div className="grid gap-3">
                  {gameResult.isTestRun && (
-                   <button
-                     onClick={() => {
-                       setShowGameResult(false);
-                       setGameKey((k) => k + 1);
-                     }}
-                     className="w-full py-3 sm:py-4 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-2"
-                   >
-                     <RotateCcw className="w-3.5 h-3.5" />
-                     Restart Free Trial
-                   </button>
+                   <>
+                     {attemptsAvailable > 0 && (
+                       <button
+                         onClick={() => {
+                           setShowGameResult(false);
+                           handlePlayNowClick();
+                         }}
+                         className="w-full py-3 sm:py-4 bg-gradient-to-r from-amber-300 via-orange-400 to-red-500 text-black text-xs font-extrabold uppercase tracking-[0.18em] hover:brightness-105 transition-all flex items-center justify-center gap-2"
+                       >
+                         Start Attempt ({attemptsAvailable})
+                       </button>
+                     )}
+                     <button
+                       onClick={() => {
+                         setShowGameResult(false);
+                         setCheckoutOpen(true);
+                       }}
+                       className="w-full py-3 sm:py-4 border border-white/20 bg-white/5 text-white text-xs font-bold uppercase tracking-widest hover:bg-white/10 transition-colors flex items-center justify-center gap-2"
+                     >
+                       Buy Attempt — record your score
+                     </button>
+                     <button
+                       onClick={() => {
+                         setShowGameResult(false);
+                         setIsTestPlay(true);
+                         setPlayVisible(true);
+                         setGameKey((k) => k + 1);
+                       }}
+                       className="w-full py-3 sm:py-4 bg-white/5 text-white/60 text-xs font-bold uppercase tracking-widest hover:bg-white/10 hover:text-white transition-colors flex items-center justify-center gap-2"
+                     >
+                       <RotateCcw className="w-3.5 h-3.5" />
+                       Restart Free Trial
+                     </button>
+                   </>
                  )}
                  <button 
                     onClick={() => {

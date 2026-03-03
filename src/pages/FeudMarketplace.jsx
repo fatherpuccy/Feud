@@ -886,23 +886,86 @@ function Card({ item, now, compact = false, copy }) {
   const s = stateOf(item.status, item.endTime, now);
   const endingSoon = s === "live" && left(item.endTime, item.status, now) <= 3600000 && left(item.endTime, item.status, now) > 0;
   return (
-    <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} className="group block">
-      <article className="overflow-hidden rounded-2xl bg-white/80 shadow-sm backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-md hover:bg-white/95">
-        <div className="relative aspect-[4/3] border-b border-black/5 bg-black/[0.03] backdrop-blur-sm">
-          {item.image ? <img src={item.image} alt={item.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" /> : <div className="flex h-full items-center justify-center text-xs uppercase tracking-widest text-neutral-500">{text.noImage}</div>}
-          <div className="absolute left-3 top-3 flex items-center gap-2">
-            <span className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-white ${s === "live" ? "bg-emerald-500/90" : s === "cancelled" ? "bg-red-700/90" : "bg-neutral-700/90"}`}>{s === "live" ? text.statusLive : s === "cancelled" ? text.statusCancelled : text.statusEnded}</span>
-            {item.hot && <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/90 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-white"><Flame className="h-3 w-3" />{text.hot}</span>}
-            {endingSoon && <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/95 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-neutral-900"><Clock3 className="h-3 w-3" />{text.sectionEndingSoon}</span>}
+    <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} className="group block focus:outline-none">
+      <motion.article
+        initial={{ opacity: 0, scale: 0.98 }}
+        whileInView={{ opacity: 1, scale: 1 }}
+        viewport={{ once: true, margin: "-40px" }}
+        transition={{ duration: 0.4, ease: "easeOut" }}
+        className="relative flex flex-col overflow-hidden rounded-2xl bg-white border border-neutral-200 shadow-sm transition-all duration-200 hover:border-neutral-300 hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-blue-500"
+      >
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-50">
+          {item.image ? (
+            <img src={item.image} alt={item.title} className="absolute inset-0 h-full w-full object-cover" />
+          ) : (
+            <div className="flex h-full items-center justify-center text-[10px] font-bold uppercase tracking-widest text-neutral-400">{text.noImage}</div>
+          )}
+
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-black/10 opacity-50" />
+
+          <div className="absolute left-3 top-3 flex flex-wrap items-center gap-2 pr-3">
+            <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest backdrop-blur-md border shadow-sm ${s === "live" ? "bg-emerald-500/90 text-white border-emerald-400/30" : s === "cancelled" ? "bg-red-500/90 text-white border-red-400/30" : "bg-black/60 text-white border-white/10"}`}>
+              {s === "live" ? text.statusLive : s === "cancelled" ? text.statusCancelled : text.statusEnded}
+            </span>
+            {item.hot && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-white backdrop-blur-md border border-orange-400/30 shadow-sm">
+                <Flame className="h-3 w-3" />
+                {text.hot}
+              </span>
+            )}
+            {endingSoon && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-black backdrop-blur-md border border-amber-300/30 shadow-sm">
+                <Clock3 className="h-3 w-3" />
+                {text.sectionEndingSoon}
+              </span>
+            )}
           </div>
-          <div className="absolute bottom-3 right-3 rounded-full border-none bg-white/90 px-4 py-1.5 text-xs font-bold tracking-widest text-neutral-900">{clock(item.endTime, item.status, now, text.statusEnded)}</div>
         </div>
-        <div className="space-y-3 p-4">
-          <h3 className="line-clamp-2 text-lg font-medium leading-tight text-neutral-900">{item.title || text.untitledItem}</h3>
-          <div className="grid grid-cols-2 gap-2 text-xs"><div className="rounded-2xl shadow-sm bg-white/70 px-3 py-2"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.buyAttempt}</div><div className="mt-1 font-semibold text-neutral-900">{formatMoney(item.buy, item.currency)}</div></div><div className="rounded-2xl shadow-sm bg-white/70 px-3 py-2"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.bestCompletionTime}</div><div className="mt-1 font-semibold text-neutral-900">{bestTime(item.best)}</div></div></div>
-          <div className="rounded-xl bg-black/[0.03] p-3"><div className="flex items-center justify-between"><div className="flex items-center gap-2 min-w-0">{item.sellerAvatar ? <img src={item.sellerAvatar} alt={item.seller} className="h-6 w-6 rounded-full object-cover border-none shrink-0" /> : <div className="h-6 w-6 rounded-full bg-neutral-200 border-none flex items-center justify-center shrink-0 text-[10px] font-bold text-neutral-500">{(item.seller || text.sellerFallback).charAt(0).toUpperCase()}</div>}<span className="text-sm font-medium text-neutral-900 truncate">@{item.seller || text.sellerFallback}</span></div>{item.verified && <div className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-emerald-700 shrink-0"><ShieldCheck className="h-3.5 w-3.5" />{text.verifiedSeller}</div>}</div><div className="mt-2 flex items-center justify-between text-[11px] uppercase tracking-widest text-neutral-600"><span className="inline-flex items-center gap-1"><Globe2 className="h-3.5 w-3.5" />{text.shipsFrom} {item.ships || text.notAvailable}</span><span>{item.condition || text.conditionNA}</span></div><div className="mt-2 text-[10px] uppercase tracking-widest text-neutral-500">{text.shippingNote}</div></div>
+
+        <div className="flex flex-1 flex-col p-4">
+          <div className="mb-4">
+            <h3 className="line-clamp-2 text-[16px] font-medium leading-snug tracking-tight text-neutral-900 group-hover:text-blue-600 transition-colors duration-200">
+              {item.title || text.untitledItem}
+            </h3>
+          </div>
+
+          <div className="mt-auto space-y-4">
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-xl border border-neutral-100 bg-neutral-50/50 px-3 py-2">
+                <div className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500">{text.buyAttempt}</div>
+                <div className="mt-0.5 text-[15px] font-semibold tracking-tight text-neutral-900">{formatMoney(item.buy, item.currency)}</div>
+              </div>
+              <div className="rounded-xl border border-neutral-100 bg-neutral-50/50 px-3 py-2">
+                <div className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500 flex items-center gap-1">
+                  <Clock3 className="h-2.5 w-2.5" /> Best Time
+                </div>
+                <div className="mt-0.5 text-[15px] font-semibold tracking-tight text-neutral-900">{bestTime(item.best)}</div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between border-t border-neutral-100 pt-3 mt-1">
+              <div className="flex items-center gap-2 pr-2">
+                {item.sellerAvatar ? (
+                  <img src={item.sellerAvatar} alt={item.seller} className="h-6 w-6 rounded-full object-cover border border-neutral-200" />
+                ) : (
+                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-neutral-100 text-[10px] font-medium text-neutral-500 border border-neutral-200">
+                    {(item.seller || text.sellerFallback).charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <div className="flex flex-col">
+                  <span className="text-[11px] font-medium text-neutral-700 truncate max-w-[100px]">@{item.seller || text.sellerFallback}</span>
+                  {item.verified && <span className="text-[9px] font-bold uppercase tracking-widest text-emerald-600 flex items-center gap-0.5"><ShieldCheck className="h-2.5 w-2.5" /> Verified</span>}
+                </div>
+              </div>
+              <div className="flex flex-col items-end">
+                <span className="text-[11px] font-medium text-neutral-500 bg-neutral-100 px-2 py-1 rounded-md">
+                  {clock(item.endTime, item.status, now, text.statusEnded)}
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
-      </article>
+      </motion.article>
     </Link>
   );
 }
@@ -985,7 +1048,7 @@ function sectionData(items, country) {
   };
 }
 
-function SectionRow({ title, items, now, copy }) {
+function SectionRow({ id, title, items, now, copy }) {
   const scrollRef = useRef(null);
 
   const scroll = (direction) => {
@@ -998,21 +1061,21 @@ function SectionRow({ title, items, now, copy }) {
 
   if (!items?.length) return null;
   return (
-    <section className="space-y-3 group">
+    <section id={id} className="space-y-4 scroll-mt-[56px]">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-light text-neutral-900">{title}</h2>
-        <div className="hidden items-center gap-2 sm:flex opacity-0 transition-opacity group-hover:opacity-100">
-          <button type="button" onClick={() => scroll("left")} className="inline-flex h-8 w-8 items-center justify-center rounded-full border-none bg-white text-neutral-600 shadow-sm transition-all hover:bg-orange-50 hover:text-orange-500">
+        <h2 className="text-xl md:text-2xl font-bold tracking-tight text-neutral-900">{title}</h2>
+        <div className="hidden items-center gap-2 sm:flex">
+          <button type="button" onClick={() => scroll("left")} aria-label="Scroll left" className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/5 bg-white shadow-sm transition-all hover:border-orange-200 hover:bg-orange-50 hover:text-orange-500 hover:scale-105 active:scale-95">
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <button type="button" onClick={() => scroll("right")} className="inline-flex h-8 w-8 items-center justify-center rounded-full border-none bg-white text-neutral-600 shadow-sm transition-all hover:bg-orange-50 hover:text-orange-500">
+          <button type="button" onClick={() => scroll("right")} aria-label="Scroll right" className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/5 bg-white shadow-sm transition-all hover:border-orange-200 hover:bg-orange-50 hover:text-orange-500 hover:scale-105 active:scale-95">
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
       </div>
-      <div ref={scrollRef} className="overflow-x-auto pb-2 no-scrollbar scroll-smooth">
-        <div className="flex min-w-max gap-4">
-          {items.map((i) => <div key={`${title}-${i.id}`} className="w-[320px] shrink-0"><Card item={i} now={now} compact copy={copy} /></div>)}
+      <div ref={scrollRef} className="overflow-x-auto pb-6 pt-2 px-2 -mx-2 no-scrollbar scroll-smooth">
+        <div className="flex min-w-max gap-5">
+          {items.map((i) => <div key={`${title}-${i.id}`} className="w-[340px] shrink-0"><Card item={i} now={now} compact copy={copy} /></div>)}
         </div>
       </div>
     </section>
@@ -1022,32 +1085,43 @@ function SectionRow({ title, items, now, copy }) {
 function TrendingMiniCard({ item, rank, now, copy }) {
   const text = copy || MARKETPLACE_TEXT.en;
   return (
-    <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} className="group block">
-      <article className="flex h-full items-center gap-3 rounded-2xl bg-white/80 p-3 shadow-md backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:shadow-sm hover:bg-white/95">
-        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-black/[0.03] backdrop-blur-sm">
+    <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} className="group block focus:outline-none">
+      <motion.article
+        initial={{ opacity: 0, scale: 0.98 }}
+        whileInView={{ opacity: 1, scale: 1 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.3 }}
+        className="relative flex h-full items-center gap-4 rounded-2xl bg-white p-3 border border-neutral-200 shadow-sm transition-all duration-200 hover:border-neutral-300 hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-blue-500"
+      >
+        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-neutral-50/50">
           {item.image ? (
-            <img src={item.image} alt={item.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+            <img src={item.image} alt={item.title} className="h-full w-full object-cover transition-transform duration-300" />
           ) : (
-            <div className="flex h-full items-center justify-center text-[10px] uppercase tracking-widest text-neutral-500">{text.noImage}</div>
+            <div className="flex h-full items-center justify-center text-[10px] font-bold uppercase tracking-widest text-neutral-400">{text.noImage}</div>
           )}
-          <span className="absolute left-1.5 top-1.5 rounded-full bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-white">
-            #{rank}
-          </span>
+          <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-60" />
+          <div className="absolute left-0 top-0 flex h-7 w-7 items-center justify-center rounded-br-xl bg-black/80 backdrop-blur-md shadow-sm">
+            <span className="text-[10px] font-bold text-white tracking-widest leading-none">#{rank}</span>
+          </div>
         </div>
-        <div className="min-w-0 flex-1">
-          <h3 className="line-clamp-2 text-sm font-medium leading-tight text-neutral-900">
+        <div className="flex flex-1 flex-col justify-center min-w-0 py-1 pr-2">
+          <h3 className="line-clamp-2 text-[14px] font-medium leading-snug tracking-tight text-neutral-900 group-hover:text-blue-600 transition-colors">
             {item.title || text.untitledItem}
           </h3>
-          <div className="mt-2 flex items-center justify-between text-[10px] uppercase tracking-widest text-neutral-500">
-            <span>{text.trendingRegistrations || text.players}</span>
-            <span className="font-bold text-neutral-900">{Math.max(0, num(item.players, 0))}</span>
-          </div>
-          <div className="mt-1 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-neutral-700">
-            <Clock3 className="h-3.5 w-3.5" />
-            {clock(item.endTime, item.status, now, text.statusEnded)}
+          <div className="mt-2.5 flex items-center justify-between">
+            <div className="flex flex-col">
+              <span className="text-[9px] font-medium uppercase tracking-wider text-neutral-500">{text.trendingRegistrations || text.players}</span>
+              <span className="text-[13px] font-semibold tracking-tight text-neutral-900">{Math.max(0, num(item.players, 0))}</span>
+            </div>
+            <div className="flex flex-col items-end">
+              <span className="text-[9px] font-medium uppercase tracking-wider text-neutral-500 mb-0.5">Left</span>
+              <span className="text-[10px] font-medium font-mono text-neutral-600 bg-neutral-100 px-1.5 py-0.5 rounded border border-neutral-200 tracking-tight h-4 flex items-center">
+                {clock(item.endTime, item.status, now, text.statusEnded)}
+              </span>
+            </div>
           </div>
         </div>
-      </article>
+      </motion.article>
     </Link>
   );
 }
@@ -1653,17 +1727,20 @@ export default function FeudMarketplace() {
   );
 
   return (
-    <div className="relative min-h-screen text-neutral-900 selection:bg-neutral-900 selection:text-white font-sans antialiased">
-      <div className="pointer-events-none fixed inset-0 z-0 bg-[#f7f8fa]"><div className="absolute -left-[10%] -top-[12%] h-[36%] w-[36%] rounded-full bg-white/80 blur-[120px]" /><div className="absolute -bottom-[8%] -right-[10%] h-[36%] w-[36%] rounded-full bg-black/[0.04] blur-[130px]" /></div>
-      <div className="relative z-10 flex min-h-screen flex-col">
-        <header className="sticky top-0 z-50 w-full bg-orange-50/85 backdrop-blur-xl">
+    <div className="relative h-screen overflow-hidden text-neutral-900 selection:bg-blue-500 selection:text-white font-sans antialiased">
+      <div className="pointer-events-none fixed inset-0 z-0 bg-gradient-to-b from-[#1C76DF] via-[#328CF1] to-[#76BEFA]">
+        <div className="absolute top-[10%] left-[20%] w-[30%] h-[20%] bg-white/20 blur-[100px] rounded-full mix-blend-screen" />
+        <div className="absolute top-[30%] right-[10%] w-[40%] h-[25%] bg-white/20 blur-[120px] rounded-full mix-blend-screen" />
+      </div>
+      <div className="relative z-10 flex h-screen flex-col mx-auto w-full max-w-[1500px] px-2 sm:px-4 lg:px-6 pb-6 pt-4">
+        <header className="shrink-0 z-50 w-full mb-4">
           <div
-            className="relative grid h-20 w-full grid-cols-[auto,1fr] items-center gap-3 px-4 sm:px-6 lg:px-8 md:grid-cols-[auto,1fr,auto] md:gap-4"
+            className="relative grid h-16 w-full grid-cols-[auto,1fr] items-center gap-3 md:grid-cols-[auto,1fr,auto] md:gap-4"
             ref={mobileHeaderLayoutRef}
           >
-            <div className="flex items-center gap-4" ref={mobileLogoRef}>
+            <div className="flex items-center gap-4 pl-2" ref={mobileLogoRef}>
               <Link to="/">
-                <img src="/feud-logo.png" alt="FEUD" className="h-16 w-auto opacity-95 transition-opacity hover:opacity-100" />
+                <img src="/feud-logo.png" alt="FEUD" className="h-12 w-auto opacity-100 transition-opacity hover:opacity-80" style={{ filter: "brightness(0) invert(1)" }} />
               </Link>
             </div>
             <div className="hidden justify-center md:flex">
@@ -1700,7 +1777,7 @@ export default function FeudMarketplace() {
                         animate={{ y: 0, opacity: 1 }}
                         exit={{ y: -18, opacity: 0 }}
                         transition={{ duration: 0.45, ease: "easeInOut" }}
-                        className="absolute inset-0 flex items-center justify-center text-xs font-bold uppercase tracking-[0.18em] text-neutral-900"
+                        className="absolute inset-0 flex items-center justify-center text-xs font-bold uppercase tracking-[0.18em] text-white"
                       >
                         {headerWords[headerWordIndex]}
                       </motion.div>
@@ -1709,8 +1786,8 @@ export default function FeudMarketplace() {
                 </div>
               </div>
             </div>
-            <div className="invisible hidden items-center md:flex">
-              <img src="/feud-logo.png" alt="" className="h-16 w-auto" />
+            <div className="invisible hidden items-center md:flex pr-2">
+              <img src="/feud-logo.png" alt="" className="h-12 w-auto" />
             </div>
             <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 md:hidden" ref={mobileHeaderSearchRef}>
               <button
@@ -1759,7 +1836,7 @@ export default function FeudMarketplace() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -8 }}
                     transition={{ duration: 0.18, ease: "easeOut" }}
-                    className="absolute right-0 top-full z-[75] mt-2 w-56 rounded-2xl shadow-sm bg-white/95 p-2 shadow-sm backdrop-blur-sm"
+                    className="absolute right-0 top-full z-[75] mt-2 w-56 rounded-2xl bg-white/95 p-2 shadow-sm backdrop-blur-sm"
                   >
                     <div className="flex flex-col gap-2">
                       {user ? (
@@ -1830,7 +1907,7 @@ export default function FeudMarketplace() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.18, ease: "easeOut" }}
-                  className="absolute top-full z-[76] mt-2 rounded-2xl shadow-sm bg-white/95 p-2 shadow-sm backdrop-blur-sm md:hidden"
+                  className="absolute top-full z-[76] mt-2 rounded-2xl bg-white/95 p-2 shadow-sm backdrop-blur-sm md:hidden"
                   style={mobileSearchDropdownStyle || { left: "0px", right: "0px" }}
                 >
                   <div className="relative overflow-hidden rounded-full bg-white/90 shadow-sm focus-within:border-orange-500">
@@ -1904,7 +1981,7 @@ export default function FeudMarketplace() {
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -6 }}
                           transition={{ duration: 0.16, ease: "easeOut" }}
-                          className="absolute right-0 top-full z-[70] mt-2 w-44 rounded-2xl shadow-sm bg-white/95 p-1.5 shadow-sm backdrop-blur-sm"
+                          className="absolute right-0 top-full z-[70] mt-2 w-44 rounded-2xl bg-white/95 p-1.5 shadow-sm backdrop-blur-sm"
                           role="menu"
                         >
                           <Link
@@ -1946,7 +2023,7 @@ export default function FeudMarketplace() {
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -6 }}
                           transition={{ duration: 0.16, ease: "easeOut" }}
-                          className="absolute right-0 top-full z-[70] mt-2 w-44 rounded-2xl shadow-sm bg-white/95 p-1.5 shadow-sm backdrop-blur-sm"
+                          className="absolute right-0 top-full z-[70] mt-2 w-44 rounded-2xl bg-white/95 p-1.5 shadow-sm backdrop-blur-sm"
                           role="menu"
                         >
                           <Link
@@ -1979,8 +2056,11 @@ export default function FeudMarketplace() {
           </div>
         </header>
 
+        <div className="flex-1 flex flex-col bg-[#F9FAFB] rounded-3xl shadow-2xl shadow-blue-900/20 ring-1 ring-white/30 relative overflow-hidden">
+          <div className="h-full overflow-y-auto no-scrollbar w-full relative">
+
         {/* Small banner under nav bar */}
-        <div className="w-full bg-orange-50/85 backdrop-blur-xl border-b border-black/5 py-2 overflow-hidden relative min-h-[40px] flex items-center justify-center">
+        <div className="w-full bg-blue-50/50 backdrop-blur-xl border-b border-blue-100/50 py-2 overflow-hidden relative min-h-[40px] flex items-center justify-center" style={{ display: isSearchMode ? 'none' : undefined }}>
           <AnimatePresence mode="wait">
             <motion.div
               key={`announcement-${announcementIndex}`}
@@ -1990,12 +2070,49 @@ export default function FeudMarketplace() {
               transition={{ duration: 0.5, ease: "easeInOut" }}
               className="absolute inset-0 flex items-center justify-center gap-2 z-10"
             >
-              <p className="text-xs font-bold uppercase tracking-widest text-neutral-700 text-center">
-                {ANNOUNCEMENTS[announcementIndex].prefix} <span className="text-orange-600 font-extrabold mx-1">{ANNOUNCEMENTS[announcementIndex].highlight}</span> {ANNOUNCEMENTS[announcementIndex].suffix}
+              <p className="text-[11px] font-bold uppercase tracking-widest text-neutral-600 text-center">
+                {ANNOUNCEMENTS[announcementIndex].prefix} <span className="text-blue-600 font-extrabold mx-1">{ANNOUNCEMENTS[announcementIndex].highlight}</span> {ANNOUNCEMENTS[announcementIndex].suffix}
               </p>
             </motion.div>
           </AnimatePresence>
         </div>
+
+        {/* Section nav strip */}
+        {!isSearchMode && (
+          <div className="sticky top-0 z-40 w-full border-b border-neutral-200 bg-white/95 backdrop-blur-xl shadow-sm">
+            <div className="mx-auto w-full max-w-[1440px] overflow-x-auto no-scrollbar">
+              <div className="flex items-center justify-center gap-1 px-4 sm:px-6 lg:px-8 py-2">
+                {[
+                  { id: "section-ending-soon",    label: t("sectionEndingSoon"),        key: "ending_soon" },
+                  { id: "section-newly-created",  label: t("sectionNewlyCreated"),      key: "newly_created" },
+                  { id: "section-competitive",    label: t("sectionMostCompetitive"),   key: "most_competitive" },
+                  { id: "section-high-value",     label: t("sectionHighValueItems"),    key: "high_value" },
+                  { id: "section-low-cost",       label: t("sectionLowBuyAttemptCost"),key: "low_buy_attempt_cost" },
+                  { id: "section-ships-country",  label: t("sectionShipsFromCountry"), key: "ships_from_user_country" },
+                ].filter(({ key }) => sections[key]?.length > 0).map(({ id, label }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      const parent = document.querySelector('.overflow-y-auto.no-scrollbar');
+                      const el = document.getElementById(id);
+                      if (el && parent) {
+                        const top = el.offsetTop - 56;
+                        parent.scrollTo({ top, behavior: 'smooth' });
+                      } else if (el) {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }
+                    }}
+                    className="shrink-0 rounded-full px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.13em] text-neutral-600 transition-colors hover:bg-blue-50 hover:text-blue-600 whitespace-nowrap"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
 
         <main className="w-full flex-1">
           {isSearchMode ? (
@@ -2074,82 +2191,90 @@ export default function FeudMarketplace() {
               </div>
             </div>
           ) : (<>
-          <section className="w-full">
+            <section className="w-full px-4 sm:px-6 lg:px-8 max-w-[1440px] mx-auto">
 
-          <div className="mt-8 rounded-[2rem] bg-white/70 p-5 shadow-sm backdrop-blur-xl sm:p-6">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-xl font-medium text-neutral-900">{t("trendingWeekTitle")}</h2>
-                  <p className="mt-1 text-sm text-neutral-600">{t("trendingWeekSubtitle")}</p>
+              <div className="mt-8 rounded-[2rem] bg-white/70 p-5 shadow-sm backdrop-blur-xl sm:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-xl font-medium text-neutral-900">{t("trendingWeekTitle")}</h2>
+                    <p className="mt-1 text-sm text-neutral-600">{t("trendingWeekSubtitle")}</p>
+                  </div>
+                  <div className="rounded-full border-none bg-white/90 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-neutral-700">
+                    {t("trendingWeekTracked", { count: trendingFeuds.length })}
+                  </div>
                 </div>
-                <div className="rounded-full border-none bg-white/90 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-neutral-700">
-                  {t("trendingWeekTracked", { count: trendingFeuds.length })}
-                </div>
+                {trendingSlides.length === 0 ? (
+                  <div className="mt-5 rounded-2xl shadow-sm bg-white/80 px-4 py-8 text-center text-sm text-neutral-600">
+                    {t("trendingWeekEmpty")}
+                  </div>
+                ) : (
+                  <div className="mt-5 space-y-3">
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.div
+                        key={`trending-slide-${trendingSlideIndex}`}
+                        initial={{ opacity: 0, x: 24 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -24 }}
+                        transition={{ duration: 0.45, ease: "easeInOut" }}
+                        className="grid gap-3 md:grid-cols-3"
+                      >
+                        {activeTrendingSlide.map((item, slot) => (
+                          <TrendingMiniCard
+                            key={`trend-slide-${trendingSlideIndex}-${slot}-${item.id}`}
+                            item={item}
+                            rank={trendingRankById.get(item.id) || (slot + 1)}
+                            now={now}
+                            copy={cardCopy}
+                          />
+                        ))}
+                      </motion.div>
+                    </AnimatePresence>
+                    {trendingSlides.length > 1 && (
+                      <div className="flex items-center justify-center gap-1.5 pt-1">
+                        {trendingSlides.map((_, idx) => (
+                          <button
+                            key={`trend-dot-${idx}`}
+                            type="button"
+                            onClick={() => setTrendingSlideIndex(idx)}
+                            className="group flex items-center justify-center focus:outline-none"
+                            aria-label={`Go to trending slide ${idx + 1}`}
+                          >
+                            <span className={`block h-1.5 rounded-full transition-all ${idx === trendingSlideIndex ? "w-6 bg-orange-500" : "w-2 bg-neutral-300 group-hover:bg-neutral-500"}`} />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
-              {trendingSlides.length === 0 ? (
-                <div className="mt-5 rounded-2xl shadow-sm bg-white/80 px-4 py-8 text-center text-sm text-neutral-600">
-                  {t("trendingWeekEmpty")}
-                </div>
-              ) : (
-                <div className="mt-5 space-y-3">
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.div
-                      key={`trending-slide-${trendingSlideIndex}`}
-                      initial={{ opacity: 0, x: 24 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -24 }}
-                      transition={{ duration: 0.45, ease: "easeInOut" }}
-                      className="grid gap-3 md:grid-cols-3"
-                    >
-                      {activeTrendingSlide.map((item, slot) => (
-                        <TrendingMiniCard
-                          key={`trend-slide-${trendingSlideIndex}-${slot}-${item.id}`}
-                          item={item}
-                          rank={trendingRankById.get(item.id) || (slot + 1)}
-                          now={now}
-                          copy={cardCopy}
-                        />
-                      ))}
-                    </motion.div>
-                  </AnimatePresence>
-                  {trendingSlides.length > 1 && (
-                    <div className="flex items-center justify-center gap-1.5 pt-1">
-                      {trendingSlides.map((_, idx) => (
-                        <button
-                          key={`trend-dot-${idx}`}
-                          type="button"
-                          onClick={() => setTrendingSlideIndex(idx)}
-                          className="group flex items-center justify-center focus:outline-none"
-                          aria-label={`Go to trending slide ${idx + 1}`}
-                        >
-                          <span className={`block h-1.5 rounded-full transition-all ${idx === trendingSlideIndex ? "w-6 bg-orange-500" : "w-2 bg-neutral-300 group-hover:bg-neutral-500"}`} />
-                        </button>
-                      ))}
-                    </div>
-                  )}
+              {personalCards.length > 0 && (
+                <div className="mt-8 rounded-3xl bg-white/70 p-5 shadow-sm backdrop-blur-xl">
+                  <div className="mb-4 text-xs font-bold uppercase tracking-widest text-neutral-600">{t("snapshotTitle")}</div>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {personalCards.map((c) => (
+                      <div key={c.key} className="rounded-2xl bg-white/80 px-4 py-3 shadow-md">
+                        <div className="text-[10px] uppercase tracking-widest text-neutral-500">{c.label}</div>
+                        <div className="mt-1 text-xl font-medium text-neutral-900">{c.value}</div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
-            </div>
-            {personalCards.length > 0 && (
-              <div className="mt-8 rounded-3xl bg-white/70 p-5 shadow-sm backdrop-blur-xl">
-                <div className="mb-4 text-xs font-bold uppercase tracking-widest text-neutral-600">{t("snapshotTitle")}</div>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  {personalCards.map((c) => (
-                    <div key={c.key} className="rounded-2xl bg-white/80 px-4 py-3 shadow-md">
-                      <div className="text-[10px] uppercase tracking-widest text-neutral-500">{c.label}</div>
-                      <div className="mt-1 text-xl font-medium text-neutral-900">{c.value}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </section>
+            </section>
 
-          <section className="w-full space-y-10 px-4 pb-10 sm:px-6 lg:px-8">
-            {sectionsLoading ? <div className="rounded-2xl bg-white/80 p-8 text-center text-sm uppercase tracking-widest text-neutral-500 shadow-sm">{t("loadingSections")}</div> : <><SectionRow title={t("sectionEndingSoon")} items={sections.ending_soon} now={now} copy={cardCopy} /><SectionRow title={t("sectionNewlyCreated")} items={sections.newly_created} now={now} copy={cardCopy} /><SectionRow title={t("sectionMostCompetitive")} items={sections.most_competitive} now={now} copy={cardCopy} /><SectionRow title={t("sectionHighValueItems")} items={sections.high_value} now={now} copy={cardCopy} /><SectionRow title={t("sectionLowBuyAttemptCost")} items={sections.low_buy_attempt_cost} now={now} copy={cardCopy} /><SectionRow title={t("sectionShipsFromCountry")} items={sections.ships_from_user_country} now={now} copy={cardCopy} /></>}
-          </section>
+            <section className="w-full space-y-12 px-4 pb-12 sm:px-6 lg:px-8 max-w-[1440px] mx-auto mt-6">
+              {sectionsLoading ? <div className="rounded-2xl bg-white/80 p-8 text-center text-sm uppercase tracking-widest text-neutral-500 shadow-sm">{t("loadingSections")}</div> : <>
+                <SectionRow id="section-ending-soon"    title={t("sectionEndingSoon")}        items={sections.ending_soon}              now={now} copy={cardCopy} />
+                <SectionRow id="section-newly-created"  title={t("sectionNewlyCreated")}      items={sections.newly_created}            now={now} copy={cardCopy} />
+                <SectionRow id="section-competitive"    title={t("sectionMostCompetitive")}   items={sections.most_competitive}         now={now} copy={cardCopy} />
+                <SectionRow id="section-high-value"     title={t("sectionHighValueItems")}    items={sections.high_value}               now={now} copy={cardCopy} />
+                <SectionRow id="section-low-cost"       title={t("sectionLowBuyAttemptCost")} items={sections.low_buy_attempt_cost}     now={now} copy={cardCopy} />
+                <SectionRow id="section-ships-country"  title={t("sectionShipsFromCountry")} items={sections.ships_from_user_country} now={now} copy={cardCopy} /></>}
+            </section>
           </>)}
         </main>
+          </div>
+        </div>
       </div>
 
       <AnimatePresence>{mobileFiltersOpen && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm lg:hidden" onClick={() => setMobileFiltersOpen(false)}><motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", stiffness: 280, damping: 28 }} className="absolute right-0 top-0 h-full w-[92%] max-w-sm overflow-y-auto border-l border-black/10 bg-[#f7f8fa] p-4" onClick={(e) => e.stopPropagation()}>{renderFilters(() => setMobileFiltersOpen(false))}</motion.div></motion.div>}</AnimatePresence>
