@@ -924,7 +924,7 @@ function Card({ item, now, compact = false, copy }) {
 
         <div className="flex flex-1 flex-col p-4">
           <div className="mb-4">
-            <h3 className="line-clamp-2 text-[16px] font-medium leading-snug tracking-tight text-neutral-900 group-hover:text-orange-600 transition-colors duration-200">
+            <h3 className="line-clamp-2 text-[16px] font-medium leading-snug tracking-tight text-gray-900 group-hover:text-orange-600 transition-colors duration-200">
               {item.title || text.untitledItem}
             </h3>
           </div>
@@ -933,13 +933,13 @@ function Card({ item, now, compact = false, copy }) {
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-xl border border-neutral-100 bg-neutral-50/50 px-3 py-2">
                 <div className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500">{text.buyAttempt}</div>
-                <div className="mt-0.5 text-[15px] font-semibold tracking-tight text-neutral-900">{formatMoney(item.buy, item.currency)}</div>
+                <div className="mt-0.5 text-[15px] font-semibold tracking-tight text-gray-900">{formatMoney(item.buy, item.currency)}</div>
               </div>
               <div className="rounded-xl border border-neutral-100 bg-neutral-50/50 px-3 py-2">
                 <div className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500 flex items-center gap-1">
                   <Clock3 className="h-2.5 w-2.5" /> Best Time
                 </div>
-                <div className="mt-0.5 text-[15px] font-semibold tracking-tight text-neutral-900">{bestTime(item.best)}</div>
+                <div className="mt-0.5 text-[15px] font-semibold tracking-tight text-gray-900">{bestTime(item.best)}</div>
               </div>
             </div>
 
@@ -1063,7 +1063,7 @@ function SectionRow({ id, title, items, now, copy }) {
   return (
     <section id={id} className="space-y-4 scroll-mt-[56px]">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl md:text-2xl font-bold tracking-tight text-neutral-900">{title}</h2>
+        <h2 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900">{title}</h2>
         <div className="hidden items-center gap-2 sm:flex">
           <button type="button" onClick={() => scroll("left")} aria-label="Scroll left" className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/5 bg-white shadow-sm transition-all hover:border-orange-200 hover:bg-orange-50 hover:text-orange-500 hover:scale-105 active:scale-95">
             <ChevronLeft className="h-4 w-4" />
@@ -1105,13 +1105,13 @@ function TrendingMiniCard({ item, rank, now, copy }) {
           </div>
         </div>
         <div className="flex flex-1 flex-col justify-center min-w-0 py-1 pr-2">
-          <h3 className="line-clamp-2 text-[14px] font-medium leading-snug tracking-tight text-neutral-900 group-hover:text-orange-600 transition-colors">
+          <h3 className="line-clamp-2 text-[14px] font-medium leading-snug tracking-tight text-gray-900 group-hover:text-orange-600 transition-colors">
             {item.title || text.untitledItem}
           </h3>
           <div className="mt-2.5 flex items-center justify-between">
             <div className="flex flex-col">
               <span className="text-[9px] font-medium uppercase tracking-wider text-neutral-500">{text.trendingRegistrations || text.players}</span>
-              <span className="text-[13px] font-semibold tracking-tight text-neutral-900">{Math.max(0, num(item.players, 0))}</span>
+              <span className="text-[13px] font-semibold tracking-tight text-gray-900">{Math.max(0, num(item.players, 0))}</span>
             </div>
             <div className="flex flex-col items-end">
               <span className="text-[9px] font-medium uppercase tracking-wider text-neutral-500 mb-0.5">Left</span>
@@ -1669,7 +1669,7 @@ export default function FeudMarketplace() {
   };
 
   const renderFilters = (onClose = null) => (
-    <div className="rounded-2xl bg-white/85 p-5 shadow-sm backdrop-blur-sm">
+    <div className="rounded-2xl bg-white p-5 shadow-sm backdrop-blur-sm">
       <div className="mb-4 flex items-center justify-between border-b border-black/5 pb-3">
         <div className="flex items-center gap-2">
           <SlidersHorizontal className="h-4 w-4 text-neutral-700" />
@@ -1727,15 +1727,15 @@ export default function FeudMarketplace() {
   );
 
   return (
-    <div className="relative min-h-screen bg-white text-neutral-900 selection:bg-neutral-900 selection:text-white font-sans antialiased flex flex-col">
-      <header className="sticky top-0 z-50 w-full bg-white/90 backdrop-blur-md border-b border-neutral-100">
+    <div className="relative min-h-screen bg-white text-neutral-900 font-sans antialiased flex flex-col">
+      <header className="sticky top-0 z-50 w-full bg-white border-b border-neutral-100">
         <div
           className="relative grid h-16 w-full grid-cols-[auto,1fr] items-center gap-3 px-4 sm:px-6 lg:px-8 md:grid-cols-[auto,1fr,auto] md:gap-4 max-w-[1440px] mx-auto"
           ref={mobileHeaderLayoutRef}
         >
           <div className="flex items-center gap-4" ref={mobileLogoRef}>
             <Link to="/">
-              <img src="/feud-logo.png" alt="FEUD" className="h-9 w-auto opacity-90 transition-opacity hover:opacity-100" style={{ filter: "invert(1)" }} />
+              <img src="/feud-logo.png" alt="FEUD" className="h-16 w-auto opacity-90 transition-opacity hover:opacity-100" />
             </Link>
           </div>
           <div className="hidden justify-center md:flex">
@@ -1753,13 +1753,13 @@ export default function FeudMarketplace() {
                     }
                   }}
                   placeholder={t("searchPlaceholder")}
-                  className="w-full rounded-md bg-neutral-50 border border-neutral-200 py-2.5 pl-11 pr-4 text-sm text-neutral-900 transition-colors focus:border-neutral-900 focus:bg-white focus:outline-none"
+                  className="w-full rounded-md bg-neutral-50 border border-neutral-200 py-2.5 pl-11 pr-4 text-sm text-gray-900 transition-colors focus:border-neutral-900 focus:bg-white focus:outline-none"
                 />
               </div>
               <button
                 type="button"
                 onClick={runSearch}
-                className="inline-flex shrink-0 items-center justify-center rounded-md bg-neutral-900 px-5 py-2.5 text-xs font-medium tracking-wide text-white transition-colors hover:bg-neutral-800"
+                className="inline-flex shrink-0 items-center justify-center rounded-md bg-orange-500 px-5 py-2.5 text-xs font-medium tracking-wide text-white transition-colors hover:bg-orange-600"
               >
                 {t("searchButton")}
               </button>
@@ -1797,7 +1797,7 @@ export default function FeudMarketplace() {
                 }}
                 aria-label={mobileHeaderSearchOpen ? "Close search" : "Open search"}
                 aria-expanded={mobileHeaderSearchOpen}
-                className="inline-flex h-10 min-w-[10.2rem] items-center justify-center rounded-full bg-white/85 px-3 text-neutral-800 shadow-sm"
+                className="inline-flex h-10 min-w-[10.2rem] items-center justify-center rounded-full bg-neutral-100 px-3 text-neutral-700 shadow-sm"
               >
                 {mobileHeaderSearchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
               </button>
@@ -1811,7 +1811,7 @@ export default function FeudMarketplace() {
                 }}
                 aria-label={mobileHeaderMenuOpen ? "Close header menu" : "Open header menu"}
                 aria-expanded={mobileHeaderMenuOpen}
-                className="relative inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/85 text-neutral-800 shadow-sm"
+                className="relative inline-flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100 text-neutral-700 shadow-sm"
                 ref={mobileMenuButtonRef}
               >
                 <span
@@ -1831,7 +1831,7 @@ export default function FeudMarketplace() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -8 }}
                     transition={{ duration: 0.18, ease: "easeOut" }}
-                    className="absolute right-0 top-full z-[75] mt-2 w-56 rounded-2xl bg-white/95 p-2 shadow-sm backdrop-blur-sm"
+                    className="absolute right-0 top-full z-[75] mt-2 w-56 rounded-2xl bg-white p-2 shadow-md border border-neutral-100"
                   >
                     <div className="flex flex-col gap-2">
                       {user ? (
@@ -1840,7 +1840,7 @@ export default function FeudMarketplace() {
                             to="/profile"
                             onClick={() => setMobileHeaderMenuOpen(false)}
                             aria-label="Open dashboard"
-                            className="inline-flex h-9 w-full items-center gap-2 rounded-full bg-white/85 px-2 text-neutral-700 shadow-sm transition hover:bg-white hover:text-orange-500"
+                            className="inline-flex h-9 w-full items-center gap-2 rounded-full bg-neutral-100 px-2 text-neutral-700 shadow-sm transition hover:bg-neutral-200 hover:text-orange-500"
                           >
                             <span className="inline-flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-white">
                               {headerAvatar ? (
@@ -1855,7 +1855,7 @@ export default function FeudMarketplace() {
                             type="button"
                             onClick={handleLogout}
                             aria-label="Log out"
-                            className="inline-flex h-9 w-full items-center justify-center rounded-full bg-white/85 px-2 text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-700 shadow-sm transition hover:bg-white hover:text-orange-500"
+                            className="inline-flex h-9 w-full items-center justify-center rounded-full bg-neutral-100 px-2 text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-700 shadow-sm transition hover:bg-neutral-200 hover:text-orange-500"
                           >
                             Log Out
                           </button>
@@ -1867,7 +1867,7 @@ export default function FeudMarketplace() {
                           rel="noopener noreferrer"
                           onClick={() => setMobileHeaderMenuOpen(false)}
                           aria-label="Go to login"
-                          className="inline-flex h-9 w-full items-center gap-2 rounded-full bg-white/85 px-2 text-neutral-700 shadow-sm transition hover:bg-white hover:text-orange-500"
+                          className="inline-flex h-9 w-full items-center gap-2 rounded-full bg-white/20 px-2 text-neutral-700 shadow-sm transition hover:bg-white hover:text-orange-500"
                         >
                           <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white">
                             <User className="h-3.5 w-3.5" />
@@ -1881,7 +1881,7 @@ export default function FeudMarketplace() {
                           value={language}
                           onChange={(e) => setLanguage(e.target.value)}
                           aria-label={t("languageAria")}
-                          className="h-9 w-full appearance-none rounded-full bg-white/85 pl-8 pr-8 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-700 shadow-sm focus:outline-none"
+                          className="h-9 w-full appearance-none rounded-full bg-neutral-100 pl-8 pr-8 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-700 shadow-sm focus:outline-none"
                         >
                           {LANGUAGE_OPTIONS.map((option) => (
                             <option key={option.value} value={option.value}>{option.label}</option>
@@ -1902,7 +1902,7 @@ export default function FeudMarketplace() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.18, ease: "easeOut" }}
-                  className="absolute top-full z-[76] mt-2 rounded-2xl bg-white/95 p-2 shadow-sm backdrop-blur-sm md:hidden"
+                  className="absolute top-full z-[76] mt-2 rounded-2xl bg-white p-2 shadow-md border border-neutral-100 md:hidden"
                   style={mobileSearchDropdownStyle || { left: "0px", right: "0px" }}
                 >
                   <div className="relative overflow-hidden rounded-full bg-white/90 shadow-sm focus-within:border-orange-500">
@@ -1917,7 +1917,7 @@ export default function FeudMarketplace() {
                         }
                       }}
                       placeholder={t("searchPlaceholder")}
-                      className="w-full bg-transparent py-3 pl-4 pr-14 text-sm text-neutral-900 focus:outline-none"
+                      className="w-full bg-transparent py-3 pl-4 pr-14 text-sm text-gray-900 focus:outline-none"
                     />
                     <button
                       type="button"
@@ -1942,7 +1942,7 @@ export default function FeudMarketplace() {
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
                   aria-label={t("languageAria")}
-                  className="h-9 appearance-none rounded-full bg-white/85 pl-8 pr-8 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-700 shadow-sm focus:outline-none"
+                  className="h-9 appearance-none rounded-full bg-neutral-100 pl-8 pr-8 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-700 shadow-sm focus:outline-none"
                 >
                   {LANGUAGE_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -1961,7 +1961,7 @@ export default function FeudMarketplace() {
                       aria-haspopup="menu"
                       aria-expanded={profileMenuOpen}
                       aria-label="Open profile menu"
-                      className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-white/85 text-neutral-700 shadow-sm transition hover:bg-white hover:text-orange-500"
+                      className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-neutral-100 text-neutral-700 shadow-sm transition hover:bg-neutral-200 hover:text-orange-500"
                     >
                       {headerAvatar ? (
                         <img src={headerAvatar} alt="Profile" className="h-full w-full object-cover" />
@@ -1976,7 +1976,7 @@ export default function FeudMarketplace() {
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -6 }}
                           transition={{ duration: 0.16, ease: "easeOut" }}
-                          className="absolute right-0 top-full z-[70] mt-2 w-44 rounded-2xl bg-white/95 p-1.5 shadow-sm backdrop-blur-sm"
+                          className="absolute right-0 top-full z-[70] mt-2 w-44 rounded-2xl bg-white p-1.5 shadow-md border border-neutral-100"
                           role="menu"
                         >
                           <Link
@@ -2007,7 +2007,7 @@ export default function FeudMarketplace() {
                       aria-haspopup="menu"
                       aria-expanded={profileMenuOpen}
                       aria-label="Open authentication menu"
-                      className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-white/85 text-neutral-700 shadow-sm transition hover:bg-white hover:text-orange-500"
+                      className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-neutral-100 text-neutral-700 shadow-sm transition hover:bg-neutral-200 hover:text-orange-500"
                     >
                       <User className="h-4 w-4" />
                     </button>
@@ -2018,7 +2018,7 @@ export default function FeudMarketplace() {
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -6 }}
                           transition={{ duration: 0.16, ease: "easeOut" }}
-                          className="absolute right-0 top-full z-[70] mt-2 w-44 rounded-2xl bg-white/95 p-1.5 shadow-sm backdrop-blur-sm"
+                          className="absolute right-0 top-full z-[70] mt-2 w-44 rounded-2xl bg-white p-1.5 shadow-md border border-neutral-100"
                           role="menu"
                         >
                           <Link
@@ -2054,7 +2054,7 @@ export default function FeudMarketplace() {
         <main className="flex-1 flex flex-col relative w-full pt-4">
           <div>
             {/* Small banner under nav bar */}
-        <div className="w-full bg-neutral-900 border-b border-black py-2.5 overflow-hidden relative flex items-center justify-center mb-6" style={{ display: isSearchMode ? 'none' : undefined }}>
+        <div className="w-full bg-orange-50 border-b border-orange-100 py-2.5 overflow-hidden relative flex items-center justify-center mb-6" style={{ display: isSearchMode ? 'none' : undefined }}>
           <AnimatePresence mode="wait">
             <motion.div
               key={`announcement-${announcementIndex}`}
@@ -2064,8 +2064,8 @@ export default function FeudMarketplace() {
               transition={{ duration: 0.4, ease: "easeInOut" }}
               className="absolute inset-0 flex items-center justify-center gap-2 z-10"
             >
-              <p className="text-[11px] font-medium tracking-wide text-neutral-300 text-center uppercase">
-                {ANNOUNCEMENTS[announcementIndex].prefix} <span className="text-white font-semibold mx-1">{ANNOUNCEMENTS[announcementIndex].highlight}</span> {ANNOUNCEMENTS[announcementIndex].suffix}
+              <p className="text-[11px] font-medium tracking-wide text-orange-700 text-center uppercase">
+                {ANNOUNCEMENTS[announcementIndex].prefix} <span className="text-orange-900 font-semibold mx-1">{ANNOUNCEMENTS[announcementIndex].highlight}</span> {ANNOUNCEMENTS[announcementIndex].suffix}
               </p>
             </motion.div>
           </AnimatePresence>
@@ -2073,9 +2073,9 @@ export default function FeudMarketplace() {
 
         {/* Section nav strip */}
         {!isSearchMode && (
-          <div className="sticky top-[64px] z-40 w-full mb-8">
+          <div className="w-full mb-8">
             <div className="mx-auto w-full max-w-[1440px] overflow-x-auto no-scrollbar pb-2">
-              <div className="flex items-center justify-center gap-4 px-4 sm:px-6 lg:px-8 py-2 border-b border-neutral-200">
+              <div className="flex items-center justify-center gap-14 px-4 sm:px-6 lg:px-8 py-2 border-b border-neutral-200">
                 {[
                   { id: "section-ending-soon",    label: t("sectionEndingSoon"),        key: "ending_soon" },
                   { id: "section-newly-created",  label: t("sectionNewlyCreated"),      key: "newly_created" },
@@ -2094,7 +2094,7 @@ export default function FeudMarketplace() {
                         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
                       }
                     }}
-                    className="shrink-0 pb-2 text-[11px] font-medium uppercase tracking-widest text-neutral-500 transition-colors hover:text-neutral-900 whitespace-nowrap"
+                    className="shrink-0 pb-2 text-[11px] font-medium uppercase tracking-widest text-neutral-500 transition-colors hover:text-gray-900 whitespace-nowrap"
                   >
                     {label}
                   </button>
@@ -2111,14 +2111,14 @@ export default function FeudMarketplace() {
                   <button type="button" onClick={clear} className="hover:text-orange-500 transition-colors">Home</button>
                   <ChevronRight className="h-3.5 w-3.5 shrink-0" />
                   {debouncedSearch ? (
-                    <><span>Search</span><ChevronRight className="h-3.5 w-3.5 shrink-0 mx-0.5" /><span className="truncate font-medium text-neutral-900 max-w-[280px]">&ldquo;{debouncedSearch}&rdquo;</span></>
+                    <><span>Search</span><ChevronRight className="h-3.5 w-3.5 shrink-0 mx-0.5" /><span className="truncate font-medium text-gray-900 max-w-[280px]">&ldquo;{debouncedSearch}&rdquo;</span></>
                   ) : (
-                    <span className="font-medium text-neutral-900">Browse</span>
+                    <span className="font-medium text-gray-900">Browse</span>
                   )}
                 </nav>
                 <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
                   <div>
-                    <h1 className="text-3xl font-bold tracking-tight text-neutral-900">
+                    <h1 className="text-3xl font-bold tracking-tight text-gray-900">
                       {debouncedSearch ? <>Results for <span className="text-orange-500">&ldquo;{debouncedSearch}&rdquo;</span></> : "All Listings"}
                     </h1>
                     <p className="mt-1.5 text-sm text-neutral-500">
@@ -2134,7 +2134,7 @@ export default function FeudMarketplace() {
                     <div className="sticky top-24">{renderFilters()}</div>
                   </aside>
                   <div className="space-y-5">
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/80 p-4 shadow-sm backdrop-blur-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-neutral-50 border border-neutral-100 p-4">
                       <div className="flex flex-wrap items-center gap-2">
                         <button type="button" onClick={() => setMobileFiltersOpen(true)} className="inline-flex items-center gap-2 rounded-full border-none bg-white px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-neutral-700 lg:hidden"><SlidersHorizontal className="h-3.5 w-3.5" />{t("filters")}</button>
                         {Object.entries(filters).filter(([, v]) => v !== "").map(([k, v]) => (
@@ -2145,23 +2145,23 @@ export default function FeudMarketplace() {
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="text-[10px] uppercase tracking-widest text-neutral-500">{t("sort")}</span>
-                        <select value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }} className="rounded-xl shadow-sm bg-white/70 px-3 py-2 text-sm text-neutral-900">{SORTS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}</select>
+                        <select value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }} className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 focus:outline-none">{SORTS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}</select>
                       </div>
                     </div>
                     {error && !loading && <ErrorAlert error={error} />}
                     {loading ? (
                       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
                         {Array.from({ length: 12 }).map((_, i) => (
-                          <div key={`sk-${i}`} className="overflow-hidden rounded-2xl bg-white/80 shadow-sm">
+                          <div key={`sk-${i}`} className="overflow-hidden rounded-xl border border-neutral-100 bg-white">
                             <div className="aspect-[4/3] animate-pulse bg-neutral-200" />
                             <div className="space-y-3 p-4"><div className="h-4 w-2/5 animate-pulse rounded bg-neutral-200" /><div className="h-5 w-4/5 animate-pulse rounded bg-neutral-200" /><div className="h-20 animate-pulse rounded bg-neutral-200" /></div>
                           </div>
                         ))}
                       </div>
                     ) : items.length === 0 ? (
-                      <div className="rounded-2xl bg-white/80 px-6 py-24 text-center shadow-sm backdrop-blur-sm">
+                      <div className="rounded-xl border border-neutral-100 bg-white px-6 py-24 text-center">
                         <Search className="mx-auto mb-4 h-10 w-10 text-neutral-300" />
-                        <div className="text-xl font-light text-neutral-900">{t("noFeudsMatch")}</div>
+                        <div className="text-xl font-light text-gray-900">{t("noFeudsMatch")}</div>
                         <p className="mx-auto mt-2 max-w-xl text-sm text-neutral-600">{t("noFeudsHint")}</p>
                         <button type="button" onClick={clear} className="mt-6 inline-flex items-center gap-1.5 rounded-full bg-orange-500 px-6 py-2.5 text-sm font-bold uppercase tracking-widest text-white hover:bg-orange-600 transition-colors">Back to marketplace</button>
                       </div>
@@ -2171,7 +2171,7 @@ export default function FeudMarketplace() {
                       </div>
                     )}
                     {pagination.total > pagination.page_size && (
-                      <div className="flex items-center justify-between rounded-2xl bg-white/80 px-4 py-3 shadow-sm backdrop-blur-sm">
+                      <div className="flex items-center justify-between rounded-xl border border-neutral-100 bg-white px-4 py-3">
                         <button type="button" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="inline-flex items-center gap-2 rounded-full border-none bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-neutral-700 disabled:opacity-50"><ChevronLeft className="h-3.5 w-3.5" />{t("prev")}</button>
                         <div className="text-xs font-bold uppercase tracking-widest text-neutral-600">{t("pageOf", { page, total: totalPages })}</div>
                         <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className="inline-flex items-center gap-2 rounded-full border-none bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-neutral-700 disabled:opacity-50">{t("next")}<ChevronRight className="h-3.5 w-3.5" /></button>
@@ -2184,18 +2184,18 @@ export default function FeudMarketplace() {
               <>
               <section className="w-full px-4 sm:px-6 lg:px-8 max-w-[1440px] mx-auto">
   
-                <div className="mt-8 rounded-[2rem] bg-white/70 p-5 shadow-sm backdrop-blur-xl sm:p-6">
+                <div className="mt-8 rounded-2xl bg-white border border-neutral-100 p-5 sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <h2 className="text-xl font-medium text-neutral-900">{t("trendingWeekTitle")}</h2>
+                      <h2 className="text-xl font-medium text-gray-900">{t("trendingWeekTitle")}</h2>
                       <p className="mt-1 text-sm text-neutral-600">{t("trendingWeekSubtitle")}</p>
                     </div>
-                    <div className="rounded-full border-none bg-white/90 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-neutral-700">
+                    <div className="rounded-full bg-neutral-100 px-3 py-1 text-[10px] font-medium uppercase tracking-widest text-neutral-600">
                       {t("trendingWeekTracked", { count: trendingFeuds.length })}
                     </div>
                   </div>
                   {trendingSlides.length === 0 ? (
-                    <div className="mt-5 rounded-2xl shadow-sm bg-white/80 px-4 py-8 text-center text-sm text-neutral-600">
+                      <div className="mt-5 rounded-xl bg-neutral-50 px-4 py-8 text-center text-sm text-neutral-500">
                       {t("trendingWeekEmpty")}
                     </div>
                   ) : (
@@ -2239,13 +2239,13 @@ export default function FeudMarketplace() {
                   )}
                 </div>
                 {personalCards.length > 0 && (
-                  <div className="mt-8 rounded-3xl bg-white/70 p-5 shadow-sm backdrop-blur-xl">
+                  <div className="mt-8 rounded-2xl bg-white border border-neutral-100 p-5">
                     <div className="mb-4 text-xs font-bold uppercase tracking-widest text-neutral-600">{t("snapshotTitle")}</div>
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                       {personalCards.map((c) => (
-                        <div key={c.key} className="rounded-2xl bg-white/80 px-4 py-3 shadow-md">
+                        <div key={c.key} className="rounded-xl bg-neutral-50 border border-neutral-100 px-4 py-3">
                           <div className="text-[10px] uppercase tracking-widest text-neutral-500">{c.label}</div>
-                          <div className="mt-1 text-xl font-medium text-neutral-900">{c.value}</div>
+                          <div className="mt-1 text-xl font-medium text-gray-900">{c.value}</div>
                         </div>
                       ))}
                     </div>
@@ -2254,7 +2254,7 @@ export default function FeudMarketplace() {
               </section>
   
               <section className="w-full space-y-12 px-4 pb-12 sm:px-6 lg:px-8 max-w-[1440px] mx-auto mt-6">
-                {sectionsLoading ? <div className="rounded-2xl bg-white/80 p-8 text-center text-sm uppercase tracking-widest text-neutral-500 shadow-sm">{t("loadingSections")}</div> : <>
+                {sectionsLoading ? <div className="py-12 text-center text-sm uppercase tracking-widest text-neutral-400">{t("loadingSections")}</div> : <>
                   <SectionRow id="section-ending-soon"    title={t("sectionEndingSoon")}        items={sections.ending_soon}              now={now} copy={cardCopy} />
                   <SectionRow id="section-newly-created"  title={t("sectionNewlyCreated")}      items={sections.newly_created}            now={now} copy={cardCopy} />
                   <SectionRow id="section-competitive"    title={t("sectionMostCompetitive")}   items={sections.most_competitive}         now={now} copy={cardCopy} />

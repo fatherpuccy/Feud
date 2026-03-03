@@ -2396,26 +2396,7 @@ export default function FeudPublic() {
               <div className="grid gap-3">
                  {gameResult.isTestRun && (
                    <>
-                     {attemptsAvailable > 0 && (
-                       <button
-                         onClick={() => {
-                           setShowGameResult(false);
-                           handlePlayNowClick();
-                         }}
-                         className="w-full py-3 sm:py-4 bg-gradient-to-r from-amber-300 via-orange-400 to-red-500 text-black text-xs font-extrabold uppercase tracking-[0.18em] hover:brightness-105 transition-all flex items-center justify-center gap-2"
-                       >
-                         Start Attempt ({attemptsAvailable})
-                       </button>
-                     )}
-                     <button
-                       onClick={() => {
-                         setShowGameResult(false);
-                         setCheckoutOpen(true);
-                       }}
-                       className="w-full py-3 sm:py-4 border border-white/20 bg-white/5 text-white text-xs font-bold uppercase tracking-widest hover:bg-white/10 transition-colors flex items-center justify-center gap-2"
-                     >
-                       Buy Attempt — record your score
-                     </button>
+                     {/* 1. Restart Free Trial — orange primary */}
                      <button
                        onClick={() => {
                          setShowGameResult(false);
@@ -2423,49 +2404,110 @@ export default function FeudPublic() {
                          setPlayVisible(true);
                          setGameKey((k) => k + 1);
                        }}
-                       className="w-full py-3 sm:py-4 bg-white/5 text-white/60 text-xs font-bold uppercase tracking-widest hover:bg-white/10 hover:text-white transition-colors flex items-center justify-center gap-2"
+                       className="w-full py-3 sm:py-4 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-2"
                      >
                        <RotateCcw className="w-3.5 h-3.5" />
                        Restart Free Trial
                      </button>
-                   </>
-                 )}
-                 <button 
-                    onClick={() => {
-                        closeGameWindow();
-                        fetchLeaderboard();
-                    }}
-                    className="w-full py-3 sm:py-4 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors"
-                 >
-                    {gameResult.isTestRun ? "Exit" : "OK"}
-                 </button>
-                 {!gameResult.isTestRun && (
-                   <div className="mt-3 border-t border-white/10 pt-5">
-                     <p className="text-[11px] uppercase tracking-widest text-white/45 mb-4">
-                       Attempts available (paid + referral):{" "}
-                       <span className="text-white font-semibold">{attemptsAvailable}</span>
-                     </p>
+
+                     {/* 2. Exit */}
                      <button
                        onClick={() => {
-                         setShowGameResult(false);
-                         setCheckoutOpen(true);
+                         closeGameWindow();
+                         fetchLeaderboard();
                        }}
-                       className="w-full py-3 sm:py-4 bg-gradient-to-r from-amber-300 via-orange-400 to-red-500 text-black text-xs font-extrabold uppercase tracking-[0.18em] hover:brightness-105 transition-all"
+                       className="w-full py-3 sm:py-4 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors"
                      >
-                       Buy Attempt
+                       Exit
                      </button>
-                   </div>
-                 )}
-                  {!gameResult.isTestRun && attemptsAvailable > 0 && (
-                    <button 
-                        onClick={() => {
+
+                     {/* Divider */}
+                     <div className="border-t border-white/10 my-1" />
+
+                     {/* Attempts available display */}
+                     <p className="text-[11px] uppercase tracking-widest text-white/45 text-center">
+                       Attempts available:{" "}
+                       <span className="text-white font-semibold">{attemptsAvailable}</span>
+                     </p>
+
+                     {/* 3. Use Attempt + Buy Attempt side by side */}
+                     <div className="grid grid-cols-2 gap-3">
+                       <button
+                         disabled={attemptsAvailable <= 0}
+                         onClick={() => {
                            setShowGameResult(false);
                            handlePlayNowClick();
                          }}
-                        className="w-full py-3 sm:py-4 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 hover:bg-orange-400 hover:shadow-[0_0_28px_8px_rgba(249,115,22,0.55)] hover:scale-[1.02] active:scale-100"
-                    >
-                      Start Attempt ({attemptsAvailable})
-                    </button>
+                         className={`w-full py-3 sm:py-4 text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-1.5 ${
+                           attemptsAvailable > 0
+                             ? "bg-orange-500 text-white hover:bg-orange-400"
+                             : "bg-white/10 text-white/30 cursor-not-allowed"
+                         }`}
+                       >
+                         Start Attempt
+                       </button>
+                       <button
+                         onClick={() => {
+                           setShowGameResult(false);
+                           setCheckoutOpen(true);
+                         }}
+                         className="w-full py-3 sm:py-4 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-1.5"
+                       >
+                         Buy Attempt
+                       </button>
+                     </div>
+                   </>
+                 )}
+
+                 {/* Non-test-run result */}
+                 {!gameResult.isTestRun && (
+                   <>
+                     <button
+                       onClick={() => {
+                         closeGameWindow();
+                         fetchLeaderboard();
+                       }}
+                       className="w-full py-3 sm:py-4 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors"
+                     >
+                       OK
+                     </button>
+
+                     {/* Divider */}
+                     <div className="border-t border-white/10 my-1" />
+
+                     {/* Attempts available display */}
+                     <p className="text-[11px] uppercase tracking-widest text-white/45 text-center">
+                       Attempts available:{" "}
+                       <span className="text-white font-semibold">{attemptsAvailable}</span>
+                     </p>
+
+                     {/* Use Attempt + Buy Attempt side by side */}
+                     <div className="grid grid-cols-2 gap-3">
+                       <button
+                         disabled={attemptsAvailable <= 0}
+                         onClick={() => {
+                           setShowGameResult(false);
+                           handlePlayNowClick();
+                         }}
+                         className={`w-full py-3 sm:py-4 text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-1.5 ${
+                           attemptsAvailable > 0
+                             ? "bg-orange-500 text-white hover:bg-orange-400"
+                             : "bg-white/10 text-white/30 cursor-not-allowed"
+                         }`}
+                       >
+                         Use Attempt
+                       </button>
+                       <button
+                         onClick={() => {
+                           setShowGameResult(false);
+                           setCheckoutOpen(true);
+                         }}
+                         className="w-full py-3 sm:py-4 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-1.5"
+                       >
+                         Buy Attempt
+                       </button>
+                     </div>
+                   </>
                  )}
               </div>
            </motion.div>
