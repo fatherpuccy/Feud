@@ -260,9 +260,9 @@ const MARKETPLACE_TEXT = {
     statusCancelled: "Cancelled",
     statusEnded: "Ended",
     hot: "Hot",
-    buyAttempt: "Buy Attempt",
+    buyAttempt: "Entry Fee",
     estimatedItemValue: "Estimated Item Value",
-    bestCompletionTime: "Best Completion Time",
+    bestCompletionTime: "Best Time",
     players: "Players",
     verifiedSeller: "Verified seller",
     shipsFrom: "Ships from",
@@ -899,7 +899,7 @@ function Card({ item, now, compact = false, copy }) {
         </div>
         <div className="space-y-3 p-4">
           <h3 className="line-clamp-2 text-lg font-medium leading-tight text-neutral-900">{item.title || text.untitledItem}</h3>
-          <div className="grid grid-cols-2 gap-2 text-xs"><div className="rounded-2xl shadow-sm bg-white/70 px-3 py-2"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.buyAttempt}</div><div className="mt-1 font-semibold text-neutral-900">{formatMoney(item.buy, item.currency)}</div></div><div className="rounded-2xl shadow-sm bg-white/70 px-3 py-2"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.bestCompletionTime}</div><div className="mt-1 font-semibold text-neutral-900">{bestTime(item.best)}</div></div></div>
+          <div className="grid grid-cols-2 gap-2 text-xs"><div className="rounded-2xl shadow-sm bg-white/70 px-3 py-2 text-center"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.buyAttempt}</div><div className="mt-1 text-base font-semibold text-neutral-900">{formatMoney(item.buy, item.currency)}</div></div><div className="rounded-2xl shadow-sm bg-white/70 px-3 py-2 text-center"><div className="text-[10px] uppercase tracking-widest text-neutral-500">{text.bestCompletionTime}</div><div className="mt-1 text-base font-semibold text-neutral-900">{bestTime(item.best)}</div></div></div>
           <div className="rounded-xl bg-black/[0.03] p-3"><div className="flex items-center justify-between"><div className="flex items-center gap-2 min-w-0">{item.sellerAvatar ? <img src={item.sellerAvatar} alt={item.seller} className="h-6 w-6 rounded-full object-cover border-none shrink-0" /> : <div className="h-6 w-6 rounded-full bg-neutral-200 border-none flex items-center justify-center shrink-0 text-[10px] font-bold text-neutral-500">{(item.seller || text.sellerFallback).charAt(0).toUpperCase()}</div>}<span className="text-sm font-medium text-neutral-900 truncate">@{item.seller || text.sellerFallback}</span></div>{item.verified && <div className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-emerald-700 shrink-0"><ShieldCheck className="h-3.5 w-3.5" />{text.verifiedSeller}</div>}</div><div className="mt-2 flex items-center justify-between text-[11px] uppercase tracking-widest text-neutral-600"><span className="inline-flex items-center gap-1"><Globe2 className="h-3.5 w-3.5" />{text.shipsFrom} {item.ships || text.notAvailable}</span><span>{item.condition || text.conditionNA}</span></div><div className="mt-2 text-[10px] uppercase tracking-widest text-neutral-500">{text.shippingNote}</div></div>
         </div>
       </article>
@@ -985,7 +985,7 @@ function sectionData(items, country) {
   };
 }
 
-function SectionRow({ title, items, now, copy }) {
+function SectionRow({ id, title, items, now, copy }) {
   const scrollRef = useRef(null);
 
   const scroll = (direction) => {
@@ -998,7 +998,7 @@ function SectionRow({ title, items, now, copy }) {
 
   if (!items?.length) return null;
   return (
-    <section className="space-y-3 group">
+    <section id={id} className="space-y-3 group">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-light text-neutral-900">{title}</h2>
         <div className="hidden items-center gap-2 sm:flex opacity-0 transition-opacity group-hover:opacity-100">
