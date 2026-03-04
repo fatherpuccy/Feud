@@ -891,18 +891,21 @@ function Card({ item, now, compact = false, copy }) {
         initial={{ opacity: 0, scale: 0.98 }}
         whileInView={{ opacity: 1, scale: 1 }}
         viewport={{ once: true, margin: "-40px" }}
-        transition={{ duration: 0.4, ease: "easeOut" }}
-        className="relative flex flex-col overflow-hidden rounded-2xl bg-white border border-neutral-200 shadow-sm transition-all duration-200 hover:border-neutral-300 hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-orange-500"
+        whileHover={{ y: -5, scale: 1.02 }}
+        transition={{ type: "spring", stiffness: 300, damping: 20 }}
+        className="relative flex flex-col overflow-hidden rounded-2xl bg-white border border-neutral-200 shadow-lg group-focus-visible:ring-2 group-focus-visible:ring-orange-500"
       >
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-50">
+        {/* Image section with gradient overlay and title */}
+        <div className="relative h-60 w-full overflow-hidden bg-neutral-50">
           {item.image ? (
-            <img src={item.image} alt={item.title} className="absolute inset-0 h-full w-full object-cover" />
+            <img src={item.image} alt={item.title} className="h-full w-full object-cover" />
           ) : (
             <div className="flex h-full items-center justify-center text-[10px] font-bold uppercase tracking-widest text-neutral-400">{text.noImage}</div>
           )}
 
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-black/10 opacity-50" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
 
+          {/* Badges top-left */}
           <div className="absolute left-3 top-3 flex flex-wrap items-center gap-2 pr-3">
             <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest backdrop-blur-md border shadow-sm ${s === "live" ? "bg-emerald-500/90 text-white border-emerald-400/30" : s === "cancelled" ? "bg-red-500/90 text-white border-red-400/30" : "bg-black/60 text-white border-white/10"}`}>
               {s === "live" ? text.statusLive : s === "cancelled" ? text.statusCancelled : text.statusEnded}
@@ -920,48 +923,46 @@ function Card({ item, now, compact = false, copy }) {
               </span>
             )}
           </div>
-        </div>
 
-        <div className="flex flex-1 flex-col p-4">
-          <div className="mb-4">
-            <h3 className="line-clamp-2 text-[16px] font-medium leading-snug tracking-tight text-gray-900 group-hover:text-orange-600 transition-colors duration-200">
+          {/* Title overlay at bottom of image */}
+          <div className="absolute bottom-0 left-0 w-full p-4">
+            <h3 className="line-clamp-2 text-[16px] font-bold leading-snug text-white drop-shadow">
               {item.title || text.untitledItem}
             </h3>
+            <p className="text-[11px] text-white/80 mt-0.5">
+              {clock(item.endTime, item.status, now, text.statusEnded)}
+            </p>
           </div>
+        </div>
 
-          <div className="mt-auto space-y-4">
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-xl border border-neutral-100 bg-neutral-50/50 px-3 py-2">
-                <div className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500">{text.buyAttempt}</div>
-                <div className="mt-0.5 text-[15px] font-semibold tracking-tight text-gray-900">{formatMoney(item.buy, item.currency)}</div>
-              </div>
-              <div className="rounded-xl border border-neutral-100 bg-neutral-50/50 px-3 py-2">
-                <div className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500 flex items-center gap-1">
-                  <Clock3 className="h-2.5 w-2.5" /> Best Time
+        {/* Details section */}
+        <div className="p-4">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              {item.sellerAvatar ? (
+                <img src={item.sellerAvatar} alt={item.seller} className="h-6 w-6 rounded-full object-cover border border-neutral-200" />
+              ) : (
+                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-neutral-100 text-[10px] font-medium text-neutral-500 border border-neutral-200">
+                  {(item.seller || text.sellerFallback).charAt(0).toUpperCase()}
                 </div>
-                <div className="mt-0.5 text-[15px] font-semibold tracking-tight text-gray-900">{bestTime(item.best)}</div>
+              )}
+              <div className="flex flex-col">
+                <span className="text-[11px] font-medium text-neutral-700 truncate max-w-[100px]">@{item.seller || text.sellerFallback}</span>
+                {item.verified && <span className="text-[9px] font-bold uppercase tracking-widest text-emerald-600 flex items-center gap-0.5"><ShieldCheck className="h-2.5 w-2.5" /> Verified</span>}
               </div>
             </div>
+          </div>
 
-            <div className="flex items-center justify-between border-t border-neutral-100 pt-3 mt-1">
-              <div className="flex items-center gap-2 pr-2">
-                {item.sellerAvatar ? (
-                  <img src={item.sellerAvatar} alt={item.seller} className="h-6 w-6 rounded-full object-cover border border-neutral-200" />
-                ) : (
-                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-neutral-100 text-[10px] font-medium text-neutral-500 border border-neutral-200">
-                    {(item.seller || text.sellerFallback).charAt(0).toUpperCase()}
-                  </div>
-                )}
-                <div className="flex flex-col">
-                  <span className="text-[11px] font-medium text-neutral-700 truncate max-w-[100px]">@{item.seller || text.sellerFallback}</span>
-                  {item.verified && <span className="text-[9px] font-bold uppercase tracking-widest text-emerald-600 flex items-center gap-0.5"><ShieldCheck className="h-2.5 w-2.5" /> Verified</span>}
-                </div>
-              </div>
-              <div className="flex flex-col items-end">
-                <span className="text-[11px] font-medium text-neutral-500 bg-neutral-100 px-2 py-1 rounded-md">
-                  {clock(item.endTime, item.status, now, text.statusEnded)}
-                </span>
-              </div>
+          <div className="my-3 h-px w-full bg-neutral-100" />
+
+          <div className="flex justify-between">
+            <div className="flex flex-col">
+              <span className="text-[15px] font-semibold text-gray-900">{formatMoney(item.buy, item.currency)}</span>
+              <span className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500">{text.buyAttempt}</span>
+            </div>
+            <div className="flex flex-col items-end">
+              <span className="text-[15px] font-semibold text-gray-900">{bestTime(item.best)}</span>
+              <span className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500 flex items-center gap-1"><Clock3 className="h-2.5 w-2.5" /> Best Time</span>
             </div>
           </div>
         </div>
@@ -1082,47 +1083,158 @@ function SectionRow({ id, title, items, now, copy }) {
   );
 }
 
+const TRENDING_CARD_COLORS = [
+  "bg-red-500/90 text-white",
+  "bg-blue-600/90 text-white",
+  "bg-violet-600/90 text-white",
+  "bg-emerald-600/90 text-white",
+  "bg-orange-500/90 text-white",
+  "bg-sky-600/90 text-white",
+  "bg-rose-600/90 text-white",
+  "bg-teal-600/90 text-white",
+  "bg-amber-500/90 text-white",
+  "bg-indigo-600/90 text-white",
+];
+
 function TrendingMiniCard({ item, rank, now, copy }) {
   const text = copy || MARKETPLACE_TEXT.en;
+  const colorClass = TRENDING_CARD_COLORS[(rank - 1) % TRENDING_CARD_COLORS.length];
+
+  const imageAnimation = {
+    hover: {
+      scale: 1.1,
+      rotate: 3,
+      x: 10,
+      transition: { duration: 0.4, ease: "easeInOut" },
+    },
+  };
+
+  const arrowAnimation = {
+    hover: {
+      x: 5,
+      transition: { duration: 0.3, ease: "easeInOut", repeat: Infinity, repeatType: "reverse" },
+    },
+  };
+
   return (
     <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} className="group block focus:outline-none">
       <motion.article
         initial={{ opacity: 0, scale: 0.98 }}
         whileInView={{ opacity: 1, scale: 1 }}
         viewport={{ once: true }}
-        transition={{ duration: 0.3 }}
-        className="relative flex h-full items-center gap-4 rounded-2xl bg-white p-3 border border-neutral-200 shadow-sm transition-all duration-200 hover:border-neutral-300 hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-orange-500"
+        whileHover="hover"
+        variants={{ hover: { scale: 1.02, transition: { duration: 0.3 } } }}
+        className={`relative flex flex-col justify-between w-full p-5 overflow-hidden rounded-2xl shadow-sm hover:shadow-lg transition-shadow duration-300 group-focus-visible:ring-2 group-focus-visible:ring-orange-500 ${colorClass}`}
+        style={{ minHeight: "140px" }}
       >
-        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-neutral-50/50">
-          {item.image ? (
-            <img src={item.image} alt={item.title} className="h-full w-full object-cover transition-transform duration-300" />
-          ) : (
-            <div className="flex h-full items-center justify-center text-[10px] font-bold uppercase tracking-widest text-neutral-400">{text.noImage}</div>
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-60" />
-          <div className="absolute left-0 top-0 flex h-7 w-7 items-center justify-center rounded-br-xl bg-black/80 backdrop-blur-md shadow-sm">
-            <span className="text-[10px] font-bold text-white tracking-widest leading-none">#{rank}</span>
-          </div>
+        {/* Rank badge */}
+        <div className="absolute top-3 right-3 flex h-7 w-7 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
+          <span className="text-[11px] font-bold leading-none">#{rank}</span>
         </div>
-        <div className="flex flex-1 flex-col justify-center min-w-0 py-1 pr-2">
-          <h3 className="line-clamp-2 text-[14px] font-medium leading-snug tracking-tight text-gray-900 group-hover:text-orange-600 transition-colors">
+
+        {/* Text content */}
+        <div className="relative z-10 flex flex-col h-full">
+          <h3 className="text-[15px] font-bold tracking-tight leading-snug pr-8 line-clamp-2">
             {item.title || text.untitledItem}
           </h3>
-          <div className="mt-2.5 flex items-center justify-between">
+          <div className="mt-1.5 flex items-center gap-3">
             <div className="flex flex-col">
-              <span className="text-[9px] font-medium uppercase tracking-wider text-neutral-500">{text.trendingRegistrations || text.players}</span>
-              <span className="text-[13px] font-semibold tracking-tight text-gray-900">{Math.max(0, num(item.players, 0))}</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider opacity-70">{text.trendingRegistrations || text.players}</span>
+              <span className="text-[14px] font-bold">{Math.max(0, num(item.players, 0))}</span>
             </div>
-            <div className="flex flex-col items-end">
-              <span className="text-[9px] font-medium uppercase tracking-wider text-neutral-500 mb-0.5">Left</span>
-              <span className="text-[10px] font-medium font-mono text-neutral-600 bg-neutral-100 px-1.5 py-0.5 rounded border border-neutral-200 tracking-tight h-4 flex items-center">
-                {clock(item.endTime, item.status, now, text.statusEnded)}
-              </span>
+            <div className="flex flex-col">
+              <span className="text-[10px] font-semibold uppercase tracking-wider opacity-70">Left</span>
+              <span className="text-[13px] font-semibold font-mono">{clock(item.endTime, item.status, now, text.statusEnded)}</span>
             </div>
           </div>
+          <div className="mt-auto pt-3 flex items-center text-[11px] font-bold uppercase tracking-widest group-hover:underline">
+            Enter Feud
+            <motion.span variants={arrowAnimation} className="ml-1.5 inline-flex">
+              <ChevronRight className="h-3.5 w-3.5" />
+            </motion.span>
+          </div>
         </div>
+
+        {/* Decorative image bottom-right */}
+        {item.image && (
+          <motion.img
+            src={item.image}
+            alt={item.title}
+            className="absolute -right-6 -bottom-6 w-32 h-32 object-cover rounded-xl"
+            variants={imageAnimation}
+          />
+        )}
       </motion.article>
     </Link>
+  );
+}
+
+const SEARCH_SUGGESTIONS = [
+  "Search for a handbag to compete for...",
+  "Search for electronics to win...",
+  "Search for sneakers to compete for...",
+  "Search for a car to win...",
+  "Search for luxury items...",
+  "Search for gaming gear to compete for...",
+];
+
+function TypewriterEffect({ text, isActive, allowDelete = true, typeDurationMs, deleteDurationMs, pauseAfterTypeMs, onDeleteComplete }) {
+  const [phase, setPhase] = useState("typing");
+  const timers = useRef([]);
+
+  useEffect(() => {
+    setPhase("typing");
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    return () => { timers.current.forEach(clearTimeout); timers.current = []; };
+  }, [text, isActive, allowDelete]);
+
+  useEffect(() => {
+    if (!isActive) {
+      setPhase("typing");
+      timers.current.forEach(clearTimeout);
+      timers.current = [];
+    }
+  }, [isActive]);
+
+  if (!isActive) return null;
+
+  return (
+    <div style={{ display: "inline-block", overflow: "hidden", whiteSpace: "nowrap" }}>
+      <motion.div
+        key={text}
+        initial={{ width: "0%" }}
+        animate={phase === "typing" ? { width: "100%" } : phase === "deleting" ? { width: "0%" } : { width: "100%" }}
+        transition={
+          phase === "typing"
+            ? { duration: typeDurationMs / 1000, ease: "linear" }
+            : phase === "deleting"
+            ? { duration: deleteDurationMs / 1000, ease: "linear" }
+            : {}
+        }
+        onAnimationComplete={() => {
+          if (phase === "typing") {
+            setPhase("paused");
+            if (allowDelete) {
+              const t = setTimeout(() => setPhase("deleting"), pauseAfterTypeMs);
+              timers.current.push(t);
+            }
+          } else if (phase === "deleting") {
+            onDeleteComplete?.();
+          }
+        }}
+        style={{ display: "inline-flex", alignItems: "center", overflow: "hidden", whiteSpace: "nowrap" }}
+      >
+        <span className="text-sm text-neutral-400 select-none">{text}</span>
+        <motion.span
+          aria-hidden
+          style={{ display: "inline-block", width: 1, marginLeft: 3, height: "1.1em", verticalAlign: "middle" }}
+          className="bg-neutral-400"
+          animate={phase === "typing" || phase === "paused" ? { opacity: [0, 1, 0] } : { opacity: 0 }}
+          transition={phase === "typing" || phase === "paused" ? { repeat: Infinity, duration: 0.9, ease: "linear" } : { duration: 0.1 }}
+        />
+      </motion.div>
+    </div>
   );
 }
 
@@ -1142,7 +1254,6 @@ export default function FeudMarketplace() {
     return new URLSearchParams(window.location.search).get("q") || "";
   });
   const [headerWordIndex, setHeaderWordIndex] = useState(0);
-  const [announcementIndex, setAnnouncementIndex] = useState(0);
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
   const [trendingSlideIndex, setTrendingSlideIndex] = useState(0);
   const [debouncedSearch, setDebouncedSearch] = useState(() => {
@@ -1174,6 +1285,8 @@ export default function FeudMarketplace() {
   const [loading, setLoading] = useState(true);
   const [sectionsLoading, setSectionsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [searchSuggestionIndex, setSearchSuggestionIndex] = useState(0);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [mobileHeaderMenuOpen, setMobileHeaderMenuOpen] = useState(false);
@@ -1244,12 +1357,6 @@ export default function FeudMarketplace() {
     }, 3000);
     return () => clearInterval(id);
   }, [headerWords.length]);
-  useEffect(() => {
-    const id = setInterval(() => {
-      setAnnouncementIndex((i) => (i + 1) % ANNOUNCEMENTS.length);
-    }, 4500);
-    return () => clearInterval(id);
-  }, []);
   useEffect(() => {
     const safeLength = Math.max(1, heroBannerCount);
     if (!HERO_AUTOSLIDE_ENABLED || safeLength <= 1) return undefined;
@@ -1727,8 +1834,8 @@ export default function FeudMarketplace() {
   );
 
   return (
-    <div className="relative min-h-screen bg-white text-neutral-900 font-sans antialiased flex flex-col">
-      <header className="sticky top-0 z-50 w-full bg-white border-b border-neutral-100">
+    <div className="relative min-h-screen bg-white text-neutral-900 font-sans antialiased flex flex-col overflow-x-hidden">
+      <header className="sticky top-0 z-50 w-full bg-white/80 backdrop-blur-md border-b border-neutral-100">
         <div
           className="relative grid h-16 w-full grid-cols-[auto,1fr] items-center gap-3 px-4 sm:px-6 lg:px-8 md:grid-cols-[auto,1fr,auto] md:gap-4 max-w-[1440px] mx-auto"
           ref={mobileHeaderLayoutRef}
@@ -1741,20 +1848,39 @@ export default function FeudMarketplace() {
           <div className="hidden justify-center md:flex">
             <div className="flex w-full max-w-[720px] items-center gap-3">
               <div className="relative min-w-0 flex-1">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400 z-10" />
                 <input
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
+                  onFocus={() => setSearchFocused(true)}
+                  onBlur={() => setSearchFocused(false)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
                       runSearch();
                     }
                   }}
-                  placeholder={t("searchPlaceholder")}
+                  placeholder=""
                   className="w-full rounded-md bg-neutral-50 border border-neutral-200 py-2.5 pl-11 pr-4 text-sm text-gray-900 transition-colors focus:border-neutral-900 focus:bg-white focus:outline-none"
                 />
+                {/* Animated suggestion overlay */}
+                {!search && !searchFocused && (
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-y-0 left-11 right-4 flex items-center overflow-hidden"
+                  >
+                    <TypewriterEffect
+                      text={SEARCH_SUGGESTIONS[searchSuggestionIndex % SEARCH_SUGGESTIONS.length]}
+                      isActive={!search && !searchFocused}
+                      allowDelete={true}
+                      typeDurationMs={600}
+                      deleteDurationMs={300}
+                      pauseAfterTypeMs={1800}
+                      onDeleteComplete={() => setSearchSuggestionIndex((i) => (i + 1) % SEARCH_SUGGESTIONS.length)}
+                    />
+                  </div>
+                )}
               </div>
               <button
                 type="button"
@@ -2053,27 +2179,9 @@ export default function FeudMarketplace() {
 
         <main className="flex-1 flex flex-col relative w-full pt-4">
           <div>
-            {/* Small banner under nav bar */}
-        <div className="w-full bg-orange-50 border-b border-orange-100 py-2.5 overflow-hidden relative flex items-center justify-center mb-6" style={{ display: isSearchMode ? 'none' : undefined }}>
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={`announcement-${announcementIndex}`}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.4, ease: "easeInOut" }}
-              className="absolute inset-0 flex items-center justify-center gap-2 z-10"
-            >
-              <p className="text-[11px] font-medium tracking-wide text-orange-700 text-center uppercase">
-                {ANNOUNCEMENTS[announcementIndex].prefix} <span className="text-orange-900 font-semibold mx-1">{ANNOUNCEMENTS[announcementIndex].highlight}</span> {ANNOUNCEMENTS[announcementIndex].suffix}
-              </p>
-            </motion.div>
-          </AnimatePresence>
-        </div>
-
-        {/* Section nav strip */}
+            {/* Section nav strip */}
         {!isSearchMode && (
-          <div className="w-full mb-8">
+          <div className="w-full mb-0">
             <div className="mx-auto w-full max-w-[1440px] overflow-x-auto no-scrollbar pb-2">
               <div className="flex items-center justify-center gap-14 px-4 sm:px-6 lg:px-8 py-2 border-b border-neutral-200">
                 {[
@@ -2103,6 +2211,27 @@ export default function FeudMarketplace() {
             </div>
           </div>
         )}
+
+            {/* Custom banner under nav bar */}
+            <style>{`
+              @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
+            
+              * {
+                font-family: 'Poppins', sans-serif;
+              }
+            `}</style>
+            <section className="flex flex-col items-center justify-center w-full text-center py-20 md:py-24 mb-8 bg-[url('https://raw.githubusercontent.com/prebuiltui/prebuiltui/main/assets/banners/image-2.png')] bg-cover bg-center bg-no-repeat" style={{ display: isSearchMode ? 'none' : undefined }}>
+              <h1 className="text-2xl md:text-3xl font-medium text-white max-w-2xl">Discover a blend of excitement and innovation all in a Marketplace</h1>
+              <div className="h-[3px] w-32 my-1 bg-gradient-to-l from-transparent to-white"></div>
+              <p className="text-sm md:text-base text-white max-w-xl">
+                Feud is a platform where players compete in skill-based games to win items of their choice. Multiple items, fun and easy games await, Shop and have fun!
+              </p>
+              <button className="px-10 py-3 mt-4 text-sm bg-orange-500 text-white hover:bg-orange-600 hover:scale-105 transition duration-300 rounded-full">
+                Get Started
+              </button>
+            </section>
+
+
 
           <div className="w-full flex-1">
             {isSearchMode ? (
@@ -2272,6 +2401,60 @@ export default function FeudMarketplace() {
           <AnimatePresence>{activity && <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} className="fixed bottom-5 right-5 z-[95] max-w-sm rounded-2xl bg-white/95 px-4 py-3 shadow-sm backdrop-blur-sm"><div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-neutral-700"><Sparkles className="h-3.5 w-3.5 text-emerald-600" />{t("newBestTime")}</div><div className="mt-1 text-sm text-neutral-800">{activity}</div></motion.div>}</AnimatePresence>
           </div>
         </main>
+        
+        {/* Footer */}
+        <footer className="mt-auto border-t border-neutral-100 bg-white py-12">
+          <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-4 lg:grid-cols-5">
+              <div className="col-span-1 lg:col-span-2">
+                <Link to="/">
+                  <img src="/feud-logo.png" alt="FEUD" className="h-8 w-auto opacity-90" />
+                </Link>
+                <p className="mt-4 max-w-xs text-sm text-neutral-500">
+                  Le marché du jeu compétitif. Jouez pour gagner des objets exclusifs avec le meilleur temps.
+                </p>
+              </div>
+              
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-widest text-neutral-900">Plateforme</h3>
+                <ul className="mt-4 space-y-3 text-sm text-neutral-500">
+                  <li><Link to="/marketplace" className="hover:text-black hover:underline">Marketplace</Link></li>
+                  <li><Link to="/create-feud" className="hover:text-black hover:underline">Créer un Feud</Link></li>
+                  <li><Link to="/how-it-works" className="hover:text-black hover:underline">Comment ça marche</Link></li>
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-widest text-neutral-900">Légal</h3>
+                <ul className="mt-4 space-y-3 text-sm text-neutral-500">
+                  <li><Link to="/terms" className="hover:text-black hover:underline">Conditions d'utilisation</Link></li>
+                  <li><Link to="/privacy" className="hover:text-black hover:underline">Politique de confidentialité</Link></li>
+                  <li><Link to="/seller-terms" className="hover:text-black hover:underline">Conditions Vendeur</Link></li>
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-widest text-neutral-900">Support</h3>
+                <ul className="mt-4 space-y-3 text-sm text-neutral-500">
+                  <li><Link to="/faq" className="hover:text-black hover:underline">FAQ</Link></li>
+                  <li><a href="mailto:support@feud.com" className="hover:text-black hover:underline">Nous contacter</a></li>
+                  <li><Link to="/disputes" className="hover:text-black hover:underline">Litiges</Link></li>
+                </ul>
+              </div>
+            </div>
+            
+            <div className="mt-12 flex flex-col items-center justify-between border-t border-neutral-100 pt-8 sm:flex-row">
+              <p className="text-sm text-neutral-500">
+                &copy; {new Date().getFullYear()} FEUD. Tous droits réservés.
+              </p>
+              <div className="mt-4 flex gap-4 sm:mt-0">
+                <div className="h-4 w-4 rounded-full bg-neutral-200" />
+                <div className="h-4 w-4 rounded-full bg-neutral-200" />
+                <div className="h-4 w-4 rounded-full bg-neutral-200" />
+              </div>
+            </div>
+          </div>
+        </footer>
       </div>
   );
 }
