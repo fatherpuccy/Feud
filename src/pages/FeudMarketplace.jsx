@@ -2377,7 +2377,7 @@ export default function FeudMarketplace() {
         
         {/* Footer */}
         <Footer
-          logo={<img src="/feud-logo.png" alt="FEUD" className="h-8 w-auto opacity-90" />}
+          logo={<img src="/favicon.ico" alt="FEUD" className="h-8 w-auto opacity-90" />}
           brandName=""
           socialLinks={[]}
           mainLinks={[

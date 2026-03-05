@@ -1264,7 +1264,7 @@ export default function FeudPublic() {
         <header className="sticky top-0 z-50 w-full backdrop-blur-xl border-b border-black/10 relative" style={{ backgroundColor: dominantColor ? `rgba(${mixWithWhite(dominantColor.r, 0.16)}, ${mixWithWhite(dominantColor.g, 0.16)}, ${mixWithWhite(dominantColor.b, 0.16)}, 0.86)` : "rgba(255, 255, 255, 0.88)" }}>
            <div className="max-w-screen-2xl mx-auto px-6 h-20 flex items-center justify-between">
              <div className="flex items-center gap-4">
-               <a href="/" className="block group">
+               <a href="/marketplace" className="block group">
                  <img src="/feud-logo.png" alt="FEUD" className="h-16 w-auto opacity-95 group-hover:opacity-100 transition-opacity" />
                </a>
                <div className="h-4 w-px bg-black/10 hidden sm:block" />
