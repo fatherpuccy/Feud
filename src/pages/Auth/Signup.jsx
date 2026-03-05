@@ -9,7 +9,7 @@ import { SHIPS_FROM_COUNTRIES } from "../../constants/shipsFromCountries";
 const inputClass =
   "h-12 w-full rounded-md border border-black/15 bg-white px-3 text-sm text-neutral-900 shadow-sm outline-none transition focus:border-neutral-500";
 
-export default function Signup() {
+export default function Signup({ onSwitchToLogin, onSuccess }) {
   const navigate = useNavigate();
   const { signup, loginWithGoogle } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
@@ -35,6 +35,7 @@ export default function Signup() {
       setIsLoading(true);
       try {
         await loginWithGoogle(credential);
+        if (onSuccess) { onSuccess(); return; }
         navigate("/profile");
       } catch (err) {
         throw new Error(err?.message || "Google sign-in failed. Please try again.");
@@ -42,7 +43,7 @@ export default function Signup() {
         setIsLoading(false);
       }
     },
-    [loginWithGoogle, navigate]
+    [loginWithGoogle, navigate, onSuccess]
   );
 
   const onSubmit = async (e) => {
@@ -66,6 +67,7 @@ export default function Signup() {
         referral,
         referral_code: String(username || "").trim(),
       });
+      if (onSuccess) { onSuccess(); return; }
       navigate("/profile");
     } catch (err) {
       setError(err?.message || "Failed to sign up. Please try again.");
@@ -328,9 +330,11 @@ export default function Signup() {
 
             <p className="mt-6 text-center text-sm text-neutral-600">
               Have an account?{" "}
-              <Link to="/login" className="font-medium text-neutral-900 hover:underline">
-                Log In
-              </Link>
+              {onSwitchToLogin ? (
+                <button type="button" onClick={onSwitchToLogin} className="font-medium text-neutral-900 hover:underline">Log In</button>
+              ) : (
+                <Link to="/login" className="font-medium text-neutral-900 hover:underline">Log In</Link>
+              )}
             </p>
           </div>
         </div>

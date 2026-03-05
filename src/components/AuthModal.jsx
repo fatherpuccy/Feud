@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ErrorAlert } from "./ErrorAlert";
 import { useAuth } from "../hooks/useAuth";
 
-export default function AuthModal({ open, onClose, onSuccess }) {
+export default function AuthModal({ open, onClose, onSuccess, initialMode = "login" }) {
   const { login, signup } = useAuth();
   const [isDesktop, setIsDesktop] = useState(() => {
     if (typeof window === "undefined") return true;
     return window.matchMedia("(min-width: 640px)").matches;
   });
-  const [mode, setMode] = useState("login"); // login | pre-signup | signup
+  const [mode, setMode] = useState(initialMode); // login | pre-signup | signup
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
@@ -20,7 +20,7 @@ export default function AuthModal({ open, onClose, onSuccess }) {
 
   useEffect(() => {
     if (open) {
-      setMode("login");
+      setMode(initialMode === "signup" ? "pre-signup" : "login");
       setEmail("");
       setPassword("");
       setUsername("");
@@ -29,7 +29,7 @@ export default function AuthModal({ open, onClose, onSuccess }) {
       setLoading(false);
       setError(null);
     }
-  }, [open]);
+  }, [open, initialMode]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

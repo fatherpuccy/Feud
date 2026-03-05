@@ -16,6 +16,11 @@ import {
   X,
 } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
+import { Footer } from "../components/Footer";
+import { SearchBar } from "../components/SearchBar";
+import LiquidGradientBg from "../components/LiquidGradientBg";
+import Login from "./Auth/Login";
+import Signup from "./Auth/Signup";
 import {
   feudGetList,
   feudMarketplaceGet,
@@ -29,14 +34,6 @@ import { ITEM_CONDITIONS } from "../constants/itemConditions";
 import { ITEM_CATEGORIES } from "../constants/itemCategories";
 
 const PAGE_SIZE = 24;
-const ANNOUNCEMENTS = [
-  { prefix: "New Games Just Dropped!", highlight: "Compete Now", suffix: "And Win Big" },
-  { prefix: "Show Off Your Skills!", highlight: "Claim The Top Spot", suffix: "And Earn Exclusive Rewards" },
-  { prefix: "Flash Feuds Ending Soon!", highlight: "Don't Miss Out", suffix: "Join The Action Before It's Over" },
-  { prefix: "Secure Escrow & Fair Play!", highlight: "Verified Items Only", suffix: "Play With Total Confidence" },
-  { prefix: "The Arena Awaits!", highlight: "Challenge Other Players", suffix: "And Claim Your Victory Today" },
-  { prefix: "Incredible Prizes Inside!", highlight: "Reach Elite Tiers", suffix: "And Unlock Rare Trophies" },
-];
 const TRENDING_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const TRENDING_MAX_ITEMS = 10;
 const TRENDING_ITEMS_PER_SLIDE = 3;
@@ -271,6 +268,9 @@ const MARKETPLACE_TEXT = {
     shippingNote: "FEUD facilitates play. Seller handles shipping.",
     newBestTime: "New best time achieved!",
     newBestTimeForItem: "{title}: New best time achieved!",
+    footerTerms: "Terms & Conditions",
+    footerCopyright: "© {year} FEUD. All rights reserved.",
+    footerTagline: "The competitive gaming marketplace. Play to win exclusive items with the best time.",
   },
   fr: {
     headerWords: ["S'inscrire", "Concourir", "Gagner"],
@@ -353,6 +353,9 @@ const MARKETPLACE_TEXT = {
     shippingNote: "FEUD facilite le jeu. Le vendeur gère l'expédition.",
     newBestTime: "Nouveau meilleur temps !",
     newBestTimeForItem: "{title} : Nouveau meilleur temps !",
+    footerTerms: "Conditions d'utilisation",
+    footerCopyright: "© {year} FEUD. Tous droits réservés.",
+    footerTagline: "Le marché du jeu compétitif. Jouez pour gagner des objets exclusifs avec le meilleur temps.",
   },
   es: {
     headerWords: ["Regístrate", "Compite", "Gana"],
@@ -435,6 +438,9 @@ const MARKETPLACE_TEXT = {
     shippingNote: "FEUD facilita el juego. El vendedor gestiona el envío.",
     newBestTime: "¡Nuevo mejor tiempo!",
     newBestTimeForItem: "{title}: ¡Nuevo mejor tiempo!",
+    footerTerms: "Términos y condiciones",
+    footerCopyright: "© {year} FEUD. Todos los derechos reservados.",
+    footerTagline: "El mercado del juego competitivo. Juega para ganar artículos exclusivos con el mejor tiempo.",
   },
   pt: {
     headerWords: ["Cadastre-se", "Compita", "Ganhe"],
@@ -517,6 +523,9 @@ const MARKETPLACE_TEXT = {
     shippingNote: "O FEUD facilita o jogo. O vendedor cuida do envio.",
     newBestTime: "Novo melhor tempo!",
     newBestTimeForItem: "{title}: Novo melhor tempo!",
+    footerTerms: "Termos e condições",
+    footerCopyright: "© {year} FEUD. Todos os direitos reservados.",
+    footerTagline: "O mercado do jogo competitivo. Jogue para ganhar itens exclusivos com o melhor tempo.",
   },
   de: {
     headerWords: ["Registrieren", "Antreten", "Gewinnen"],
@@ -599,6 +608,9 @@ const MARKETPLACE_TEXT = {
     shippingNote: "FEUD ermöglicht das Spiel. Der Verkäufer übernimmt den Versand.",
     newBestTime: "Neue Bestzeit!",
     newBestTimeForItem: "{title}: Neue Bestzeit!",
+    footerTerms: "Nutzungsbedingungen",
+    footerCopyright: "© {year} FEUD. Alle Rechte vorbehalten.",
+    footerTagline: "Der Marktplatz für kompetitives Gaming. Spiele, um exklusive Artikel mit der besten Zeit zu gewinnen.",
   },
   it: {
     headerWords: ["Registrati", "Gareggia", "Vinci"],
@@ -681,6 +693,9 @@ const MARKETPLACE_TEXT = {
     shippingNote: "FEUD facilita il gioco. Il venditore gestisce la spedizione.",
     newBestTime: "Nuovo record!",
     newBestTimeForItem: "{title}: Nuovo record!",
+    footerTerms: "Termini e condizioni",
+    footerCopyright: "© {year} FEUD. Tutti i diritti riservati.",
+    footerTagline: "Il mercato del gaming competitivo. Gioca per vincere articoli esclusivi con il miglior tempo.",
   },
   ja: {
     headerWords: ["登録する", "競争する", "勝つ"],
@@ -763,6 +778,9 @@ const MARKETPLACE_TEXT = {
     shippingNote: "FEUDはゲームを仲介します。発送は販売者が行います。",
     newBestTime: "新記録達成！",
     newBestTimeForItem: "{title}：新記録達成！",
+    footerTerms: "利用規約",
+    footerCopyright: "© {year} FEUD. 無断転載を禁じます。",
+    footerTagline: "競技ゲームのマーケットプレイス。最速タイムで限定アイテムを手に入れよう。",
   },
 };
 const DEFAULT_FILTERS = {
@@ -1178,66 +1196,6 @@ const SEARCH_SUGGESTIONS = [
   "Search for gaming gear to compete for...",
 ];
 
-function TypewriterEffect({ text, isActive, allowDelete = true, typeDurationMs, deleteDurationMs, pauseAfterTypeMs, onDeleteComplete }) {
-  const [phase, setPhase] = useState("typing");
-  const timers = useRef([]);
-
-  useEffect(() => {
-    setPhase("typing");
-    timers.current.forEach(clearTimeout);
-    timers.current = [];
-    return () => { timers.current.forEach(clearTimeout); timers.current = []; };
-  }, [text, isActive, allowDelete]);
-
-  useEffect(() => {
-    if (!isActive) {
-      setPhase("typing");
-      timers.current.forEach(clearTimeout);
-      timers.current = [];
-    }
-  }, [isActive]);
-
-  if (!isActive) return null;
-
-  return (
-    <div style={{ display: "inline-block", overflow: "hidden", whiteSpace: "nowrap" }}>
-      <motion.div
-        key={text}
-        initial={{ width: "0%" }}
-        animate={phase === "typing" ? { width: "100%" } : phase === "deleting" ? { width: "0%" } : { width: "100%" }}
-        transition={
-          phase === "typing"
-            ? { duration: typeDurationMs / 1000, ease: "linear" }
-            : phase === "deleting"
-            ? { duration: deleteDurationMs / 1000, ease: "linear" }
-            : {}
-        }
-        onAnimationComplete={() => {
-          if (phase === "typing") {
-            setPhase("paused");
-            if (allowDelete) {
-              const t = setTimeout(() => setPhase("deleting"), pauseAfterTypeMs);
-              timers.current.push(t);
-            }
-          } else if (phase === "deleting") {
-            onDeleteComplete?.();
-          }
-        }}
-        style={{ display: "inline-flex", alignItems: "center", overflow: "hidden", whiteSpace: "nowrap" }}
-      >
-        <span className="text-sm text-neutral-400 select-none">{text}</span>
-        <motion.span
-          aria-hidden
-          style={{ display: "inline-block", width: 1, marginLeft: 3, height: "1.1em", verticalAlign: "middle" }}
-          className="bg-neutral-400"
-          animate={phase === "typing" || phase === "paused" ? { opacity: [0, 1, 0] } : { opacity: 0 }}
-          transition={phase === "typing" || phase === "paused" ? { repeat: Infinity, duration: 0.9, ease: "linear" } : { duration: 0.1 }}
-        />
-      </motion.div>
-    </div>
-  );
-}
-
 export default function FeudMarketplace() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -1255,6 +1213,7 @@ export default function FeudMarketplace() {
   });
   const [headerWordIndex, setHeaderWordIndex] = useState(0);
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
+  const [heroBannerIndex, setHeroBannerIndex] = useState(0);
   const [trendingSlideIndex, setTrendingSlideIndex] = useState(0);
   const [debouncedSearch, setDebouncedSearch] = useState(() => {
     if (typeof window === "undefined") return "";
@@ -1285,10 +1244,10 @@ export default function FeudMarketplace() {
   const [loading, setLoading] = useState(true);
   const [sectionsLoading, setSectionsLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [searchFocused, setSearchFocused] = useState(false);
-  const [searchSuggestionIndex, setSearchSuggestionIndex] = useState(0);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  // inline auth view: null = marketplace, "login" = login form, "signup" = signup form
+  const [authView, setAuthView] = useState(null);
   const [mobileHeaderMenuOpen, setMobileHeaderMenuOpen] = useState(false);
   const [mobileHeaderSearchOpen, setMobileHeaderSearchOpen] = useState(false);
   const [mobileSearchDropdownStyle, setMobileSearchDropdownStyle] = useState(null);
@@ -1367,6 +1326,12 @@ export default function FeudMarketplace() {
     }, 4000);
     return () => clearInterval(id);
   }, [heroBannerCount]);
+  useEffect(() => {
+    const id = setInterval(() => {
+      setHeroBannerIndex((i) => (i + 1) % 2);
+    }, 10000);
+    return () => clearInterval(id);
+  }, []);
   useEffect(() => {
     if (!profileMenuOpen) return undefined;
     const onPointerDown = (event) => {
@@ -1848,48 +1813,15 @@ export default function FeudMarketplace() {
           <div className="hidden justify-center md:flex">
             <div className="flex w-full max-w-[720px] items-center gap-3">
               <div className="relative min-w-0 flex-1">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400 z-10" />
-                <input
-                  type="search"
+                <SearchBar
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  onFocus={() => setSearchFocused(true)}
-                  onBlur={() => setSearchFocused(false)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      runSearch();
-                    }
-                  }}
-                  placeholder=""
-                  className="w-full rounded-md bg-neutral-50 border border-neutral-200 py-2.5 pl-11 pr-4 text-sm text-gray-900 transition-colors focus:border-neutral-900 focus:bg-white focus:outline-none"
+                  onChange={setSearch}
+                  onSearch={runSearch}
+                  placeholder={t("searchPlaceholder")}
+                  suggestions={SEARCH_SUGGESTIONS}
                 />
-                {/* Animated suggestion overlay */}
-                {!search && !searchFocused && (
-                  <div
-                    aria-hidden
-                    className="pointer-events-none absolute inset-y-0 left-11 right-4 flex items-center overflow-hidden"
-                  >
-                    <TypewriterEffect
-                      text={SEARCH_SUGGESTIONS[searchSuggestionIndex % SEARCH_SUGGESTIONS.length]}
-                      isActive={!search && !searchFocused}
-                      allowDelete={true}
-                      typeDurationMs={600}
-                      deleteDurationMs={300}
-                      pauseAfterTypeMs={1800}
-                      onDeleteComplete={() => setSearchSuggestionIndex((i) => (i + 1) % SEARCH_SUGGESTIONS.length)}
-                    />
-                  </div>
-                )}
               </div>
-              <button
-                type="button"
-                onClick={runSearch}
-                className="inline-flex shrink-0 items-center justify-center rounded-md bg-orange-500 px-5 py-2.5 text-xs font-medium tracking-wide text-white transition-colors hover:bg-orange-600"
-              >
-                {t("searchButton")}
-              </button>
-              <div className="hidden md:block">
+              <div className="hidden md:block shrink-0">
                 <div className="relative h-10 w-[120px] overflow-hidden ml-2">
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
@@ -1987,11 +1919,9 @@ export default function FeudMarketplace() {
                           </button>
                         </>
                       ) : (
-                        <Link
-                          to="/login"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={() => setMobileHeaderMenuOpen(false)}
+                        <button
+                          type="button"
+                          onClick={() => { setMobileHeaderMenuOpen(false); setAuthView("login"); }}
                           aria-label="Go to login"
                           className="inline-flex h-9 w-full items-center gap-2 rounded-full bg-white/20 px-2 text-neutral-700 shadow-sm transition hover:bg-white hover:text-orange-500"
                         >
@@ -1999,7 +1929,7 @@ export default function FeudMarketplace() {
                             <User className="h-3.5 w-3.5" />
                           </span>
                           <span className="text-[11px] font-bold uppercase tracking-[0.12em]">Login</span>
-                        </Link>
+                        </button>
                       )}
                       <div className="relative w-full">
                         <Globe2 className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-700" />
@@ -2147,26 +2077,22 @@ export default function FeudMarketplace() {
                           className="absolute right-0 top-full z-[70] mt-2 w-44 rounded-2xl bg-white p-1.5 shadow-md border border-neutral-100"
                           role="menu"
                         >
-                          <Link
-                            to="/login"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={() => setProfileMenuOpen(false)}
-                            className="block rounded-xl px-3 py-2 transition-all text-sm font-medium text-neutral-800 hover:bg-orange-600/5"
+                          <button
+                            type="button"
+                            onClick={() => { setProfileMenuOpen(false); setAuthView("login"); }}
+                            className="block w-full text-left rounded-xl px-3 py-2 transition-all text-sm font-medium text-neutral-800 hover:bg-orange-600/5"
                             role="menuitem"
                           >
                             Login
-                          </Link>
-                          <Link
-                            to="/signup"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={() => setProfileMenuOpen(false)}
-                            className="block rounded-xl px-3 py-2 transition-all text-sm font-medium text-neutral-800 hover:bg-orange-600/5"
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setProfileMenuOpen(false); setAuthView("signup"); }}
+                            className="block w-full text-left rounded-xl px-3 py-2 transition-all text-sm font-medium text-neutral-800 hover:bg-orange-600/5"
                             role="menuitem"
                           >
                             Sign up
-                          </Link>
+                          </button>
                         </motion.div>
                       )}
                     </AnimatePresence>
@@ -2178,12 +2104,27 @@ export default function FeudMarketplace() {
         </header>
 
         <main className="flex-1 flex flex-col relative w-full pt-4">
+          {authView ? (
+            <div className="flex-1">
+              {authView === "signup" ? (
+                <Signup
+                  onSwitchToLogin={() => setAuthView("login")}
+                  onSuccess={() => setAuthView(null)}
+                />
+              ) : (
+                <Login
+                  onSwitchToSignup={() => setAuthView("signup")}
+                  onSuccess={() => setAuthView(null)}
+                />
+              )}
+            </div>
+          ) : (
           <div>
             {/* Section nav strip */}
         {!isSearchMode && (
           <div className="w-full mb-0">
-            <div className="mx-auto w-full max-w-[1440px] overflow-x-auto no-scrollbar pb-2">
-              <div className="flex items-center justify-center gap-14 px-4 sm:px-6 lg:px-8 py-2 border-b border-neutral-200">
+            <div className="w-full overflow-x-auto no-scrollbar border-b border-neutral-200">
+              <div className="mx-auto flex w-max min-w-full items-center justify-start gap-6 px-4 sm:gap-10 sm:px-6 lg:justify-center lg:gap-14 lg:px-8 py-2">
                 {[
                   { id: "section-ending-soon",    label: t("sectionEndingSoon"),        key: "ending_soon" },
                   { id: "section-newly-created",  label: t("sectionNewlyCreated"),      key: "newly_created" },
@@ -2220,16 +2161,47 @@ export default function FeudMarketplace() {
                 font-family: 'Poppins', sans-serif;
               }
             `}</style>
-            <section className="flex flex-col items-center justify-center w-full text-center py-20 md:py-24 mb-8 bg-[url('https://raw.githubusercontent.com/prebuiltui/prebuiltui/main/assets/banners/image-2.png')] bg-cover bg-center bg-no-repeat" style={{ display: isSearchMode ? 'none' : undefined }}>
-              <h1 className="text-2xl md:text-3xl font-medium text-white max-w-2xl">Discover a blend of excitement and innovation all in a Marketplace</h1>
-              <div className="h-[3px] w-32 my-1 bg-gradient-to-l from-transparent to-white"></div>
-              <p className="text-sm md:text-base text-white max-w-xl">
-                Feud is a platform where players compete in skill-based games to win items of their choice. Multiple items, fun and easy games await, Shop and have fun!
-              </p>
-              <button className="px-10 py-3 mt-4 text-sm bg-orange-500 text-white hover:bg-orange-600 hover:scale-105 transition duration-300 rounded-full">
-                Get Started
-              </button>
-            </section>
+            <div className="relative w-full overflow-hidden mb-8 bg-[#0a0a1a]" style={{ display: isSearchMode ? 'none' : undefined, minHeight: '340px' }}>
+              <AnimatePresence mode="sync" initial={false}>
+                {heroBannerIndex === 0 ? (
+                  <motion.section
+                    key="banner-image"
+                    initial={{ x: '100%' }}
+                    animate={{ x: 0 }}
+                    exit={{ x: '-100%' }}
+                    transition={{ duration: 0.6, ease: 'easeInOut' }}
+                    className="absolute inset-0 flex flex-col items-center justify-center text-center bg-[url('https://raw.githubusercontent.com/prebuiltui/prebuiltui/main/assets/banners/image-2.png')] bg-cover bg-center bg-no-repeat"
+                  >
+                    <h1 className="text-2xl md:text-3xl font-medium text-white max-w-2xl">Discover a blend of excitement and innovation all in a Marketplace</h1>
+                    <div className="h-[3px] w-32 my-1 bg-gradient-to-l from-transparent to-white"></div>
+                    <p className="text-sm md:text-base text-white max-w-xl">
+                      Feud is a platform where players compete in skill-based games to win items of their choice. Multiple items, fun and easy games await, Shop and have fun!
+                    </p>
+                    <button className="px-10 py-3 mt-4 text-sm bg-orange-500 text-white hover:bg-orange-600 hover:scale-105 transition duration-300 rounded-full">
+                      Get Started
+                    </button>
+                  </motion.section>
+                ) : (
+                  <motion.section
+                    key="banner-liquid"
+                    initial={{ x: '100%' }}
+                    animate={{ x: 0 }}
+                    exit={{ x: '-100%' }}
+                    transition={{ duration: 0.6, ease: 'easeInOut' }}
+                    className="absolute inset-0 flex flex-col items-center justify-center text-center overflow-hidden"
+                  >
+                    <LiquidGradientBg />
+                    <div className="relative z-10 flex flex-col items-center">
+                      <h1 className="text-2xl md:text-3xl font-medium text-white max-w-2xl">Our Dynamic Referral System</h1>
+                      <div className="h-[3px] w-32 my-1 bg-gradient-to-l from-transparent to-white"></div>
+                      <p className="text-sm md:text-base text-white max-w-xl">
+                        Invite friends, earn retries, it's that simple! Every time someone registers using your referral code and buys his first attempt at a Feud, you earn one free retry. Share your referral code, earn retries, and keep playing !
+                      </p>
+                    </div>
+                  </motion.section>
+                )}
+              </AnimatePresence>
+            </div>
 
 
 
@@ -2400,61 +2372,26 @@ export default function FeudMarketplace() {
           <AnimatePresence>{mobileFiltersOpen && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm lg:hidden" onClick={() => setMobileFiltersOpen(false)}><motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", stiffness: 280, damping: 28 }} className="absolute right-0 top-0 h-full w-[92%] max-w-sm overflow-y-auto border-l border-black/10 bg-[#f7f8fa] p-4" onClick={(e) => e.stopPropagation()}>{renderFilters(() => setMobileFiltersOpen(false))}</motion.div></motion.div>}</AnimatePresence>
           <AnimatePresence>{activity && <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} className="fixed bottom-5 right-5 z-[95] max-w-sm rounded-2xl bg-white/95 px-4 py-3 shadow-sm backdrop-blur-sm"><div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-neutral-700"><Sparkles className="h-3.5 w-3.5 text-emerald-600" />{t("newBestTime")}</div><div className="mt-1 text-sm text-neutral-800">{activity}</div></motion.div>}</AnimatePresence>
           </div>
+          )}
         </main>
         
         {/* Footer */}
-        <footer className="mt-auto border-t border-neutral-100 bg-white py-12">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 gap-8 md:grid-cols-4 lg:grid-cols-5">
-              <div className="col-span-1 lg:col-span-2">
-                <Link to="/">
-                  <img src="/feud-logo.png" alt="FEUD" className="h-8 w-auto opacity-90" />
-                </Link>
-                <p className="mt-4 max-w-xs text-sm text-neutral-500">
-                  Le marché du jeu compétitif. Jouez pour gagner des objets exclusifs avec le meilleur temps.
-                </p>
-              </div>
-              
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-widest text-neutral-900">Plateforme</h3>
-                <ul className="mt-4 space-y-3 text-sm text-neutral-500">
-                  <li><Link to="/marketplace" className="hover:text-black hover:underline">Marketplace</Link></li>
-                  <li><Link to="/create-feud" className="hover:text-black hover:underline">Créer un Feud</Link></li>
-                  <li><Link to="/how-it-works" className="hover:text-black hover:underline">Comment ça marche</Link></li>
-                </ul>
-              </div>
+        <Footer
+          logo={<img src="/feud-logo.png" alt="FEUD" className="h-8 w-auto opacity-90" />}
+          brandName=""
+          socialLinks={[]}
+          mainLinks={[
+            { href: "/create-feud", label: t("createFeud") },
+          ]}
+          legalLinks={[
+            { href: "/disclaimer", label: t("footerTerms") },
+          ]}
+          copyright={{
+            text: t("footerCopyright", { year: new Date().getFullYear() }),
+            license: t("footerTagline"),
+          }}
+        />
 
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-widest text-neutral-900">Légal</h3>
-                <ul className="mt-4 space-y-3 text-sm text-neutral-500">
-                  <li><Link to="/terms" className="hover:text-black hover:underline">Conditions d'utilisation</Link></li>
-                  <li><Link to="/privacy" className="hover:text-black hover:underline">Politique de confidentialité</Link></li>
-                  <li><Link to="/seller-terms" className="hover:text-black hover:underline">Conditions Vendeur</Link></li>
-                </ul>
-              </div>
-
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-widest text-neutral-900">Support</h3>
-                <ul className="mt-4 space-y-3 text-sm text-neutral-500">
-                  <li><Link to="/faq" className="hover:text-black hover:underline">FAQ</Link></li>
-                  <li><a href="mailto:support@feud.com" className="hover:text-black hover:underline">Nous contacter</a></li>
-                  <li><Link to="/disputes" className="hover:text-black hover:underline">Litiges</Link></li>
-                </ul>
-              </div>
-            </div>
-            
-            <div className="mt-12 flex flex-col items-center justify-between border-t border-neutral-100 pt-8 sm:flex-row">
-              <p className="text-sm text-neutral-500">
-                &copy; {new Date().getFullYear()} FEUD. Tous droits réservés.
-              </p>
-              <div className="mt-4 flex gap-4 sm:mt-0">
-                <div className="h-4 w-4 rounded-full bg-neutral-200" />
-                <div className="h-4 w-4 rounded-full bg-neutral-200" />
-                <div className="h-4 w-4 rounded-full bg-neutral-200" />
-              </div>
-            </div>
-          </div>
-        </footer>
       </div>
   );
 }

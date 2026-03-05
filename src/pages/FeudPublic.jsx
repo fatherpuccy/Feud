@@ -1245,6 +1245,12 @@ export default function FeudPublic() {
 
   return (
     <div className="relative min-h-screen text-neutral-900 selection:bg-neutral-900 selection:text-white font-sans antialiased">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
+        .relative.min-h-screen, .relative.min-h-screen * {
+          font-family: 'Poppins', sans-serif;
+        }
+      `}</style>
       
       {/* Ambient Background */}
       <div className="fixed inset-0 z-0 pointer-events-none" style={bgStyle}>
@@ -2180,12 +2186,12 @@ export default function FeudPublic() {
             className={
               shouldRotateGameForMobile
                 ? "absolute right-2 top-1/2 -translate-y-1/2 z-[160] flex justify-end pointer-events-none"
-                : "absolute left-1/2 top-2 -translate-x-1/2 z-[160] flex justify-center w-full pointer-events-none"
+                : "absolute inset-x-0 top-3 z-[160] flex justify-center px-4 pointer-events-none"
             }
             style={
               shouldRotateGameForMobile
                 ? { paddingRight: "max(0px, env(safe-area-inset-right))" }
-                : undefined
+                : { paddingTop: "env(safe-area-inset-top, 0px)" }
             }
           >
             <div className="pointer-events-auto flex items-center gap-2">
@@ -2207,17 +2213,17 @@ export default function FeudPublic() {
                           textAlign: "center",
                           lineHeight: 1,
                         }
-                      : { minWidth: 44, padding: "8px 16px" }
+                      : { padding: "8px 16px" }
                   }
                   title="Restart game"
                 >
                   <RotateCcw className="h-3.5 w-3.5 shrink-0" />
-                  <span className={shouldRotateGameForMobile ? "" : "hidden sm:inline"}>Restart</span>
+                  <span className="hidden sm:inline">Restart</span>
                 </button>
               )}
               <button
                 onClick={() => setShowExitConfirm(true)}
-                className="bg-black/50 backdrop-blur-md text-white border border-white/10 px-6 py-2 rounded-full text-xs font-bold uppercase tracking-widest hover:bg-white hover:text-black transition-colors shadow-lg"
+                className="bg-black/50 backdrop-blur-md text-white border border-white/10 rounded-full text-xs font-bold uppercase tracking-widest hover:bg-white hover:text-black transition-colors shadow-lg flex items-center justify-center"
                 style={
                   shouldRotateGameForMobile
                     ? {
@@ -2232,7 +2238,7 @@ export default function FeudPublic() {
                         textAlign: "center",
                         lineHeight: 1,
                       }
-                    : { minWidth: 120 }
+                    : { padding: "8px 20px" }
                 }
               >
                 Exit Game

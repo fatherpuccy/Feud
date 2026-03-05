@@ -9,7 +9,7 @@ import GoogleAuthButton from "../../components/auth/GoogleAuthButton";
 const inputClass =
   "h-12 w-full rounded-md border border-black/15 bg-white px-3 text-sm text-neutral-900 shadow-sm outline-none transition focus:border-neutral-500";
 
-export default function Login() {
+export default function Login({ onSwitchToSignup, onSuccess }) {
   const navigate = useNavigate();
   const { login, loginWithGoogle } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
@@ -30,6 +30,7 @@ export default function Login() {
       setIsLoading(true);
       try {
         await loginWithGoogle(credential);
+        if (onSuccess) { onSuccess(); return; }
         const isMobile =
           typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 767px)").matches;
         navigate(isMobile ? "/mobile-desktop" : "/profile");
@@ -39,7 +40,7 @@ export default function Login() {
         setIsLoading(false);
       }
     },
-    [loginWithGoogle, navigate]
+    [loginWithGoogle, navigate, onSuccess]
   );
 
   const handleForgotPassword = useCallback(async () => {
@@ -79,6 +80,7 @@ export default function Login() {
     try {
       const identifier = String(email || "").trim();
       await login({ email: identifier, username: identifier, password });
+      if (onSuccess) { onSuccess(); return; }
       const isMobile =
         typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 767px)").matches;
       navigate(isMobile ? "/mobile-desktop" : "/profile");
@@ -239,9 +241,11 @@ export default function Login() {
             {!isForgotMode ? (
               <p className="mt-6 text-center text-sm text-neutral-600">
                 Don&apos;t have an account?{" "}
-                <Link to="/signup" className="font-medium text-neutral-900 hover:underline">
-                  Sign Up
-                </Link>
+                {onSwitchToSignup ? (
+                  <button type="button" onClick={onSwitchToSignup} className="font-medium text-neutral-900 hover:underline">Sign Up</button>
+                ) : (
+                  <Link to="/signup" className="font-medium text-neutral-900 hover:underline">Sign Up</Link>
+                )}
               </p>
             ) : (
               <p className="mt-6 text-center text-sm text-neutral-600">
