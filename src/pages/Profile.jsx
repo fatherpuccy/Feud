@@ -566,14 +566,23 @@ const completedFeudsDisplay = useMemo(() => {
           Promise.all(statusPromises),
           totalCountPromise,
         ]);
-        const merged = results.flatMap((res) => (Array.isArray(res) ? res : res?.items ?? []));
+        const mergedRaw = results.flatMap((res) => (Array.isArray(res) ? res : res?.items ?? []));
+        const seenIds = new Set();
+        const merged = mergedRaw.filter((item) => {
+          const id = item?.id;
+          if (id === undefined || id === null) return true;
+          if (seenIds.has(id)) return false;
+          seenIds.add(id);
+          return true;
+        });
         const totalFeuds = parseTotalFeuds(totalResponse) ?? merged.length;
+        const getPlayerCount = (f) => Number(f.players_count ?? f.participants_count ?? f.player_count ?? 0) || 0;
         const totalRevenue = merged.reduce((sum, f) => {
           const currency = normalizeCurrency(f.revenue_currency || "usd");
           if (currency !== "usd") return sum;
         return sum + (Number(f.revenue_amount) || 0);
         }, 0);
-        const totalPlayers = merged.reduce((sum, f) => sum + (Number(f.players_count) || 0), 0);
+        const totalPlayers = merged.reduce((sum, f) => sum + getPlayerCount(f), 0);
         const totalAds = merged.reduce((sum, f) => sum + (Number(f.ads_revenue) || 0), 0);
 
         const originalPrices = merged
@@ -600,11 +609,17 @@ const completedFeudsDisplay = useMemo(() => {
         };
 
         merged.forEach((f) => {
-          const created = f.created_at || f.start_time || f.updated_at || f.published_at;
+          const created =
+            f.created_at ||
+            f.start_time ||
+            f.end_time ||
+            f.updated_at ||
+            f.published_at ||
+            f.date;
           const d = created ? new Date(created) : null;
           const revenueCurrency = normalizeCurrency(f.revenue_currency || "usd");
           const revenue = revenueCurrency === "usd" ? Number(f.revenue_amount) || 0 : 0;
-          const players = Number(f.players_count) || 0;
+          const players = getPlayerCount(f);
           const ads = Number(f.ads_revenue) || 0;
           if (d && !Number.isNaN(d.getTime())) {
             const monthKey = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
@@ -855,10 +870,11 @@ const completedFeudsDisplay = useMemo(() => {
         <div className="flex items-end gap-2 h-40">
           {values.map((v, i) => {
             const hPct = (v / max) * 100;
+            const barHeight = v > 0 ? Math.max(hPct, 6) : 0;
             return (
-              <div key={i} className="flex-0 w-8 text-center">
+              <div key={i} className="flex-none w-8 text-center">
                 <div className="mx-auto mb-1 h-full flex items-end justify-center">
-                  <div style={{ height: `${hPct}%` }} className="w-6 bg-orange-400 rounded-t-md" />
+                  <div style={{ height: `${barHeight}%` }} className="w-6 bg-orange-400 rounded-t-md" />
                 </div>
                 <div className="text-xs text-gray-500 mt-2">{labels[i]}</div>
               </div>

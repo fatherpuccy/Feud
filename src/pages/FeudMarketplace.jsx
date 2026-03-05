@@ -19,6 +19,7 @@ import { ErrorAlert } from "../components/ErrorAlert";
 import { Footer } from "../components/Footer";
 import { SearchBar } from "../components/SearchBar";
 import LiquidGradientBg from "../components/LiquidGradientBg";
+import TextType from "../components/TextType";
 import Login from "./Auth/Login";
 import Signup from "./Auth/Signup";
 import {
@@ -914,7 +915,7 @@ function Card({ item, now, compact = false, copy }) {
         className="relative flex flex-col overflow-hidden rounded-2xl bg-white border border-neutral-200 shadow-lg group-focus-visible:ring-2 group-focus-visible:ring-orange-500"
       >
         {/* Image section with gradient overlay and title */}
-        <div className="relative h-60 w-full overflow-hidden bg-neutral-50">
+        <div className={`relative w-full overflow-hidden bg-neutral-50 ${compact ? "h-44 sm:h-52" : "h-60"}`}>
           {item.image ? (
             <img src={item.image} alt={item.title} className="h-full w-full object-cover" />
           ) : (
@@ -1094,7 +1095,7 @@ function SectionRow({ id, title, items, now, copy }) {
       </div>
       <div ref={scrollRef} className="overflow-x-auto pb-6 pt-2 px-2 -mx-2 no-scrollbar scroll-smooth">
         <div className="flex min-w-max gap-5">
-          {items.map((i) => <div key={`${title}-${i.id}`} className="w-[340px] shrink-0"><Card item={i} now={now} compact copy={copy} /></div>)}
+          {items.map((i) => <div key={`${title}-${i.id}`} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[320px]"><Card item={i} now={now} compact copy={copy} /></div>)}
         </div>
       </div>
     </section>
@@ -2172,7 +2173,16 @@ export default function FeudMarketplace() {
                     transition={{ duration: 0.6, ease: 'easeInOut' }}
                     className="absolute inset-0 flex flex-col items-center justify-center text-center bg-[url('https://raw.githubusercontent.com/prebuiltui/prebuiltui/main/assets/banners/image-2.png')] bg-cover bg-center bg-no-repeat"
                   >
-                    <h1 className="text-2xl md:text-3xl font-medium text-white max-w-2xl">Discover a blend of excitement and innovation all in a Marketplace</h1>
+                    <TextType
+                      as="h1"
+                      text="Discover a blend of excitement and innovation all in a Marketplace"
+                      typingSpeed={38}
+                      deletingSpeed={26}
+                      initialDelay={120}
+                      loop={false}
+                      showCursor={false}
+                      className="text-2xl md:text-3xl font-medium text-white max-w-2xl"
+                    />
                     <div className="h-[3px] w-32 my-1 bg-gradient-to-l from-transparent to-white"></div>
                     <p className="text-sm md:text-base text-white max-w-xl">
                       Feud is a platform where players compete in skill-based games to win items of their choice. Multiple items, fun and easy games await, Shop and have fun!
@@ -2192,7 +2202,16 @@ export default function FeudMarketplace() {
                   >
                     <LiquidGradientBg />
                     <div className="relative z-10 flex flex-col items-center">
-                      <h1 className="text-2xl md:text-3xl font-medium text-white max-w-2xl">Our Dynamic Referral System</h1>
+                      <TextType
+                        as="h1"
+                        text="Our Dynamic Referral System"
+                        typingSpeed={38}
+                        deletingSpeed={26}
+                        initialDelay={120}
+                        loop={false}
+                        showCursor={false}
+                        className="text-2xl md:text-3xl font-medium text-white max-w-2xl"
+                      />
                       <div className="h-[3px] w-32 my-1 bg-gradient-to-l from-transparent to-white"></div>
                       <p className="text-sm md:text-base text-white max-w-xl">
                         Invite friends, earn retries, it's that simple! Every time someone registers using your referral code and buys his first attempt at a Feud, you earn one free retry. Share your referral code, earn retries, and keep playing !

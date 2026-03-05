@@ -1244,7 +1244,7 @@ export default function FeudPublic() {
   const isDescriptionLong = feud?.description && (feud?.description?.length > 200 || (feud?.description?.match(/\\n/g) || []).length > 5);
 
   return (
-    <div className="relative min-h-screen text-neutral-900 selection:bg-neutral-900 selection:text-white font-sans antialiased">
+    <div className="relative min-h-screen overflow-x-hidden text-neutral-900 selection:bg-neutral-900 selection:text-white font-sans antialiased">
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
         .relative.min-h-screen, .relative.min-h-screen * {
@@ -1299,11 +1299,11 @@ export default function FeudPublic() {
         <main className="flex-1 w-full">
           
           {/* HERO SECTION */}
-          <section className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-0 pb-12 lg:pb-20">
-             <div className="grid lg:grid-cols-[1.2fr_1fr] gap-12 lg:gap-24 items-start">
+           <section className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-0 pb-12 lg:pb-20 overflow-x-hidden">
+             <div className="grid lg:grid-cols-[1.2fr_1fr] gap-12 lg:gap-24 items-start min-w-0">
                
                {/* LEFT: Gallery */}
-               <div className="relative group select-none -mx-4 sm:mx-0">
+               <div className="relative group select-none mx-auto w-full min-w-0 max-w-full overflow-hidden">
                  <motion.div 
                    initial={{ opacity: 0, scale: 0.98 }}
                    animate={{ opacity: 1, scale: 1 }}
@@ -1533,7 +1533,7 @@ export default function FeudPublic() {
               </div>
            </div>
 
-           <h1 className="text-5xl sm:text-6xl lg:text-7xl font-sans font-medium tracking-tight text-neutral-900 leading-[0.9] mb-8">
+           <h1 className="text-5xl sm:text-6xl lg:text-7xl font-sans font-medium tracking-tight text-neutral-900 leading-[0.9] mb-8 break-words [overflow-wrap:anywhere]">
              {feud.title || "The Event"}
            </h1>
 
@@ -1548,7 +1548,7 @@ export default function FeudPublic() {
              </div>
            </div>
 
-           <p className={`text-lg text-neutral-700 leading-relaxed font-light mb-8 ${!descriptionModalOpen ? 'line-clamp-4' : ''}`}>
+           <p className={`text-lg text-neutral-700 leading-relaxed font-light mb-8 break-words [overflow-wrap:anywhere] ${!descriptionModalOpen ? 'line-clamp-4' : ''}`}>
              {feud.description}
            </p>
                     {isDescriptionLong && (
@@ -1600,7 +1600,7 @@ export default function FeudPublic() {
                                   <div className="text-[10px] uppercase tracking-widest text-neutral-500 mb-1">
                                     {spec?.label || "Item"}
                                   </div>
-                                  <div className="text-sm text-neutral-900">
+                                  <div className="text-sm text-neutral-900 break-words [overflow-wrap:anywhere]">
                                     {spec?.value == null || spec?.value === "" ? "--" : String(spec.value)}
                                   </div>
                                 </div>
@@ -2009,7 +2009,7 @@ export default function FeudPublic() {
                   </div>
                 </div>
 
-                <div className="border border-black/10 rounded-sm overflow-hidden bg-white shadow-sm">
+                <div className="border border-black/10 rounded-sm overflow-x-auto bg-white shadow-sm">
                   {leaderboardLoading ? (
                     <div className="py-20 text-center text-neutral-500 text-sm uppercase tracking-widest">Loading data...</div>
                   ) : leaderboard.length === 0 ? (
@@ -2185,12 +2185,12 @@ export default function FeudPublic() {
           <div
             className={
               shouldRotateGameForMobile
-                ? "absolute right-2 top-1/2 -translate-y-1/2 z-[160] flex justify-end pointer-events-none"
+                ? "absolute inset-x-0 top-3 z-[160] flex justify-center px-4 pointer-events-none"
                 : "absolute inset-x-0 top-3 z-[160] flex justify-center px-4 pointer-events-none"
             }
             style={
               shouldRotateGameForMobile
-                ? { paddingRight: "max(0px, env(safe-area-inset-right))" }
+                ? { paddingTop: "env(safe-area-inset-top, 0px)" }
                 : { paddingTop: "env(safe-area-inset-top, 0px)" }
             }
           >
@@ -2201,24 +2201,13 @@ export default function FeudPublic() {
                   className="bg-black/50 backdrop-blur-md text-white border border-white/10 rounded-full text-xs font-bold uppercase tracking-widest hover:bg-white hover:text-black transition-colors shadow-lg flex items-center justify-center gap-1.5"
                   style={
                     shouldRotateGameForMobile
-                      ? {
-                          minWidth: 44,
-                          minHeight: 100,
-                          padding: "10px 8px",
-                          writingMode: "vertical-lr",
-                          textOrientation: "mixed",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          textAlign: "center",
-                          lineHeight: 1,
-                        }
+                      ? { padding: "8px 14px" }
                       : { padding: "8px 16px" }
                   }
                   title="Restart game"
                 >
                   <RotateCcw className="h-3.5 w-3.5 shrink-0" />
-                  <span className="hidden sm:inline">Restart</span>
+                  <span>Restart</span>
                 </button>
               )}
               <button
@@ -2226,18 +2215,7 @@ export default function FeudPublic() {
                 className="bg-black/50 backdrop-blur-md text-white border border-white/10 rounded-full text-xs font-bold uppercase tracking-widest hover:bg-white hover:text-black transition-colors shadow-lg flex items-center justify-center"
                 style={
                   shouldRotateGameForMobile
-                    ? {
-                        minWidth: 44,
-                        minHeight: 132,
-                        padding: "12px 8px",
-                        writingMode: "vertical-lr",
-                        textOrientation: "mixed",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        textAlign: "center",
-                        lineHeight: 1,
-                      }
+                    ? { padding: "8px 16px" }
                     : { padding: "8px 20px" }
                 }
               >
@@ -2260,7 +2238,7 @@ export default function FeudPublic() {
                   ? {
                       width: "100vh",
                       height: "100vw",
-                      transform: "translate(-50%, -50%) rotate(90deg)",
+                      transform: "translate(-50%, -50%) rotate(90deg) scale(0.88)",
                       transformOrigin: "center center",
                     }
                   : undefined
