@@ -2630,7 +2630,7 @@ export default function FeudPublic() {
             <div className="flex justify-between items-start gap-4">
               <div className="flex-1">
                 <p className="text-black/80 text-xs font-light leading-relaxed mb-3">
-                  Check your spam folder for future communications from the seller, you may be the winner.
+                  Check your spam folder for future communications from the host, you may be the winner.
                 </p>
                 <div className="flex justify-center items-center mt-2 opacity-100">
                    <img src="/feud-logo.png" alt="Feud" className="h-8 w-auto" />
