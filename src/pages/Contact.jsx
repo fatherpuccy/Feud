@@ -1,24 +1,38 @@
 import { useState } from "react";
 import { ErrorAlert } from "../components/ErrorAlert";
+import { emailContactFeedbackPOST } from "../api/emailService";
 
 export default function Contact() {
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitted(false);
     setError(null);
+    setSubmitting(true);
     try {
-      // Placeholder: wire to backend/email endpoint if available.
       if (!subject.trim() || !message.trim()) {
         throw new Error("Please fill out both subject and message.");
       }
+
+      await emailContactFeedbackPOST({
+        data: {
+          subject: subject.trim(),
+          message: message.trim(),
+        },
+      });
+
+      setSubject("");
+      setMessage("");
       setSubmitted(true);
     } catch (err) {
       setError(err);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -62,9 +76,10 @@ export default function Contact() {
           </div>
           <button
             type="submit"
+            disabled={submitting}
             className="inline-flex items-center rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600"
           >
-            Send message
+            {submitting ? "Sending..." : "Send message"}
           </button>
         </form>
       )}

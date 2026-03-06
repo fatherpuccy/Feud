@@ -991,6 +991,7 @@ function Card({ item, now, compact = false, copy }) {
 }
 function applyLocal(items, params) {
   const q = txt(params.q).toLowerCase();
+  const feudIdQuery = extractFeudIdQuery(q);
   const minP = params.min_price == null || params.min_price === "" ? null : num(params.min_price, 0);
   const maxP = params.max_price == null || params.max_price === "" ? null : num(params.max_price, 0);
   const minPlayers = params.min_players == null || params.min_players === "" ? null : num(params.min_players, 0);
@@ -998,8 +999,12 @@ function applyLocal(items, params) {
   // Split query into individual words so "Tesla model" matches titles containing both words
   const queryWords = q ? q.split(/\s+/).filter(Boolean) : [];
   let rows = items.filter((i) => {
+    if (feudIdQuery) {
+      const matchesFeudId = String(i.id ?? "") === feudIdQuery || String(i.slug ?? "") === feudIdQuery;
+      if (!matchesFeudId) return false;
+    }
     if (queryWords.length > 0) {
-      const searchable = `${i.title} ${i.description} ${i.category} ${i.tags || ""} ${i.game} ${i.seller}`.toLowerCase();
+      const searchable = `${i.id ?? ""} ${i.slug ?? ""} ${i.title} ${i.description} ${i.category} ${i.tags || ""} ${i.game} ${i.seller}`.toLowerCase();
       if (!queryWords.every((w) => searchable.includes(w))) return false;
     }
     if (txt(params.category) && i.category.toLowerCase() !== params.category.toLowerCase()) return false;
@@ -1197,6 +1202,7 @@ function TrendingMiniCard({ item, rank, now, copy }) {
 }
 
 const SEARCH_SUGGESTIONS = [
+  "Search by Feud ID, e.g. 12345...",
   "Search for a handbag to compete for...",
   "Search for electronics to win...",
   "Search for sneakers to compete for...",
@@ -1204,6 +1210,59 @@ const SEARCH_SUGGESTIONS = [
   "Search for luxury items...",
   "Search for gaming gear to compete for...",
 ];
+const SEARCH_SUGGESTION_LIMIT = 8;
+const MARKETPLACE_BANNER_TEXT = {
+  en: {
+    primaryTitle: "Discover a blend of excitement and innovation all in one marketplace",
+    primaryBody: "Feud is a platform where players compete in skill-based games to win items of their choice. Multiple items, fun and easy games await. Shop and have fun!",
+    referralTitle: "Our Dynamic Referral System",
+    referralBody: "Invite friends and earn retries. Every time someone registers with your referral code and buys their first attempt at a Feud, you earn one free retry. Share your code, earn retries, and keep playing!",
+  },
+  fr: {
+    primaryTitle: "Découvrez un mélange d'excitation et d'innovation dans une seule marketplace",
+    primaryBody: "Feud est une plateforme où les joueurs s'affrontent dans des jeux basés sur la compétence pour gagner les objets de leur choix. De nombreux articles et des jeux simples et amusants vous attendent.",
+    referralTitle: "Notre système de parrainage dynamique",
+    referralBody: "Invitez des amis et gagnez des nouvelles tentatives. Chaque fois qu'une personne s'inscrit avec votre code de parrainage et achète sa première tentative sur un Feud, vous gagnez une tentative gratuite.",
+  },
+  es: {
+    primaryTitle: "Descubre una mezcla de emoción e innovación en un solo marketplace",
+    primaryBody: "Feud es una plataforma donde los jugadores compiten en juegos basados en habilidad para ganar los artículos que elijan. Te esperan múltiples artículos y juegos fáciles y divertidos.",
+    referralTitle: "Nuestro sistema dinámico de referidos",
+    referralBody: "Invita a tus amigos y gana reintentos. Cada vez que alguien se registra con tu código de referido y compra su primer intento en un Feud, ganas un reintento gratis.",
+  },
+  pt: {
+    primaryTitle: "Descubra uma mistura de emoção e inovação em um só marketplace",
+    primaryBody: "Feud é uma plataforma onde jogadores competem em jogos baseados em habilidade para ganhar os itens que escolherem. Vários itens e jogos fáceis e divertidos esperam por você.",
+    referralTitle: "Nosso sistema dinâmico de indicação",
+    referralBody: "Convide amigos e ganhe novas tentativas. Toda vez que alguém se cadastra com o seu código de indicação e compra a primeira tentativa em um Feud, você ganha uma tentativa grátis.",
+  },
+  de: {
+    primaryTitle: "Entdecke Spannung und Innovation in einem einzigen Marktplatz",
+    primaryBody: "Feud ist eine Plattform, auf der Spieler in geschicklichkeitsbasierten Spielen antreten, um Gegenstände ihrer Wahl zu gewinnen. Viele Artikel sowie einfache und unterhaltsame Spiele warten auf dich.",
+    referralTitle: "Unser dynamisches Empfehlungssystem",
+    referralBody: "Lade Freunde ein und verdiene neue Versuche. Jedes Mal, wenn sich jemand mit deinem Empfehlungscode registriert und seinen ersten Versuch in einem Feud kauft, erhältst du einen kostenlosen weiteren Versuch.",
+  },
+  it: {
+    primaryTitle: "Scopri un mix di emozione e innovazione in un unico marketplace",
+    primaryBody: "Feud è una piattaforma in cui i giocatori competono in giochi basati sull'abilità per vincere gli articoli che desiderano. Ti aspettano tanti articoli e giochi semplici e divertenti.",
+    referralTitle: "Il nostro sistema referral dinamico",
+    referralBody: "Invita i tuoi amici e ottieni nuovi tentativi. Ogni volta che qualcuno si registra con il tuo codice referral e acquista il suo primo tentativo in un Feud, guadagni un tentativo gratuito.",
+  },
+  ja: {
+    primaryTitle: "ひとつのマーケットプレイスで興奮と革新を体験しよう",
+    primaryBody: "Feud は、プレイヤーがスキルベースのゲームで競い合い、欲しいアイテムを勝ち取れるプラットフォームです。さまざまな商品と、簡単で楽しいゲームが待っています。",
+    referralTitle: "ダイナミックな紹介システム",
+    referralBody: "友だちを招待して再挑戦を獲得しましょう。あなたの紹介コードで誰かが登録し、Feud で最初の挑戦を購入すると、無料の再挑戦を 1 回獲得できます。",
+  },
+};
+
+const extractFeudIdQuery = (value) => {
+  const raw = String(value ?? "").trim();
+  if (!raw) return null;
+  if (/^\d+$/.test(raw)) return raw;
+  const match = raw.match(/(?:feud\s*id|feud|id)\s*[:#-]?\s*(\d+)/i);
+  return match?.[1] || null;
+};
 
 export default function FeudMarketplace() {
   const { user, logout } = useAuth();
@@ -1273,6 +1332,7 @@ export default function FeudMarketplace() {
   const bestRef = useRef({});
   const resultsRef = useRef(null);
   const copy = useMemo(() => MARKETPLACE_TEXT[language] || MARKETPLACE_TEXT.en, [language]);
+  const bannerCopy = useMemo(() => MARKETPLACE_BANNER_TEXT[language] || MARKETPLACE_BANNER_TEXT.en, [language]);
   const t = useCallback((key, vars = {}) => {
     const template = copy[key] ?? MARKETPLACE_TEXT.en[key] ?? key;
     if (typeof template !== "string") return template;
@@ -1679,6 +1739,54 @@ export default function FeudMarketplace() {
     }
     return cards;
   }, [t, user]);
+  const liveSearchSuggestions = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return SEARCH_SUGGESTIONS;
+
+    const merged = new Map();
+    const addItems = (list = []) => {
+      list.forEach((item) => {
+        if (!item?.id || merged.has(item.id)) return;
+        merged.set(item.id, item);
+      });
+    };
+
+    addItems(pool);
+    addItems(items);
+    addItems(sections.ending_soon);
+    addItems(sections.newly_created);
+    addItems(sections.most_competitive);
+    addItems(sections.high_value);
+    addItems(sections.low_buy_attempt_cost);
+    addItems(sections.ships_from_user_country);
+    sections.by_game_type.forEach((group) => addItems(group.items || []));
+
+    const queryWords = query.split(/\s+/).filter(Boolean);
+    const matches = Array.from(merged.values())
+      .filter((item) => {
+        const searchable = `${item.id ?? ""} ${item.slug ?? ""} ${item.title} ${item.description} ${item.category} ${item.tags || ""} ${item.game} ${item.seller}`.toLowerCase();
+        return queryWords.every((word) => searchable.includes(word));
+      })
+      .sort((a, b) => {
+        const aId = String(a.id ?? "");
+        const bId = String(b.id ?? "");
+        const aExactId = aId === query;
+        const bExactId = bId === query;
+        if (aExactId && !bExactId) return -1;
+        if (!aExactId && bExactId) return 1;
+
+        const aStartsWithTitle = String(a.title || "").toLowerCase().startsWith(query);
+        const bStartsWithTitle = String(b.title || "").toLowerCase().startsWith(query);
+        if (aStartsWithTitle && !bStartsWithTitle) return -1;
+        if (!aStartsWithTitle && bStartsWithTitle) return 1;
+
+        return (b.players || 0) - (a.players || 0);
+      })
+      .slice(0, SEARCH_SUGGESTION_LIMIT)
+      .map((item) => `Feud ID ${item.id} - ${item.title || t("untitledItem")}`);
+
+    return matches.length > 0 ? matches : SEARCH_SUGGESTIONS.filter((suggestion) => suggestion.toLowerCase().includes(query)).slice(0, SEARCH_SUGGESTION_LIMIT);
+  }, [items, pool, sections, search, t]);
   const headerAvatar = useMemo(() => resolveImageUrl(user?.profile_picture) || "", [user?.profile_picture]);
   const handleLogout = useCallback(() => {
     logout();
@@ -1725,8 +1833,8 @@ export default function FeudMarketplace() {
     return `/marketplace${params.toString() ? `?${params.toString()}` : ""}`;
   }, []);
 
-  const runSearch = useCallback(() => {
-    const q = search.trim();
+  const runSearch = useCallback(async (valueOverride) => {
+    const q = String(valueOverride ?? search).trim();
     setDebouncedSearch(q);
     setPage(1);
     navigate(buildSearchURL(q, filters, sort));
@@ -1808,7 +1916,14 @@ export default function FeudMarketplace() {
   );
 
   return (
-    <div className="relative min-h-screen bg-white text-neutral-900 font-sans antialiased flex flex-col overflow-x-hidden">
+    <div className="feud-marketplace-page relative min-h-screen bg-white text-neutral-900 antialiased flex flex-col overflow-x-hidden">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
+
+        .feud-marketplace-page {
+          font-family: 'Poppins', sans-serif;
+        }
+      `}</style>
       <header className="sticky top-0 z-50 w-full bg-white/80 backdrop-blur-md border-b border-neutral-100">
         <div
           className="relative grid h-16 w-full grid-cols-[auto,1fr] items-center gap-3 px-4 sm:px-6 lg:px-8 md:grid-cols-[auto,1fr,auto] md:gap-4 max-w-[1440px] mx-auto"
@@ -1827,7 +1942,7 @@ export default function FeudMarketplace() {
                   onChange={setSearch}
                   onSearch={runSearch}
                   placeholder={t("searchPlaceholder")}
-                  suggestions={SEARCH_SUGGESTIONS}
+                  suggestions={liveSearchSuggestions}
                 />
               </div>
               <div className="hidden md:block shrink-0">
@@ -2163,13 +2278,6 @@ export default function FeudMarketplace() {
         )}
 
             {/* Custom banner under nav bar */}
-            <style>{`
-              @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
-            
-              * {
-                font-family: 'Poppins', sans-serif;
-              }
-            `}</style>
             <div className="relative w-full overflow-hidden mb-8 bg-[#0a0a1a]" style={{ display: isSearchMode ? 'none' : undefined, minHeight: '340px' }}>
               <AnimatePresence mode="sync" initial={false}>
                 {heroBannerIndex === 0 ? (
@@ -2183,7 +2291,7 @@ export default function FeudMarketplace() {
                   >
                     <TextType
                       as="h1"
-                      text="Discover a blend of excitement and innovation all in a Marketplace"
+                      text={bannerCopy.primaryTitle}
                       typingSpeed={38}
                       deletingSpeed={26}
                       initialDelay={120}
@@ -2193,11 +2301,8 @@ export default function FeudMarketplace() {
                     />
                     <div className="h-[3px] w-32 my-1 bg-gradient-to-l from-transparent to-white"></div>
                     <p className="text-sm md:text-base text-white max-w-xl">
-                      Feud is a platform where players compete in skill-based games to win items of their choice. Multiple items, fun and easy games await, Shop and have fun!
+                      {bannerCopy.primaryBody}
                     </p>
-                    <button className="px-10 py-3 mt-4 text-sm bg-orange-500 text-white hover:bg-orange-600 hover:scale-105 transition duration-300 rounded-full">
-                      Get Started
-                    </button>
                   </motion.section>
                 ) : (
                   <motion.section
@@ -2212,7 +2317,7 @@ export default function FeudMarketplace() {
                     <div className="relative z-10 flex flex-col items-center">
                       <TextType
                         as="h1"
-                        text="Our Dynamic Referral System"
+                        text={bannerCopy.referralTitle}
                         typingSpeed={38}
                         deletingSpeed={26}
                         initialDelay={120}
@@ -2222,7 +2327,7 @@ export default function FeudMarketplace() {
                       />
                       <div className="h-[3px] w-32 my-1 bg-gradient-to-l from-transparent to-white"></div>
                       <p className="text-sm md:text-base text-white max-w-xl">
-                        Invite friends, earn retries, it's that simple! Every time someone registers using your referral code and buys his first attempt at a Feud, you earn one free retry. Share your referral code, earn retries, and keep playing !
+                        {bannerCopy.referralBody}
                       </p>
                     </div>
                   </motion.section>

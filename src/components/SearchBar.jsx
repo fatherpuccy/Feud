@@ -50,12 +50,21 @@ const SearchBar = ({
   const handleChange = (e) => {
     const v = e.target.value;
     if (onChange) onChange(v);
-    if (v.trim()) {
-      setFilteredSuggestions(suggestions.filter((s) => s.toLowerCase().includes(v.toLowerCase())));
-    } else {
-      setFilteredSuggestions([]);
-    }
   };
+
+  useEffect(() => {
+    const query = String(value || "").trim().toLowerCase();
+    if (!query) {
+      setFilteredSuggestions([]);
+      return;
+    }
+
+    const nextSuggestions = suggestions
+      .filter((suggestion) => String(suggestion).toLowerCase().includes(query))
+      .slice(0, 8);
+
+    setFilteredSuggestions(nextSuggestions);
+  }, [suggestions, value]);
 
   const handleSubmit = (e) => {
     e.preventDefault();

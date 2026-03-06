@@ -77,6 +77,34 @@ const normalizeAttachment = (attachment) => {
   return next;
 };
 
+const getFeudPlayerCount = (feud) => {
+  const candidates = [
+    feud?.players_count,
+    feud?.participants_count,
+    feud?.player_count,
+    feud?.total_players,
+    feud?.registrations_count,
+    feud?.entries_count,
+  ];
+
+  for (const candidate of candidates) {
+    const value = Number(candidate);
+    if (!Number.isNaN(value) && value >= 0) return value;
+  }
+
+  return 0;
+};
+
+const collectRevenueTotalsByCurrency = (feuds = []) => {
+  return feuds.reduce((totals, feud) => {
+    const currency = normalizeCurrency(feud?.revenue_currency || feud?.entry_fee_currency || "usd");
+    const amount = Number(feud?.revenue_amount ?? 0);
+    if (!Number.isFinite(amount) || amount === 0) return totals;
+    totals[currency] = (Number(totals[currency]) || 0) + amount;
+    return totals;
+  }, {});
+};
+
 export default function Profile() {
   const navigate = useNavigate();
   const { user, loading, refresh, setUser } = useAuth();
@@ -215,6 +243,12 @@ export default function Profile() {
     () => Number(revenueTotalsByCurrency?.usd ?? 0),
     [revenueTotalsByCurrency]
   );
+  const analyticsRevenueTotalsByCurrency = useMemo(() => {
+    if (analyticsData?.totalRevenueByCurrency && Object.keys(analyticsData.totalRevenueByCurrency).length > 0) {
+      return analyticsData.totalRevenueByCurrency;
+    }
+    return revenueTotalsByCurrency;
+  }, [analyticsData?.totalRevenueByCurrency, revenueTotalsByCurrency]);
   const totalPlayersDisplay = useMemo(() => {
     const storedPlayers = user?.total_players != null ? Number(user.total_players) : 0;
     if (analyticsData?.totalPlayers != null) {
@@ -352,7 +386,6 @@ const completedFeudsDisplay = useMemo(() => {
     try {
       // Send only the deletion flag to avoid touching unrelated fields.
       const payload = { delete_profile_picture: true };
-      console.log("Delete profile picture payload:", payload);
       await updateProfile(payload);
       
       // Optimistic update
@@ -405,6 +438,43 @@ const completedFeudsDisplay = useMemo(() => {
     }
   }, []);
 
+  const fetchUserFeuds = useCallback(async (statuses = null) => {
+    if (!user?.id) return [];
+
+    const perPage = 100;
+    const merged = new Map();
+    const normalizedStatuses = Array.isArray(statuses) && statuses.length ? statuses : [null];
+
+    for (const status of normalizedStatuses) {
+      let page = 1;
+      while (true) {
+        const res = await feudGetList({
+          user_id: user.id,
+          page,
+          per_page: perPage,
+          ...(status ? { status } : {}),
+        });
+        const batch = Array.isArray(res) ? res : res?.items ?? [];
+        batch.forEach((item) => {
+          if (item?.id != null && !merged.has(item.id)) merged.set(item.id, item);
+        });
+
+        const pagination = Array.isArray(res) ? null : res?.pagination;
+        const total = Number(pagination?.total);
+        const pageSize = Number(pagination?.page_size || perPage);
+        const hasMoreFromPagination = pagination
+          ? Boolean(pagination?.has_more) || (Number.isFinite(total) && page * pageSize < total)
+          : null;
+        const hasMore = hasMoreFromPagination == null ? batch.length >= perPage : hasMoreFromPagination;
+
+        if (!hasMore || batch.length === 0) break;
+        page += 1;
+      }
+    }
+
+    return Array.from(merged.values());
+  }, [user?.id]);
+
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
@@ -413,15 +483,7 @@ const completedFeudsDisplay = useMemo(() => {
       setLoadingFeuds(true);
       setError(null);
       try {
-        const results = await Promise.allSettled(
-          filter.statuses.map((status) => feudGetList({ user_id: user.id, status, page: 1, per_page: 50 }))
-        );
-        const merged = results
-          .filter((r) => r.status === "fulfilled")
-          .flatMap((r) => {
-            const res = r.value;
-            return Array.isArray(res) ? res : res?.items ?? [];
-          });
+        const merged = await fetchUserFeuds(filter.statuses);
         let nextFeuds = merged;
         const nowMs = Date.now();
 
@@ -545,44 +607,15 @@ const completedFeudsDisplay = useMemo(() => {
       setLoadingAnalytics(true);
       setError(null);
       try {
-        const parseTotalFeuds = (res) => {
-          if (!res || Array.isArray(res)) return null;
-          const candidates = [res.total, res.total_count, res.total_items, res.totalItems, res.count];
-          for (const candidate of candidates) {
-            const num = Number(candidate);
-            if (!Number.isNaN(num) && num >= 0) return num;
-          }
-          return null;
-        };
-
-        const allStatuses = Array.from(new Set([...ACTIVE_STATUSES, ...CLOSED_STATUSES]));
-        // Use Promise.allSettled to avoid failing on individual status query errors
-        const statusPromises = allStatuses.map((status) => 
-          feudGetList({ user_id: user.id, status, page: 1, per_page: 100 }).catch(() => [])
-        );
-        const totalCountPromise = feudGetList({ user_id: user.id, page: 1, per_page: 1 }).catch(() => null);
-
-        const [results, totalResponse] = await Promise.all([
-          Promise.all(statusPromises),
-          totalCountPromise,
-        ]);
-        const mergedRaw = results.flatMap((res) => (Array.isArray(res) ? res : res?.items ?? []));
-        const seenIds = new Set();
-        const merged = mergedRaw.filter((item) => {
-          const id = item?.id;
-          if (id === undefined || id === null) return true;
-          if (seenIds.has(id)) return false;
-          seenIds.add(id);
-          return true;
-        });
-        const totalFeuds = parseTotalFeuds(totalResponse) ?? merged.length;
-        const getPlayerCount = (f) => Number(f.players_count ?? f.participants_count ?? f.player_count ?? 0) || 0;
+        const merged = await fetchUserFeuds();
+        const totalFeuds = merged.length;
+        const totalRevenueByCurrency = collectRevenueTotalsByCurrency(merged);
         const totalRevenue = merged.reduce((sum, f) => {
           const currency = normalizeCurrency(f.revenue_currency || "usd");
           if (currency !== "usd") return sum;
         return sum + (Number(f.revenue_amount) || 0);
         }, 0);
-        const totalPlayers = merged.reduce((sum, f) => sum + getPlayerCount(f), 0);
+        const totalPlayers = merged.reduce((sum, f) => sum + getFeudPlayerCount(f), 0);
         const totalAds = merged.reduce((sum, f) => sum + (Number(f.ads_revenue) || 0), 0);
 
         const originalPrices = merged
@@ -619,7 +652,7 @@ const completedFeudsDisplay = useMemo(() => {
           const d = created ? new Date(created) : null;
           const revenueCurrency = normalizeCurrency(f.revenue_currency || "usd");
           const revenue = revenueCurrency === "usd" ? Number(f.revenue_amount) || 0 : 0;
-          const players = getPlayerCount(f);
+          const players = getFeudPlayerCount(f);
           const ads = Number(f.ads_revenue) || 0;
           if (d && !Number.isNaN(d.getTime())) {
             const monthKey = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
@@ -647,7 +680,7 @@ const completedFeudsDisplay = useMemo(() => {
           .map((k) => ({ period: k, label: weekMap[k].label, ...weekMap[k] }));
 
         if (!cancelled)
-          setAnalyticsData({ totalFeuds, totalRevenue, totalPlayers, totalAds, byStatus, avgOriginalPrice, monthlySeries, weeklySeries });
+          setAnalyticsData({ totalFeuds, totalRevenue, totalRevenueByCurrency, totalPlayers, totalAds, byStatus, avgOriginalPrice, monthlySeries, weeklySeries });
       } catch (err) {
         if (!cancelled) setError(err);
       } finally {
@@ -666,13 +699,10 @@ const completedFeudsDisplay = useMemo(() => {
     return () => {
       cancelled = true;
     };
-  }, [user, filter, hideId]);
+  }, [user, filter, hideId, fetchUserFeuds]);
 
   const profileImage = useMemo(() => {
-    const resolved = resolveImageUrl(user?.profile_picture);
-    console.log("Profile picture data:", user?.profile_picture);
-    console.log("Resolved profile image URL:", resolved);
-    return resolved;
+    return resolveImageUrl(user?.profile_picture);
   }, [user?.profile_picture]);
   const username = useMemo(() => user?.username || user?.email || "", [user]);
   const displayUsername = useMemo(() => {
@@ -828,26 +858,76 @@ const completedFeudsDisplay = useMemo(() => {
     if (!data || data.length === 0) return <div className="text-sm text-gray-500">No data</div>;
     const values = data.map((d) => Number(d[valueKey] || 0));
     const labels = data.map((d) => d.label || d.period);
-    const max = Math.max(...values) || 1;
+    const max = Math.max(...values, 0);
+    const safeMax = max > 0 ? max : 1;
     const w = Math.min(900, Math.max(300, labels.length * 60));
     const h = 180;
-    const pad = 30;
-    const points = values
-      .map((v, i) => {
-        const x = pad + (i * (w - pad * 2)) / Math.max(1, labels.length - 1);
-        const y = h - pad - (v / max) * (h - pad * 2);
-        return `${x},${y}`;
-      })
-      .join(" ");
+    const padX = 30;
+    const padY = 24;
+    const chartWidth = w - padX * 2;
+    const chartHeight = h - padY * 2;
+    const pointsData = values.map((v, i) => {
+      const x = labels.length === 1
+        ? w / 2
+        : padX + (i * chartWidth) / Math.max(1, labels.length - 1);
+      const y = h - padY - (v / safeMax) * chartHeight;
+      return { x, y, value: v };
+    });
+    const linePoints = pointsData.map(({ x, y }) => `${x},${y}`).join(" ");
+    const singlePointGuide =
+      pointsData.length === 1
+        ? `${pointsData[0].x - 28},${pointsData[0].y} ${pointsData[0].x + 28},${pointsData[0].y}`
+        : null;
+    const gridLines = Array.from({ length: 4 }, (_, index) => {
+      const ratio = index / 3;
+      const y = padY + ratio * chartHeight;
+      return { y, key: `grid-${index}` };
+    });
+
     return (
       <div className="overflow-x-auto">
         <svg width={w} height={h} className="w-full">
-          <polyline fill="none" stroke="#fb923c" strokeWidth="2" points={points} strokeLinejoin="round" strokeLinecap="round" />
-          {values.map((v, i) => {
-            const x = pad + (i * (w - pad * 2)) / Math.max(1, labels.length - 1);
-            const y = h - pad - (v / max) * (h - pad * 2);
-            return <circle key={i} cx={x} cy={y} r={3} fill="#fb923c" />;
-          })}
+          {gridLines.map((line) => (
+            <line
+              key={line.key}
+              x1={padX}
+              x2={w - padX}
+              y1={line.y}
+              y2={line.y}
+              stroke="#e5e7eb"
+              strokeWidth="1"
+            />
+          ))}
+          <line x1={padX} x2={w - padX} y1={h - padY} y2={h - padY} stroke="#d1d5db" strokeWidth="1.5" />
+          {singlePointGuide ? (
+            <polyline
+              fill="none"
+              stroke="#fb923c"
+              strokeWidth="2"
+              points={singlePointGuide}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+          ) : (
+            <polyline
+              fill="none"
+              stroke="#fb923c"
+              strokeWidth="2.5"
+              points={linePoints}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+          )}
+          {pointsData.map(({ x, y, value }, i) => (
+            <g key={i}>
+              {value > 0 && (
+                <text x={x} y={Math.max(12, y - 8)} textAnchor="middle" className="fill-gray-500 text-[10px]">
+                  {formatMoney(value, "usd")}
+                </text>
+              )}
+              <circle cx={x} cy={y} r={3.5} fill="#fb923c" />
+            </g>
+          ))}
         </svg>
         <div className="mt-2 flex gap-2 overflow-x-auto">
           {labels.map((l, i) => (
@@ -872,8 +952,8 @@ const completedFeudsDisplay = useMemo(() => {
             const hPct = (v / max) * 100;
             const barHeight = v > 0 ? Math.max(hPct, 6) : 0;
             return (
-              <div key={i} className="flex-none w-8 text-center">
-                <div className="mx-auto mb-1 h-full flex items-end justify-center">
+              <div key={i} className="flex h-full flex-none w-8 flex-col justify-end text-center">
+                <div className="mx-auto mb-1 flex h-full w-full items-end justify-center">
                   <div style={{ height: `${barHeight}%` }} className="w-6 bg-orange-400 rounded-t-md" />
                 </div>
                 <div className="text-xs text-gray-500 mt-2">{labels[i]}</div>
@@ -987,7 +1067,7 @@ const completedFeudsDisplay = useMemo(() => {
                     <div className="flex items-center justify-between">
                       <div>
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Net Revenue</div>
-                        <div className="mt-3">{renderRevenueTotals(revenueTotalsByCurrency)}</div>
+                        <div className="mt-3">{renderRevenueTotals(analyticsRevenueTotalsByCurrency)}</div>
                       </div>
                     </div>
                   </div>
@@ -1219,7 +1299,7 @@ const completedFeudsDisplay = useMemo(() => {
                             </span>
                           </div>
                           <div className="mt-1 flex flex-wrap gap-4 text-xs font-medium">
-                              <span className="text-blue-700">Players: {feud.players_count ?? 0}</span>
+                              <span className="text-blue-700">Players: {getFeudPlayerCount(feud)}</span>
                               <span className="text-green-700">
                                 Revenue: {formatMoney(feud.revenue_amount ?? 0, feud.revenue_currency || feud.entry_fee_currency || "usd")}
                               </span>
