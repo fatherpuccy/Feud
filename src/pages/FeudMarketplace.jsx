@@ -991,10 +991,10 @@ function Card({ item, now, compact = false, copy }) {
 }
 function applyLocal(items, params) {
   const q = txt(params.q).toLowerCase();
-  const minP = params.min_price === "" ? null : num(params.min_price, 0);
-  const maxP = params.max_price === "" ? null : num(params.max_price, 0);
-  const minPlayers = params.min_players === "" ? null : num(params.min_players, 0);
-  const maxPlayers = params.max_players === "" ? null : num(params.max_players, 0);
+  const minP = params.min_price == null || params.min_price === "" ? null : num(params.min_price, 0);
+  const maxP = params.max_price == null || params.max_price === "" ? null : num(params.max_price, 0);
+  const minPlayers = params.min_players == null || params.min_players === "" ? null : num(params.min_players, 0);
+  const maxPlayers = params.max_players == null || params.max_players === "" ? null : num(params.max_players, 0);
   // Split query into individual words so "Tesla model" matches titles containing both words
   const queryWords = q ? q.split(/\s+/).filter(Boolean) : [];
   let rows = items.filter((i) => {
@@ -1019,6 +1019,10 @@ function applyLocal(items, params) {
       const bTitle = b.title.toLowerCase();
       const aInTitle = queryWords.every((w) => aTitle.includes(w));
       const bInTitle = queryWords.every((w) => bTitle.includes(w));
+      const aIsLive = stateOf(a.status, a.endTime, now) === "live";
+      const bIsLive = stateOf(b.status, b.endTime, now) === "live";
+      if (aIsLive && !bIsLive) return -1;
+      if (!aIsLive && bIsLive) return 1;
       if (aInTitle && !bInTitle) return -1;
       if (!aInTitle && bInTitle) return 1;
       return left(a.endTime, a.status, now) - left(b.endTime, b.status, now);
@@ -1034,6 +1038,10 @@ function applyLocal(items, params) {
         const bn = (b.players * 6) + (24 / Math.max(1, (now - (tsMs(b.createdAt) || now)) / 3600000));
         return bn - an;
       }
+      const aIsLive = stateOf(a.status, a.endTime, now) === "live";
+      const bIsLive = stateOf(b.status, b.endTime, now) === "live";
+      if (aIsLive && !bIsLive) return -1;
+      if (!aIsLive && bIsLive) return 1;
       return left(a.endTime, a.status, now) - left(b.endTime, b.status, now);
     });
   }
@@ -1807,7 +1815,7 @@ export default function FeudMarketplace() {
           ref={mobileHeaderLayoutRef}
         >
           <div className="flex items-center gap-4" ref={mobileLogoRef}>
-            <Link to="/">
+            <Link to="/marketplace">
               <img src="/feud-logo.png" alt="FEUD" className="h-16 w-auto opacity-90 transition-opacity hover:opacity-100" />
             </Link>
           </div>

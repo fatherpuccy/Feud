@@ -2059,15 +2059,6 @@ export default function FeudPublic() {
                © 2026 Feud Platform. All rights reserved.
             </p>
           </footer>
-          {/* Start a Feud Button */}
-          <div className="w-full flex justify-center py-8 bg-white border-t border-black/10">
-            <a
-              href="/"
-              className="inline-block px-8 py-4 rounded-full bg-emerald-500 text-black font-bold uppercase tracking-widest text-sm shadow-lg hover:bg-emerald-400 transition-colors"
-            >
-              Want to start a Feud?
-            </a>
-          </div>
         </main>
         )}
       </div>
