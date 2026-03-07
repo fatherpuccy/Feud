@@ -2514,16 +2514,15 @@ export default function FeudPublic() {
               </div>
            </div>
 
-           <h1 className="text-5xl sm:text-6xl lg:text-7xl font-sans font-medium tracking-tight text-neutral-900 leading-[0.9] mb-8 break-words [overflow-wrap:anywhere]">
-             {feud.title || t("theEvent")}
-           </h1>
-
-           {feud?.id != null && (
-             <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/80 px-4 py-2 text-xs uppercase tracking-widest text-neutral-600 shadow-sm">
-               <span className="font-medium text-neutral-500">{t("feudId")}</span>
-               <span className="font-bold text-neutral-900">#{feud.id}</span>
-             </div>
-           )}
+           <div>
+             <h1 className="text-5xl sm:text-6xl lg:text-7xl font-sans font-medium tracking-tight text-neutral-900 leading-[0.9] break-words [overflow-wrap:anywhere]">
+               {feud.title || t("theEvent")}
+               {feud?.id != null && (
+                 <span className="ml-3 text-sm sm:text-base text-neutral-400">#{feud.id}</span>
+               )}
+             </h1>
+           </div>
+           <div className="mb-8" />
 
            <div className="grid grid-cols-2 gap-px bg-black/10 rounded-lg overflow-hidden border border-black/10 mb-10">
              <div className="flex flex-col items-center justify-center p-6 text-center bg-white/85 transition-colors hover:bg-white">
