@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { useAuth } from "../hooks/useAuth";
-import { paymentPayoutSetupValidatePOST, paymentSellerPayoutSetupPOST } from "../api/paymentService";
+import {
+  paymentPayoutSetupValidatePOST,
+  paymentSellerPayoutSetupPOST,
+  paymentSellerPayoutStatusGET,
+} from "../api/paymentService";
 import {
   formatPayoutStatusTimestamp,
   getSellerPayoutStatusDetails,
@@ -114,7 +118,7 @@ const validateClientSide = (form) => {
 };
 
 export default function PayoutSetup() {
-  const { user } = useAuth();
+  const { user, refresh, setUser } = useAuth();
   const payoutStatusDetails = getSellerPayoutStatusDetails(user);
   const payoutReady = isSellerPayoutReady(user);
 
@@ -149,6 +153,24 @@ export default function PayoutSetup() {
       // Ignore storage write failures.
     }
   }, [form]);
+
+  useEffect(() => {
+    if (!user) return;
+
+    const fallbackName = [user.first_name, user.last_name].filter(Boolean).join(" ").trim();
+
+    setForm((prev) => ({
+      ...prev,
+      method:
+        prev.method ||
+        (user.centrobill_consumer_id || user.centrobill_payment_account_id ? "payment_account_id" : "payment_account_id"),
+      consumerId: prev.consumerId || String(user.centrobill_consumer_id || ""),
+      paymentAccountId: prev.paymentAccountId || String(user.centrobill_payment_account_id || ""),
+      fullName: prev.fullName || String(user.full_name || fallbackName || ""),
+      iban: prev.iban || String(user.iban || user.sepa_iban || ""),
+      email: prev.email || String(user.payout_email || user.email || ""),
+    }));
+  }, [user]);
 
   const activeMethod = useMemo(
     () => METHOD_OPTIONS.find((item) => item.value === form.method) || METHOD_OPTIONS[0],
@@ -216,14 +238,47 @@ export default function PayoutSetup() {
       const normalizedPayload = validationResponse?.normalized_payload || payload;
       const setupResponse = await paymentSellerPayoutSetupPOST({ data: normalizedPayload });
       const setupStatus = String(setupResponse?.status || "").trim().toLowerCase();
+      const statusResponse = await paymentSellerPayoutStatusGET().catch(() => null);
+      const resolvedStatus = String(
+        statusResponse?.status || statusResponse?.centrobill_payout_status || setupStatus || "pending"
+      )
+        .trim()
+        .toLowerCase();
 
       setLastValidatedPayload(normalizedPayload);
       setSubmitSuccess("Payout setup details saved successfully.");
       setLocalPayoutStatusMeta({
-        status: setupStatus === "ready" ? "ready" : "pending",
+        status: resolvedStatus === "ready" ? "ready" : "pending",
         lastUpdatedAt: new Date().toISOString(),
         lastError: "",
       });
+
+      const optimisticUserPatch = {
+        centrobill_payout_status: resolvedStatus === "ready" ? "ready" : "pending",
+        centrobill_payout_updated_at:
+          statusResponse?.updated_at ||
+          statusResponse?.centrobill_payout_updated_at ||
+          new Date().toISOString(),
+      };
+
+      if (normalizedPayload.method === "payment_account_id") {
+        optimisticUserPatch.centrobill_consumer_id = normalizedPayload.consumer_id || user?.centrobill_consumer_id || "";
+        optimisticUserPatch.centrobill_payment_account_id = normalizedPayload.payment_account_id || user?.centrobill_payment_account_id || "";
+      }
+
+      if (statusResponse && typeof statusResponse === "object") {
+        Object.assign(optimisticUserPatch, statusResponse);
+      }
+
+      if (setUser) {
+        setUser((prev) => ({ ...(prev || {}), ...optimisticUserPatch }));
+      }
+
+      await refresh().catch(() => {});
+
+      if (setUser) {
+        setUser((prev) => ({ ...(prev || {}), ...optimisticUserPatch }));
+      }
     } catch (error) {
       setSubmitError(new Error(toMessage(error)));
       setLocalPayoutStatusMeta({

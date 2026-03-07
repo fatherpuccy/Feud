@@ -56,6 +56,24 @@ const getCreatedTimeMs = (feud) => {
 
 const normalizeStatus = (status) => (status || "").toLowerCase();
 
+const getFeudPlayerCount = (feud) => {
+  const candidates = [
+    feud?.players_count,
+    feud?.participants_count,
+    feud?.player_count,
+    feud?.total_players,
+    feud?.registrations_count,
+    feud?.entries_count,
+  ];
+
+  for (const candidate of candidates) {
+    const value = Number(candidate);
+    if (!Number.isNaN(value) && value >= 0) return value;
+  }
+
+  return 0;
+};
+
 const formatDuration = (ms) => {
   if (ms == null || Number.isNaN(Number(ms))) return "";
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -86,6 +104,39 @@ export default function Winners() {
   const [loadingFeuds, setLoadingFeuds] = useState(false);
   const [error, setError] = useState(null);
   const [now, setNow] = useState(Date.now());
+
+  const fetchUserFeuds = useCallback(async (statuses = []) => {
+    if (!user?.id) return [];
+
+    const perPage = 100;
+    const merged = new Map();
+
+    for (const status of statuses) {
+      let page = 1;
+      while (true) {
+        const payload = await feudGetList({ user_id: user.id, status, page, per_page: perPage });
+        const items = Array.isArray(payload) ? payload : payload?.items ?? [];
+
+        items.forEach((item) => {
+          if (item?.id == null) return;
+          merged.set(String(item.id), item);
+        });
+
+        const pagination = Array.isArray(payload) ? null : payload?.pagination;
+        const total = Number(pagination?.total);
+        const pageSize = Number(pagination?.page_size || perPage);
+        const hasMoreFromPagination = pagination
+          ? Boolean(pagination?.has_more) || (Number.isFinite(total) && page * pageSize < total)
+          : null;
+        const hasMore = hasMoreFromPagination == null ? items.length >= perPage : hasMoreFromPagination;
+
+        if (!hasMore || items.length === 0) break;
+        page += 1;
+      }
+    }
+
+    return Array.from(merged.values());
+  }, [user?.id]);
 
   const HIDDEN_KEY = "feud_hidden_ids_v1";
   const readHiddenIds = () => {
@@ -184,16 +235,7 @@ export default function Winners() {
       setLoadingFeuds(true);
       setError(null);
       try {
-        const statusPromises = FETCH_STATUSES.map((status) =>
-          feudGetList({ user_id: user.id, status, page: 1, per_page: 50 })
-        );
-        const results = await Promise.allSettled(statusPromises);
-        const merged = results
-          .filter((r) => r.status === "fulfilled")
-          .flatMap((r) => {
-            const res = r.value;
-            return Array.isArray(res) ? res : res?.items ?? [];
-          });
+        const merged = await fetchUserFeuds(FETCH_STATUSES);
 
         let nextFeuds = merged.filter((f) => f && FETCH_STATUSES.includes(normalizeStatus(f.status)));
 
@@ -331,7 +373,7 @@ export default function Winners() {
     return () => {
       cancelled = true;
     };
-  }, [user?.id, hideId, extractOrderFromFeud]);
+  }, [user?.id, hideId, extractOrderFromFeud, fetchUserFeuds]);
 
   const isSellerForFeud = useCallback(
     (feud) => {
@@ -535,7 +577,7 @@ export default function Winners() {
                       </span>
                     </div>
                     <div className="mt-1 flex flex-wrap gap-4 text-xs font-medium">
-                      <span className="text-blue-700">Players: {feud.players_count ?? 0}</span>
+                      <span className="text-blue-700">Players: {getFeudPlayerCount(feud)}</span>
                       <span className="text-green-700">
                         Revenue: {formatMoney(feud.revenue_amount ?? 0, feud.revenue_currency || "usd")}
                       </span>

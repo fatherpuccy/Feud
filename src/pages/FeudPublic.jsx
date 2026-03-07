@@ -26,6 +26,963 @@ import { useDominantColor } from "../hooks/useDominantColor";
 import { getPlayUrl } from "../lib/gamePlayUrl";
 import { formatMoney } from "../lib/money";
 
+const MARKETPLACE_LANGUAGE_KEY = "feud_marketplace_language";
+const fillTemplate = (template, vars = {}) => {
+  let out = String(template ?? "");
+  Object.entries(vars).forEach(([key, value]) => {
+    out = out.split(`{${key}}`).join(String(value));
+  });
+  return out;
+};
+
+const FEUD_PUBLIC_TEXT = {
+  en: {
+    ended: "Ended",
+    endsIn: "Ends in:",
+    officialEvent: "Official Event",
+    live: "Live",
+    noVisuals: "No Visuals",
+    host: "Host",
+    seeMore: "See more",
+    verifiedSeller: "Verified Seller",
+    theEvent: "The Event",
+    feudId: "Feud ID",
+    entryFee: "Entry Fee",
+    topScore: "Top Score",
+    readFullDetails: "Read Full Details",
+    next: "Next",
+    itemFallback: "Item",
+    enterCompetition: "Enter Competition",
+    secureEntryHint: "Secure entry • Instant access",
+    activeChallenge: "Active Challenge",
+    challengeFallback: "The Challenge",
+    challengeDescriptionFallback: "Push your limits. Beat the clock. Claim the prize.",
+    startAttempt: "Start Attempt",
+    preparing: "Preparing...",
+    registrationRequired: "Registration Required",
+    howToPlay: "How to Play",
+    registration: "Registration",
+    registrationIntro: "Secure your spot in the competition. All entries are verified and monitored for fair play.",
+    benefits: [
+      { title: "Fair Play Verified", desc: "Anti-cheat monitoring active" },
+      { title: "Secure Transactions", desc: "Encrypted payment processing" },
+      { title: "Global Ranking", desc: "Real-time leaderboard updates" },
+      { title: "Free Registration", desc: "Sign up instantly with no fees or hidden costs" },
+      { title: "Unlimited Free Game Trials", desc: "Practice as many times as you want in the free trial mode" },
+      { title: "Referral Rewards", desc: "Refer friends with your code and earn a free attempt when they buy their first attempt" },
+      { title: "1 Free Attempt", desc: "To request a free attempt, send a message to support@feudgames.com. We will reach out within 48 to 72 hours." },
+    ],
+    status: "Status",
+    playerDetails: "Player Details",
+    active: "Active",
+    stepOneOfTwo: "Step 1 of 2",
+    registerNewPlayer: "Register New Player",
+    alreadyRegistered: "Already Registered?",
+    yourEmail: "Your Email",
+    password: "Password",
+    accessEntry: "Access Entry",
+    checking: "Checking...",
+    forgotPassword: "Forgot your password?",
+    fullName: "Full Name",
+    email: "Email",
+    username: "Username",
+    address: "Address",
+    addressHelp: "Address is required for delivery purposes.",
+    code: "Code",
+    phone: "Phone",
+    areYouBeingReferred: "Are you being referred?",
+    referralPlaceholder: "Referral code (optional)",
+    processing: "Processing...",
+    register: "Register",
+    youAreRegistered: "You are registered",
+    welcomeUser: "Welcome, {username}.",
+    yourReferralCode: "Your referral code",
+    referralHint: "Refer friends to earn free attempts",
+    attemptsAvailable: "Attempts available: {count}",
+    yourBestScore: "Your Best Score",
+    buyAttempt: "Buy Attempt",
+    freeTrial: "Free Trial",
+    logOut: "Log Out",
+    leaderboard: "Leaderboard",
+    totalEntries: "Total Entries",
+    loadingData: "Loading data...",
+    noEntriesRecorded: "No entries recorded",
+    rank: "Rank",
+    playerName: "Player Name",
+    time: "Time",
+    anonymous: "Anonymous",
+    copyright: "© 2026 Feud Platform. All rights reserved.",
+    aboutHost: "About {host}",
+    instructions: "Instructions",
+    gameFallback: "Game",
+    noInstructions: "No instructions are available for this game yet.",
+    important: "Important",
+    warningBody: "Do not close the game window until you finish the game fully or else you will lose your attempt.",
+    understandStartAttempt: "I Understand, Start Attempt",
+    restart: "Restart",
+    exitGame: "Exit Game",
+    exitGameQuestion: "Exit Game?",
+    exitTestBody: "You are in Try for Free mode. Exit now and buy an attempt when you're ready to post an official score.",
+    exitRecordedBody: "Are you sure you want to exit? You may lose your attempt if you leave before finishing the game.",
+    yesExit: "Yes, Exit",
+    cancel: "Cancel",
+    runCompleted: "Run Completed",
+    testRunOnly: "Test run only - score not recorded",
+    runNotRecorded: "Run completed - score not recorded",
+    newBestTime: "New Best Time!",
+    yourBest: "Your best: {time}",
+    rankLabel: "Rank #{rank}",
+    restartFreeTrial: "Restart Free Trial",
+    exit: "Exit",
+    useAttempt: "Use Attempt",
+    ok: "OK",
+    resetPassword: "Reset Password",
+    resetSubtitle: "We'll send you a reset link",
+    resetSuccess: "Check your email for a password reset link.",
+    done: "Done",
+    emailAddress: "Email Address",
+    emailPlaceholder: "your@email.com",
+    sendResetLink: "Send Reset Link",
+    sending: "Sending...",
+    landingNotice: "Player with the best completion time (fastest) wins the item. Register now!",
+    spamNotice: "Check your spam folder for future communications from the host. You may be the winner.",
+    closeNotice: "Close Notice",
+    close: "Close",
+    previous: "Previous",
+    nextMedia: "Next",
+    goToMedia: "Go to media {index}",
+    thumbnail: "Thumbnail {index}",
+    closedCancelledTitle: "This Feud Was Cancelled",
+    closedEndedTitle: "This Feud Has Ended",
+    closedCancelledBody: "This event was cancelled by the host and is no longer accepting participants.",
+    closedEndedBody: "This event has ended and is no longer accepting participants.",
+    startFeudCta: "Want to start a Feud?",
+    noticeRegisterBeforePlay: "Please register below to take part in this Feud before playing.",
+    noticeNeedAttempt: "You need to purchase an attempt or earn one through referrals to play.",
+    noticeMissingUrl: "Game is missing a playable URL. Please contact support.",
+    noticeAttemptPurchased: "Attempt purchased! You can now play.",
+    noticeUseAttemptFailed: "Unable to use attempt",
+    errorPlayerSession: "Player session not found. Please register first.",
+    errorRequiredFields: "Please fill all required fields before continuing.",
+    errorUsernameTaken: "Username already taken. Please choose another.",
+    errorRegistrationFailed: "Registration failed. Please try again.",
+    errorEnterEmail: "Please enter your email.",
+    errorEnterPassword: "Please enter your password.",
+    errorAccessFailed: "Access failed",
+    errorResetFailed: "Failed to send reset email. Please try again.",
+  },
+  fr: {
+    ended: "Terminé",
+    endsIn: "Se termine dans :",
+    officialEvent: "Événement officiel",
+    live: "Live",
+    noVisuals: "Aucun visuel",
+    host: "Hôte",
+    seeMore: "Voir plus",
+    verifiedSeller: "Vendeur vérifié",
+    theEvent: "L'événement",
+    feudId: "ID du Feud",
+    entryFee: "Frais d'entrée",
+    topScore: "Meilleur score",
+    readFullDetails: "Lire tous les détails",
+    next: "Suivant",
+    itemFallback: "Article",
+    enterCompetition: "Entrer dans la compétition",
+    secureEntryHint: "Entrée sécurisée • Accès instantané",
+    activeChallenge: "Défi actif",
+    challengeFallback: "Le défi",
+    challengeDescriptionFallback: "Repoussez vos limites. Battez le chrono. Gagnez le prix.",
+    startAttempt: "Commencer la tentative",
+    preparing: "Préparation...",
+    registrationRequired: "Inscription requise",
+    howToPlay: "Comment jouer",
+    registration: "Inscription",
+    registrationIntro: "Réservez votre place dans la compétition. Toutes les inscriptions sont vérifiées et surveillées pour garantir l'équité.",
+    benefits: [
+      { title: "Fair-play vérifié", desc: "Surveillance anti-triche active" },
+      { title: "Transactions sécurisées", desc: "Paiement chiffré" },
+      { title: "Classement mondial", desc: "Classement en temps réel" },
+      { title: "Inscription gratuite", desc: "Inscrivez-vous instantanément sans frais cachés" },
+      { title: "Essais gratuits illimités", desc: "Entraînez-vous autant que vous voulez en mode essai gratuit" },
+      { title: "Récompenses de parrainage", desc: "Parrainez des amis et gagnez une tentative gratuite" },
+      { title: "1 tentative gratuite", desc: "Pour demander une tentative gratuite, écrivez à support@feudgames.com. Réponse sous 48 à 72 heures." },
+    ],
+    status: "Statut",
+    playerDetails: "Détails du joueur",
+    active: "Actif",
+    stepOneOfTwo: "Étape 1 sur 2",
+    registerNewPlayer: "Inscrire un nouveau joueur",
+    alreadyRegistered: "Déjà inscrit ?",
+    yourEmail: "Votre e-mail",
+    password: "Mot de passe",
+    accessEntry: "Accéder à l'entrée",
+    checking: "Vérification...",
+    forgotPassword: "Mot de passe oublié ?",
+    fullName: "Nom complet",
+    email: "E-mail",
+    username: "Nom d'utilisateur",
+    address: "Adresse",
+    addressHelp: "L'adresse est requise pour la livraison.",
+    code: "Code",
+    phone: "Téléphone",
+    areYouBeingReferred: "Êtes-vous parrainé ?",
+    referralPlaceholder: "Code de parrainage (optionnel)",
+    processing: "Traitement...",
+    register: "S'inscrire",
+    youAreRegistered: "Vous êtes inscrit",
+    welcomeUser: "Bienvenue, {username}.",
+    yourReferralCode: "Votre code de parrainage",
+    referralHint: "Parrainez des amis pour gagner des tentatives gratuites",
+    attemptsAvailable: "Tentatives disponibles : {count}",
+    yourBestScore: "Votre meilleur score",
+    buyAttempt: "Acheter une tentative",
+    freeTrial: "Essai gratuit",
+    logOut: "Se déconnecter",
+    leaderboard: "Classement",
+    totalEntries: "Total des entrées",
+    loadingData: "Chargement des données...",
+    noEntriesRecorded: "Aucune entrée enregistrée",
+    rank: "Rang",
+    playerName: "Nom du joueur",
+    time: "Temps",
+    anonymous: "Anonyme",
+    copyright: "© 2026 Plateforme Feud. Tous droits réservés.",
+    aboutHost: "À propos de {host}",
+    instructions: "Instructions",
+    gameFallback: "Jeu",
+    noInstructions: "Aucune instruction n'est encore disponible pour ce jeu.",
+    important: "Important",
+    warningBody: "Ne fermez pas la fenêtre du jeu avant d'avoir terminé, sinon vous perdrez votre tentative.",
+    understandStartAttempt: "J'ai compris, commencer",
+    restart: "Redémarrer",
+    exitGame: "Quitter le jeu",
+    exitGameQuestion: "Quitter le jeu ?",
+    exitTestBody: "Vous êtes en mode essai gratuit. Quittez maintenant et achetez une tentative quand vous serez prêt à enregistrer un score officiel.",
+    exitRecordedBody: "Voulez-vous vraiment quitter ? Vous pouvez perdre votre tentative si vous partez avant la fin.",
+    yesExit: "Oui, quitter",
+    cancel: "Annuler",
+    runCompleted: "Partie terminée",
+    testRunOnly: "Essai uniquement - score non enregistré",
+    runNotRecorded: "Partie terminée - score non enregistré",
+    newBestTime: "Nouveau meilleur temps !",
+    yourBest: "Votre meilleur : {time}",
+    rankLabel: "Rang #{rank}",
+    restartFreeTrial: "Recommencer l'essai gratuit",
+    exit: "Quitter",
+    useAttempt: "Utiliser une tentative",
+    ok: "OK",
+    resetPassword: "Réinitialiser le mot de passe",
+    resetSubtitle: "Nous vous enverrons un lien de réinitialisation",
+    resetSuccess: "Vérifiez votre e-mail pour le lien de réinitialisation.",
+    done: "Terminé",
+    emailAddress: "Adresse e-mail",
+    emailPlaceholder: "votre@email.com",
+    sendResetLink: "Envoyer le lien",
+    sending: "Envoi...",
+    landingNotice: "Le joueur avec le meilleur temps remporte l'objet. Inscrivez-vous maintenant !",
+    spamNotice: "Vérifiez votre dossier spam pour les futures communications de l'hôte. Vous pourriez être le gagnant.",
+    closeNotice: "Fermer l'avis",
+    close: "Fermer",
+    previous: "Précédent",
+    nextMedia: "Suivant",
+    goToMedia: "Aller au média {index}",
+    thumbnail: "Miniature {index}",
+    closedCancelledTitle: "Ce Feud a été annulé",
+    closedEndedTitle: "Ce Feud est terminé",
+    closedCancelledBody: "Cet événement a été annulé par l'hôte et n'accepte plus de participants.",
+    closedEndedBody: "Cet événement est terminé et n'accepte plus de participants.",
+    startFeudCta: "Envie de lancer un Feud ?",
+    noticeRegisterBeforePlay: "Veuillez vous inscrire ci-dessous pour participer à ce Feud avant de jouer.",
+    noticeNeedAttempt: "Vous devez acheter une tentative ou en gagner une via les parrainages pour jouer.",
+    noticeMissingUrl: "Le jeu n'a pas d'URL jouable. Veuillez contacter le support.",
+    noticeAttemptPurchased: "Tentative achetée ! Vous pouvez maintenant jouer.",
+    noticeUseAttemptFailed: "Impossible d'utiliser la tentative",
+    errorPlayerSession: "Session joueur introuvable. Veuillez d'abord vous inscrire.",
+    errorRequiredFields: "Veuillez remplir tous les champs requis avant de continuer.",
+    errorUsernameTaken: "Nom d'utilisateur déjà pris. Veuillez en choisir un autre.",
+    errorRegistrationFailed: "Échec de l'inscription. Veuillez réessayer.",
+    errorEnterEmail: "Veuillez entrer votre e-mail.",
+    errorEnterPassword: "Veuillez entrer votre mot de passe.",
+    errorAccessFailed: "Accès refusé",
+    errorResetFailed: "Impossible d'envoyer l'e-mail de réinitialisation. Veuillez réessayer.",
+  },
+  es: {
+    ended: "Finalizado",
+    endsIn: "Termina en:",
+    officialEvent: "Evento oficial",
+    live: "En vivo",
+    noVisuals: "Sin visuales",
+    host: "Anfitrión",
+    seeMore: "Ver más",
+    verifiedSeller: "Vendedor verificado",
+    theEvent: "El evento",
+    feudId: "ID del Feud",
+    entryFee: "Costo de entrada",
+    topScore: "Mejor puntuación",
+    readFullDetails: "Leer todos los detalles",
+    next: "Siguiente",
+    itemFallback: "Artículo",
+    enterCompetition: "Entrar a la competencia",
+    secureEntryHint: "Entrada segura • Acceso instantáneo",
+    activeChallenge: "Desafío activo",
+    challengeFallback: "El desafío",
+    challengeDescriptionFallback: "Supera tus límites. Vence al reloj. Gana el premio.",
+    startAttempt: "Comenzar intento",
+    preparing: "Preparando...",
+    registrationRequired: "Registro requerido",
+    howToPlay: "Cómo jugar",
+    registration: "Registro",
+    registrationIntro: "Asegura tu lugar en la competencia. Todas las entradas se verifican y supervisan para un juego limpio.",
+    benefits: [
+      { title: "Juego limpio verificado", desc: "Monitoreo antitrampas activo" },
+      { title: "Transacciones seguras", desc: "Procesamiento cifrado" },
+      { title: "Ranking global", desc: "Clasificación en tiempo real" },
+      { title: "Registro gratuito", desc: "Regístrate al instante sin costos ocultos" },
+      { title: "Pruebas gratuitas ilimitadas", desc: "Practica todo lo que quieras en modo gratuito" },
+      { title: "Recompensas por referidos", desc: "Refiere amigos y gana un intento gratis" },
+      { title: "1 intento gratis", desc: "Para solicitar un intento gratis, escribe a support@feudgames.com. Responderemos en 48 a 72 horas." },
+    ],
+    status: "Estado",
+    playerDetails: "Datos del jugador",
+    active: "Activo",
+    stepOneOfTwo: "Paso 1 de 2",
+    registerNewPlayer: "Registrar nuevo jugador",
+    alreadyRegistered: "¿Ya estás registrado?",
+    yourEmail: "Tu correo",
+    password: "Contraseña",
+    accessEntry: "Acceder",
+    checking: "Verificando...",
+    forgotPassword: "¿Olvidaste tu contraseña?",
+    fullName: "Nombre completo",
+    email: "Correo",
+    username: "Usuario",
+    address: "Dirección",
+    addressHelp: "La dirección es necesaria para la entrega.",
+    code: "Código",
+    phone: "Teléfono",
+    areYouBeingReferred: "¿Te están refiriendo?",
+    referralPlaceholder: "Código de referido (opcional)",
+    processing: "Procesando...",
+    register: "Registrarse",
+    youAreRegistered: "Ya estás registrado",
+    welcomeUser: "Bienvenido, {username}.",
+    yourReferralCode: "Tu código de referido",
+    referralHint: "Refiere amigos para ganar intentos gratis",
+    attemptsAvailable: "Intentos disponibles: {count}",
+    yourBestScore: "Tu mejor puntuación",
+    buyAttempt: "Comprar intento",
+    freeTrial: "Prueba gratis",
+    logOut: "Cerrar sesión",
+    leaderboard: "Clasificación",
+    totalEntries: "Entradas totales",
+    loadingData: "Cargando datos...",
+    noEntriesRecorded: "No hay entradas registradas",
+    rank: "Posición",
+    playerName: "Nombre del jugador",
+    time: "Tiempo",
+    anonymous: "Anónimo",
+    copyright: "© 2026 Plataforma Feud. Todos los derechos reservados.",
+    aboutHost: "Acerca de {host}",
+    instructions: "Instrucciones",
+    gameFallback: "Juego",
+    noInstructions: "Aún no hay instrucciones disponibles para este juego.",
+    important: "Importante",
+    warningBody: "No cierres la ventana del juego hasta terminar por completo o perderás tu intento.",
+    understandStartAttempt: "Entiendo, comenzar intento",
+    restart: "Reiniciar",
+    exitGame: "Salir del juego",
+    exitGameQuestion: "¿Salir del juego?",
+    exitTestBody: "Estás en modo prueba gratis. Sal ahora y compra un intento cuando quieras registrar una puntuación oficial.",
+    exitRecordedBody: "¿Seguro que quieres salir? Puedes perder tu intento si abandonas antes de terminar.",
+    yesExit: "Sí, salir",
+    cancel: "Cancelar",
+    runCompleted: "Partida completada",
+    testRunOnly: "Solo prueba - puntuación no registrada",
+    runNotRecorded: "Partida completada - puntuación no registrada",
+    newBestTime: "¡Nuevo mejor tiempo!",
+    yourBest: "Tu mejor: {time}",
+    rankLabel: "Puesto #{rank}",
+    restartFreeTrial: "Reiniciar prueba gratis",
+    exit: "Salir",
+    useAttempt: "Usar intento",
+    ok: "OK",
+    resetPassword: "Restablecer contraseña",
+    resetSubtitle: "Te enviaremos un enlace de restablecimiento",
+    resetSuccess: "Revisa tu correo para el enlace de restablecimiento.",
+    done: "Listo",
+    emailAddress: "Dirección de correo",
+    emailPlaceholder: "tu@email.com",
+    sendResetLink: "Enviar enlace",
+    sending: "Enviando...",
+    landingNotice: "El jugador con el mejor tiempo gana el artículo. ¡Regístrate ahora!",
+    spamNotice: "Revisa tu carpeta de spam para futuras comunicaciones del anfitrión. Podrías ser el ganador.",
+    closeNotice: "Cerrar aviso",
+    close: "Cerrar",
+    previous: "Anterior",
+    nextMedia: "Siguiente",
+    goToMedia: "Ir al medio {index}",
+    thumbnail: "Miniatura {index}",
+    closedCancelledTitle: "Este Feud fue cancelado",
+    closedEndedTitle: "Este Feud ha finalizado",
+    closedCancelledBody: "Este evento fue cancelado por el anfitrión y ya no acepta participantes.",
+    closedEndedBody: "Este evento ha finalizado y ya no acepta participantes.",
+    startFeudCta: "¿Quieres iniciar un Feud?",
+    noticeRegisterBeforePlay: "Regístrate abajo para participar en este Feud antes de jugar.",
+    noticeNeedAttempt: "Necesitas comprar un intento o ganarlo mediante referidos para jugar.",
+    noticeMissingUrl: "Falta la URL jugable del juego. Contacta con soporte.",
+    noticeAttemptPurchased: "¡Intento comprado! Ya puedes jugar.",
+    noticeUseAttemptFailed: "No se pudo usar el intento",
+    errorPlayerSession: "Sesión de jugador no encontrada. Regístrate primero.",
+    errorRequiredFields: "Completa todos los campos obligatorios antes de continuar.",
+    errorUsernameTaken: "El nombre de usuario ya está en uso. Elige otro.",
+    errorRegistrationFailed: "Error en el registro. Inténtalo de nuevo.",
+    errorEnterEmail: "Introduce tu correo.",
+    errorEnterPassword: "Introduce tu contraseña.",
+    errorAccessFailed: "Acceso fallido",
+    errorResetFailed: "No se pudo enviar el correo de restablecimiento. Inténtalo de nuevo.",
+  },
+  pt: {
+    ended: "Encerrado",
+    endsIn: "Termina em:",
+    officialEvent: "Evento oficial",
+    live: "Ao vivo",
+    noVisuals: "Sem imagens",
+    host: "Anfitrião",
+    seeMore: "Ver mais",
+    verifiedSeller: "Vendedor verificado",
+    theEvent: "O evento",
+    feudId: "ID do Feud",
+    entryFee: "Taxa de entrada",
+    topScore: "Melhor pontuação",
+    readFullDetails: "Ler todos os detalhes",
+    next: "Próximo",
+    itemFallback: "Item",
+    enterCompetition: "Entrar na competição",
+    secureEntryHint: "Entrada segura • Acesso instantâneo",
+    activeChallenge: "Desafio ativo",
+    challengeFallback: "O desafio",
+    challengeDescriptionFallback: "Supere seus limites. Vença o relógio. Conquiste o prêmio.",
+    startAttempt: "Iniciar tentativa",
+    preparing: "Preparando...",
+    registrationRequired: "Registro obrigatório",
+    howToPlay: "Como jogar",
+    registration: "Registro",
+    registrationIntro: "Garanta sua vaga na competição. Todas as inscrições são verificadas e monitoradas para jogo justo.",
+    benefits: [
+      { title: "Fair play verificado", desc: "Monitoramento anti-trapaça ativo" },
+      { title: "Transações seguras", desc: "Processamento criptografado" },
+      { title: "Ranking global", desc: "Placar em tempo real" },
+      { title: "Registro gratuito", desc: "Cadastre-se instantaneamente sem taxas ocultas" },
+      { title: "Testes grátis ilimitados", desc: "Pratique quantas vezes quiser no modo gratuito" },
+      { title: "Recompensas por indicação", desc: "Indique amigos e ganhe uma tentativa grátis" },
+      { title: "1 tentativa grátis", desc: "Para solicitar uma tentativa grátis, envie mensagem para support@feudgames.com. Resposta em 48 a 72 horas." },
+    ],
+    status: "Status",
+    playerDetails: "Dados do jogador",
+    active: "Ativo",
+    stepOneOfTwo: "Etapa 1 de 2",
+    registerNewPlayer: "Registrar novo jogador",
+    alreadyRegistered: "Já registrado?",
+    yourEmail: "Seu e-mail",
+    password: "Senha",
+    accessEntry: "Acessar entrada",
+    checking: "Verificando...",
+    forgotPassword: "Esqueceu sua senha?",
+    fullName: "Nome completo",
+    email: "E-mail",
+    username: "Nome de usuário",
+    address: "Endereço",
+    addressHelp: "O endereço é obrigatório para entrega.",
+    code: "Código",
+    phone: "Telefone",
+    areYouBeingReferred: "Você está sendo indicado?",
+    referralPlaceholder: "Código de indicação (opcional)",
+    processing: "Processando...",
+    register: "Registrar",
+    youAreRegistered: "Você está registrado",
+    welcomeUser: "Bem-vindo, {username}.",
+    yourReferralCode: "Seu código de indicação",
+    referralHint: "Indique amigos para ganhar tentativas grátis",
+    attemptsAvailable: "Tentativas disponíveis: {count}",
+    yourBestScore: "Sua melhor pontuação",
+    buyAttempt: "Comprar tentativa",
+    freeTrial: "Teste grátis",
+    logOut: "Sair",
+    leaderboard: "Classificação",
+    totalEntries: "Total de entradas",
+    loadingData: "Carregando dados...",
+    noEntriesRecorded: "Nenhuma entrada registrada",
+    rank: "Posição",
+    playerName: "Nome do jogador",
+    time: "Tempo",
+    anonymous: "Anônimo",
+    copyright: "© 2026 Plataforma Feud. Todos os direitos reservados.",
+    aboutHost: "Sobre {host}",
+    instructions: "Instruções",
+    gameFallback: "Jogo",
+    noInstructions: "Ainda não há instruções disponíveis para este jogo.",
+    important: "Importante",
+    warningBody: "Não feche a janela do jogo até terminar totalmente ou você perderá sua tentativa.",
+    understandStartAttempt: "Entendi, iniciar tentativa",
+    restart: "Reiniciar",
+    exitGame: "Sair do jogo",
+    exitGameQuestion: "Sair do jogo?",
+    exitTestBody: "Você está no modo teste grátis. Saia agora e compre uma tentativa quando quiser registrar uma pontuação oficial.",
+    exitRecordedBody: "Tem certeza de que deseja sair? Você pode perder sua tentativa se sair antes de terminar.",
+    yesExit: "Sim, sair",
+    cancel: "Cancelar",
+    runCompleted: "Partida concluída",
+    testRunOnly: "Apenas teste - pontuação não registrada",
+    runNotRecorded: "Partida concluída - pontuação não registrada",
+    newBestTime: "Novo melhor tempo!",
+    yourBest: "Seu melhor: {time}",
+    rankLabel: "Posição #{rank}",
+    restartFreeTrial: "Reiniciar teste grátis",
+    exit: "Sair",
+    useAttempt: "Usar tentativa",
+    ok: "OK",
+    resetPassword: "Redefinir senha",
+    resetSubtitle: "Enviaremos um link de redefinição",
+    resetSuccess: "Verifique seu e-mail para o link de redefinição.",
+    done: "Concluído",
+    emailAddress: "Endereço de e-mail",
+    emailPlaceholder: "seu@email.com",
+    sendResetLink: "Enviar link",
+    sending: "Enviando...",
+    landingNotice: "O jogador com o melhor tempo vence o item. Cadastre-se agora!",
+    spamNotice: "Verifique sua pasta de spam para futuras comunicações do anfitrião. Você pode ser o vencedor.",
+    closeNotice: "Fechar aviso",
+    close: "Fechar",
+    previous: "Anterior",
+    nextMedia: "Próximo",
+    goToMedia: "Ir para mídia {index}",
+    thumbnail: "Miniatura {index}",
+    closedCancelledTitle: "Este Feud foi cancelado",
+    closedEndedTitle: "Este Feud terminou",
+    closedCancelledBody: "Este evento foi cancelado pelo anfitrião e não aceita mais participantes.",
+    closedEndedBody: "Este evento terminou e não aceita mais participantes.",
+    startFeudCta: "Quer iniciar um Feud?",
+    noticeRegisterBeforePlay: "Registre-se abaixo para participar deste Feud antes de jogar.",
+    noticeNeedAttempt: "Você precisa comprar uma tentativa ou ganhá-la por indicações para jogar.",
+    noticeMissingUrl: "O jogo não possui URL jogável. Entre em contato com o suporte.",
+    noticeAttemptPurchased: "Tentativa comprada! Agora você pode jogar.",
+    noticeUseAttemptFailed: "Não foi possível usar a tentativa",
+    errorPlayerSession: "Sessão do jogador não encontrada. Registre-se primeiro.",
+    errorRequiredFields: "Preencha todos os campos obrigatórios antes de continuar.",
+    errorUsernameTaken: "Nome de usuário já em uso. Escolha outro.",
+    errorRegistrationFailed: "Falha no registro. Tente novamente.",
+    errorEnterEmail: "Digite seu e-mail.",
+    errorEnterPassword: "Digite sua senha.",
+    errorAccessFailed: "Falha no acesso",
+    errorResetFailed: "Falha ao enviar o e-mail de redefinição. Tente novamente.",
+  },
+  de: {
+    ended: "Beendet",
+    endsIn: "Endet in:",
+    officialEvent: "Offizielles Event",
+    live: "Live",
+    noVisuals: "Keine Medien",
+    host: "Host",
+    seeMore: "Mehr sehen",
+    verifiedSeller: "Verifizierter Verkäufer",
+    theEvent: "Das Event",
+    feudId: "Feud-ID",
+    entryFee: "Startgebühr",
+    topScore: "Bestwert",
+    readFullDetails: "Alle Details lesen",
+    next: "Weiter",
+    itemFallback: "Artikel",
+    enterCompetition: "Wettbewerb betreten",
+    secureEntryHint: "Sicherer Einstieg • Sofortiger Zugang",
+    activeChallenge: "Aktive Herausforderung",
+    challengeFallback: "Die Herausforderung",
+    challengeDescriptionFallback: "Gehe an deine Grenzen. Schlage die Zeit. Hol dir den Preis.",
+    startAttempt: "Versuch starten",
+    preparing: "Vorbereitung...",
+    registrationRequired: "Registrierung erforderlich",
+    howToPlay: "Spielanleitung",
+    registration: "Registrierung",
+    registrationIntro: "Sichere dir deinen Platz im Wettbewerb. Alle Einträge werden geprüft und fair überwacht.",
+    benefits: [
+      { title: "Fair Play geprüft", desc: "Anti-Cheat-Überwachung aktiv" },
+      { title: "Sichere Transaktionen", desc: "Verschlüsselte Zahlungsabwicklung" },
+      { title: "Globales Ranking", desc: "Echtzeit-Bestenliste" },
+      { title: "Kostenlose Registrierung", desc: "Sofort anmelden ohne versteckte Gebühren" },
+      { title: "Unbegrenzte Gratis-Testläufe", desc: "Beliebig oft im Gratis-Modus üben" },
+      { title: "Empfehlungsprämien", desc: "Freunde einladen und einen Gratisversuch erhalten" },
+      { title: "1 Gratisversuch", desc: "Für einen Gratisversuch schreibe an support@feudgames.com. Antwort innerhalb von 48 bis 72 Stunden." },
+    ],
+    status: "Status",
+    playerDetails: "Spielerdaten",
+    active: "Aktiv",
+    stepOneOfTwo: "Schritt 1 von 2",
+    registerNewPlayer: "Neuen Spieler registrieren",
+    alreadyRegistered: "Bereits registriert?",
+    yourEmail: "Deine E-Mail",
+    password: "Passwort",
+    accessEntry: "Zugang öffnen",
+    checking: "Prüfung...",
+    forgotPassword: "Passwort vergessen?",
+    fullName: "Vollständiger Name",
+    email: "E-Mail",
+    username: "Benutzername",
+    address: "Adresse",
+    addressHelp: "Die Adresse ist für die Lieferung erforderlich.",
+    code: "Vorwahl",
+    phone: "Telefon",
+    areYouBeingReferred: "Wurdest du eingeladen?",
+    referralPlaceholder: "Empfehlungscode (optional)",
+    processing: "Verarbeitung...",
+    register: "Registrieren",
+    youAreRegistered: "Du bist registriert",
+    welcomeUser: "Willkommen, {username}.",
+    yourReferralCode: "Dein Empfehlungscode",
+    referralHint: "Lade Freunde ein und erhalte Gratisversuche",
+    attemptsAvailable: "Verfügbare Versuche: {count}",
+    yourBestScore: "Dein bester Wert",
+    buyAttempt: "Versuch kaufen",
+    freeTrial: "Gratis-Test",
+    logOut: "Abmelden",
+    leaderboard: "Bestenliste",
+    totalEntries: "Gesamteinträge",
+    loadingData: "Daten werden geladen...",
+    noEntriesRecorded: "Keine Einträge vorhanden",
+    rank: "Rang",
+    playerName: "Spielername",
+    time: "Zeit",
+    anonymous: "Anonym",
+    copyright: "© 2026 Feud-Plattform. Alle Rechte vorbehalten.",
+    aboutHost: "Über {host}",
+    instructions: "Anweisungen",
+    gameFallback: "Spiel",
+    noInstructions: "Für dieses Spiel sind noch keine Anweisungen verfügbar.",
+    important: "Wichtig",
+    warningBody: "Schließe das Spielfenster nicht, bevor du das Spiel vollständig beendet hast, sonst verlierst du deinen Versuch.",
+    understandStartAttempt: "Verstanden, Versuch starten",
+    restart: "Neu starten",
+    exitGame: "Spiel verlassen",
+    exitGameQuestion: "Spiel verlassen?",
+    exitTestBody: "Du bist im Gratis-Testmodus. Beende ihn jetzt und kaufe einen Versuch, wenn du einen offiziellen Score setzen willst.",
+    exitRecordedBody: "Möchtest du wirklich beenden? Du könntest deinen Versuch verlieren, wenn du vor dem Abschluss gehst.",
+    yesExit: "Ja, verlassen",
+    cancel: "Abbrechen",
+    runCompleted: "Lauf abgeschlossen",
+    testRunOnly: "Nur Testlauf - Score nicht gespeichert",
+    runNotRecorded: "Lauf abgeschlossen - Score nicht gespeichert",
+    newBestTime: "Neue Bestzeit!",
+    yourBest: "Deine Bestzeit: {time}",
+    rankLabel: "Rang #{rank}",
+    restartFreeTrial: "Gratis-Test neu starten",
+    exit: "Beenden",
+    useAttempt: "Versuch nutzen",
+    ok: "OK",
+    resetPassword: "Passwort zurücksetzen",
+    resetSubtitle: "Wir senden dir einen Reset-Link",
+    resetSuccess: "Prüfe deine E-Mails für den Reset-Link.",
+    done: "Fertig",
+    emailAddress: "E-Mail-Adresse",
+    emailPlaceholder: "dein@email.com",
+    sendResetLink: "Link senden",
+    sending: "Wird gesendet...",
+    landingNotice: "Der Spieler mit der besten Zeit gewinnt den Artikel. Jetzt registrieren!",
+    spamNotice: "Prüfe deinen Spam-Ordner auf künftige Nachrichten des Hosts. Vielleicht bist du der Gewinner.",
+    closeNotice: "Hinweis schließen",
+    close: "Schließen",
+    previous: "Zurück",
+    nextMedia: "Weiter",
+    goToMedia: "Zu Medium {index}",
+    thumbnail: "Vorschaubild {index}",
+    closedCancelledTitle: "Dieses Feud wurde abgebrochen",
+    closedEndedTitle: "Dieses Feud ist beendet",
+    closedCancelledBody: "Dieses Event wurde vom Host abgesagt und nimmt keine Teilnehmer mehr an.",
+    closedEndedBody: "Dieses Event ist beendet und nimmt keine Teilnehmer mehr an.",
+    startFeudCta: "Möchtest du ein Feud starten?",
+    noticeRegisterBeforePlay: "Bitte registriere dich unten, bevor du an diesem Feud teilnimmst.",
+    noticeNeedAttempt: "Du musst einen Versuch kaufen oder durch Empfehlungen verdienen, um zu spielen.",
+    noticeMissingUrl: "Für das Spiel fehlt eine spielbare URL. Bitte kontaktiere den Support.",
+    noticeAttemptPurchased: "Versuch gekauft! Du kannst jetzt spielen.",
+    noticeUseAttemptFailed: "Versuch konnte nicht verwendet werden",
+    errorPlayerSession: "Spielersitzung nicht gefunden. Bitte zuerst registrieren.",
+    errorRequiredFields: "Bitte fülle alle Pflichtfelder aus, bevor du fortfährst.",
+    errorUsernameTaken: "Benutzername bereits vergeben. Bitte wähle einen anderen.",
+    errorRegistrationFailed: "Registrierung fehlgeschlagen. Bitte versuche es erneut.",
+    errorEnterEmail: "Bitte gib deine E-Mail ein.",
+    errorEnterPassword: "Bitte gib dein Passwort ein.",
+    errorAccessFailed: "Zugriff fehlgeschlagen",
+    errorResetFailed: "E-Mail zum Zurücksetzen konnte nicht gesendet werden. Bitte versuche es erneut.",
+  },
+  it: {
+    ended: "Terminato",
+    endsIn: "Termina tra:",
+    officialEvent: "Evento ufficiale",
+    live: "Live",
+    noVisuals: "Nessun contenuto visivo",
+    host: "Host",
+    seeMore: "Vedi di più",
+    verifiedSeller: "Venditore verificato",
+    theEvent: "L'evento",
+    feudId: "ID Feud",
+    entryFee: "Quota di ingresso",
+    topScore: "Miglior punteggio",
+    readFullDetails: "Leggi tutti i dettagli",
+    next: "Avanti",
+    itemFallback: "Articolo",
+    enterCompetition: "Entra nella competizione",
+    secureEntryHint: "Ingresso sicuro • Accesso immediato",
+    activeChallenge: "Sfida attiva",
+    challengeFallback: "La sfida",
+    challengeDescriptionFallback: "Supera i tuoi limiti. Batti il tempo. Vinci il premio.",
+    startAttempt: "Avvia tentativo",
+    preparing: "Preparazione...",
+    registrationRequired: "Registrazione richiesta",
+    howToPlay: "Come si gioca",
+    registration: "Registrazione",
+    registrationIntro: "Assicurati il tuo posto nella competizione. Tutte le iscrizioni sono verificate e monitorate per garantire correttezza.",
+    benefits: [
+      { title: "Fair play verificato", desc: "Monitoraggio anti-cheat attivo" },
+      { title: "Transazioni sicure", desc: "Pagamenti criptati" },
+      { title: "Classifica globale", desc: "Leaderboard in tempo reale" },
+      { title: "Registrazione gratuita", desc: "Iscriviti subito senza costi nascosti" },
+      { title: "Prove gratuite illimitate", desc: "Allenati tutte le volte che vuoi" },
+      { title: "Ricompense referral", desc: "Invita amici e ottieni un tentativo gratis" },
+      { title: "1 tentativo gratis", desc: "Per richiedere un tentativo gratis, scrivi a support@feudgames.com. Risposta entro 48-72 ore." },
+    ],
+    status: "Stato",
+    playerDetails: "Dettagli giocatore",
+    active: "Attivo",
+    stepOneOfTwo: "Passo 1 di 2",
+    registerNewPlayer: "Registra nuovo giocatore",
+    alreadyRegistered: "Già registrato?",
+    yourEmail: "La tua email",
+    password: "Password",
+    accessEntry: "Accedi",
+    checking: "Controllo...",
+    forgotPassword: "Hai dimenticato la password?",
+    fullName: "Nome completo",
+    email: "Email",
+    username: "Username",
+    address: "Indirizzo",
+    addressHelp: "L'indirizzo è richiesto per la consegna.",
+    code: "Codice",
+    phone: "Telefono",
+    areYouBeingReferred: "Sei stato invitato?",
+    referralPlaceholder: "Codice referral (opzionale)",
+    processing: "Elaborazione...",
+    register: "Registrati",
+    youAreRegistered: "Sei registrato",
+    welcomeUser: "Benvenuto, {username}.",
+    yourReferralCode: "Il tuo codice referral",
+    referralHint: "Invita amici per ottenere tentativi gratis",
+    attemptsAvailable: "Tentativi disponibili: {count}",
+    yourBestScore: "Il tuo miglior punteggio",
+    buyAttempt: "Acquista tentativo",
+    freeTrial: "Prova gratuita",
+    logOut: "Esci",
+    leaderboard: "Classifica",
+    totalEntries: "Totale iscrizioni",
+    loadingData: "Caricamento dati...",
+    noEntriesRecorded: "Nessun risultato registrato",
+    rank: "Posizione",
+    playerName: "Nome giocatore",
+    time: "Tempo",
+    anonymous: "Anonimo",
+    copyright: "© 2026 Piattaforma Feud. Tutti i diritti riservati.",
+    aboutHost: "Informazioni su {host}",
+    instructions: "Istruzioni",
+    gameFallback: "Gioco",
+    noInstructions: "Nessuna istruzione disponibile per questo gioco.",
+    important: "Importante",
+    warningBody: "Non chiudere la finestra di gioco finché non hai finito completamente o perderai il tentativo.",
+    understandStartAttempt: "Ho capito, avvia tentativo",
+    restart: "Riavvia",
+    exitGame: "Esci dal gioco",
+    exitGameQuestion: "Uscire dal gioco?",
+    exitTestBody: "Sei in modalità prova gratuita. Esci ora e acquista un tentativo quando sarai pronto a registrare un punteggio ufficiale.",
+    exitRecordedBody: "Sei sicuro di voler uscire? Potresti perdere il tentativo se lasci prima di terminare.",
+    yesExit: "Sì, esci",
+    cancel: "Annulla",
+    runCompleted: "Partita completata",
+    testRunOnly: "Solo prova - punteggio non registrato",
+    runNotRecorded: "Partita completata - punteggio non registrato",
+    newBestTime: "Nuovo miglior tempo!",
+    yourBest: "Il tuo migliore: {time}",
+    rankLabel: "Posizione #{rank}",
+    restartFreeTrial: "Riavvia prova gratuita",
+    exit: "Esci",
+    useAttempt: "Usa tentativo",
+    ok: "OK",
+    resetPassword: "Reimposta password",
+    resetSubtitle: "Ti invieremo un link di reset",
+    resetSuccess: "Controlla la tua email per il link di reset.",
+    done: "Fatto",
+    emailAddress: "Indirizzo email",
+    emailPlaceholder: "tu@email.com",
+    sendResetLink: "Invia link",
+    sending: "Invio...",
+    landingNotice: "Il giocatore con il miglior tempo vince l'articolo. Registrati ora!",
+    spamNotice: "Controlla la cartella spam per future comunicazioni dell'host. Potresti essere il vincitore.",
+    closeNotice: "Chiudi avviso",
+    close: "Chiudi",
+    previous: "Precedente",
+    nextMedia: "Successivo",
+    goToMedia: "Vai al media {index}",
+    thumbnail: "Miniatura {index}",
+    closedCancelledTitle: "Questo Feud è stato annullato",
+    closedEndedTitle: "Questo Feud è terminato",
+    closedCancelledBody: "Questo evento è stato annullato dall'host e non accetta più partecipanti.",
+    closedEndedBody: "Questo evento è terminato e non accetta più partecipanti.",
+    startFeudCta: "Vuoi iniziare un Feud?",
+    noticeRegisterBeforePlay: "Registrati qui sotto per partecipare a questo Feud prima di giocare.",
+    noticeNeedAttempt: "Devi acquistare un tentativo o guadagnarne uno tramite referral per giocare.",
+    noticeMissingUrl: "Al gioco manca un URL giocabile. Contatta il supporto.",
+    noticeAttemptPurchased: "Tentativo acquistato! Ora puoi giocare.",
+    noticeUseAttemptFailed: "Impossibile usare il tentativo",
+    errorPlayerSession: "Sessione giocatore non trovata. Registrati prima.",
+    errorRequiredFields: "Compila tutti i campi obbligatori prima di continuare.",
+    errorUsernameTaken: "Username già in uso. Scegline un altro.",
+    errorRegistrationFailed: "Registrazione non riuscita. Riprova.",
+    errorEnterEmail: "Inserisci la tua email.",
+    errorEnterPassword: "Inserisci la tua password.",
+    errorAccessFailed: "Accesso non riuscito",
+    errorResetFailed: "Invio email di reset non riuscito. Riprova.",
+  },
+  ja: {
+    ended: "終了",
+    endsIn: "終了まで:",
+    officialEvent: "公式イベント",
+    live: "ライブ",
+    noVisuals: "表示できる画像がありません",
+    host: "ホスト",
+    seeMore: "もっと見る",
+    verifiedSeller: "認証済み販売者",
+    theEvent: "イベント",
+    feudId: "Feud ID",
+    entryFee: "参加費",
+    topScore: "トップスコア",
+    readFullDetails: "詳細を読む",
+    next: "次へ",
+    itemFallback: "商品",
+    enterCompetition: "競技に参加",
+    secureEntryHint: "安全な参加 • 即時アクセス",
+    activeChallenge: "進行中のチャレンジ",
+    challengeFallback: "チャレンジ",
+    challengeDescriptionFallback: "限界に挑め。タイムを破れ。賞品をつかめ。",
+    startAttempt: "挑戦を開始",
+    preparing: "準備中...",
+    registrationRequired: "登録が必要です",
+    howToPlay: "遊び方",
+    registration: "登録",
+    registrationIntro: "競技への参加枠を確保しましょう。すべての参加は公平性のために確認・監視されています。",
+    benefits: [
+      { title: "公平性を確認", desc: "不正防止監視が有効です" },
+      { title: "安全な取引", desc: "暗号化された決済処理" },
+      { title: "世界ランキング", desc: "リアルタイムのリーダーボード" },
+      { title: "無料登録", desc: "隠れた費用なしで今すぐ登録" },
+      { title: "無制限の無料試遊", desc: "無料モードで何度でも練習できます" },
+      { title: "紹介報酬", desc: "友達を紹介して無料挑戦を獲得" },
+      { title: "無料挑戦 1 回", desc: "無料挑戦を希望する場合は support@feudgames.com に連絡してください。48〜72時間以内に返信します。" },
+    ],
+    status: "ステータス",
+    playerDetails: "プレイヤー情報",
+    active: "有効",
+    stepOneOfTwo: "ステップ 1 / 2",
+    registerNewPlayer: "新しいプレイヤーを登録",
+    alreadyRegistered: "すでに登録済みですか？",
+    yourEmail: "メールアドレス",
+    password: "パスワード",
+    accessEntry: "参加情報へアクセス",
+    checking: "確認中...",
+    forgotPassword: "パスワードをお忘れですか？",
+    fullName: "氏名",
+    email: "メール",
+    username: "ユーザー名",
+    address: "住所",
+    addressHelp: "配送のため住所が必要です。",
+    code: "国番号",
+    phone: "電話番号",
+    areYouBeingReferred: "紹介を受けていますか？",
+    referralPlaceholder: "紹介コード（任意）",
+    processing: "処理中...",
+    register: "登録する",
+    youAreRegistered: "登録済みです",
+    welcomeUser: "ようこそ、{username} さん。",
+    yourReferralCode: "あなたの紹介コード",
+    referralHint: "友達を紹介して無料挑戦を獲得しましょう",
+    attemptsAvailable: "利用可能な挑戦数: {count}",
+    yourBestScore: "あなたのベストスコア",
+    buyAttempt: "挑戦を購入",
+    freeTrial: "無料トライアル",
+    logOut: "ログアウト",
+    leaderboard: "リーダーボード",
+    totalEntries: "参加総数",
+    loadingData: "データを読み込み中...",
+    noEntriesRecorded: "まだ記録がありません",
+    rank: "順位",
+    playerName: "プレイヤー名",
+    time: "タイム",
+    anonymous: "匿名",
+    copyright: "© 2026 Feud Platform. All rights reserved.",
+    aboutHost: "{host} について",
+    instructions: "説明",
+    gameFallback: "ゲーム",
+    noInstructions: "このゲームの説明はまだありません。",
+    important: "重要",
+    warningBody: "ゲームを完全に終えるまでウィンドウを閉じないでください。閉じると挑戦を失う可能性があります。",
+    understandStartAttempt: "理解しました。開始します",
+    restart: "再開",
+    exitGame: "ゲームを終了",
+    exitGameQuestion: "ゲームを終了しますか？",
+    exitTestBody: "現在は無料トライアルモードです。公式スコアを記録したいときに挑戦を購入してください。",
+    exitRecordedBody: "本当に終了しますか？最後まで完了しないと挑戦を失う可能性があります。",
+    yesExit: "はい、終了",
+    cancel: "キャンセル",
+    runCompleted: "プレイ完了",
+    testRunOnly: "テストプレイのみ - スコアは記録されません",
+    runNotRecorded: "プレイ完了 - スコアは記録されません",
+    newBestTime: "新記録！",
+    yourBest: "自己ベスト: {time}",
+    rankLabel: "順位 #{rank}",
+    restartFreeTrial: "無料トライアルを再開",
+    exit: "終了",
+    useAttempt: "挑戦を使う",
+    ok: "OK",
+    resetPassword: "パスワードをリセット",
+    resetSubtitle: "リセットリンクを送信します",
+    resetSuccess: "パスワードリセット用リンクをメールで確認してください。",
+    done: "完了",
+    emailAddress: "メールアドレス",
+    emailPlaceholder: "your@email.com",
+    sendResetLink: "リンクを送信",
+    sending: "送信中...",
+    landingNotice: "最速タイムのプレイヤーが商品を獲得します。今すぐ登録しましょう！",
+    spamNotice: "今後の連絡のため、ホストからのメールが迷惑メールフォルダに入っていないか確認してください。あなたが勝者かもしれません。",
+    closeNotice: "通知を閉じる",
+    close: "閉じる",
+    previous: "前へ",
+    nextMedia: "次へ",
+    goToMedia: "メディア {index} へ移動",
+    thumbnail: "サムネイル {index}",
+    closedCancelledTitle: "この Feud はキャンセルされました",
+    closedEndedTitle: "この Feud は終了しました",
+    closedCancelledBody: "このイベントはホストによりキャンセルされ、参加を受け付けていません。",
+    closedEndedBody: "このイベントは終了し、参加を受け付けていません。",
+    startFeudCta: "Feud を始めますか？",
+    noticeRegisterBeforePlay: "プレイする前に、下のフォームからこの Feud に登録してください。",
+    noticeNeedAttempt: "プレイするには挑戦を購入するか、紹介で獲得する必要があります。",
+    noticeMissingUrl: "ゲームのプレイ URL がありません。サポートに連絡してください。",
+    noticeAttemptPurchased: "挑戦を購入しました。プレイできます。",
+    noticeUseAttemptFailed: "挑戦を使用できませんでした",
+    errorPlayerSession: "プレイヤーセッションが見つかりません。先に登録してください。",
+    errorRequiredFields: "続行する前に必須項目をすべて入力してください。",
+    errorUsernameTaken: "そのユーザー名はすでに使用されています。別の名前を選んでください。",
+    errorRegistrationFailed: "登録に失敗しました。もう一度お試しください。",
+    errorEnterEmail: "メールアドレスを入力してください。",
+    errorEnterPassword: "パスワードを入力してください。",
+    errorAccessFailed: "アクセスに失敗しました",
+    errorResetFailed: "リセットメールを送信できませんでした。もう一度お試しください。",
+  },
+};
+
 const formatTimeMs = (value) => {
   const n = Number(value);
   if (!Number.isFinite(n) || n <= 0) return "--";
@@ -128,7 +1085,7 @@ const mixWithWhite = (channel, amount = 0.18) => {
   return Math.round(255 - (255 - c) * amount);
 };
 
-function CountdownTimer({ endTime, status }) {
+function CountdownTimer({ endTime, status, endedLabel = "Ended", endsInLabel = "Ends in:" }) {
   const endMs = useMemo(() => parseTimestampMs(endTime), [endTime]);
   const [remaining, setRemaining] = useState(() => getTimeLeft(endMs, status));
 
@@ -148,12 +1105,12 @@ function CountdownTimer({ endTime, status }) {
 
   if (remaining.total <= 0) {
     return (
-      <span className="px-3 py-1 rounded bg-red-700/80 text-white text-xs font-bold tracking-widest border border-red-300/30 ml-4">Ended</span>
+      <span className="px-3 py-1 rounded bg-red-700/80 text-white text-xs font-bold tracking-widest border border-red-300/30 ml-4">{endedLabel}</span>
     );
   }
   return (
     <span className="px-3 py-1 rounded bg-white/85 text-neutral-900 text-xs font-bold tracking-widest border border-black/10 ml-4 flex items-center gap-1 shadow-sm">
-      <span className="hidden sm:inline">Ends in:</span>
+      <span className="hidden sm:inline">{endsInLabel}</span>
       {remaining.days > 0 && <span>{remaining.days}d</span>}
       <span>{String(remaining.hours).padStart(2, '0')}:</span>
       <span>{String(remaining.minutes).padStart(2, '0')}:</span>
@@ -227,6 +1184,13 @@ function getTimeLeft(endMs, status) {
 export default function FeudPublic() {
   const { slug } = useParams();
   const { user } = useAuth();
+  const [language, setLanguage] = useState(() => {
+    try {
+      return localStorage.getItem(MARKETPLACE_LANGUAGE_KEY) || "en";
+    } catch (_) {
+      return "en";
+    }
+  });
   const [feud, setFeud] = useState(null);
   const [leaderboard, setLeaderboard] = useState([]);
   const [leaderboardMeta, setLeaderboardMeta] = useState({ total: 0 });
@@ -289,6 +1253,8 @@ export default function FeudPublic() {
   const [showSpamNotice, setShowSpamNotice] = useState(false);
   const [showLandingNotice, setShowLandingNotice] = useState(false);
   const [bestTimeMs, setBestTimeMs] = useState(null);
+  const copy = FEUD_PUBLIC_TEXT[language] || FEUD_PUBLIC_TEXT.en;
+  const t = useCallback((key, vars) => fillTemplate(copy?.[key] ?? FEUD_PUBLIC_TEXT.en?.[key] ?? key, vars), [copy]);
 
   const storageKey = useMemo(() => {
     if (feud?.id) return `feud_player_session_${feud.id}`;
@@ -300,7 +1266,7 @@ export default function FeudPublic() {
   const consumeAttempt = useCallback(async () => {
     const playerId = registrationSummary?.player_id;
     if (!playerId) {
-      throw new Error("Player session not found. Please register first.");
+      throw new Error(t("errorPlayerSession"));
     }
 
     const res = await feudGamingPlatformFeudFeudIdPlayerPlayerIdUseRetryPOST({
@@ -308,7 +1274,7 @@ export default function FeudPublic() {
     });
 
     if (!res?.success) {
-      throw new Error(res?.message || "Unable to use attempt");
+      throw new Error(res?.message || t("noticeUseAttemptFailed"));
     }
 
     setRegistrationSummary((prev) => ({
@@ -320,7 +1286,7 @@ export default function FeudPublic() {
     }));
 
     return res;
-  }, [feud?.id, registrationSummary?.player_id]);
+  }, [feud?.id, registrationSummary?.player_id, t]);
   const shouldRotateGameForMobile = playVisible && isMobilePortraitGame;
   const gameIframeSrc = useMemo(() => {
     if (!playUrl) return "";
@@ -347,6 +1313,20 @@ export default function FeudPublic() {
     } catch (_) {
       // ignore storage issues
     }
+  }, []);
+
+  useEffect(() => {
+    const syncLanguage = () => {
+      try {
+        setLanguage(localStorage.getItem(MARKETPLACE_LANGUAGE_KEY) || "en");
+      } catch (_) {
+        setLanguage("en");
+      }
+    };
+
+    syncLanguage();
+    window.addEventListener("storage", syncLanguage);
+    return () => window.removeEventListener("storage", syncLanguage);
   }, []);
 
   useEffect(() => {
@@ -451,7 +1431,7 @@ export default function FeudPublic() {
           }));
         }
         setCheckoutOpen(false);
-        setPlayNotice("Attempt purchased! You can now play.");
+        setPlayNotice(t("noticeAttemptPurchased"));
       } catch (_) {
         if (!cancelled) {
           setRegistrationSummary((prev) => ({
@@ -460,12 +1440,12 @@ export default function FeudPublic() {
             attempts_available: (prev?.attempts_available ?? 0) + 1,
           }));
           setCheckoutOpen(false);
-          setPlayNotice("Attempt purchased! You can now play.");
+          setPlayNotice(t("noticeAttemptPurchased"));
         }
       }
     })();
     return () => { cancelled = true; };
-  }, [feud?.id]);
+  }, [feud?.id, t]);
 
   useEffect(() => {
     if (!registrationSummary) return undefined;
@@ -832,19 +1812,19 @@ export default function FeudPublic() {
   const [pendingPlay, setPendingPlay] = useState(false);
   const openWarningForRecordedPlay = () => {
     if (!registrationSummary) {
-      setPlayNotice("Please register below to take part in this Feud before playing.");
+      setPlayNotice(t("noticeRegisterBeforePlay"));
       registrationSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
 
     if (attemptsAvailable <= 0) {
-      setPlayNotice("You need to purchase an attempt or earn one through referrals to play.");
+      setPlayNotice(t("noticeNeedAttempt"));
       registrationSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
 
     if (!playUrl) {
-      setPlayNotice("Game is missing a playable URL. Please contact support.");
+      setPlayNotice(t("noticeMissingUrl"));
       return;
     }
 
@@ -857,7 +1837,7 @@ export default function FeudPublic() {
 
   const openWarningForTestPlay = () => {
     if (!playUrl) {
-      setPlayNotice("Game is missing a playable URL. Please contact support.");
+      setPlayNotice(t("noticeMissingUrl"));
       return;
     }
 
@@ -886,7 +1866,7 @@ export default function FeudPublic() {
         setPendingPlayType(null);
         setPlayVisible(true);
       } catch (err) {
-        setPlayNotice(err?.message || "Unable to use attempt");
+        setPlayNotice(err?.message || t("noticeUseAttemptFailed"));
         setShowGameWarning(false);
         setPendingPlay(false);
         setPendingPlayType(null);
@@ -910,7 +1890,7 @@ export default function FeudPublic() {
   const validateRegistrationFields = () => {
     const missing = ["name", "email", "address", "phone", "password"].filter((field) => !registration[field]?.trim());
     if (missing.length > 0) {
-      setRegistrationError(new Error("Please fill all required fields before continuing."));
+      setRegistrationError(new Error(t("errorRequiredFields")));
       return false;
     }
     return true;
@@ -928,7 +1908,7 @@ export default function FeudPublic() {
     if (desired) {
       const conflict = leaderboard.some((e) => String(e.username || "").toLowerCase() === desired);
       if (conflict) {
-        setRegistrationError(new Error("Username already taken. Please choose another."));
+        setRegistrationError(new Error(t("errorUsernameTaken")));
         return;
       }
     }
@@ -938,7 +1918,7 @@ export default function FeudPublic() {
       if (desiredUsername) {
         const res = await feudGamingPlatformCheckUsernamePOST({ data: { username: desiredUsername } });
         if (res && res.available === false) {
-          setRegistrationError(new Error("Username already taken. Please choose another."));
+          setRegistrationError(new Error(t("errorUsernameTaken")));
           return;
         }
       }
@@ -987,7 +1967,7 @@ export default function FeudPublic() {
         // Referral tracking is optional
       }
     } catch (err) {
-      setRegistrationError(new Error(err?.message || "Registration failed. Please try again."));
+      setRegistrationError(new Error(err?.message || t("errorRegistrationFailed")));
     } finally {
       setRegistrationSubmitting(false);
     }
@@ -1024,7 +2004,7 @@ export default function FeudPublic() {
       }));
     }
     setCheckoutOpen(false);
-    setPlayNotice("Attempt purchased! You can now play.");
+    setPlayNotice(t("noticeAttemptPurchased"));
   };
 
   const handlePlayerLogout = () => {
@@ -1056,8 +2036,8 @@ export default function FeudPublic() {
   const handleReturningAccessSubmit = async (e) => {
     e && e.preventDefault();
     setReturningError(null);
-    if (!returningEmail) return setReturningError("Please enter your email.");
-    if (!returningPassword) return setReturningError("Please enter your password.");
+    if (!returningEmail) return setReturningError(t("errorEnterEmail"));
+    if (!returningPassword) return setReturningError(t("errorEnterPassword"));
     setReturningLoading(true);
     try {
       const res = await feudGamingPlatformFeudFeudIdPlayerLoginPOST({
@@ -1065,9 +2045,9 @@ export default function FeudPublic() {
         data: { email: returningEmail, password: returningPassword },
       });
       console.log("Login response:", res);
-      if (res?.success === false) throw new Error(res?.message || "Access failed");
+      if (res?.success === false) throw new Error(res?.message || t("errorAccessFailed"));
       const payload = res?.player || res?.result || res;
-      if (!payload?.id) throw new Error(res?.message || payload?.message || "Access failed");
+      if (!payload?.id) throw new Error(res?.message || payload?.message || t("errorAccessFailed"));
       loggedOutRef.current = false;
       setRegistrationSummary({
         player_id: payload.id,
@@ -1089,7 +2069,7 @@ export default function FeudPublic() {
       setReturningPassword("");
     } catch (err) {
       console.error("Login error:", err);
-      setReturningError(err?.message || "Access failed");
+      setReturningError(err?.message || t("errorAccessFailed"));
     } finally {
       setReturningLoading(false);
     }
@@ -1100,7 +2080,7 @@ export default function FeudPublic() {
     setForgotPasswordError(null);
     setForgotPasswordSuccess(false);
     if (!forgotPasswordEmail) {
-      setForgotPasswordError("Please enter your email.");
+      setForgotPasswordError(t("errorEnterEmail"));
       return;
     }
     setForgotPasswordLoading(true);
@@ -1110,10 +2090,10 @@ export default function FeudPublic() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: forgotPasswordEmail }),
       });
-      if (!res.ok) throw new Error('Failed to send reset email');
+      if (!res.ok) throw new Error(t("errorResetFailed"));
       setForgotPasswordSuccess(true);
     } catch (err) {
-      setForgotPasswordError(err?.message || "Failed to send reset email. Please try again.");
+      setForgotPasswordError(err?.message || t("errorResetFailed"));
     } finally {
       setForgotPasswordLoading(false);
     }
@@ -1213,19 +2193,19 @@ export default function FeudPublic() {
           />
           <div className="space-y-2">
             <h1 className="text-2xl font-bold">
-              {isCancelled ? "This Feud Was Cancelled" : "This Feud Has Ended"}
+              {isCancelled ? t("closedCancelledTitle") : t("closedEndedTitle")}
             </h1>
             <p className="text-sm text-neutral-600">
               {isCancelled
-                ? "This event was cancelled by the host and is no longer accepting participants."
-                : "This event has ended and is no longer accepting participants."}
+                ? t("closedCancelledBody")
+                : t("closedEndedBody")}
             </p>
             <div className="pt-2">
               <a
                 href="/"
                 className="inline-flex items-center justify-center rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:bg-orange-600"
               >
-                Want to start a Feud ?
+                {t("startFeudCta")}
               </a>
             </div>
           </div>
@@ -1269,7 +2249,7 @@ export default function FeudPublic() {
                  <img src="/feud-logo.png" alt="FEUD" className="h-16 w-auto opacity-95 group-hover:opacity-100 transition-opacity" />
                </a>
                <div className="h-4 w-px bg-black/10 hidden sm:block" />
-               <span className="text-xs font-medium tracking-[0.2em] text-neutral-500 uppercase hidden sm:block">Official Event</span>
+               <span className="text-xs font-medium tracking-[0.2em] text-neutral-500 uppercase hidden sm:block">{t("officialEvent")}</span>
              </div>
              <div className="flex items-center gap-6">
                  {feud?.status === 'active' && (
@@ -1278,14 +2258,14 @@ export default function FeudPublic() {
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                       <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
                     </span>
-                    <span className="text-[10px] font-bold tracking-widest uppercase text-neutral-700">Live</span>
+                    <span className="text-[10px] font-bold tracking-widest uppercase text-neutral-700">{t("live")}</span>
                   </div>
                 )}
              </div>
            </div>
            {feud?.end_time && (
              <div className="pointer-events-none absolute inset-0 flex items-center justify-center select-none">
-               <CountdownTimer endTime={feud.end_time} status={feud?.status} />
+               <CountdownTimer endTime={feud.end_time} status={feud?.status} endedLabel={t("ended")} endsInLabel={t("endsIn")} />
              </div>
            )}
           </header>
@@ -1334,13 +2314,13 @@ export default function FeudPublic() {
                              <img 
                                src={currentMedia.url} 
                                className="w-full h-full object-contain cursor-zoom-in" 
-                               alt="Feud Item" 
+                               alt={t("itemFallback")} 
                                onClick={handleMediaOpen}
                              />
                            )}
                        </motion.div>
                      ) : (
-                       <div className="absolute inset-0 flex items-center justify-center text-white/20 text-sm tracking-widest uppercase">No Visuals</div>
+                       <div className="absolute inset-0 flex items-center justify-center text-white/20 text-sm tracking-widest uppercase">{t("noVisuals")}</div>
                      )}
                    </AnimatePresence>
 
@@ -1369,7 +2349,7 @@ export default function FeudPublic() {
                               key={idx}
                               type="button"
                               onClick={() => setCurrentImageIndex(idx)}
-                              aria-label={`Go to media ${idx + 1}`}
+                              aria-label={t("goToMedia", { index: idx + 1 })}
                               aria-current={idx === currentImageIndex}
                               className={`relative w-11 h-11 rounded-md overflow-hidden bg-transparent p-0 transition-all ${
                                 idx === currentImageIndex
@@ -1385,7 +2365,7 @@ export default function FeudPublic() {
                                   </div>
                                 </div>
                               ) : (
-                                <img src={media.url} alt={`Thumbnail ${idx + 1}`} className="block w-full h-full object-cover" />
+                                <img src={media.url} alt={t("thumbnail", { index: idx + 1 })} className="block w-full h-full object-cover" />
                               )}
                             </button>
                           ))}
@@ -1404,7 +2384,7 @@ export default function FeudPublic() {
                               key={`mobile-thumb-${idx}`}
                               type="button"
                               onClick={() => setCurrentImageIndex(idx)}
-                              aria-label={`Go to media ${idx + 1}`}
+                              aria-label={t("goToMedia", { index: idx + 1 })}
                               aria-current={idx === currentImageIndex}
                               className={`feud-public-mobile-thumb relative shrink-0 w-14 h-14 rounded-md overflow-hidden bg-transparent p-0 appearance-none border-0 transition-all ${
                                 idx === currentImageIndex
@@ -1420,7 +2400,7 @@ export default function FeudPublic() {
                                   </div>
                                 </div>
                               ) : (
-                                <img src={media.url} alt={`Thumbnail ${idx + 1}`} className="feud-public-mobile-thumb-media block w-full h-full object-cover" />
+                                <img src={media.url} alt={t("thumbnail", { index: idx + 1 })} className="feud-public-mobile-thumb-media block w-full h-full object-cover" />
                               )}
                             </button>
                           ))}
@@ -1444,7 +2424,7 @@ export default function FeudPublic() {
                         <button
                           onClick={(e) => { e.stopPropagation(); setFullscreenOpen(false); }}
                           className="absolute top-6 right-6 z-50 text-white/90 bg-black/30 rounded-full p-2 hover:bg-black/50"
-                          aria-label="Close"
+                          aria-label={t("close")}
                         >
                           <X className="w-5 h-5" />
                         </button>
@@ -1452,7 +2432,7 @@ export default function FeudPublic() {
                         <button
                           onClick={(e) => { e.stopPropagation(); handlePrevImage(); }}
                           className="absolute left-6 z-40 text-white/90 bg-black/30 rounded-full p-2 hover:bg-black/50"
-                          aria-label="Previous"
+                          aria-label={t("previous")}
                         >
                           <ChevronLeft className="w-6 h-6" />
                         </button>
@@ -1468,7 +2448,7 @@ export default function FeudPublic() {
                         <button
                           onClick={(e) => { e.stopPropagation(); handleNextImage(); }}
                           className="absolute right-6 z-40 text-white/90 bg-black/30 rounded-full p-2 hover:bg-black/50"
-                          aria-label="Next"
+                          aria-label={t("nextMedia")}
                         >
                           <ChevronRight className="w-6 h-6" />
                         </button>
@@ -1503,7 +2483,7 @@ export default function FeudPublic() {
                            </div>
                          </div>
                          <div className="flex-1">
-                           <div className="text-[10px] uppercase tracking-widest text-neutral-500 mb-0.5">Host</div>
+                           <div className="text-[10px] uppercase tracking-widest text-neutral-500 mb-0.5">{t("host")}</div>
                             <div className="text-sm font-medium text-neutral-900">{sellerProfile?.username}</div>
                             {sellerProfile?.about && (
                                <div className="relative group">
@@ -1519,7 +2499,7 @@ export default function FeudPublic() {
                                      }}
                                      className="text-[10px] text-neutral-500 uppercase tracking-widest hover:text-neutral-900 mt-1"
                                    >
-                                     See more
+                                     {t("seeMore")}
                                    </button>
                                 )}
                               </div>
@@ -1529,29 +2509,29 @@ export default function FeudPublic() {
               <div className="text-right flex flex-col items-end justify-start">
                  <div className="flex items-center gap-1.5 px-2 py-1 bg-white/80 rounded-md border border-black/10">
                     <Check className="w-3 h-3 text-emerald-500" />
-                    <span className="text-[10px] uppercase tracking-widest font-bold text-neutral-700">Verified Seller</span>
+                    <span className="text-[10px] uppercase tracking-widest font-bold text-neutral-700">{t("verifiedSeller")}</span>
                  </div>
               </div>
            </div>
 
            <h1 className="text-5xl sm:text-6xl lg:text-7xl font-sans font-medium tracking-tight text-neutral-900 leading-[0.9] mb-8 break-words [overflow-wrap:anywhere]">
-             {feud.title || "The Event"}
+             {feud.title || t("theEvent")}
            </h1>
 
            {feud?.id != null && (
              <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/80 px-4 py-2 text-xs uppercase tracking-widest text-neutral-600 shadow-sm">
-               <span className="font-medium text-neutral-500">Feud ID</span>
+               <span className="font-medium text-neutral-500">{t("feudId")}</span>
                <span className="font-bold text-neutral-900">#{feud.id}</span>
              </div>
            )}
 
            <div className="grid grid-cols-2 gap-px bg-black/10 rounded-lg overflow-hidden border border-black/10 mb-10">
              <div className="flex flex-col items-center justify-center p-6 text-center bg-white/85 transition-colors hover:bg-white">
-               <span className="block w-full text-center text-xs uppercase tracking-widest text-neutral-500 mb-2">Entry Fee</span>
+               <span className="block w-full text-center text-xs uppercase tracking-widest text-neutral-500 mb-2">{t("entryFee")}</span>
                <span className="block w-full text-center text-3xl font-light text-neutral-900">{formatMoney(feud.entry_fee_amount, feud.entry_fee_currency)}</span>
              </div>
              <div className="flex flex-col items-center justify-center p-6 text-center bg-white/85 transition-colors hover:bg-white">
-               <span className="block w-full text-center text-xs uppercase tracking-widest text-neutral-500 mb-2">Top Score</span>
+               <span className="block w-full text-center text-xs uppercase tracking-widest text-neutral-500 mb-2">{t("topScore")}</span>
                <span className="block w-full text-center text-3xl font-light text-neutral-900">{bestEntry ? formatTimeMs(bestEntry.best_time_ms) : "--"}</span>
              </div>
            </div>
@@ -1568,7 +2548,7 @@ export default function FeudPublic() {
                         }}
                         className="text-neutral-800 text-xs font-bold uppercase tracking-widest hover:underline decoration-black/30 underline-offset-4 mb-10 block"
                       >
-                        Read Full Details
+                        {t("readFullDetails")}
                      </button>
                    )}
                    
@@ -1584,7 +2564,7 @@ export default function FeudPublic() {
                               aria-label="Show next item specifics"
                             >
                               <span className="text-[10px] uppercase tracking-widest">
-                                Next
+                                {t("next")}
                               </span>
                               <span className="text-[10px] uppercase tracking-widest text-neutral-500">
                                 {itemSpecificsPage + 1}/{itemSpecificPages.length}
@@ -1606,7 +2586,7 @@ export default function FeudPublic() {
                               {itemSpecificPages[itemSpecificsPage].map((spec, i) => (
                                 <div key={`${spec?.label || "spec"}-${itemSpecificsPage}-${i}`}>
                                   <div className="text-[10px] uppercase tracking-widest text-neutral-500 mb-1">
-                                    {spec?.label || "Item"}
+                                    {spec?.label || t("itemFallback")}
                                   </div>
                                   <div className="text-sm text-neutral-900 break-words [overflow-wrap:anywhere]">
                                     {spec?.value == null || spec?.value === "" ? "--" : String(spec.value)}
@@ -1624,10 +2604,10 @@ export default function FeudPublic() {
                        onClick={handlePlayNowClick}
                        className="w-full py-5 bg-neutral-900 text-white text-sm font-bold uppercase tracking-[0.15em] hover:bg-neutral-800 transition-colors rounded-sm"
                      >
-                       Enter Competition
+                       {t("enterCompetition")}
                      </button>
                      <p className="text-center text-[10px] text-neutral-500 mt-4 uppercase tracking-wider">
-                       Secure entry • Instant access
+                       {t("secureEntryHint")}
                      </p>
                    </div>
                  </motion.div>
@@ -1663,13 +2643,13 @@ export default function FeudPublic() {
                 
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-5 py-8 sm:p-8 z-10">
                   <span className="px-4 py-1.5 rounded-full border border-black/10 bg-white/85 backdrop-blur text-[10px] font-bold uppercase tracking-widest text-neutral-700 mb-4 sm:mb-6">
-                    Active Challenge
+                    {t("activeChallenge")}
                   </span>
                   <h2 className="text-3xl sm:text-6xl font-sans font-medium text-neutral-900 mb-4 sm:mb-6">
-                    {game?.title || "The Challenge"}
+                    {game?.title || t("challengeFallback")}
                   </h2>
                   <p className="max-w-[92%] sm:max-w-xl text-neutral-600 text-sm sm:text-lg font-light leading-relaxed mb-6 sm:mb-10">
-                    {game?.description || "Push your limits. Beat the clock. Claim the prize."}
+                    {game?.description || t("challengeDescriptionFallback")}
                   </p>
                   
                   <div className="w-full max-w-xs sm:w-auto sm:max-w-none flex flex-col sm:flex-row items-center gap-3 sm:gap-6">
@@ -1680,7 +2660,7 @@ export default function FeudPublic() {
                       className="group relative inline-flex w-full sm:w-auto justify-center items-center gap-4 px-10 py-4 rounded-full overflow-hidden transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:shadow-none disabled:bg-neutral-400 bg-orange-500 text-white hover:bg-orange-400 hover:scale-105 hover:shadow-[0_0_28px_6px_rgba(249,115,22,0.55)] active:scale-100"
                     >
                       <span className="relative z-10 text-sm font-bold uppercase tracking-widest">
-                        {consumingAttempt ? "Preparing..." : "Start Attempt"}
+                        {consumingAttempt ? t("preparing") : t("startAttempt")}
                       </span>
                       <Play className="w-4 h-4 fill-current relative z-10" />
                    </button>
@@ -1690,7 +2670,7 @@ export default function FeudPublic() {
                       className="inline-flex w-full sm:w-auto justify-center items-center gap-3 px-8 py-3 rounded-full bg-white/85 backdrop-blur border border-black/10 text-neutral-700 hover:text-neutral-900 hover:bg-white transition-all text-xs font-bold uppercase tracking-widest cursor-pointer"
                     >
                       <Lock className="w-3 h-3" />
-                      Registration Required
+                      {t("registrationRequired")}
                    </button>
                  )}
                  
@@ -1698,7 +2678,7 @@ export default function FeudPublic() {
                      onClick={() => setInstructionsOpen(true)}
                      className="w-full sm:w-auto px-8 py-4 rounded-full border border-black/10 hover:bg-black/5 text-xs font-bold uppercase tracking-widest text-neutral-700 hover:text-neutral-900 transition-colors"
                   >
-                     How to Play
+                     {t("howToPlay")}
                   </button>
                  </div>
                </div>
@@ -1714,24 +2694,16 @@ export default function FeudPublic() {
                 {/* Left: Motivation */}
                 <div className="space-y-8">
                   <div className="inline-block">
-                    <h3 className="text-3xl font-light text-neutral-900 mb-2">Registration</h3>
+                    <h3 className="text-3xl font-light text-neutral-900 mb-2">{t("registration")}</h3>
                     <div className="h-0.5 w-12 bg-black/15" />
                   </div>
                   
                   <p className="text-xl text-neutral-600 font-light leading-relaxed">
-                     Secure your spot in the competition. All entries are verified and monitored for fair play.
+                     {t("registrationIntro")}
                   </p>
 
                   <div className="space-y-6 pt-4">
-                    {[
-                      { title: "Fair Play Verified", desc: "Anti-cheat monitoring active" },
-                      { title: "Secure Transactions", desc: "Encrypted payment processing" },
-                      { title: "Global Ranking", desc: "Real-time leaderboard updates" },
-                      { title: "Free Registration", desc: "Sign up instantly with no fees or hidden costs" },
-                      { title: "Unlimited Free Game Trials", desc: "Practice as many times as you want in the free trial mode" },
-                      { title: "Referral Rewards", desc: "Refer friends with your code and earn a free attempt when they buy their first attempt" },
-                      { title: "1 Free Attempt", desc: "To request a free attempt, send a message to support@feudgames.com, we will reach out within 48 to 72 hours." }
-                    ].map((item, i) => (
+                    {copy.benefits.map((item, i) => (
                         <div key={i} className="flex gap-4">
                            <div className="mt-1 h-1.5 w-1.5 rounded-full bg-black/20" />
                            <div>
@@ -1748,12 +2720,12 @@ export default function FeudPublic() {
                    {/* Form Header */}
                    <div className="flex items-center justify-between mb-8 pb-8 border-b border-black/10">
                       <span className="text-sm font-medium text-neutral-900">
-                         {registrationSummary ? "Status" : "Player Details"}
+                         {registrationSummary ? t("status") : t("playerDetails")}
                       </span>
                       {registrationSummary ? (
-                         <span className="text-emerald-600 text-xs font-bold uppercase tracking-widest">Active</span>
+                         <span className="text-emerald-600 text-xs font-bold uppercase tracking-widest">{t("active")}</span>
                       ) : (
-                         <span className="text-neutral-500 text-xs font-bold uppercase tracking-widest">Step 1 of 2</span>
+                         <span className="text-neutral-500 text-xs font-bold uppercase tracking-widest">{t("stepOneOfTwo")}</span>
                       )}
                    </div>
 
@@ -1772,7 +2744,7 @@ export default function FeudPublic() {
                            onClick={() => setShowReturningAccess((s) => !s)}
                             className="text-xs text-neutral-500 hover:text-neutral-900 transition uppercase tracking-wider font-semibold"
                          >
-                           {showReturningAccess ? "Register New Player" : "Already Registered?"}
+                           {showReturningAccess ? t("registerNewPlayer") : t("alreadyRegistered")}
                          </button>
                       </div>
                    )}
@@ -1782,7 +2754,7 @@ export default function FeudPublic() {
                       <form onSubmit={handleReturningAccessSubmit} className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300" autoComplete="off">
                          <div className="space-y-4">
                            <div>
-                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Your Email</label>
+                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("yourEmail")}</label>
                               <input
                                  type="email"
                                  name="returning_email_noautofill"
@@ -1794,7 +2766,7 @@ export default function FeudPublic() {
                               />
                            </div>
                            <div>
-                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Password</label>
+                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("password")}</label>
                               <input
                                  type="password"
                                  name="returning_password_noautofill"
@@ -1807,7 +2779,7 @@ export default function FeudPublic() {
                            </div>
                          </div>
                          <button type="submit" disabled={returningLoading} className="w-full py-4 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800">
-                           {returningLoading ? "Checking..." : "Access Entry"}
+                           {returningLoading ? t("checking") : t("accessEntry")}
                          </button>
                          {returningError && <div className="text-xs text-red-400 text-center">{String(returningError)}</div>}
                          <button
@@ -1818,7 +2790,7 @@ export default function FeudPublic() {
                            }}
                             className="w-full text-center text-xs text-neutral-500 hover:text-neutral-900 transition mt-2"
                          >
-                           Forgot your password?
+                           {t("forgotPassword")}
                          </button>
                       </form>
                    )}
@@ -1828,7 +2800,7 @@ export default function FeudPublic() {
                       <form onSubmit={handleRegistrationSubmit} className="space-y-6" autoComplete="off">
                          <div className="grid grid-cols-2 gap-4">
                            <div className="col-span-2">
-                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Full Name</label>
+                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("fullName")}</label>
                               <input
                                  ref={(el) => (registrationInputRefs.current.name = el)}
                                  type="text"
@@ -1840,7 +2812,7 @@ export default function FeudPublic() {
                               />
                            </div>
                            <div className="col-span-2 sm:col-span-1">
-                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Email</label>
+                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("email")}</label>
                               <input
                                  ref={(el) => (registrationInputRefs.current.email = el)}
                                  type="email"
@@ -1852,7 +2824,7 @@ export default function FeudPublic() {
                               />
                            </div>
                            <div className="col-span-2 sm:col-span-1">
-                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Username</label>
+                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("username")}</label>
                               <input
                                  ref={(el) => (registrationInputRefs.current.username = el)}
                                  type="text"
@@ -1864,7 +2836,7 @@ export default function FeudPublic() {
                               />
                            </div>
                            <div className="col-span-2">
-                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Address</label>
+                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("address")}</label>
                               <input
                                  ref={(el) => (registrationInputRefs.current.address = el)}
                                  type="text"
@@ -1874,11 +2846,11 @@ export default function FeudPublic() {
                                  className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
                                  required
                               />
-                              <p className="mt-2 text-[10px] text-neutral-500">Address is required for delivery purposes.</p>
+                              <p className="mt-2 text-[10px] text-neutral-500">{t("addressHelp")}</p>
                            </div>
                            <div className="col-span-2 flex gap-3">
                               <div className="w-24">
-                                <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Code</label>
+                                <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("code")}</label>
                                 <select
                                    value={registration.phone_country}
                                    onChange={(e) => setRegistration((r) => ({ ...r, phone_country: e.target.value }))}
@@ -1890,7 +2862,7 @@ export default function FeudPublic() {
                                 </select>
                               </div>
                               <div className="flex-1">
-                                <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Phone</label>
+                                <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("phone")}</label>
                                 <input
                                  ref={(el) => (registrationInputRefs.current.phone = el)}
                                  type="tel"
@@ -1903,7 +2875,7 @@ export default function FeudPublic() {
                               </div>
                            </div>
                            <div className="col-span-2">
-                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Password</label>
+                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("password")}</label>
                               <input
                                  ref={(el) => (registrationInputRefs.current.password = el)}
                                  type="password"
@@ -1915,13 +2887,13 @@ export default function FeudPublic() {
                               />
                            </div>
                            <div className="col-span-2">
-                              <p className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Are you being referred?</p>
+                              <p className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("areYouBeingReferred")}</p>
                               <input
                                  type="text"
                                  value={registration.referral_code}
                                  onChange={(e) => setRegistration((r) => ({ ...r, referral_code: e.target.value }))}
                                  className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                                 placeholder="Referral code (optional)"
+                                 placeholder={t("referralPlaceholder")}
                               />
                            </div>
                          </div>
@@ -1937,7 +2909,7 @@ export default function FeudPublic() {
                            disabled={registrationSubmitting}
                            className="w-full py-4 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors disabled:opacity-50"
                          >
-                           {registrationSubmitting ? "Processing..." : "Register"}
+                           {registrationSubmitting ? t("processing") : t("register")}
                          </button>
                       </form>
                    )}
@@ -1948,26 +2920,26 @@ export default function FeudPublic() {
                          <div className="mx-auto w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400">
                            <Trophy className="w-6 h-6" />
                          </div>
-                         <h4 className="text-neutral-900 text-lg">You are registered</h4>
-                         <p className="text-neutral-600 text-sm">Welcome, <span className="text-neutral-900">{registrationSummary.username}</span>.</p>
+                         <h4 className="text-neutral-900 text-lg">{t("youAreRegistered")}</h4>
+                         <p className="text-neutral-600 text-sm">{t("welcomeUser", { username: registrationSummary.username })}</p>
                          <div className="mx-auto w-full max-w-xs border-t border-black/10" />
                          {registrationSummary.referral_code_self && (
                            <div className="pt-2">
-                              <div className="text-[10px] uppercase tracking-widest text-neutral-500">Your referral code</div>
+                              <div className="text-[10px] uppercase tracking-widest text-neutral-500">{t("yourReferralCode")}</div>
                               <div className="mt-1 inline-flex items-center justify-center px-3 py-1.5 bg-neutral-100 border border-black/10 text-xs font-mono text-neutral-700">
                                 {registrationSummary.referral_code_self}
                               </div>
-                              <p className="text-neutral-500 text-[10px] uppercase tracking-widest pt-2">Refer friends to earn free attempts</p>
+                              <p className="text-neutral-500 text-[10px] uppercase tracking-widest pt-2">{t("referralHint")}</p>
                               <div className="mx-auto mt-2 w-full max-w-xs border-t border-black/10" />
                            </div>
                          )}
-                         <p className="text-neutral-500 text-xs">Attempts available: <span className="text-neutral-900">{attemptsAvailable}</span></p>
+                         <p className="text-neutral-500 text-xs">{t("attemptsAvailable", { count: attemptsAvailable })}</p>
                          <button
                            onClick={handlePlayNowClick}
                            disabled={attemptsAvailable <= 0 || consumingAttempt}
                            className="w-full max-w-xs mx-auto px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-orange-500 hover:bg-orange-400 hover:shadow-[0_0_24px_6px_rgba(249,115,22,0.5)] hover:scale-[1.02] active:scale-100"
                          >
-                           {consumingAttempt ? "Preparing..." : "Start Attempt"}
+                           {consumingAttempt ? t("preparing") : t("startAttempt")}
                          </button>
                          {playNotice && (
                            <div className="mx-auto w-full max-w-xs px-3 py-2 bg-amber-100 border border-amber-300 text-amber-800 text-[11px]">
@@ -1976,7 +2948,7 @@ export default function FeudPublic() {
                          )}
                          {bestTimeMs && (
                            <div className="pt-2">
-                              <div className="text-[10px] uppercase tracking-widest text-neutral-500">Your Best Score</div>
+                              <div className="text-[10px] uppercase tracking-widest text-neutral-500">{t("yourBestScore")}</div>
                              <div className="mt-1 inline-flex items-center justify-center px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 text-sm font-mono text-emerald-400">
                                {formatTimeMs(bestTimeMs)}
                              </div>
@@ -1987,20 +2959,20 @@ export default function FeudPublic() {
                              onClick={() => setCheckoutOpen(true)}
                              className="px-8 py-3 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800"
                            >
-                             Buy Attempt
+                             {t("buyAttempt")}
                            </button>
                            <button
                              onClick={openWarningForTestPlay}
                              className="px-8 py-3 bg-transparent border border-black/20 text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-black/5"
                            >
-                             Free Trial
+                             {t("freeTrial")}
                            </button>
                          </div>
                          <button
                            onClick={handlePlayerLogout}
                             className="mt-8 text-xs uppercase tracking-widest text-neutral-500 hover:text-neutral-900 transition"
                          >
-                           Log Out
+                           {t("logOut")}
                          </button>
                       </div>
                    )}
@@ -2010,25 +2982,25 @@ export default function FeudPublic() {
               {/* Leaderboard */}
               <div>
                 <div className="flex items-end justify-between mb-8">
-                  <h3 className="text-3xl font-light text-neutral-900">Leaderboard</h3>
+                  <h3 className="text-3xl font-light text-neutral-900">{t("leaderboard")}</h3>
                   <div className="text-right">
-                    <div className="text-[10px] uppercase tracking-widest text-neutral-500">Total Entries</div>
+                    <div className="text-[10px] uppercase tracking-widest text-neutral-500">{t("totalEntries")}</div>
                     <div className="text-xl font-medium text-neutral-900">{playersCount}</div>
                   </div>
                 </div>
 
                 <div className="border border-black/10 rounded-sm overflow-x-auto bg-white shadow-sm">
                   {leaderboardLoading ? (
-                    <div className="py-20 text-center text-neutral-500 text-sm uppercase tracking-widest">Loading data...</div>
+                    <div className="py-20 text-center text-neutral-500 text-sm uppercase tracking-widest">{t("loadingData")}</div>
                   ) : leaderboard.length === 0 ? (
-                    <div className="py-20 text-center text-neutral-500 text-sm uppercase tracking-widest">No entries recorded</div>
+                    <div className="py-20 text-center text-neutral-500 text-sm uppercase tracking-widest">{t("noEntriesRecorded")}</div>
                   ) : (
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className="border-b border-black/10 bg-neutral-50">
-                          <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium">Rank</th>
-                          <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium w-full">Player Name</th>
-                          <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium text-right">Time</th>
+                          <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium">{t("rank")}</th>
+                          <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium w-full">{t("playerName")}</th>
+                          <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium text-right">{t("time")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -2042,7 +3014,7 @@ export default function FeudPublic() {
                               </span>
                             </td>
                             <td className="py-4 px-6 text-sm font-medium text-neutral-800 group-hover:text-neutral-900 transition-colors">
-                              {entry.username || "Anonymous"}
+                              {entry.username || t("anonymous")}
                             </td>
                             <td className="py-4 px-6 text-right">
                               <span className="font-mono text-emerald-400 text-sm">{formatTimeMs(entry.best_time_ms)}</span>
@@ -2064,7 +3036,7 @@ export default function FeudPublic() {
                <img src="/feud-logo.png" alt="Feud" className="h-8 sm:h-10 w-auto" />
             </div>
             <p className="text-[10px] text-neutral-500 uppercase tracking-widest">
-               © 2026 Feud Platform. All rights reserved.
+               {t("copyright")}
             </p>
           </footer>
         </main>
@@ -2092,7 +3064,7 @@ export default function FeudPublic() {
                    <X className="w-6 h-6" />
                 </button>
                 <h3 className="text-2xl font-light text-neutral-900 mb-6 uppercase tracking-wide">
-                  About {sellerProfile?.username || "Host"}
+                  {t("aboutHost", { host: sellerProfile?.username || t("host") })}
                 </h3>
                 <div className="text-neutral-700 leading-relaxed font-light whitespace-pre-wrap max-h-[60vh] overflow-y-auto pr-4 custom-scrollbar">
                    {sellerProfile?.about}
@@ -2138,8 +3110,8 @@ export default function FeudPublic() {
             >
                 <div className="flex items-start justify-between gap-4 mb-6">
                     <div>
-                        <h3 className="text-xl font-light">Instructions</h3>
-                        <p className="mt-1 text-xs uppercase tracking-widest text-neutral-500">{game?.title || "Game"}</p>
+                        <h3 className="text-xl font-light">{t("instructions")}</h3>
+                        <p className="mt-1 text-xs uppercase tracking-widest text-neutral-500">{game?.title || t("gameFallback")}</p>
                     </div>
                     <button
                         type="button"
@@ -2150,7 +3122,7 @@ export default function FeudPublic() {
                     </button>
                 </div>
                 <div className="text-sm font-light text-neutral-700 leading-relaxed whitespace-pre-line max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar">
-                    {game?.instructions || game?.instruction || "No instructions are available for this game yet."}
+                    {game?.instructions || game?.instruction || t("noInstructions")}
                 </div>
             </div>
         </div>
@@ -2165,14 +3137,14 @@ export default function FeudPublic() {
           setPendingPlayType(null);
         }}>
           <div className="relative w-full max-w-md rounded-sm border border-white/10 bg-[#0A0A0A] p-8 text-center text-white shadow-2xl" onClick={e => e.stopPropagation()}>
-            <h3 className="text-xl font-bold mb-4">Important</h3>
-            <p className="text-base font-light mb-6">Do not close the game window until you finish the game fully or else you will lose your attempt.</p>
+            <h3 className="text-xl font-bold mb-4">{t("important")}</h3>
+            <p className="text-base font-light mb-6">{t("warningBody")}</p>
             <button
               className="mt-2 px-6 py-2 rounded-full bg-white text-black font-bold uppercase tracking-widest text-xs hover:bg-neutral-200 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
               onClick={handleConfirmStartGame}
               disabled={consumingAttempt}
             >
-              {consumingAttempt ? "Preparing..." : "I Understand, Start Attempt"}
+              {consumingAttempt ? t("preparing") : t("understandStartAttempt")}
             </button>
           </div>
         </div>
@@ -2203,10 +3175,10 @@ export default function FeudPublic() {
                       ? { padding: "8px 14px" }
                       : { padding: "8px 16px" }
                   }
-                  title="Restart game"
+                  title={t("restart")}
                 >
                   <RotateCcw className="h-3.5 w-3.5 shrink-0" />
-                  <span>Restart</span>
+                  <span>{t("restart")}</span>
                 </button>
               )}
               <button
@@ -2218,7 +3190,7 @@ export default function FeudPublic() {
                     : { padding: "8px 20px" }
                 }
               >
-                Exit Game
+                {t("exitGame")}
               </button>
             </div>
           </div>
@@ -2243,7 +3215,7 @@ export default function FeudPublic() {
                   : undefined
               }
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              title="Feud Game"
+              title={t("gameFallback")}
               onLoad={() => {
                 const frame = gameFrameRef.current;
                 if (!frame) return;
@@ -2284,11 +3256,11 @@ export default function FeudPublic() {
                 }
                 onClick={e => e.stopPropagation()}
               >
-                <h3 className="text-xl font-bold mb-4">Exit Game?</h3>
+                <h3 className="text-xl font-bold mb-4">{t("exitGameQuestion")}</h3>
                 <p className={`text-base font-light mb-6 ${shouldRotateGameForMobile ? "max-w-2xl mx-auto" : ""}`}>
                   {isTestPlay
-                    ? "You are in Try for Free mode. Exit now and buy an attempt when you're ready to post an official score."
-                    : "Are you sure you want to exit? You may lose your attempt if you leave before finishing the game."}
+                    ? t("exitTestBody")
+                    : t("exitRecordedBody")}
                 </p>
                 <div className="flex flex-wrap justify-center gap-4">
                   <button
@@ -2299,7 +3271,7 @@ export default function FeudPublic() {
                       setIsTestPlay(false);
                     }}
                   >
-                    Yes, Exit
+                    {t("yesExit")}
                   </button>
                   {isTestPlay && (
                     <button
@@ -2311,7 +3283,7 @@ export default function FeudPublic() {
                         setCheckoutOpen(true);
                       }}
                     >
-                      Buy Attempt
+                      {t("buyAttempt")}
                     </button>
                   )}
                   <button
@@ -2329,7 +3301,7 @@ export default function FeudPublic() {
                       }, 100);
                     }}
                   >
-                    Cancel
+                    {t("cancel")}
                   </button>
                 </div>
               </div>
@@ -2349,30 +3321,30 @@ export default function FeudPublic() {
               <div className="mx-auto w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4 sm:mb-6">
                  <Trophy className="w-6 h-6 sm:w-8 sm:h-8" />
               </div>
-              <h2 className="text-2xl sm:text-3xl font-light text-white mb-2">Run Completed</h2>
+              <h2 className="text-2xl sm:text-3xl font-light text-white mb-2">{t("runCompleted")}</h2>
               <div className="text-4xl sm:text-5xl font-mono text-white mb-4 tracking-tight">{formatTimeMs(gameResult.completionTime)}</div>
               
               {gameResult.isTestRun ? (
                 <div className="text-xs uppercase tracking-widest text-white/40 mb-4">
-                  Test run only - score not recorded
+                  {t("testRunOnly")}
                 </div>
               ) : gameResult.isRecorded === false ? (
                 <div className="text-xs uppercase tracking-widest text-white/40 mb-4">
-                  Run completed - score not recorded
+                  {t("runNotRecorded")}
                 </div>
               ) : gameResult.isNewBest ? (
                 <div className="inline-block px-4 py-1 bg-emerald-500/20 border border-emerald-500/30 rounded-full text-xs uppercase tracking-widest text-emerald-400 mb-4">
-                  New Best Time!
+                  {t("newBestTime")}
                 </div>
               ) : (
                 <div className="text-sm text-white/50 mb-4">
-                  Your best: <span className="font-mono text-emerald-400">{formatTimeMs(gameResult.bestTime)}</span>
+                  {t("yourBest", { time: formatTimeMs(gameResult.bestTime) })}
                 </div>
               )}
 
               {gameResult.rank && (
                  <div className="inline-block px-4 py-1 bg-white/5 border border-white/5 rounded-full text-xs uppercase tracking-widest text-white/60 mb-6 sm:mb-8">
-                    Rank #{gameResult.rank}
+                    {t("rankLabel", { rank: gameResult.rank })}
                  </div>
               )}
               
@@ -2390,7 +3362,7 @@ export default function FeudPublic() {
                        className="w-full py-3 sm:py-4 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-2"
                      >
                        <RotateCcw className="w-3.5 h-3.5" />
-                       Restart Free Trial
+                       {t("restartFreeTrial")}
                      </button>
 
                      {/* 2. Exit */}
@@ -2401,7 +3373,7 @@ export default function FeudPublic() {
                        }}
                        className="w-full py-3 sm:py-4 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors"
                      >
-                       Exit
+                       {t("exit")}
                      </button>
 
                      {/* Divider */}
@@ -2409,8 +3381,7 @@ export default function FeudPublic() {
 
                      {/* Attempts available display */}
                      <p className="text-[11px] uppercase tracking-widest text-white/45 text-center">
-                       Attempts available:{" "}
-                       <span className="text-white font-semibold">{attemptsAvailable}</span>
+                       {t("attemptsAvailable", { count: attemptsAvailable })}
                      </p>
 
                      {/* 3. Use Attempt + Buy Attempt side by side */}
@@ -2427,7 +3398,7 @@ export default function FeudPublic() {
                              : "bg-white/10 text-white/30 cursor-not-allowed"
                          }`}
                        >
-                         Start Attempt
+                         {t("startAttempt")}
                        </button>
                        <button
                          onClick={() => {
@@ -2436,7 +3407,7 @@ export default function FeudPublic() {
                          }}
                          className="w-full py-3 sm:py-4 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-1.5"
                        >
-                         Buy Attempt
+                         {t("buyAttempt")}
                        </button>
                      </div>
                    </>
@@ -2452,7 +3423,7 @@ export default function FeudPublic() {
                        }}
                        className="w-full py-3 sm:py-4 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors"
                      >
-                       OK
+                       {t("ok")}
                      </button>
 
                      {/* Divider */}
@@ -2460,8 +3431,7 @@ export default function FeudPublic() {
 
                      {/* Attempts available display */}
                      <p className="text-[11px] uppercase tracking-widest text-white/45 text-center">
-                       Attempts available:{" "}
-                       <span className="text-white font-semibold">{attemptsAvailable}</span>
+                       {t("attemptsAvailable", { count: attemptsAvailable })}
                      </p>
 
                      {/* Use Attempt + Buy Attempt side by side */}
@@ -2478,7 +3448,7 @@ export default function FeudPublic() {
                              : "bg-white/10 text-white/30 cursor-not-allowed"
                          }`}
                        >
-                         Use Attempt
+                         {t("useAttempt")}
                        </button>
                        <button
                          onClick={() => {
@@ -2487,7 +3457,7 @@ export default function FeudPublic() {
                          }}
                          className="w-full py-3 sm:py-4 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-1.5"
                        >
-                         Buy Attempt
+                         {t("buyAttempt")}
                        </button>
                      </div>
                    </>
@@ -2528,8 +3498,8 @@ export default function FeudPublic() {
           >
             <div className="flex items-start justify-between gap-4 mb-6">
               <div>
-                <h3 className="text-xl font-light">Reset Password</h3>
-                <p className="mt-1 text-xs text-neutral-500">We'll send you a reset link</p>
+                <h3 className="text-xl font-light">{t("resetPassword")}</h3>
+                <p className="mt-1 text-xs text-neutral-500">{t("resetSubtitle")}</p>
               </div>
               <button
                 type="button"
@@ -2545,7 +3515,7 @@ export default function FeudPublic() {
                 <div className="mx-auto w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4">
                   <Check className="w-6 h-6" />
                 </div>
-                <p className="text-neutral-700">Check your email for a password reset link.</p>
+                <p className="text-neutral-700">{t("resetSuccess")}</p>
                 <button
                   onClick={() => {
                     setForgotPasswordOpen(false);
@@ -2553,19 +3523,19 @@ export default function FeudPublic() {
                   }}
                   className="mt-4 px-6 py-2 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800"
                 >
-                  Done
+                  {t("done")}
                 </button>
               </div>
             ) : (
               <form onSubmit={handleForgotPasswordSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Email Address</label>
+                  <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("emailAddress")}</label>
                   <input
                     type="email"
                     value={forgotPasswordEmail}
                     onChange={(e) => setForgotPasswordEmail(e.target.value)}
                     className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                    placeholder="your@email.com"
+                    placeholder={t("emailPlaceholder")}
                     required
                   />
                 </div>
@@ -2577,7 +3547,7 @@ export default function FeudPublic() {
                   disabled={forgotPasswordLoading}
                   className="w-full py-4 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 disabled:opacity-50"
                 >
-                  {forgotPasswordLoading ? "Sending..." : "Send Reset Link"}
+                  {forgotPasswordLoading ? t("sending") : t("sendResetLink")}
                 </button>
               </form>
             )}
@@ -2598,7 +3568,7 @@ export default function FeudPublic() {
               <div className="relative">
                 <div className="px-8">
                   <p className="text-black/80 text-xs font-light leading-relaxed text-center">
-                    Player with the best completion time (fastest) wins the item. Register now !
+                    {t("landingNotice")}
                   </p>
                   <div className="mt-2 flex justify-center items-center">
                     <img src="/feud-logo.png" alt="Feud" className="h-8 w-auto" />
@@ -2607,7 +3577,7 @@ export default function FeudPublic() {
                 <button
                   onClick={() => setShowLandingNotice(false)}
                   className="absolute right-0 top-0 text-black/30 hover:text-black transition-colors"
-                  aria-label="Close Notice"
+                  aria-label={t("closeNotice")}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -2629,7 +3599,7 @@ export default function FeudPublic() {
             <div className="flex justify-between items-start gap-4">
               <div className="flex-1">
                 <p className="text-black/80 text-xs font-light leading-relaxed mb-3">
-                  Check your spam folder for future communications from the host, you may be the winner.
+                  {t("spamNotice")}
                 </p>
                 <div className="flex justify-center items-center mt-2 opacity-100">
                    <img src="/feud-logo.png" alt="Feud" className="h-8 w-auto" />
@@ -2638,7 +3608,7 @@ export default function FeudPublic() {
               <button 
                 onClick={() => setShowSpamNotice(false)}
                 className="text-black/30 hover:text-black transition-colors"
-                aria-label="Close Notice"
+                aria-label={t("closeNotice")}
               >
                 <X className="w-4 h-4" />
               </button>

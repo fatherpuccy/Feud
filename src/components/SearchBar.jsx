@@ -23,7 +23,7 @@ const GooeyFilter = () => (
  *  - onChange     {fn}       called with new string value on every keystroke
  *  - onSearch     {fn}       called when user submits (Enter / button click)
  *  - placeholder  {string}   input placeholder text
- *  - suggestions  {string[]} list of autocomplete suggestion strings
+ *  - suggestions  {Array<string|{label:string,value:string}>} list of autocomplete suggestions
  */
 const SearchBar = ({
   value = "",
@@ -38,6 +38,19 @@ const SearchBar = ({
   const [filteredSuggestions, setFilteredSuggestions] = useState([]);
   const [isClicked, setIsClicked] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const normalizedSuggestions = useMemo(
+    () =>
+      (Array.isArray(suggestions) ? suggestions : []).map((suggestion) => {
+        if (suggestion && typeof suggestion === "object") {
+          const label = String(suggestion.label ?? suggestion.value ?? "");
+          const value = String(suggestion.value ?? suggestion.label ?? "");
+          return { label, value };
+        }
+        const text = String(suggestion ?? "");
+        return { label: text, value: text };
+      }),
+    [suggestions]
+  );
 
   const isUnsupportedBrowser = useMemo(() => {
     if (typeof window === "undefined") return false;
@@ -59,12 +72,12 @@ const SearchBar = ({
       return;
     }
 
-    const nextSuggestions = suggestions
-      .filter((suggestion) => String(suggestion).toLowerCase().includes(query))
+    const nextSuggestions = normalizedSuggestions
+      .filter((suggestion) => suggestion.label.toLowerCase().includes(query))
       .slice(0, 8);
 
     setFilteredSuggestions(nextSuggestions);
-  }, [suggestions, value]);
+  }, [normalizedSuggestions, value]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -308,15 +321,15 @@ const SearchBar = ({
             <div className="p-2">
               {filteredSuggestions.map((suggestion, index) => (
                 <motion.div
-                  key={suggestion}
+                  key={`${suggestion.value}-${index}`}
                   custom={index}
                   variants={suggestionVariants}
                   initial="hidden"
                   animate="visible"
                   exit="exit"
                   onClick={() => {
-                    if (onChange) onChange(suggestion);
-                    if (onSearch) onSearch(suggestion);
+                    if (onChange) onChange(suggestion.value);
+                    if (onSearch) onSearch(suggestion.value);
                     setIsFocused(false);
                   }}
                   className="flex items-center gap-2 px-4 py-2 cursor-pointer rounded-md hover:bg-purple-50 group"
@@ -330,7 +343,7 @@ const SearchBar = ({
                     animate={{ x: 0, opacity: 1 }}
                     transition={{ delay: index * 0.08 }}
                   >
-                    {suggestion}
+                    {suggestion.label}
                   </motion.span>
                 </motion.div>
               ))}

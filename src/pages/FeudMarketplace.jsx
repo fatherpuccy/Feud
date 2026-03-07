@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ChevronDown,
@@ -1202,13 +1202,13 @@ function TrendingMiniCard({ item, rank, now, copy }) {
 }
 
 const SEARCH_SUGGESTIONS = [
-  "Search by Feud ID, e.g. 12345...",
-  "Search for a handbag to compete for...",
-  "Search for electronics to win...",
-  "Search for sneakers to compete for...",
-  "Search for a car to win...",
-  "Search for luxury items...",
-  "Search for gaming gear to compete for...",
+  { label: "Search by Feud ID, e.g. 12345...", value: "" },
+  { label: "Search for a handbag to compete for...", value: "handbag" },
+  { label: "Search for electronics to win...", value: "electronics" },
+  { label: "Search for sneakers to compete for...", value: "sneakers" },
+  { label: "Search for a car to win...", value: "car" },
+  { label: "Search for luxury items...", value: "luxury" },
+  { label: "Search for gaming gear to compete for...", value: "gaming gear" },
 ];
 const SEARCH_SUGGESTION_LIMIT = 8;
 const MARKETPLACE_BANNER_TEXT = {
@@ -1267,6 +1267,7 @@ const extractFeudIdQuery = (value) => {
 export default function FeudMarketplace() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [language, setLanguage] = useState(() => {
     if (typeof window === "undefined") return "en";
     const supported = new Set(LANGUAGE_OPTIONS.map((option) => option.value));
@@ -1288,6 +1289,19 @@ export default function FeudMarketplace() {
     return new URLSearchParams(window.location.search).get("q") || "";
   });
   const [filters, setFilters] = useState(() => {
+    if (typeof window === "undefined") return { ...DEFAULT_FILTERS };
+    const _p = new URLSearchParams(window.location.search);
+    return {
+      category: _p.get("category") || "",
+      min_price: _p.get("min_price") || "",
+      max_price: _p.get("max_price") || "",
+      min_players: _p.get("min_players") || "",
+      max_players: _p.get("max_players") || "",
+      country: _p.get("country") || "",
+      condition: _p.get("condition") || "",
+    };
+  });
+  const [debouncedFilters, setDebouncedFilters] = useState(() => {
     if (typeof window === "undefined") return { ...DEFAULT_FILTERS };
     const _p = new URLSearchParams(window.location.search);
     return {
@@ -1369,6 +1383,13 @@ export default function FeudMarketplace() {
     }, 1000);
     return () => clearInterval(id);
   }, []);
+  useEffect(() => {
+    const id = setTimeout(() => {
+      setDebouncedFilters(filters);
+    }, 250);
+
+    return () => clearTimeout(id);
+  }, [filters]);
   useEffect(() => {
     if (typeof window === "undefined") return;
     window.localStorage.setItem(MARKETPLACE_LANGUAGE_KEY, language);
@@ -1533,19 +1554,39 @@ export default function FeudMarketplace() {
     if (merged.length > 0) setPool(merged);
   }, [pool.length, sectionsLoading, collectSectionItems]);
 
+  const normalizedFilters = useMemo(() => {
+    const next = { ...debouncedFilters };
+    const minPrice = next.min_price === "" ? null : num(next.min_price, 0);
+    const maxPrice = next.max_price === "" ? null : num(next.max_price, 0);
+    const minPlayers = next.min_players === "" ? null : num(next.min_players, 0);
+    const maxPlayers = next.max_players === "" ? null : num(next.max_players, 0);
+
+    if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
+      next.min_price = String(maxPrice);
+      next.max_price = String(minPrice);
+    }
+
+    if (minPlayers != null && maxPlayers != null && minPlayers > maxPlayers) {
+      next.min_players = String(maxPlayers);
+      next.max_players = String(minPlayers);
+    }
+
+    return next;
+  }, [debouncedFilters]);
+
   const params = useMemo(() => ({
     q: debouncedSearch || undefined,
-    category: filters.category || undefined,
-    min_price: filters.min_price === "" ? undefined : filters.min_price,
-    max_price: filters.max_price === "" ? undefined : filters.max_price,
-    min_players: filters.min_players === "" ? undefined : filters.min_players,
-    max_players: filters.max_players === "" ? undefined : filters.max_players,
-    country: filters.country || undefined,
-    condition: filters.condition || undefined,
+    category: normalizedFilters.category || undefined,
+    min_price: normalizedFilters.min_price === "" ? undefined : normalizedFilters.min_price,
+    max_price: normalizedFilters.max_price === "" ? undefined : normalizedFilters.max_price,
+    min_players: normalizedFilters.min_players === "" ? undefined : normalizedFilters.min_players,
+    max_players: normalizedFilters.max_players === "" ? undefined : normalizedFilters.max_players,
+    country: normalizedFilters.country || undefined,
+    condition: normalizedFilters.condition || undefined,
     sort,
     page,
     page_size: PAGE_SIZE,
-  }), [debouncedSearch, filters, sort, page]);
+  }), [debouncedSearch, normalizedFilters, sort, page]);
 
   useEffect(() => {
     let stop = false;
@@ -1783,9 +1824,14 @@ export default function FeudMarketplace() {
         return (b.players || 0) - (a.players || 0);
       })
       .slice(0, SEARCH_SUGGESTION_LIMIT)
-      .map((item) => `Feud ID ${item.id} - ${item.title || t("untitledItem")}`);
+      .map((item) => ({
+        label: `Feud ID ${item.id} - ${item.title || t("untitledItem")}`,
+        value: String(item.id ?? ""),
+      }));
 
-    return matches.length > 0 ? matches : SEARCH_SUGGESTIONS.filter((suggestion) => suggestion.toLowerCase().includes(query)).slice(0, SEARCH_SUGGESTION_LIMIT);
+    return matches.length > 0
+      ? matches
+      : SEARCH_SUGGESTIONS.filter((suggestion) => suggestion.label.toLowerCase().includes(query)).slice(0, SEARCH_SUGGESTION_LIMIT);
   }, [items, pool, sections, search, t]);
   const headerAvatar = useMemo(() => resolveImageUrl(user?.profile_picture) || "", [user?.profile_picture]);
   const handleLogout = useCallback(() => {
@@ -1819,7 +1865,7 @@ export default function FeudMarketplace() {
     window.scrollTo({ top: Math.max(0, top), behavior });
   }, []);
 
-  const buildSearchURL = useCallback((q, f, s) => {
+  const buildSearchURL = useCallback((q, f, s, nextPage = 1) => {
     const params = new URLSearchParams();
     if (q) params.set("q", q);
     if (f.category) params.set("category", f.category);
@@ -1830,6 +1876,7 @@ export default function FeudMarketplace() {
     if (f.country) params.set("country", f.country);
     if (f.condition) params.set("condition", f.condition);
     if (s && s !== "ending_soon") params.set("sort", s);
+    if (nextPage > 1) params.set("page", String(nextPage));
     return `/marketplace${params.toString() ? `?${params.toString()}` : ""}`;
   }, []);
 
@@ -1841,11 +1888,22 @@ export default function FeudMarketplace() {
     setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 60);
   }, [search, filters, sort, navigate, buildSearchURL]);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const nextUrl = buildSearchURL(debouncedSearch, normalizedFilters, sort, page);
+    const currentUrl = `${location.pathname}${location.search}`;
+    if (currentUrl !== nextUrl) {
+      navigate(nextUrl, { replace: true });
+    }
+  }, [buildSearchURL, debouncedSearch, location.pathname, location.search, navigate, normalizedFilters, page, sort]);
+
   const setFilter = (k, v) => { setFilters((f) => ({ ...f, [k]: v })); setPage(1); };
   const clear = () => {
     setFilters({ ...DEFAULT_FILTERS });
+    setDebouncedFilters({ ...DEFAULT_FILTERS });
     setSearch("");
     setDebouncedSearch("");
+    setSort("ending_soon");
     setPage(1);
     navigate("/marketplace");
   };

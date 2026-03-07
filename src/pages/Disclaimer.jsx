@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../hooks/useAuth";
 
 const terms = [
   {
@@ -70,6 +71,15 @@ const terms = [
 
 export default function Disclaimer() {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
+
+  const closeDisclaimer = () => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      navigate(-1);
+      return;
+    }
+    navigate(isAuthenticated ? "/profile" : "/", { replace: true });
+  };
 
   useEffect(() => {
     // Trap background scroll
@@ -87,7 +97,7 @@ export default function Disclaimer() {
           <div className="text-lg font-semibold text-gray-900">Terms &amp; Conditions</div>
           <button
             type="button"
-            onClick={() => navigate(-1)}
+            onClick={closeDisclaimer}
             className="text-gray-500 hover:text-gray-700"
             aria-label="Close"
           >
@@ -105,7 +115,7 @@ export default function Disclaimer() {
         <div className="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4">
           <button
             type="button"
-            onClick={() => navigate(-1)}
+            onClick={closeDisclaimer}
             className="rounded-md bg-gray-800 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-900"
           >
             I agree

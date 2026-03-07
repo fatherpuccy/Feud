@@ -36,6 +36,39 @@ const WINNER_BADGE_DISPLAY_STATUSES = new Set(["completed", "disputed"]);
 
 const normalizeStatus = (status) => String(status || "").trim().toLowerCase();
 
+const fetchAllUserFeudsByStatuses = async (userId, statuses = []) => {
+  if (!userId) return [];
+
+  const perPage = 100;
+  const merged = new Map();
+
+  for (const status of statuses) {
+    let page = 1;
+    while (true) {
+      const payload = await feudGetList({ user_id: userId, status, page, per_page: perPage });
+      const items = Array.isArray(payload) ? payload : payload?.items ?? [];
+
+      items.forEach((feud) => {
+        if (!feud?.id) return;
+        merged.set(String(feud.id), feud);
+      });
+
+      const pagination = Array.isArray(payload) ? null : payload?.pagination;
+      const total = Number(pagination?.total);
+      const pageSize = Number(pagination?.page_size || perPage);
+      const hasMoreFromPagination = pagination
+        ? Boolean(pagination?.has_more) || (Number.isFinite(total) && page * pageSize < total)
+        : null;
+      const hasMore = hasMoreFromPagination == null ? items.length >= perPage : hasMoreFromPagination;
+
+      if (!hasMore || items.length === 0) break;
+      page += 1;
+    }
+  }
+
+  return Array.from(merged.values());
+};
+
 function RequireAuth({ children }) {
   const { isAuthenticated } = useAuth();
   if (!isAuthenticated) return <Navigate to="/" replace />;
@@ -68,18 +101,7 @@ function AppSidebarContent() {
 
     const loadPendingWinnerOrdersCount = async () => {
       try {
-        const feudResults = await Promise.allSettled(
-          WINNER_BADGE_FETCH_STATUSES.map((status) =>
-            feudGetList({ user_id: user.id, status, page: 1, per_page: 50 })
-          )
-        );
-
-        const mergedFeuds = feudResults
-          .filter((result) => result.status === "fulfilled")
-          .flatMap((result) => {
-            const payload = result.value;
-            return Array.isArray(payload) ? payload : payload?.items ?? [];
-          });
+        const mergedFeuds = await fetchAllUserFeudsByStatuses(user.id, WINNER_BADGE_FETCH_STATUSES);
 
         const feudsById = new Map();
         mergedFeuds.forEach((feud) => {
