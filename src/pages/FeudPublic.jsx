@@ -21,12 +21,12 @@ import {
   feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptPOST,
 } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
+import { APP_LANGUAGE_EVENT, getStoredAppLanguage } from "../lib/appLanguage";
 import { useAuth } from "../hooks/useAuth";
 import { useDominantColor } from "../hooks/useDominantColor";
 import { getPlayUrl } from "../lib/gamePlayUrl";
 import { formatMoney } from "../lib/money";
 
-const MARKETPLACE_LANGUAGE_KEY = "feud_marketplace_language";
 const fillTemplate = (template, vars = {}) => {
   let out = String(template ?? "");
   Object.entries(vars).forEach(([key, value]) => {
@@ -846,6 +846,141 @@ const FEUD_PUBLIC_TEXT = {
     errorAccessFailed: "Accesso non riuscito",
     errorResetFailed: "Invio email di reset non riuscito. Riprova.",
   },
+  zh: {
+    ended: "已结束",
+    endsIn: "结束于:",
+    officialEvent: "官方活动",
+    live: "进行中",
+    noVisuals: "暂无图片",
+    host: "主办方",
+    seeMore: "查看更多",
+    verifiedSeller: "已验证卖家",
+    theEvent: "活动",
+    feudId: "Feud ID",
+    entryFee: "参与费",
+    topScore: "最高成绩",
+    readFullDetails: "查看完整详情",
+    next: "下一步",
+    itemFallback: "物品",
+    enterCompetition: "参加比赛",
+    secureEntryHint: "安全参与 • 即时访问",
+    activeChallenge: "当前挑战",
+    challengeFallback: "挑战",
+    challengeDescriptionFallback: "挑战极限，击败时间，赢得奖品。",
+    startAttempt: "开始尝试",
+    preparing: "准备中...",
+    registrationRequired: "需要注册",
+    howToPlay: "玩法说明",
+    registration: "注册",
+    registrationIntro: "确保你在比赛中的位置。所有参赛信息都会经过验证和监控，以保证公平竞争。",
+    benefits: [
+      { title: "公平竞技已验证", desc: "反作弊监控已启用" },
+      { title: "安全交易", desc: "加密支付处理" },
+      { title: "全球排名", desc: "实时排行榜更新" },
+      { title: "免费注册", desc: "立即注册，无隐藏费用" },
+      { title: "无限免费试玩", desc: "可在免费试玩模式下无限练习" },
+      { title: "推荐奖励", desc: "邀请好友并在他们首次购买尝试后获得一次免费机会" },
+      { title: "1 次免费尝试", desc: "如需申请免费尝试，请发送邮件至 support@feudgames.com，我们将在 48 至 72 小时内回复。" },
+    ],
+    status: "状态",
+    playerDetails: "玩家信息",
+    active: "活跃",
+    stepOneOfTwo: "第 1 步，共 2 步",
+    registerNewPlayer: "注册新玩家",
+    alreadyRegistered: "已经注册过？",
+    yourEmail: "你的邮箱",
+    password: "密码",
+    accessEntry: "进入参赛信息",
+    checking: "检查中...",
+    forgotPassword: "忘记密码？",
+    fullName: "姓名",
+    email: "邮箱",
+    username: "用户名",
+    address: "地址",
+    addressHelp: "为了配送，需要填写地址。",
+    code: "区号",
+    phone: "电话",
+    areYouBeingReferred: "你是否通过邀请加入？",
+    referralPlaceholder: "邀请码（可选）",
+    processing: "处理中...",
+    register: "注册",
+    youAreRegistered: "你已注册",
+    welcomeUser: "欢迎，{username}。",
+    yourReferralCode: "你的邀请码",
+    referralHint: "邀请好友可获得免费尝试",
+    attemptsAvailable: "可用尝试次数: {count}",
+    yourBestScore: "你的最佳成绩",
+    buyAttempt: "购买尝试",
+    freeTrial: "免费试玩",
+    logOut: "退出登录",
+    leaderboard: "排行榜",
+    totalEntries: "总参赛数",
+    loadingData: "正在加载数据...",
+    noEntriesRecorded: "暂无记录",
+    rank: "排名",
+    playerName: "玩家名",
+    time: "时间",
+    anonymous: "匿名",
+    copyright: "© 2026 Feud Platform. 保留所有权利。",
+    aboutHost: "关于 {host}",
+    instructions: "说明",
+    gameFallback: "游戏",
+    noInstructions: "该游戏暂时没有说明。",
+    important: "重要",
+    warningBody: "在完整结束游戏前不要关闭窗口，否则你可能会失去本次尝试。",
+    understandStartAttempt: "我已了解，开始尝试",
+    restart: "重新开始",
+    exitGame: "退出游戏",
+    exitGameQuestion: "要退出游戏吗？",
+    exitTestBody: "你当前处于免费试玩模式。现在退出，准备好记录正式成绩时再购买尝试。",
+    exitRecordedBody: "确定要退出吗？如果在完成前离开，你可能会失去本次尝试。",
+    yesExit: "是，退出",
+    cancel: "取消",
+    runCompleted: "本轮已完成",
+    testRunOnly: "仅试玩 - 成绩不会记录",
+    runNotRecorded: "本轮已完成 - 成绩不会记录",
+    newBestTime: "新的最佳时间！",
+    yourBest: "你的最佳: {time}",
+    rankLabel: "排名 #{rank}",
+    restartFreeTrial: "重新开始免费试玩",
+    exit: "退出",
+    useAttempt: "使用尝试",
+    ok: "确定",
+    resetPassword: "重置密码",
+    resetSubtitle: "我们会向你发送重置链接",
+    resetSuccess: "请检查你的邮箱以获取密码重置链接。",
+    done: "完成",
+    emailAddress: "邮箱地址",
+    emailPlaceholder: "your@email.com",
+    sendResetLink: "发送重置链接",
+    sending: "发送中...",
+    landingNotice: "完成时间最快的玩家将赢得该物品。立即注册！",
+    spamNotice: "请检查垃圾邮件文件夹，以免错过主办方的后续通知。你可能就是赢家。",
+    closeNotice: "关闭通知",
+    close: "关闭",
+    previous: "上一张",
+    nextMedia: "下一张",
+    goToMedia: "跳转到媒体 {index}",
+    thumbnail: "缩略图 {index}",
+    closedCancelledTitle: "该 Feud 已取消",
+    closedEndedTitle: "该 Feud 已结束",
+    closedCancelledBody: "该活动已被主办方取消，不再接受参与者。",
+    closedEndedBody: "该活动已结束，不再接受参与者。",
+    startFeudCta: "想创建一个 Feud 吗？",
+    noticeRegisterBeforePlay: "请先在下方注册，然后再参与此 Feud。",
+    noticeNeedAttempt: "你需要购买一次尝试，或通过推荐获得一次尝试后才能开始游戏。",
+    noticeMissingUrl: "该游戏缺少可游玩的链接。请联系支持。",
+    noticeAttemptPurchased: "尝试已购买！你现在可以开始游戏。",
+    noticeUseAttemptFailed: "无法使用尝试",
+    errorPlayerSession: "未找到玩家会话。请先注册。",
+    errorRequiredFields: "请先填写所有必填项。",
+    errorUsernameTaken: "用户名已被占用，请更换。",
+    errorRegistrationFailed: "注册失败，请重试。",
+    errorEnterEmail: "请输入你的邮箱。",
+    errorEnterPassword: "请输入你的密码。",
+    errorAccessFailed: "访问失败",
+    errorResetFailed: "发送重置邮件失败，请重试。",
+  },
   ja: {
     ended: "終了",
     endsIn: "終了まで:",
@@ -1185,11 +1320,7 @@ export default function FeudPublic() {
   const { slug } = useParams();
   const { user } = useAuth();
   const [language, setLanguage] = useState(() => {
-    try {
-      return localStorage.getItem(MARKETPLACE_LANGUAGE_KEY) || "en";
-    } catch (_) {
-      return "en";
-    }
+    return getStoredAppLanguage("en");
   });
   const [feud, setFeud] = useState(null);
   const [leaderboard, setLeaderboard] = useState([]);
@@ -1317,16 +1448,16 @@ export default function FeudPublic() {
 
   useEffect(() => {
     const syncLanguage = () => {
-      try {
-        setLanguage(localStorage.getItem(MARKETPLACE_LANGUAGE_KEY) || "en");
-      } catch (_) {
-        setLanguage("en");
-      }
+      setLanguage(getStoredAppLanguage("en"));
     };
 
     syncLanguage();
     window.addEventListener("storage", syncLanguage);
-    return () => window.removeEventListener("storage", syncLanguage);
+    window.addEventListener(APP_LANGUAGE_EVENT, syncLanguage);
+    return () => {
+      window.removeEventListener("storage", syncLanguage);
+      window.removeEventListener(APP_LANGUAGE_EVENT, syncLanguage);
+    };
   }, []);
 
   useEffect(() => {

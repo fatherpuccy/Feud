@@ -29,6 +29,7 @@ import MobileNotice from './pages/MobileNotice';
 import Guidelines from './pages/Guidelines';
 import { getMissingRequiredSettingsFieldsFromUser } from './lib/profileCompleteness';
 import { getMissingPayoutSetupCountFromUser, getPayoutSetupRoute } from './lib/payoutSetup';
+import { getStoredAppLanguage, readAppLanguageFromSearch, setStoredAppLanguage } from './lib/appLanguage';
 import { feudGetList, feudGetWinnerList } from './api/feudMarketplaceService';
 
 const WINNER_BADGE_FETCH_STATUSES = ["completed", "disputed", "cancelled"];
@@ -258,6 +259,11 @@ function AppSidebar() {
 
 function AppShell() {
   const location = useLocation();
+  const withLanguage = (path) => {
+    const language = getStoredAppLanguage();
+    const separator = path.includes('?') ? '&' : '?';
+    return `${path}${separator}lang=${language}`;
+  };
   const isAdminRoute = location.pathname.startsWith('/admin');
   const hideNav = location.pathname === '/login' || location.pathname === '/signup' || location.pathname === '/reset-password' || isAdminRoute;
   const disableMobileNotice = process.env.REACT_APP_DISABLE_MOBILE_NOTICE === 'true';
@@ -285,9 +291,16 @@ function AppShell() {
   }, []);
 
   useEffect(() => {
+    const languageFromQuery = readAppLanguageFromSearch(location.search);
+    if (languageFromQuery) {
+      setStoredAppLanguage(languageFromQuery);
+    }
+  }, [location.search]);
+
+  useEffect(() => {
     const connectReturn = sessionStorage.getItem("feudConnectReturn") === "1";
     if (connectReturn && isAuthenticated && location.pathname !== "/create") {
-      navigate("/create");
+      navigate(withLanguage("/create"));
     }
   }, [isAuthenticated, location.pathname, navigate]);
 
@@ -295,12 +308,12 @@ function AppShell() {
     if (disableMobileNotice) return;
     const isMobileRestricted = !isPublicFeud && !isMarketplace;
     if (isAuthenticated && isMobile && isMobileRestricted && location.pathname !== '/mobile-desktop') {
-      navigate('/mobile-desktop', { replace: true });
+      navigate(withLanguage('/mobile-desktop'), { replace: true });
     }
   }, [disableMobileNotice, isAuthenticated, isMobile, isMarketplace, isPublicFeud, location.pathname, navigate]);
 
   const mobileNoticeElement = disableMobileNotice
-    ? <Navigate to={isAuthenticated ? "/create" : "/"} replace />
+    ? <Navigate to={isAuthenticated ? withLanguage("/create") : withLanguage("/")} replace />
     : (
       <RequireAuth>
         <MobileNotice />
@@ -313,7 +326,7 @@ function AppShell() {
         path="/"
         element={
           isAuthenticated
-            ? (isMobile ? <Navigate to="/mobile-desktop" replace /> : <Navigate to="/profile" replace />)
+            ? (isMobile ? <Navigate to={withLanguage("/mobile-desktop")} replace /> : <Navigate to={withLanguage("/profile")} replace />)
             : <Landing />
         }
       />
@@ -408,8 +421,8 @@ function AppShell() {
       />
       <Route path="/mobile-desktop" element={mobileNoticeElement} />
       <Route path="/disclaimer" element={<Disclaimer />} />
-      <Route path="/legacy-landing" element={<Navigate to="/" replace />} />
-      <Route path="*" element={<Navigate to="/create" replace />} />
+      <Route path="/legacy-landing" element={<Navigate to={withLanguage("/")} replace />} />
+      <Route path="*" element={<Navigate to={withLanguage("/create")} replace />} />
     </Routes>
   );
 

@@ -23,7 +23,7 @@ const GooeyFilter = () => (
  *  - onChange     {fn}       called with new string value on every keystroke
  *  - onSearch     {fn}       called when user submits (Enter / button click)
  *  - placeholder  {string}   input placeholder text
- *  - suggestions  {Array<string|{label:string,value:string}>} list of autocomplete suggestions
+ *  - suggestions  {Array<string|{label:string,value:string,meta?:string}>} list of autocomplete suggestions
  */
 const SearchBar = ({
   value = "",
@@ -44,10 +44,11 @@ const SearchBar = ({
         if (suggestion && typeof suggestion === "object") {
           const label = String(suggestion.label ?? suggestion.value ?? "");
           const value = String(suggestion.value ?? suggestion.label ?? "");
-          return { label, value };
+          const meta = suggestion.meta == null ? "" : String(suggestion.meta);
+          return { label, value, meta };
         }
         const text = String(suggestion ?? "");
-        return { label: text, value: text };
+        return { label: text, value: text, meta: "" };
       }),
     [suggestions]
   );
@@ -337,14 +338,21 @@ const SearchBar = ({
                   <motion.div initial={{ scale: 0.8 }} animate={{ scale: 1 }} transition={{ delay: index * 0.06 }}>
                     <CircleDot size={14} className="text-purple-400 group-hover:text-purple-600" />
                   </motion.div>
-                  <motion.span
-                    className="text-gray-700 group-hover:text-purple-700 text-sm"
+                  <motion.div
+                    className="flex min-w-0 flex-1 items-center justify-between gap-3"
                     initial={{ x: -5, opacity: 0 }}
                     animate={{ x: 0, opacity: 1 }}
                     transition={{ delay: index * 0.08 }}
                   >
-                    {suggestion.label}
-                  </motion.span>
+                    <span className="truncate text-sm text-gray-700 group-hover:text-purple-700">
+                      {suggestion.label}
+                    </span>
+                    {suggestion.meta ? (
+                      <span className="shrink-0 text-xs font-semibold uppercase tracking-[0.16em] text-neutral-400 group-hover:text-purple-500">
+                        {suggestion.meta}
+                      </span>
+                    ) : null}
+                  </motion.div>
                 </motion.div>
               ))}
             </div>

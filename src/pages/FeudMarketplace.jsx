@@ -8,10 +8,12 @@ import {
   Clock3,
   Flame,
   Globe2,
+  Heart,
   Search,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  Star,
   User,
   X,
 } from "lucide-react";
@@ -27,8 +29,11 @@ import {
   feudMarketplaceGet,
   feudMarketplaceGetSections,
 } from "../api/feudMarketplaceService";
+import { Button } from "../components/ui/button";
 import resolveImageUrl from "../lib/resolveImageUrl";
+import { getStoredAppLanguage, setStoredAppLanguage } from "../lib/appLanguage";
 import { formatMoney } from "../lib/money";
+import { cn } from "../lib/utils";
 import { useAuth } from "../hooks/useAuth";
 import { SHIPS_FROM_COUNTRIES } from "../constants/shipsFromCountries";
 import { ITEM_CONDITIONS } from "../constants/itemConditions";
@@ -175,6 +180,7 @@ const LANGUAGE_OPTIONS = [
   { value: "pt", label: "Português" },
   { value: "de", label: "Deutsch" },
   { value: "it", label: "Italiano" },
+  { value: "zh", label: "中文" },
   { value: "ja", label: "日本語" },
 ];
 const DESKTOP_LANGUAGE_LABELS = {
@@ -184,9 +190,9 @@ const DESKTOP_LANGUAGE_LABELS = {
   pt: "PT",
   de: "DE",
   it: "IT",
+  zh: "ZH",
   ja: "JP",
 };
-const MARKETPLACE_LANGUAGE_KEY = "feud_marketplace_language";
 const MARKETPLACE_TEXT = {
   en: {
     headerWords: ["Register", "compete", "win"],
@@ -698,6 +704,91 @@ const MARKETPLACE_TEXT = {
     footerCopyright: "© {year} FEUD. Tutti i diritti riservati.",
     footerTagline: "Il mercato del gaming competitivo. Gioca per vincere articoli esclusivi con il miglior tempo.",
   },
+  zh: {
+    headerWords: ["注册", "竞争", "赢取"],
+    languageAria: "选择语言",
+    searchPlaceholder: "搜索你想竞争赢取的物品...",
+    searchButton: "搜索",
+    heroTitle: "快速游戏，赢取大奖。",
+    heroSubtitle: "通过简单游戏竞争赢取奖品！",
+    browseFeuds: "进入 Feud",
+    createFeud: "创建 Feud",
+    trendingWeekTitle: "本周热门",
+    trendingWeekSubtitle: "本周按报名数排名前 10 的 FEUD 列表。",
+    trendingWeekTracked: "本周已追踪 {count} 个",
+    trendingWeekEmpty: "本周暂时没有热门 feud。",
+    trendingRegistrations: "报名数",
+    howFeudWorksTitle: "Feud 如何运作",
+    howFeudWorksSubtitle: "所有结果都取决于技巧和有效完成时间。",
+    stepBuyAttempt: "购买一次尝试",
+    stepCompeteSkill: "参加技巧型游戏",
+    stepBestTimeWins: "有效最快时间赢得物品",
+    snapshotTitle: "你的市场概览",
+    walletBalance: "钱包余额",
+    attemptsAvailable: "可用尝试次数",
+    ongoingFeuds: "进行中的 Feud",
+    watchlist: "关注列表",
+    loadingSections: "正在加载市场版块...",
+    sectionEndingSoon: "即将结束",
+    sectionNewlyCreated: "最新创建",
+    sectionMostCompetitive: "竞争最激烈",
+    sectionHighValueItems: "高价值物品",
+    sectionLowBuyAttemptCost: "低尝试成本",
+    sectionByGameType: "按游戏类型: {game}",
+    sectionShipsFromCountry: "从你的国家发货",
+    skillGame: "技巧游戏",
+    sortEndingSoon: "即将结束",
+    sortMostPlayers: "玩家最多",
+    sortHighestItemValue: "物品价值最高",
+    sortLowestBuyAttemptPrice: "尝试价格最低",
+    sortNewest: "最新",
+    sortTrending: "热门",
+    filters: "筛选",
+    reset: "重置",
+    category: "分类",
+    minBuyAttempt: "最低尝试价格",
+    maxBuyAttempt: "最高尝试价格",
+    timeLeft: "剩余时间",
+    under1Hour: "1 小时内",
+    under24Hours: "24 小时内",
+    sellerRating: "卖家评分",
+    minPlayers: "最少玩家",
+    maxPlayers: "最多玩家",
+    minItemValue: "最低物品价值",
+    maxItemValue: "最高物品价值",
+    shipsFromCountry: "发货国家",
+    condition: "成色",
+    gameType: "游戏类型",
+    loading: "加载中...",
+    results: "{count} 个结果",
+    sort: "排序",
+    noFeudsMatch: "没有符合这些筛选条件的 feud。",
+    noFeudsHint: "尝试更宽泛的搜索，或重置筛选条件查看更多活跃 FEUD。",
+    prev: "上一页",
+    next: "下一页",
+    pageOf: "第 {page} 页，共 {total} 页",
+    untitledItem: "未命名物品",
+    sellerFallback: "卖家",
+    noImage: "暂无图片",
+    statusLive: "进行中",
+    statusCancelled: "已取消",
+    statusEnded: "已结束",
+    hot: "热门",
+    buyAttempt: "参与费",
+    estimatedItemValue: "预估物品价值",
+    bestCompletionTime: "最佳时间",
+    players: "玩家",
+    verifiedSeller: "已验证卖家",
+    shipsFrom: "发货地",
+    notAvailable: "暂无",
+    conditionNA: "成色暂无",
+    shippingNote: "FEUD 提供比赛平台，发货由卖家负责。",
+    newBestTime: "出现新的最佳时间！",
+    newBestTimeForItem: "{title}: 出现新的最佳时间！",
+    footerTerms: "条款与条件",
+    footerCopyright: "© {year} FEUD. 保留所有权利。",
+    footerTagline: "竞技游戏平台市场。以最佳时间赢取独家物品。",
+  },
   ja: {
     headerWords: ["登録する", "競争する", "勝つ"],
     languageAria: "言語を選択",
@@ -792,6 +883,7 @@ const DEFAULT_FILTERS = {
   max_players: "",
   country: "",
   condition: "",
+  status: "",
 };
 const EMPTY_SECTIONS = {
   ending_soon: [],
@@ -802,6 +894,7 @@ const EMPTY_SECTIONS = {
   by_game_type: [],
   ships_from_user_country: [],
 };
+const SEARCH_POOL_STATUSES = ["active", "live", "ended", "completed", "cancelled", "closed", "deleted", "expired", "finished"];
 
 const num = (v, d = 0) => {
   const n = Number(v);
@@ -848,6 +941,17 @@ const clock = (endTime, status, now, endedLabel = "Ended") => {
 const bestTime = (v) => {
   const n = num(v, 0);
   return n > 0 ? `${(n / 1000).toFixed(3)}s` : "--";
+};
+
+const matchesStatusFilter = (item, filterValue, now) => {
+  const filter = txt(filterValue).toLowerCase();
+  if (!filter) return true;
+
+  const rawStatus = txt(item?.status).toLowerCase();
+  if (filter === "live") return stateOf(item?.status, item?.endTime, now) === "live";
+  if (filter === "cancelled") return rawStatus === "cancelled";
+  if (filter === "deleted") return rawStatus === "deleted" || rawStatus === "closed";
+  return true;
 };
 
 function specVal(specs, keys) {
@@ -989,15 +1093,154 @@ function Card({ item, now, compact = false, copy }) {
     </Link>
   );
 }
+
+function SearchResultCard({ item, now, copy }) {
+  const text = copy || MARKETPLACE_TEXT.en;
+  const [isWishlisted, setIsWishlisted] = useState(false);
+  const sellerRating = item.rating == null ? null : Math.max(0, Math.min(5, num(item.rating, 0)));
+  const ratingsCount = Math.max(0, num(item.players, 0));
+  const bestTimeLabel = bestTime(item.best);
+  const originalPrice = item.value && item.value > item.buy ? item.value : null;
+  const discount = originalPrice ? Math.max(0, Math.round(((originalPrice - item.buy) / originalPrice) * 100)) : null;
+  const detailBullets = [
+    item.game ? `${text.skillGame}: ${item.game}` : null,
+    item.category ? `${text.category || "Category"}: ${item.category}` : null,
+    item.condition ? `${text.condition || "Condition"}: ${item.condition}` : text.conditionNA,
+    item.ships ? `${text.shipsFrom} ${item.ships}` : null,
+    `${text.bestCompletionTime}: ${bestTimeLabel}`,
+  ].filter(Boolean);
+  const statusLabel = stateOf(item.status, item.endTime, now) === "live"
+    ? clock(item.endTime, item.status, now, text.statusEnded)
+    : text.statusEnded;
+
+  return (
+    <motion.article
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: "easeOut" }}
+      whileHover={{ y: -4, boxShadow: "0px 20px 45px -24px rgba(15, 23, 42, 0.28)" }}
+      className="overflow-hidden rounded-xl border border-neutral-200 bg-white p-4 shadow-[0_18px_50px_-32px_rgba(15,23,42,0.35)] md:p-6"
+    >
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(190px,0.9fr)_minmax(0,1.7fr)_minmax(220px,0.9fr)] md:items-start">
+        <div className="flex flex-col items-center">
+          <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} className="group relative block aspect-square w-full max-w-[220px] overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-black/5">
+            {item.image ? (
+              <img
+                src={item.image}
+                alt={item.title || text.untitledItem}
+                className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center bg-neutral-100 px-6 text-center text-xs font-semibold uppercase tracking-[0.25em] text-neutral-400">
+                {text.noImage}
+              </div>
+            )}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/30 to-transparent" />
+            <div className="absolute left-3 top-3 flex flex-wrap items-center gap-2 pr-14">
+              <span className={cn(
+                "inline-flex items-center rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.24em] shadow-sm backdrop-blur-md",
+                stateOf(item.status, item.endTime, now) === "live" ? "bg-emerald-500/90 text-white" : "bg-black/65 text-white"
+              )}>
+                {stateOf(item.status, item.endTime, now) === "live" ? text.statusLive : text.statusEnded}
+              </span>
+              {item.hot && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/95 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.24em] text-white shadow-sm backdrop-blur-md">
+                  <Flame className="h-3.5 w-3.5" />
+                  {text.hot}
+                </span>
+              )}
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="absolute right-3 top-3 h-10 w-10 rounded-full border border-white/80 bg-white/90 text-neutral-700 shadow-sm backdrop-blur hover:bg-white"
+              onClick={(event) => {
+                event.preventDefault();
+                setIsWishlisted((value) => !value);
+              }}
+              aria-pressed={isWishlisted}
+              aria-label="Toggle wishlist"
+            >
+              <Heart className={cn("h-5 w-5 transition-colors", isWishlisted && "fill-red-500 text-red-500")} />
+            </Button>
+          </Link>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-3 pt-1">
+          <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} className="min-w-0">
+            <h2 className="text-xl font-semibold leading-tight text-neutral-950 transition hover:text-orange-600 md:text-2xl">
+              {item.title || text.untitledItem}
+            </h2>
+          </Link>
+
+          <div className="flex flex-wrap items-center gap-3 text-sm text-neutral-500">
+            {sellerRating != null && (
+              <div className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2 py-1 font-semibold text-white">
+                <span>{sellerRating.toFixed(1)}</span>
+                <Star className="h-3.5 w-3.5 fill-white" />
+              </div>
+            )}
+            <span>
+              {ratingsCount.toLocaleString()} {text.players.toLowerCase()}
+              {item.seller ? ` • @${item.seller}` : ""}
+            </span>
+          </div>
+
+          <ul className="space-y-2 pt-1 text-sm leading-6 text-neutral-600">
+            {detailBullets.map((spec) => (
+              <li key={spec} className="flex gap-2">
+                <span className="mt-[10px] h-1.5 w-1.5 shrink-0 rounded-full bg-orange-500" />
+                <span>{spec}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3 pt-1">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="text-[2rem] font-semibold tracking-tight text-neutral-950 md:text-[2.2rem]">{formatMoney(item.buy, item.currency)}</div>
+            </div>
+            {item.verified && <ShieldCheck className="mt-1 h-6 w-6 text-orange-500" strokeWidth={1.8} />}
+          </div>
+
+          {(originalPrice || discount != null) && (
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              {originalPrice && <span className="text-neutral-400 line-through">{formatMoney(originalPrice, item.currency)}</span>}
+              {discount != null && discount > 0 && <span className="font-semibold text-emerald-600">{discount}% off value</span>}
+            </div>
+          )}
+
+          <div className="space-y-2 text-sm font-medium text-neutral-700">
+            <p>{text.players}: {ratingsCount.toLocaleString()}</p>
+            <p>{text.bestCompletionTime}: {bestTimeLabel}</p>
+            <p className="text-emerald-600">{text.shipsFrom} {item.ships || text.notAvailable}</p>
+            <p className="text-neutral-500">{statusLabel}</p>
+          </div>
+
+          <div className="mt-2 flex flex-col gap-2">
+            <Button asChild className="w-full rounded-full text-sm font-bold uppercase tracking-[0.18em]">
+              <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`}>{text.browseFeuds || "Enter Feud"}</Link>
+            </Button>
+          </div>
+        </div>
+      </div>
+    </motion.article>
+  );
+}
+
 function applyLocal(items, params) {
   const q = txt(params.q).toLowerCase();
   const feudIdQuery = extractFeudIdQuery(q);
+  const statusFilter = txt(params.status).toLowerCase();
   const minP = params.min_price == null || params.min_price === "" ? null : num(params.min_price, 0);
   const maxP = params.max_price == null || params.max_price === "" ? null : num(params.max_price, 0);
   const minPlayers = params.min_players == null || params.min_players === "" ? null : num(params.min_players, 0);
   const maxPlayers = params.max_players == null || params.max_players === "" ? null : num(params.max_players, 0);
   // Split query into individual words so "Tesla model" matches titles containing both words
   const queryWords = q ? q.split(/\s+/).filter(Boolean) : [];
+  const now = Date.now();
   let rows = items.filter((i) => {
     if (feudIdQuery) {
       const matchesFeudId = String(i.id ?? "") === feudIdQuery || String(i.slug ?? "") === feudIdQuery;
@@ -1014,9 +1257,9 @@ function applyLocal(items, params) {
     if (maxPlayers != null && i.players > maxPlayers) return false;
     if (txt(params.condition) && i.condition.toLowerCase() !== params.condition.toLowerCase()) return false;
     if (txt(params.country) && i.ships.toLowerCase() !== params.country.toLowerCase()) return false;
+    if (statusFilter && !matchesStatusFilter(i, statusFilter, now)) return false;
     return true;
   });
-  const now = Date.now();
   // When a query is present, sort by title relevance (title match first, then others)
   if (queryWords.length > 0) {
     rows.sort((a, b) => {
@@ -1248,6 +1491,12 @@ const MARKETPLACE_BANNER_TEXT = {
     referralTitle: "Il nostro sistema referral dinamico",
     referralBody: "Invita i tuoi amici e ottieni nuovi tentativi. Ogni volta che qualcuno si registra con il tuo codice referral e acquista il suo primo tentativo in un Feud, guadagni un tentativo gratuito.",
   },
+  zh: {
+    primaryTitle: "在一个市场中发现激情与创新的结合",
+    primaryBody: "Feud 是一个让玩家通过技巧型游戏竞争并赢取心仪物品的平台。多种商品和轻松有趣的游戏等你来体验。",
+    referralTitle: "我们的动态邀请系统",
+    referralBody: "邀请好友并获得额外重试机会。每当有人使用你的邀请码注册并购买第一次 Feud 尝试时，你都会获得一次免费重试。",
+  },
   ja: {
     primaryTitle: "ひとつのマーケットプレイスで興奮と革新を体験しよう",
     primaryBody: "Feud は、プレイヤーがスキルベースのゲームで競い合い、欲しいアイテムを勝ち取れるプラットフォームです。さまざまな商品と、簡単で楽しいゲームが待っています。",
@@ -1269,10 +1518,10 @@ export default function FeudMarketplace() {
   const navigate = useNavigate();
   const location = useLocation();
   const [language, setLanguage] = useState(() => {
-    if (typeof window === "undefined") return "en";
     const supported = new Set(LANGUAGE_OPTIONS.map((option) => option.value));
-    const stored = window.localStorage.getItem(MARKETPLACE_LANGUAGE_KEY);
+    const stored = getStoredAppLanguage("en");
     if (stored && supported.has(stored)) return stored;
+    if (typeof window === "undefined") return "en";
     const browserLanguage = String(window.navigator?.language || "").slice(0, 2).toLowerCase();
     return supported.has(browserLanguage) ? browserLanguage : "en";
   });
@@ -1299,6 +1548,7 @@ export default function FeudMarketplace() {
       max_players: _p.get("max_players") || "",
       country: _p.get("country") || "",
       condition: _p.get("condition") || "",
+      status: _p.get("status") || "",
     };
   });
   const [debouncedFilters, setDebouncedFilters] = useState(() => {
@@ -1312,6 +1562,7 @@ export default function FeudMarketplace() {
       max_players: _p.get("max_players") || "",
       country: _p.get("country") || "",
       condition: _p.get("condition") || "",
+      status: _p.get("status") || "",
     };
   });
   const [sort, setSort] = useState(() => {
@@ -1359,6 +1610,8 @@ export default function FeudMarketplace() {
     statusCancelled: t("statusCancelled"),
     statusEnded: t("statusEnded"),
     hot: t("hot"),
+    category: t("category"),
+    condition: t("condition"),
     skillGame: t("skillGame"),
     untitledItem: t("untitledItem"),
     sellerFallback: t("sellerFallback"),
@@ -1372,6 +1625,7 @@ export default function FeudMarketplace() {
     notAvailable: t("notAvailable"),
     conditionNA: t("conditionNA"),
     shippingNote: t("shippingNote"),
+    browseFeuds: t("browseFeuds"),
   }), [t]);
   const heroBannerCount = HERO_BANNERS.length;
   const activeHeroBanner = HERO_BANNERS[heroSlideIndex] || HERO_BANNERS[0];
@@ -1391,8 +1645,7 @@ export default function FeudMarketplace() {
     return () => clearTimeout(id);
   }, [filters]);
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    window.localStorage.setItem(MARKETPLACE_LANGUAGE_KEY, language);
+    setStoredAppLanguage(language);
   }, [language]);
   useEffect(() => {
     setHeaderWordIndex(0);
@@ -1504,18 +1757,16 @@ export default function FeudMarketplace() {
       }
     };
 
-    // Fetch all feuds with no status filter so every status (active, ended, closed, cancelled, etc.) is searchable.
+    // Try the unfiltered list first, then explicitly merge known statuses because some API variants
+    // only return a subset when no status is provided.
     try {
       await fetchPaged({});
     } catch (_) { /* no-op */ }
 
-    // If the generic fetch returned nothing, try individual known statuses as a fallback.
-    if (map.size === 0) {
-      for (const status of ["active", "ended", "completed", "cancelled", "closed", "expired", "finished"]) {
-        try {
-          await fetchPaged({ status });
-        } catch (_) { /* continue with other statuses */ }
-      }
+    for (const status of SEARCH_POOL_STATUSES) {
+      try {
+        await fetchPaged({ status });
+      } catch (_) { /* continue with other statuses */ }
     }
 
     return Array.from(map.values());
@@ -1583,20 +1834,35 @@ export default function FeudMarketplace() {
     max_players: normalizedFilters.max_players === "" ? undefined : normalizedFilters.max_players,
     country: normalizedFilters.country || undefined,
     condition: normalizedFilters.condition || undefined,
+    status: normalizedFilters.status || undefined,
     sort,
     page,
     page_size: PAGE_SIZE,
   }), [debouncedSearch, normalizedFilters, sort, page]);
+
+  const apiParams = useMemo(() => ({
+    q: params.q,
+    category: params.category,
+    min_price: params.min_price,
+    max_price: params.max_price,
+    min_players: params.min_players,
+    max_players: params.max_players,
+    country: params.country,
+    condition: params.condition,
+    sort: params.sort,
+    page: params.page,
+    page_size: params.page_size,
+  }), [params]);
 
   useEffect(() => {
     let stop = false;
     (async () => {
       setLoading(true); setError(null);
       try {
-        const res = await feudMarketplaceGet(params);
+        const res = await feudMarketplaceGet(apiParams);
         const apiRows = (res?.items ?? []).map(toItem).filter(Boolean);
 
-        if (params.q) {
+        if (params.q || params.status) {
           let poolSource = pool.length ? pool : null;
           if (!poolSource || poolSource.length === 0) {
             try { poolSource = await loadPool(); } catch (_) { /* silent */ }
@@ -1630,7 +1896,7 @@ export default function FeudMarketplace() {
         }
       } catch (e) {
         // If no search query, don't show anything — let the sections browsing UI take over.
-        if (!params.q) {
+        if (!params.q && !params.status) {
           if (!stop) { setItems([]); setPagination({ page, page_size: PAGE_SIZE, total: 0, has_more: false }); setError(null); }
         } else {
           try {
@@ -1659,7 +1925,7 @@ export default function FeudMarketplace() {
       } finally { if (!stop) setLoading(false); }
     })();
     return () => { stop = true; };
-  }, [collectSectionItems, loadPool, page, params, pool]);
+  }, [apiParams, collectSectionItems, loadPool, page, params, pool]);
 
   useEffect(() => {
     let stop = false;
@@ -1825,7 +2091,8 @@ export default function FeudMarketplace() {
       })
       .slice(0, SEARCH_SUGGESTION_LIMIT)
       .map((item) => ({
-        label: `Feud ID ${item.id} - ${item.title || t("untitledItem")}`,
+        label: item.title || t("untitledItem"),
+        meta: `#${item.id}`,
         value: String(item.id ?? ""),
       }));
 
@@ -1875,6 +2142,7 @@ export default function FeudMarketplace() {
     if (f.max_players) params.set("max_players", String(f.max_players));
     if (f.country) params.set("country", f.country);
     if (f.condition) params.set("condition", f.condition);
+    if (f.status) params.set("status", f.status);
     if (s && s !== "ending_soon") params.set("sort", s);
     if (nextPage > 1) params.set("page", String(nextPage));
     return `/marketplace${params.toString() ? `?${params.toString()}` : ""}`;
@@ -1907,6 +2175,18 @@ export default function FeudMarketplace() {
     setPage(1);
     navigate("/marketplace");
   };
+
+  const handleMarketplaceLogoClick = useCallback(() => {
+    setFilters({ ...DEFAULT_FILTERS });
+    setDebouncedFilters({ ...DEFAULT_FILTERS });
+    setSearch("");
+    setDebouncedSearch("");
+    setSort("ending_soon");
+    setPage(1);
+    setMobileHeaderMenuOpen(false);
+    setMobileHeaderSearchOpen(false);
+    navigate("/marketplace");
+  }, [navigate]);
 
   const isSearchMode = !!debouncedSearch || Object.entries(filters).some(([k, v]) => v !== "" && v !== DEFAULT_FILTERS[k]);
 
@@ -1969,6 +2249,17 @@ export default function FeudMarketplace() {
           <option value="">{t("condition")}</option>
           {ITEM_CONDITIONS.map((condition) => <option key={condition} value={condition}>{condition}</option>)}
         </select>
+        <select
+          value={filters.status}
+          onChange={(e) => { setFilter("status", e.target.value); filterDropdownOpenRef.current = false; }}
+          className="w-full rounded-xl shadow-sm bg-white/70 backdrop-blur-md px-3 py-2"
+          {...filterInteractionProps}
+        >
+          <option value="">Status</option>
+          <option value="live">{t("statusLive")}</option>
+          <option value="cancelled">{t("statusCancelled")}</option>
+          <option value="deleted">Deleted</option>
+        </select>
       </div>
     </div>
   );
@@ -1988,7 +2279,7 @@ export default function FeudMarketplace() {
           ref={mobileHeaderLayoutRef}
         >
           <div className="flex items-center gap-4" ref={mobileLogoRef}>
-            <Link to="/marketplace">
+            <Link to="/marketplace" onClick={handleMarketplaceLogoClick}>
               <img src="/feud-logo.png" alt="FEUD" className="h-16 w-auto opacity-90 transition-opacity hover:opacity-100" />
             </Link>
           </div>
@@ -2441,7 +2732,7 @@ export default function FeudMarketplace() {
                     </div>
                     {error && !loading && <ErrorAlert error={error} />}
                     {loading ? (
-                      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                      <div className={cn("grid gap-5", debouncedSearch ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3") }>
                         {Array.from({ length: 12 }).map((_, i) => (
                           <div key={`sk-${i}`} className="overflow-hidden rounded-xl border border-neutral-100 bg-white">
                             <div className="aspect-[4/3] animate-pulse bg-neutral-200" />
@@ -2455,6 +2746,10 @@ export default function FeudMarketplace() {
                         <div className="text-xl font-light text-gray-900">{t("noFeudsMatch")}</div>
                         <p className="mx-auto mt-2 max-w-xl text-sm text-neutral-600">{t("noFeudsHint")}</p>
                         <button type="button" onClick={clear} className="mt-6 inline-flex items-center gap-1.5 rounded-full bg-orange-500 px-6 py-2.5 text-sm font-bold uppercase tracking-widest text-white hover:bg-orange-600 transition-colors">Back to marketplace</button>
+                      </div>
+                    ) : debouncedSearch ? (
+                      <div className="space-y-4">
+                        {items.map((i) => <SearchResultCard key={i.id} item={i} now={now} copy={cardCopy} />)}
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
