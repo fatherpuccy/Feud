@@ -21,7 +21,7 @@ query "admin/auth/login" verb=POST {
     var $stored_password {
       value = ($admin.password|first_notnull:"")|trim
     }
-
+  
     var $stored_password_hash {
       value = ($admin.password_hash|first_notnull:"")|trim
     }
@@ -37,7 +37,7 @@ query "admin/auth/login" verb=POST {
           text_password = $input.password
           hash_password = $stored_password
         } as $pass_ok
-
+      
         conditional {
           if ($pass_ok) {
             var.update $valid {
@@ -54,29 +54,26 @@ query "admin/auth/login" verb=POST {
         var $admin_password_salt {
           value = ($env.ADMIN_PASSWORD_SALT|first_notnull:"")|trim
         }
-
+      
         precondition ($admin_password_salt != "") {
           error_type = "servererror"
           error = "Admin password salt is not configured."
         }
-
+      
         var $input_password_hash {
           value = (($input.password|trim) ~ ":" ~ $admin_password_salt)|sha256
         }
-
+      
         conditional {
           if ($stored_password_hash == $input_password_hash) {
             var.update $valid {
               value = true
             }
-
+          
             db.edit feud_admin {
               field_name = "id"
               field_value = $admin.id
-              data = {
-                password     : $input.password
-                password_hash: null
-              }
+              data = {password: $input.password, password_hash: null}
             } as $admin_migrated_legacy_sha
           }
         }

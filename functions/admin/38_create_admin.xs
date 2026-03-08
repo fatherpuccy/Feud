@@ -26,9 +26,9 @@ function "admin/create_admin" {
   
     db.add feud_admin {
       data = {
-        email      : $input.email
-        password   : $generated_password
-        created_at : "now"|to_timestamp
+        email     : $input.email
+        password  : $generated_password
+        created_at: "now"|to_timestamp
       }
     } as $admin
   }

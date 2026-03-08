@@ -15,12 +15,12 @@ query debug_notify_winners verb=POST {
       field_name = "id"
       field_value = $input.feud_id
     } as $feud
-
+  
     precondition ($feud != null) {
       error_type = "notfound"
       error = "Feud not found."
     }
-
+  
     function.run require_seller_auth {
       input = {seller_user_id: $feud.user_id}
     } as $seller_auth
@@ -61,13 +61,13 @@ query debug_notify_winners verb=POST {
               name: $env.ZEPTO_FROM_NAME
             }
             to      : [
-                      {
-                        email_address: {
-                          address: $current.email
-                          name: ($current.full_name | first_notempty: $current.email)
+                        {
+                          email_address: {
+                            address: $current.email
+                            name: ($current.full_name | first_notempty: $current.email)
+                          }
                         }
-                      }
-                    ]
+                      ]
             subject : "You Won! " ~ $feud.title
             htmlbody: "<p>Congratulations! You are a winner in " ~ $feud.title ~ ".</p>"
             textbody: "Congratulations! You are a winner in " ~ $feud.title ~ "."

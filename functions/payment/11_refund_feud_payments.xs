@@ -58,7 +58,7 @@ function "payment/refund_feud_payments" {
       
         conditional {
           if ($txn_id == "") {
-            // No provider transaction ID — mark as refunded locally (payment never completed at provider)
+            // No provider transaction ID - mark as refunded locally
             db.edit feud_payment {
               field_name = "id"
               field_value = $payment.id
