@@ -1,5 +1,5 @@
 // Winner confirms receipt by token
-query "confirm-receipt" verb=POST {
+query confirm-receipt verb=POST {
   api_group = "Orders"
 
   input {
@@ -55,7 +55,7 @@ query "confirm-receipt" verb=POST {
     }
   
     // 5) Confirm feud completion (validates winner by feud_player id)
-    function.run "feud/confirm_receipt" {
+    function.run feud/confirm_receipt {
       input = {
         feud_id              : $order.feud_id
         winner_feud_player_id: $order.winner_feud_player_id
@@ -64,11 +64,11 @@ query "confirm-receipt" verb=POST {
   
     // 6) Extract payout provider details for order tracking
     var $payout_order_id {
-      value = $feud_confirmation.payout.provider_order_id|first_notnull:""
+      value = $feud_confirmation.payout.provider_order_id|first_notnull("")
     }
   
     var $payout_transaction_id {
-      value = $feud_confirmation.payout.provider_transaction_id|first_notnull:""
+      value = $feud_confirmation.payout.provider_transaction_id|first_notnull("")
     }
   
     // 7) Update order (confirmation + payout tracking)
