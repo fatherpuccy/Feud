@@ -53,7 +53,7 @@ query debug_send_shipping_notification verb=POST {
     }
   
     var $recipient_name {
-      value = ($feud_order.confirmed_full_name|trim)|first_notempty:$to_email
+      value = ($feud_order.confirmed_full_name|trim)|first_notnull($to_email)
     }
   
     // ✅ Build bodies as vars (avoids the "~" parsing error)

@@ -13,9 +13,8 @@ table feud_player {
     text address?
     text phone?
     text username?
-
     password password? filters=min:8|minAlpha:1|minDigit:1
-
+  
     // Legacy SHA-256 password storage kept only for migration of older rows.
     text password_hash?
   

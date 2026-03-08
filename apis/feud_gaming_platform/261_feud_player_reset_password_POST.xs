@@ -53,10 +53,7 @@ query "feud/player/reset_password" verb=POST {
     db.edit feud_player {
       field_name = "id"
       field_value = $player.id
-      data = {
-        password     : $input.password
-        password_hash: null
-      }
+      data = {password: $input.password, password_hash: null}
     } as $updated_player
   
     var $now_ts {

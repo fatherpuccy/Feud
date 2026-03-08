@@ -26,36 +26,38 @@ query "user/update_profile" verb=PATCH {
       field_name = "id"
       field_value = $auth.id
     } as $existing_user
-
+  
     var $next_username {
-      value = $input.username|first_notempty:$existing_user.username
+      value = $input.username
+        |first_notempty:$existing_user.username
     }
-
+  
     var $next_email {
-      value = $input.email|first_notempty:$existing_user.email
+      value = $input.email
+        |first_notempty:$existing_user.email
     }
-
+  
     conditional {
       if ($next_username != $existing_user.username) {
         db.get user {
           field_name = "username"
           field_value = $next_username
         } as $username_owner
-
+      
         precondition ($username_owner == null || $username_owner.id == $auth.id) {
           error_type = "inputerror"
           error = "This username is already in use."
         }
       }
     }
-
+  
     conditional {
       if ($next_email != $existing_user.email) {
         db.get user {
           field_name = "email"
           field_value = $next_email
         } as $email_owner
-
+      
         precondition ($email_owner == null || $email_owner.id == $auth.id) {
           error_type = "inputerror"
           error = "This email is already in use."

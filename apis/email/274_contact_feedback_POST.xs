@@ -13,50 +13,46 @@ query "contact/feedback" verb=POST {
       error_type = "inputerror"
       error = "Subject is required."
     }
-
+  
     precondition (($input.message|trim|strlen) != 0) {
       error_type = "inputerror"
       error = "Message is required."
     }
-
+  
     db.get user {
       field_name = "id"
       field_value = $auth.id
     } as $user
-
+  
     precondition ($user != null) {
       error_type = "notfound"
       error = "Authenticated user not found."
     }
-
+  
     var $sender_email {
       value = ($user.email|trim)|first_notnull:""
     }
-
+  
     var $sender_name {
-      value = ($user.username|trim)
-        |first_notempty:($user.first_name|trim)
-        |first_notempty:($user.name|trim)
-        |first_notempty:$sender_email
-        |first_notempty:("User #" ~ ($user.id|to_text))
+      value = ($user.username|trim)|first_notempty:($user.first_name|trim)|first_notempty:($user.name|trim)|first_notempty:$sender_email|first_notempty:("User #" ~ ($user.id|to_text))
     }
-
+  
     var $to_email {
       value = "amadoulaminediouf@feudgames.com"
     }
-
+  
     var $subject_line {
       value = "[FEUD Contact] " ~ ($input.subject|trim)
     }
-
+  
     var $htmlbody {
       value = "<p>A new contact submission was sent from FEUD.</p><p><strong>From:</strong> " ~ $sender_name ~ "</p><p><strong>User ID:</strong> " ~ ($user.id|to_text) ~ "</p><p><strong>Email:</strong> " ~ $sender_email ~ "</p><p><strong>Subject:</strong> " ~ ($input.subject|trim) ~ "</p><p><strong>Message:</strong></p><p>" ~ (($input.message|trim)|replace:"\n":"<br>") ~ "</p>"
     }
-
+  
     var $textbody {
       value = "A new contact submission was sent from FEUD.\n\nFrom: " ~ $sender_name ~ "\nUser ID: " ~ ($user.id|to_text) ~ "\nEmail: " ~ $sender_email ~ "\nSubject: " ~ ($input.subject|trim) ~ "\n\nMessage:\n" ~ ($input.message|trim)
     }
-
+  
     var $payload {
       value = {
         from    : {
@@ -76,7 +72,7 @@ query "contact/feedback" verb=POST {
         textbody: $textbody
       }
     }
-
+  
     api.request {
       url = "https://api.zeptomail.ca/v1.1/email"
       method = "POST"
@@ -86,12 +82,12 @@ query "contact/feedback" verb=POST {
         |push:"Content-Type: application/json"
         |push:"Accept: application/json"
     } as $api_response
-
+  
     conditional {
       if ($api_response.response.status >= 200 && $api_response.response.status < 300) {
         // success
       }
-
+    
       else {
         throw {
           name = "servererror"
@@ -99,7 +95,7 @@ query "contact/feedback" verb=POST {
         }
       }
     }
-
+  
     var $out {
       value = {ok: true}
     }
