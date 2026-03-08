@@ -444,32 +444,42 @@ const completedFeudsDisplay = useMemo(() => {
     const perPage = 100;
     const merged = new Map();
     const normalizedStatuses = Array.isArray(statuses) && statuses.length ? statuses : [null];
+    const requestErrors = [];
 
     for (const status of normalizedStatuses) {
-      let page = 1;
-      while (true) {
-        const res = await feudGetList({
-          user_id: user.id,
-          page,
-          per_page: perPage,
-          ...(status ? { status } : {}),
-        });
-        const batch = Array.isArray(res) ? res : res?.items ?? [];
-        batch.forEach((item) => {
-          if (item?.id != null && !merged.has(item.id)) merged.set(item.id, item);
-        });
+      try {
+        let page = 1;
+        while (true) {
+          const res = await feudGetList({
+            user_id: user.id,
+            page,
+            per_page: perPage,
+            ...(status ? { status } : {}),
+          });
+          const batch = Array.isArray(res) ? res : res?.items ?? [];
+          batch.forEach((item) => {
+            if (item?.id != null && !merged.has(item.id)) merged.set(item.id, item);
+          });
 
-        const pagination = Array.isArray(res) ? null : res?.pagination;
-        const total = Number(pagination?.total);
-        const pageSize = Number(pagination?.page_size || perPage);
-        const hasMoreFromPagination = pagination
-          ? Boolean(pagination?.has_more) || (Number.isFinite(total) && page * pageSize < total)
-          : null;
-        const hasMore = hasMoreFromPagination == null ? batch.length >= perPage : hasMoreFromPagination;
+          const pagination = Array.isArray(res) ? null : res?.pagination;
+          const total = Number(pagination?.total);
+          const pageSize = Number(pagination?.page_size || perPage);
+          const hasMoreFromPagination = pagination
+            ? Boolean(pagination?.has_more) || (Number.isFinite(total) && page * pageSize < total)
+            : null;
+          const hasMore = hasMoreFromPagination == null ? batch.length >= perPage : hasMoreFromPagination;
 
-        if (!hasMore || batch.length === 0) break;
-        page += 1;
+          if (!hasMore || batch.length === 0) break;
+          page += 1;
+        }
+      } catch (error) {
+        requestErrors.push({ status: status || "all", error });
+        console.error("Failed to fetch feuds for profile tab status", status || "all", error);
       }
+    }
+
+    if (merged.size === 0 && requestErrors.length === normalizedStatuses.length) {
+      throw requestErrors[0]?.error || new Error("Failed to load feuds.");
     }
 
     return Array.from(merged.values());

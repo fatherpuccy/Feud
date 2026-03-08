@@ -30,12 +30,20 @@ import Guidelines from './pages/Guidelines';
 import { getMissingRequiredSettingsFieldsFromUser } from './lib/profileCompleteness';
 import { getMissingPayoutSetupCountFromUser, getPayoutSetupRoute } from './lib/payoutSetup';
 import { getStoredAppLanguage, readAppLanguageFromSearch, setStoredAppLanguage } from './lib/appLanguage';
-import { feudGetList, feudGetWinnerList } from './api/feudMarketplaceService';
+import { feudGetList } from './api/feudMarketplaceService';
 
 const WINNER_BADGE_FETCH_STATUSES = ["completed", "disputed", "cancelled"];
 const WINNER_BADGE_DISPLAY_STATUSES = new Set(["completed", "disputed"]);
 
 const normalizeStatus = (status) => String(status || "").trim().toLowerCase();
+
+const feudHasWinner = (feud) => {
+  if (!feud || typeof feud !== 'object') return false;
+  if (feud.winner_feud_player_id != null) return true;
+  if (feud.winner && typeof feud.winner === 'object') return true;
+  if (feud.winner_details && typeof feud.winner_details === 'object') return true;
+  return false;
+};
 
 const fetchAllUserFeudsByStatuses = async (userId, statuses = []) => {
   if (!userId) return [];
@@ -112,31 +120,8 @@ function AppSidebarContent() {
         });
         const closedFeuds = Array.from(feudsById.values());
 
-        const winnerResponse = await feudGetWinnerList();
-        const winnerItems = Array.isArray(winnerResponse) ? winnerResponse : winnerResponse?.items ?? [];
-        const winnerLookup = {};
-        winnerItems.forEach((winner) => {
-          const feudIdRaw = winner?.feud_id ?? winner?.feud_id_int ?? winner?.feud;
-          const feudId = Number(feudIdRaw);
-          if (!Number.isFinite(feudId)) return;
-          winnerLookup[`feud:${feudId}`] = winner;
-          const playerIdRaw = winner?.feud_player_id ?? winner?.player_id;
-          const playerId = Number(playerIdRaw);
-          if (Number.isFinite(playerId)) {
-            winnerLookup[`${feudId}:${playerId}`] = winner;
-          }
-        });
-
         const pendingCount = closedFeuds.reduce((total, feud) => {
-          const feudId = Number(feud?.id);
-          if (!Number.isFinite(feudId)) return total;
-          const winnerPlayerId =
-            feud?.winner_feud_player_id != null ? Number(feud.winner_feud_player_id) : null;
-          const winner =
-            winnerLookup[`${feudId}:${winnerPlayerId ?? ""}`] ??
-            winnerLookup[`feud:${feudId}`] ??
-            null;
-          if (!winner) return total;
+          if (!feudHasWinner(feud)) return total;
 
           const orderStatus = normalizeStatus(feud?.order_status);
           const orderNotSentYet = orderStatus === "" || orderStatus === "awaiting_tracking";

@@ -33,6 +33,11 @@ import { Button } from "../components/ui/button";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { getStoredAppLanguage, setStoredAppLanguage } from "../lib/appLanguage";
 import { formatMoney } from "../lib/money";
+import {
+  localizeCategory,
+  localizeCondition,
+  localizeCountry,
+} from "../lib/marketplaceValueLocalization";
 import { cn } from "../lib/utils";
 import { useAuth } from "../hooks/useAuth";
 import { SHIPS_FROM_COUNTRIES } from "../constants/shipsFromCountries";
@@ -260,6 +265,7 @@ const MARKETPLACE_TEXT = {
     untitledItem: "Untitled item",
     sellerFallback: "seller",
     noImage: "No image",
+    statusActive: "Active",
     statusLive: "Live",
     statusCancelled: "Cancelled",
     statusEnded: "Ended",
@@ -345,6 +351,7 @@ const MARKETPLACE_TEXT = {
     untitledItem: "Article sans titre",
     sellerFallback: "vendeur",
     noImage: "Pas d'image",
+    statusActive: "Actif",
     statusLive: "Live",
     statusCancelled: "Annulé",
     statusEnded: "Terminé",
@@ -430,6 +437,7 @@ const MARKETPLACE_TEXT = {
     untitledItem: "Artículo sin título",
     sellerFallback: "vendedor",
     noImage: "Sin imagen",
+    statusActive: "Activo",
     statusLive: "En vivo",
     statusCancelled: "Cancelado",
     statusEnded: "Finalizado",
@@ -515,6 +523,7 @@ const MARKETPLACE_TEXT = {
     untitledItem: "Item sem título",
     sellerFallback: "vendedor",
     noImage: "Sem imagem",
+    statusActive: "Ativo",
     statusLive: "Ao vivo",
     statusCancelled: "Cancelado",
     statusEnded: "Encerrado",
@@ -600,6 +609,7 @@ const MARKETPLACE_TEXT = {
     untitledItem: "Artikel ohne Titel",
     sellerFallback: "Verkäufer",
     noImage: "Kein Bild",
+    statusActive: "Aktiv",
     statusLive: "Live",
     statusCancelled: "Abgebrochen",
     statusEnded: "Beendet",
@@ -685,6 +695,7 @@ const MARKETPLACE_TEXT = {
     untitledItem: "Articolo senza titolo",
     sellerFallback: "venditore",
     noImage: "Nessuna immagine",
+    statusActive: "Attivo",
     statusLive: "Live",
     statusCancelled: "Annullato",
     statusEnded: "Terminato",
@@ -770,6 +781,7 @@ const MARKETPLACE_TEXT = {
     untitledItem: "未命名物品",
     sellerFallback: "卖家",
     noImage: "暂无图片",
+    statusActive: "活跃",
     statusLive: "进行中",
     statusCancelled: "已取消",
     statusEnded: "已结束",
@@ -855,6 +867,7 @@ const MARKETPLACE_TEXT = {
     untitledItem: "タイトルなし",
     sellerFallback: "販売者",
     noImage: "画像なし",
+    statusActive: "アクティブ",
     statusLive: "ライブ",
     statusCancelled: "キャンセル済み",
     statusEnded: "終了",
@@ -884,6 +897,145 @@ const DEFAULT_FILTERS = {
   country: "",
   condition: "",
   status: "",
+};
+
+const MARKETPLACE_CHROME_TEXT = {
+  en: {
+    statusFilter: "Status",
+    statusDeleted: "Deleted",
+    dashboard: "Dashboard",
+    logOut: "Log Out",
+    login: "Login",
+    signUp: "Sign up",
+    openSearch: "Open search",
+    closeSearch: "Close search",
+    openHeaderMenu: "Open header menu",
+    closeHeaderMenu: "Close header menu",
+    openProfileMenu: "Open profile menu",
+    openAuthenticationMenu: "Open authentication menu",
+    openDashboard: "Open dashboard",
+    goToLogin: "Go to login",
+    profileAlt: "Profile",
+  },
+  fr: {
+    statusFilter: "Statut",
+    statusDeleted: "Supprime",
+    dashboard: "Tableau de bord",
+    logOut: "Deconnexion",
+    login: "Connexion",
+    signUp: "S'inscrire",
+    openSearch: "Ouvrir la recherche",
+    closeSearch: "Fermer la recherche",
+    openHeaderMenu: "Ouvrir le menu",
+    closeHeaderMenu: "Fermer le menu",
+    openProfileMenu: "Ouvrir le menu du profil",
+    openAuthenticationMenu: "Ouvrir le menu d'authentification",
+    openDashboard: "Ouvrir le tableau de bord",
+    goToLogin: "Aller a la connexion",
+    profileAlt: "Profil",
+  },
+  es: {
+    statusFilter: "Estado",
+    statusDeleted: "Eliminado",
+    dashboard: "Panel",
+    logOut: "Cerrar sesion",
+    login: "Iniciar sesion",
+    signUp: "Registrarse",
+    openSearch: "Abrir busqueda",
+    closeSearch: "Cerrar busqueda",
+    openHeaderMenu: "Abrir menu",
+    closeHeaderMenu: "Cerrar menu",
+    openProfileMenu: "Abrir menu de perfil",
+    openAuthenticationMenu: "Abrir menu de autenticacion",
+    openDashboard: "Abrir panel",
+    goToLogin: "Ir a iniciar sesion",
+    profileAlt: "Perfil",
+  },
+  pt: {
+    statusFilter: "Status",
+    statusDeleted: "Excluido",
+    dashboard: "Painel",
+    logOut: "Sair",
+    login: "Entrar",
+    signUp: "Cadastrar-se",
+    openSearch: "Abrir busca",
+    closeSearch: "Fechar busca",
+    openHeaderMenu: "Abrir menu",
+    closeHeaderMenu: "Fechar menu",
+    openProfileMenu: "Abrir menu de perfil",
+    openAuthenticationMenu: "Abrir menu de autenticacao",
+    openDashboard: "Abrir painel",
+    goToLogin: "Ir para entrar",
+    profileAlt: "Perfil",
+  },
+  de: {
+    statusFilter: "Status",
+    statusDeleted: "Geloscht",
+    dashboard: "Dashboard",
+    logOut: "Abmelden",
+    login: "Anmelden",
+    signUp: "Registrieren",
+    openSearch: "Suche offnen",
+    closeSearch: "Suche schliessen",
+    openHeaderMenu: "Menue offnen",
+    closeHeaderMenu: "Menue schliessen",
+    openProfileMenu: "Profilmenue offnen",
+    openAuthenticationMenu: "Authentifizierungsmenue offnen",
+    openDashboard: "Dashboard offnen",
+    goToLogin: "Zur Anmeldung gehen",
+    profileAlt: "Profil",
+  },
+  it: {
+    statusFilter: "Stato",
+    statusDeleted: "Eliminato",
+    dashboard: "Dashboard",
+    logOut: "Esci",
+    login: "Accedi",
+    signUp: "Registrati",
+    openSearch: "Apri ricerca",
+    closeSearch: "Chiudi ricerca",
+    openHeaderMenu: "Apri menu",
+    closeHeaderMenu: "Chiudi menu",
+    openProfileMenu: "Apri menu profilo",
+    openAuthenticationMenu: "Apri menu autenticazione",
+    openDashboard: "Apri dashboard",
+    goToLogin: "Vai al login",
+    profileAlt: "Profilo",
+  },
+  zh: {
+    statusFilter: "状态",
+    statusDeleted: "已删除",
+    dashboard: "控制台",
+    logOut: "退出登录",
+    login: "登录",
+    signUp: "注册",
+    openSearch: "打开搜索",
+    closeSearch: "关闭搜索",
+    openHeaderMenu: "打开页眉菜单",
+    closeHeaderMenu: "关闭页眉菜单",
+    openProfileMenu: "打开个人资料菜单",
+    openAuthenticationMenu: "打开登录菜单",
+    openDashboard: "打开控制台",
+    goToLogin: "前往登录",
+    profileAlt: "个人资料",
+  },
+  ja: {
+    statusFilter: "ステータス",
+    statusDeleted: "削除済み",
+    dashboard: "ダッシュボード",
+    logOut: "ログアウト",
+    login: "ログイン",
+    signUp: "登録",
+    openSearch: "検索を開く",
+    closeSearch: "検索を閉じる",
+    openHeaderMenu: "ヘッダーメニューを開く",
+    closeHeaderMenu: "ヘッダーメニューを閉じる",
+    openProfileMenu: "プロフィールメニューを開く",
+    openAuthenticationMenu: "認証メニューを開く",
+    openDashboard: "ダッシュボードを開く",
+    goToLogin: "ログインへ移動",
+    profileAlt: "プロフィール",
+  },
 };
 const EMPTY_SECTIONS = {
   ending_soon: [],
@@ -916,6 +1068,14 @@ const tsMs = (v) => {
   const d = new Date(v).getTime();
   return Number.isFinite(d) ? d : null;
 };
+const normalizeStatusFilterValue = (value) => {
+  const normalized = txt(value).toLowerCase();
+  if (!normalized) return "";
+  if (normalized === "live") return "active";
+  if (normalized === "deleted" || normalized === "closed") return "ended";
+  if (normalized === "active" || normalized === "ended" || normalized === "cancelled") return normalized;
+  return "";
+};
 const stateOf = (status, endTime, now) => {
   const s = txt(status).toLowerCase();
   if (s === "cancelled") return "cancelled";
@@ -944,13 +1104,13 @@ const bestTime = (v) => {
 };
 
 const matchesStatusFilter = (item, filterValue, now) => {
-  const filter = txt(filterValue).toLowerCase();
+  const filter = normalizeStatusFilterValue(filterValue);
   if (!filter) return true;
 
-  const rawStatus = txt(item?.status).toLowerCase();
-  if (filter === "live") return stateOf(item?.status, item?.endTime, now) === "live";
-  if (filter === "cancelled") return rawStatus === "cancelled";
-  if (filter === "deleted") return rawStatus === "deleted" || rawStatus === "closed";
+  const itemState = stateOf(item?.status, item?.endTime, now);
+  if (filter === "active") return itemState === "live";
+  if (filter === "ended") return itemState === "ended";
+  if (filter === "cancelled") return itemState === "cancelled";
   return true;
 };
 
@@ -1548,7 +1708,7 @@ export default function FeudMarketplace() {
       max_players: _p.get("max_players") || "",
       country: _p.get("country") || "",
       condition: _p.get("condition") || "",
-      status: _p.get("status") || "",
+      status: normalizeStatusFilterValue(_p.get("status")),
     };
   });
   const [debouncedFilters, setDebouncedFilters] = useState(() => {
@@ -1562,7 +1722,7 @@ export default function FeudMarketplace() {
       max_players: _p.get("max_players") || "",
       country: _p.get("country") || "",
       condition: _p.get("condition") || "",
-      status: _p.get("status") || "",
+      status: normalizeStatusFilterValue(_p.get("status")),
     };
   });
   const [sort, setSort] = useState(() => {
@@ -1599,10 +1759,10 @@ export default function FeudMarketplace() {
   const copy = useMemo(() => MARKETPLACE_TEXT[language] || MARKETPLACE_TEXT.en, [language]);
   const bannerCopy = useMemo(() => MARKETPLACE_BANNER_TEXT[language] || MARKETPLACE_BANNER_TEXT.en, [language]);
   const t = useCallback((key, vars = {}) => {
-    const template = copy[key] ?? MARKETPLACE_TEXT.en[key] ?? key;
+    const template = copy[key] ?? MARKETPLACE_CHROME_TEXT[language]?.[key] ?? MARKETPLACE_TEXT.en[key] ?? MARKETPLACE_CHROME_TEXT.en[key] ?? key;
     if (typeof template !== "string") return template;
     return fillTemplate(template, vars);
-  }, [copy]);
+  }, [copy, language]);
   const headerWords = useMemo(() => (Array.isArray(copy.headerWords) ? copy.headerWords : MARKETPLACE_TEXT.en.headerWords), [copy]);
   const cardCopy = useMemo(() => ({
     noImage: t("noImage"),
@@ -2221,7 +2381,7 @@ export default function FeudMarketplace() {
           {...filterInteractionProps}
         >
           <option value="">{t("category")}</option>
-          {ITEM_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
+          {ITEM_CATEGORIES.map((category) => <option key={category} value={category}>{localizeCategory(category, language)}</option>)}
         </select>
         <div className="grid grid-cols-2 gap-2">
           <input type="number" min="0" placeholder={t("minBuyAttempt")} value={filters.min_price} onChange={(e) => setFilter("min_price", e.target.value)} className="rounded-xl shadow-sm bg-white/70 backdrop-blur-md px-3 py-2" {...filterInteractionProps} />
@@ -2238,7 +2398,7 @@ export default function FeudMarketplace() {
           {...filterInteractionProps}
         >
           <option value="">{t("shipsFromCountry")}</option>
-          {SHIPS_FROM_COUNTRIES.map((country) => <option key={country} value={country}>{country}</option>)}
+          {SHIPS_FROM_COUNTRIES.map((country) => <option key={country} value={country}>{localizeCountry(country, language)}</option>)}
         </select>
         <select
           value={filters.condition}
@@ -2247,7 +2407,7 @@ export default function FeudMarketplace() {
           {...filterInteractionProps}
         >
           <option value="">{t("condition")}</option>
-          {ITEM_CONDITIONS.map((condition) => <option key={condition} value={condition}>{condition}</option>)}
+          {ITEM_CONDITIONS.map((condition) => <option key={condition} value={condition}>{localizeCondition(condition, language)}</option>)}
         </select>
         <select
           value={filters.status}
@@ -2255,10 +2415,10 @@ export default function FeudMarketplace() {
           className="w-full rounded-xl shadow-sm bg-white/70 backdrop-blur-md px-3 py-2"
           {...filterInteractionProps}
         >
-          <option value="">Status</option>
-          <option value="live">{t("statusLive")}</option>
+          <option value="">{t("statusFilter")}</option>
+          <option value="active">{t("statusActive")}</option>
+          <option value="ended">{t("statusEnded")}</option>
           <option value="cancelled">{t("statusCancelled")}</option>
-          <option value="deleted">Deleted</option>
         </select>
       </div>
     </div>
@@ -2291,6 +2451,7 @@ export default function FeudMarketplace() {
                   onChange={setSearch}
                   onSearch={runSearch}
                   placeholder={t("searchPlaceholder")}
+                  searchButtonLabel={t("searchButton")}
                   suggestions={liveSearchSuggestions}
                 />
               </div>
@@ -2326,7 +2487,7 @@ export default function FeudMarketplace() {
                   });
                   setMobileHeaderMenuOpen(false);
                 }}
-                aria-label={mobileHeaderSearchOpen ? "Close search" : "Open search"}
+                aria-label={mobileHeaderSearchOpen ? t("closeSearch") : t("openSearch")}
                 aria-expanded={mobileHeaderSearchOpen}
                 className="inline-flex h-10 min-w-[10.2rem] items-center justify-center rounded-full bg-neutral-100 px-3 text-neutral-700 shadow-sm"
               >
@@ -2340,7 +2501,7 @@ export default function FeudMarketplace() {
                   setMobileHeaderMenuOpen((open) => !open);
                   setMobileHeaderSearchOpen(false);
                 }}
-                aria-label={mobileHeaderMenuOpen ? "Close header menu" : "Open header menu"}
+                aria-label={mobileHeaderMenuOpen ? t("closeHeaderMenu") : t("openHeaderMenu")}
                 aria-expanded={mobileHeaderMenuOpen}
                 className="relative inline-flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100 text-neutral-700 shadow-sm"
                 ref={mobileMenuButtonRef}
@@ -2370,38 +2531,38 @@ export default function FeudMarketplace() {
                           <Link
                             to="/profile"
                             onClick={() => setMobileHeaderMenuOpen(false)}
-                            aria-label="Open dashboard"
+                            aria-label={t("openDashboard")}
                             className="inline-flex h-9 w-full items-center gap-2 rounded-full bg-neutral-100 px-2 text-neutral-700 shadow-sm transition hover:bg-neutral-200 hover:text-orange-500"
                           >
                             <span className="inline-flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-white">
                               {headerAvatar ? (
-                                <img src={headerAvatar} alt="Profile" className="h-full w-full object-cover" />
+                                <img src={headerAvatar} alt={t("profileAlt")} className="h-full w-full object-cover" />
                               ) : (
                                 <User className="h-3.5 w-3.5" />
                               )}
                             </span>
-                            <span className="text-[11px] font-bold uppercase tracking-[0.12em]">Dashboard</span>
+                            <span className="text-[11px] font-bold uppercase tracking-[0.12em]">{t("dashboard")}</span>
                           </Link>
                           <button
                             type="button"
                             onClick={handleLogout}
-                            aria-label="Log out"
+                            aria-label={t("logOut")}
                             className="inline-flex h-9 w-full items-center justify-center rounded-full bg-neutral-100 px-2 text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-700 shadow-sm transition hover:bg-neutral-200 hover:text-orange-500"
                           >
-                            Log Out
+                            {t("logOut")}
                           </button>
                         </>
                       ) : (
                         <button
                           type="button"
                           onClick={() => { setMobileHeaderMenuOpen(false); setAuthView("login"); }}
-                          aria-label="Go to login"
+                          aria-label={t("goToLogin")}
                           className="inline-flex h-9 w-full items-center gap-2 rounded-full bg-white/20 px-2 text-neutral-700 shadow-sm transition hover:bg-white hover:text-orange-500"
                         >
                           <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white">
                             <User className="h-3.5 w-3.5" />
                           </span>
-                          <span className="text-[11px] font-bold uppercase tracking-[0.12em]">Login</span>
+                          <span className="text-[11px] font-bold uppercase tracking-[0.12em]">{t("login")}</span>
                         </button>
                       )}
                       <div className="relative w-full">
@@ -2489,11 +2650,11 @@ export default function FeudMarketplace() {
                       onClick={() => setProfileMenuOpen((open) => !open)}
                       aria-haspopup="menu"
                       aria-expanded={profileMenuOpen}
-                      aria-label="Open profile menu"
+                      aria-label={t("openProfileMenu")}
                       className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-neutral-100 text-neutral-700 shadow-sm transition hover:bg-neutral-200 hover:text-orange-500"
                     >
                       {headerAvatar ? (
-                        <img src={headerAvatar} alt="Profile" className="h-full w-full object-cover" />
+                        <img src={headerAvatar} alt={t("profileAlt")} className="h-full w-full object-cover" />
                       ) : (
                         <User className="h-4 w-4" />
                       )}
@@ -2514,7 +2675,7 @@ export default function FeudMarketplace() {
                             className="block rounded-xl px-3 py-2 transition-all text-sm font-medium text-neutral-800 hover:bg-orange-600/5"
                             role="menuitem"
                           >
-                            Dashboard
+                            {t("dashboard")}
                           </Link>
                           <button
                             type="button"
@@ -2522,7 +2683,7 @@ export default function FeudMarketplace() {
                             className="block w-full rounded-xl px-3 py-2 transition-all text-left text-sm font-medium text-neutral-800 hover:bg-orange-600/5"
                             role="menuitem"
                           >
-                            Log Out
+                            {t("logOut")}
                           </button>
                         </motion.div>
                       )}
@@ -2535,7 +2696,7 @@ export default function FeudMarketplace() {
                       onClick={() => setProfileMenuOpen((open) => !open)}
                       aria-haspopup="menu"
                       aria-expanded={profileMenuOpen}
-                      aria-label="Open authentication menu"
+                      aria-label={t("openAuthenticationMenu")}
                       className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-neutral-100 text-neutral-700 shadow-sm transition hover:bg-neutral-200 hover:text-orange-500"
                     >
                       <User className="h-4 w-4" />
@@ -2556,7 +2717,7 @@ export default function FeudMarketplace() {
                             className="block w-full text-left rounded-xl px-3 py-2 transition-all text-sm font-medium text-neutral-800 hover:bg-orange-600/5"
                             role="menuitem"
                           >
-                            Login
+                            {t("login")}
                           </button>
                           <button
                             type="button"
@@ -2564,7 +2725,7 @@ export default function FeudMarketplace() {
                             className="block w-full text-left rounded-xl px-3 py-2 transition-all text-sm font-medium text-neutral-800 hover:bg-orange-600/5"
                             role="menuitem"
                           >
-                            Sign up
+                            {t("signUp")}
                           </button>
                         </motion.div>
                       )}

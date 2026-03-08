@@ -5,9 +5,9 @@ import resolveImageUrl from "../lib/resolveImageUrl";
 import { formatMoney } from "../lib/money";
 import {
   feudGetList,
+  feudGetMyCompletedWinners,
   feudUpdate,
   feudDelete,
-  feudGetWinnerList,
   orderCreateFromFeudEnd,
   orderSubmitTracking,
   orderGetByFeud,
@@ -55,6 +55,68 @@ const getCreatedTimeMs = (feud) => {
 };
 
 const normalizeStatus = (status) => (status || "").toLowerCase();
+
+const hasMeaningfulWinnerData = (winner) => {
+  if (!winner || typeof winner !== "object") return false;
+
+  const playerId = Number(winner.feud_player_id ?? winner.player_id ?? null);
+  if (Number.isFinite(playerId) && playerId > 0) return true;
+
+  const nameFields = [winner.full_name, winner.username, winner.email, winner.phone, winner.address];
+  if (nameFields.some((value) => String(value ?? "").trim() !== "")) return true;
+
+  const bestTime = Number(winner.best_time_ms ?? null);
+  if (Number.isFinite(bestTime) && bestTime > 0) return true;
+
+  return false;
+};
+
+const extractWinnerFromFeud = (feud) => {
+  if (!feud || typeof feud !== "object") return null;
+
+  const directCandidate =
+    feud.winner ||
+    feud.winner_details ||
+    feud.winner_record ||
+    feud.winner_data ||
+    feud.winner_player ||
+    feud.winner_feud_player ||
+    null;
+
+  if (directCandidate && typeof directCandidate === "object") {
+    return hasMeaningfulWinnerData(directCandidate) ? directCandidate : null;
+  }
+
+  const snapshot = {
+    feud_player_id: feud.winner_feud_player_id ?? feud.player_id ?? null,
+    full_name: feud.winner_full_name ?? feud.full_name ?? null,
+    username: feud.winner_username ?? null,
+    email: feud.winner_email ?? null,
+    phone: feud.winner_phone ?? null,
+    address: feud.winner_address ?? null,
+    best_time_ms: feud.winner_best_time_ms ?? feud.best_time_ms ?? null,
+  };
+
+  return hasMeaningfulWinnerData(snapshot) ? snapshot : null;
+};
+
+const buildWinnersLookup = (feuds = []) => {
+  const lookup = {};
+
+  feuds.forEach((feud) => {
+    const winner = extractWinnerFromFeud(feud);
+    const feudId = Number(feud?.id);
+    if (!winner || !Number.isFinite(feudId)) return;
+
+    const playerId = Number(winner.feud_player_id ?? winner.player_id ?? feud?.winner_feud_player_id);
+    if (Number.isFinite(playerId)) {
+      lookup[`${feudId}:${playerId}`] = winner;
+    }
+    lookup[`feud:${feudId}`] = winner;
+  });
+
+  return lookup;
+};
 
 const getFeudPlayerCount = (feud) => {
   const candidates = [
@@ -106,15 +168,23 @@ export default function Winners() {
   const [now, setNow] = useState(Date.now());
 
   const fetchUserFeuds = useCallback(async (statuses = []) => {
-    if (!user?.id) return [];
+    if (!user?.id) return { items: [], errors: [] };
 
     const perPage = 100;
     const merged = new Map();
+    const errors = [];
 
     for (const status of statuses) {
       let page = 1;
       while (true) {
-        const payload = await feudGetList({ user_id: user.id, status, page, per_page: perPage });
+        let payload;
+        try {
+          payload = await feudGetList({ user_id: user.id, status, page, per_page: perPage });
+        } catch (err) {
+          errors.push({ status, error: err });
+          break;
+        }
+
         const items = Array.isArray(payload) ? payload : payload?.items ?? [];
 
         items.forEach((item) => {
@@ -135,7 +205,7 @@ export default function Winners() {
       }
     }
 
-    return Array.from(merged.values());
+    return { items: Array.from(merged.values()), errors };
   }, [user?.id]);
 
   const HIDDEN_KEY = "feud_hidden_ids_v1";
@@ -158,209 +228,205 @@ export default function Winners() {
       // ignore
     }
   };
-  const hideId = useCallback((id) => {
-    try {
-      const hid = readHiddenIds();
-      hid.add(String(id));
-      writeHiddenIds(hid);
-    } catch (_) {}
-  }, []);
-
-  const scheduleDeleteAt = (days = 30) => {
-    try {
-      return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
-    } catch (_) {
-      return null;
-    }
-  };
-
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-
-  useEffect(() => {
-    if (!user?.id || feuds.length === 0) return undefined;
-    const sellerFeuds = feuds.filter(
-      (f) => Number(f?.user_id ?? f?.user?.id ?? f?.seller_user_id) === Number(user.id)
-    );
-    const missing = sellerFeuds.filter((f) => !(String(f.id) in ordersMap));
-    if (missing.length === 0) return undefined;
-    let cancelled = false;
-    async function loadOrders() {
-      try {
-        const results = await Promise.allSettled(
-          missing.map((f) => orderGetByFeud(f.id))
-        );
-        const next = {};
-        results.forEach((res, idx) => {
-          const fid = missing[idx]?.id;
-          if (!fid) return;
-          if (res.status === "fulfilled") {
-            const order = res.value?.data ?? res.value ?? null;
-            next[fid] = order;
-          } else {
-            next[fid] = null;
-          }
-        });
-        if (!cancelled && Object.keys(next).length > 0) {
-          setOrdersMap((prev) => ({ ...prev, ...next }));
-        }
-      } catch (_) {
-        // ignore; handled per-request above
-      }
-    }
-    loadOrders();
-    return () => {
-      cancelled = true;
-    };
-  }, [feuds, user?.id, ordersMap]);
-
   const extractOrderFromFeud = useCallback((feud) => {
-    if (!feud) return null;
-    const id = feud.order_id ?? null;
-    const status = feud.order_status ?? null;
-    const tracking_number = feud.tracking_number ?? null;
-    const carrier = feud.carrier ?? null;
-    const tracking_submitted_at = feud.tracking_submitted_at ?? null;
-    if (id == null && status == null && tracking_number == null && carrier == null) return null;
-    return { id, status, tracking_number, carrier, tracking_submitted_at };
+    if (!feud || typeof feud !== "object") return null;
+
+    const directCandidate =
+      feud.order ||
+      feud.order_details ||
+      feud.order_record ||
+      feud.fulfillment_order ||
+      null;
+
+    if (directCandidate && typeof directCandidate === "object") {
+      return directCandidate;
+    }
+
+    const snapshot = {
+      id: feud.order_id ?? null,
+      order_id: feud.order_id ?? null,
+      status: feud.order_status ?? null,
+      order_status: feud.order_status ?? null,
+      carrier: feud.carrier ?? null,
+      tracking_number: feud.tracking_number ?? null,
+      tracking_submitted_at: feud.tracking_submitted_at ?? null,
+      shipping_zone: feud.shipping_zone ?? null,
+      is_international: feud.is_international ?? false,
+    };
+
+    const hasSnapshot = Object.values(snapshot).some((value) => value != null && value !== "");
+    return hasSnapshot ? snapshot : null;
+  }, []);
+
+  const hideId = useCallback((id) => {
+    if (id == null) return;
+    const hidden = readHiddenIds();
+    hidden.add(String(id));
+    writeHiddenIds(hidden);
+    setFeuds((prev) => prev.filter((item) => String(item?.id) !== String(id)));
   }, []);
 
   useEffect(() => {
-    if (!user?.id) return;
+    const intervalId = window.setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!user?.id) return undefined;
+
     let cancelled = false;
 
     async function loadFeuds() {
       setLoadingFeuds(true);
       setError(null);
+
       try {
-        const merged = await fetchUserFeuds(FETCH_STATUSES);
+        let nextFeuds = [];
+        const loadErrors = [];
 
-        let nextFeuds = merged.filter((f) => f && FETCH_STATUSES.includes(normalizeStatus(f.status)));
-
-        // schedule delete_at based on status-specific rules
         try {
-          const shouldSchedule = (f) => {
-            const status = normalizeStatus(f?.status);
-            if (!f || f.id == null) return false;
+          const completedWinnersRes = await feudGetMyCompletedWinners();
+          const completedWinnerItems = Array.isArray(completedWinnersRes)
+            ? completedWinnersRes
+            : completedWinnersRes?.items ?? completedWinnersRes?.data ?? [];
+
+          if (Array.isArray(completedWinnerItems)) {
+            nextFeuds = completedWinnerItems.filter(
+              (item) => item && FETCH_STATUSES.includes(normalizeStatus(item.status))
+            );
+          }
+        } catch (scopedError) {
+          loadErrors.push(scopedError);
+          console.error("Failed to fetch my completed winners", scopedError);
+        }
+
+        if (nextFeuds.length === 0) {
+          const { items: merged, errors: fallbackErrors } = await fetchUserFeuds(FETCH_STATUSES);
+          loadErrors.push(...fallbackErrors.map((entry) => entry.error).filter(Boolean));
+          nextFeuds = merged.filter((item) => item && FETCH_STATUSES.includes(normalizeStatus(item.status)));
+        }
+
+        try {
+          const shouldSchedule = (feud) => {
+            const status = normalizeStatus(feud?.status);
+            if (!feud || feud.id == null) return false;
             if (status === "cancelled") return true;
-            const disputeStatus = normalizeStatus(f?.dispute_status);
-            const disputeSettled = disputeStatus === "settled" || !!f?.dispute_settled_at;
+
+            const disputeStatus = normalizeStatus(feud?.dispute_status);
+            const disputeSettled = disputeStatus === "settled" || !!feud?.dispute_settled_at;
             const receiptConfirmed =
-              !!f?.winner_receipt_confirmed ||
-              !!f?.winner_confirmed_receipt ||
-              !!f?.receipt_confirmed ||
-              !!f?.receipt_confirmed_at;
+              !!feud?.winner_receipt_confirmed ||
+              !!feud?.winner_confirmed_receipt ||
+              !!feud?.receipt_confirmed ||
+              !!feud?.receipt_confirmed_at;
+
             if (status === "completed") return receiptConfirmed || disputeSettled;
             if (status === "disputed") return disputeSettled;
             return false;
           };
 
-          const toSchedule = nextFeuds.filter((f) => !f.delete_at && shouldSchedule(f));
+          const toSchedule = nextFeuds.filter((feud) => !feud.delete_at && shouldSchedule(feud));
           if (toSchedule.length) {
-            const date = scheduleDeleteAt(30);
-            const resultsSchedule = await Promise.allSettled(
-              toSchedule.map((f) => feudUpdate(f.id, { delete_at: date }))
+            const deleteAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+            const results = await Promise.allSettled(
+              toSchedule.map((feud) => feudUpdate(feud.id, { delete_at: deleteAt }))
             );
-            resultsSchedule.forEach((r, idx) => {
-              if (r?.status === "fulfilled") {
-                const id = toSchedule[idx]?.id;
-                nextFeuds = nextFeuds.map((nf) => (nf.id === id ? { ...nf, delete_at: date } : nf));
-              }
+
+            results.forEach((result, index) => {
+              if (result.status !== "fulfilled") return;
+              const feudId = toSchedule[index]?.id;
+              nextFeuds = nextFeuds.map((feud) =>
+                feud.id === feudId ? { ...feud, delete_at: deleteAt } : feud
+              );
             });
           }
-        } catch (e) {
-          console.error("Error scheduling delete_at for closed feuds", e);
+        } catch (scheduleError) {
+          console.error("Error scheduling delete_at for closed feuds", scheduleError);
         }
 
-        // Purge past delete_at
         const nowTs = Date.now();
-        const toPurge = nextFeuds.filter((f) => {
+        const toPurge = nextFeuds.filter((feud) => {
           try {
-            return f && f.delete_at && Date.parse(f.delete_at) <= nowTs;
+            return feud && feud.delete_at && Date.parse(feud.delete_at) <= nowTs;
           } catch (_) {
             return false;
           }
         });
+
         if (toPurge.length) {
           await Promise.all(
-            toPurge.map(async (f) => {
+            toPurge.map(async (feud) => {
               try {
-                await feudDelete(f.id);
-                hideId(f.id);
-              } catch (e) {
+                await feudDelete(feud.id);
+                hideId(feud.id);
+              } catch (deleteError) {
                 try {
-                  await feudUpdate(f.id, { status: "deleted" });
-                  hideId(f.id);
-                } catch (e2) {
+                  await feudUpdate(feud.id, { status: "deleted" });
+                  hideId(feud.id);
+                } catch (markDeletedError) {
                   try {
-                    await feudUpdate(f.id, { status: "cancelled" });
-                    hideId(f.id);
-                  } catch (e3) {
-                    console.error("Failed to purge feud", f.id, e, e2, e3);
+                    await feudUpdate(feud.id, { status: "cancelled" });
+                    hideId(feud.id);
+                  } catch (markCancelledError) {
+                    console.error(
+                      "Failed to purge feud",
+                      feud.id,
+                      deleteError,
+                      markDeletedError,
+                      markCancelledError
+                    );
                   }
                 }
               }
             })
           );
-          const purgeIds = new Set(toPurge.map((p) => p.id));
-          nextFeuds = nextFeuds.filter((f) => !purgeIds.has(f.id));
+
+          const purgeIds = new Set(toPurge.map((item) => item.id));
+          nextFeuds = nextFeuds.filter((feud) => !purgeIds.has(feud.id));
         }
 
-        // Only display completed/disputed, but keep others for purge/scheduling
-        const renderable = nextFeuds.filter((f) => DISPLAY_STATUSES.includes(normalizeStatus(f.status)));
-
-        // Hide locally-hidden IDs
         const hidden = readHiddenIds();
-        const filtered = renderable.filter((f) => !(f && f.id != null && hidden.has(String(f.id))));
+        const filtered = nextFeuds
+          .filter((feud) => feud && DISPLAY_STATUSES.includes(normalizeStatus(feud.status)))
+          .filter((feud) => !(feud.id != null && hidden.has(String(feud.id))));
 
-        // Sort by end_time (newly ended first), fallback to created time
         const sorted = [...filtered].sort((a, b) => {
           const endB = getEndTimeMs(b) ?? getCreatedTimeMs(b);
           const endA = getEndTimeMs(a) ?? getCreatedTimeMs(a);
           return endB - endA;
         });
 
-        // Fetch winner rows and map by feud_id + feud_player_id
-        let winnersLookup = {};
-        try {
-          const winRes = await feudGetWinnerList();
-          const winItems = Array.isArray(winRes) ? winRes : winRes?.items ?? [];
-          const detailResults = winItems.map((w) => {
-            const feudId = w.feud_id ?? w.feud_id_int ?? w.feud;
-            const playerId = w.feud_player_id ?? w.player_id;
-            return {
-              feudId,
-              playerId,
-              winner: w,
-            };
+        const winnersLookup = buildWinnersLookup(sorted);
+        const nextOrdersMap = {};
+
+        sorted.forEach((feud) => {
+          const order = extractOrderFromFeud(feud);
+          if (order) {
+            nextOrdersMap[Number(feud.id)] = order;
+          }
+        });
+
+        const fetchableFeuds = sorted.filter((feud) => !nextOrdersMap[Number(feud.id)]);
+        if (fetchableFeuds.length) {
+          const orderResults = await Promise.allSettled(fetchableFeuds.map((feud) => orderGetByFeud(feud.id)));
+          orderResults.forEach((result, index) => {
+            if (result.status !== "fulfilled") return;
+            const feudId = Number(fetchableFeuds[index]?.id);
+            const order = result.value?.data ?? result.value ?? null;
+            if (!Number.isFinite(feudId) || !order) return;
+            nextOrdersMap[feudId] = order;
           });
-          const map = {};
-          detailResults.forEach((item) => {
-            if (!item) return;
-            const key = `${item.feudId}:${item.playerId}`;
-            map[key] = item.winner || null;
-            map[`feud:${item.feudId}`] = item.winner || null;
-          });
-          winnersLookup = map;
-        } catch (e) {
-          console.error("Failed to fetch winner details", e);
         }
 
         if (!cancelled) {
-          const prefilledOrders = {};
-          sorted.forEach((f) => {
-            const ord = extractOrderFromFeud(f);
-            if (ord) {
-              const fid = Number(f.id);
-              prefilledOrders[fid] = ord;
-            }
-          });
-
           setFeuds(sorted);
           setWinnersMap(winnersLookup);
-          setOrdersMap((prev) => ({ ...prefilledOrders, ...prev }));
+          setOrdersMap(nextOrdersMap);
         }
       } catch (err) {
         if (!cancelled) setError(err);
@@ -370,10 +436,11 @@ export default function Winners() {
     }
 
     loadFeuds();
+
     return () => {
       cancelled = true;
     };
-  }, [user?.id, hideId, extractOrderFromFeud, fetchUserFeuds]);
+  }, [extractOrderFromFeud, fetchUserFeuds, hideId, user?.id]);
 
   const isSellerForFeud = useCallback(
     (feud) => {
@@ -537,10 +604,8 @@ export default function Winners() {
             ORDER_STATUS_STYLES[orderStatus] || "bg-gray-50 text-gray-700 border border-gray-100";
           const isSeller = isSellerForFeud(feud);
           const hasWinner = Boolean(winner);
-          const sendDisabled = !hasWinner || (orderStatus && orderStatus !== "awaiting_tracking");
-          const disabledHelper = !hasWinner
-            ? "No winner found for this Feud"
-            : sendDisabled && orderStatus === "awaiting_confirmation"
+          const sendDisabled = orderStatus && orderStatus !== "awaiting_tracking";
+          const disabledHelper = sendDisabled && orderStatus === "awaiting_confirmation"
             ? "Tracking submitted"
             : sendDisabled
             ? "Order already in progress"
@@ -589,12 +654,17 @@ export default function Winners() {
                         ? "Pending removal"
                         : "No removal scheduled"}
                     </div>
-                    {feud.winner_feud_player_id != null && (
+                    {hasWinner && feud.winner_feud_player_id != null && (
                       <div className="mt-1 text-xs text-gray-600">
                         Winner Player ID: <span className="font-semibold text-gray-800">{feud.winner_feud_player_id}</span>
                       </div>
                     )}
                     <div className="my-4 border-t border-gray-200" />
+                    {!hasWinner && (
+                      <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
+                        No winner found
+                      </div>
+                    )}
                     {winner && (
                       <div className="mt-4 grid gap-3 text-sm text-gray-700 sm:grid-cols-2">
                         <div>
@@ -665,7 +735,7 @@ export default function Winners() {
                         </div>
                       </div>
                     )}
-                    {isSeller && (
+                    {isSeller && hasWinner && (
                       <div className="mt-4">
                         <button
                           type="button"

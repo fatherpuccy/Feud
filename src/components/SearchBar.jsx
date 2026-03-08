@@ -23,6 +23,7 @@ const GooeyFilter = () => (
  *  - onChange     {fn}       called with new string value on every keystroke
  *  - onSearch     {fn}       called when user submits (Enter / button click)
  *  - placeholder  {string}   input placeholder text
+ *  - searchButtonLabel {string} label used for the submit button
  *  - suggestions  {Array<string|{label:string,value:string,meta?:string}>} list of autocomplete suggestions
  */
 const SearchBar = ({
@@ -30,6 +31,7 @@ const SearchBar = ({
   onChange,
   onSearch,
   placeholder = "Search…",
+  searchButtonLabel = "Search",
   suggestions = [],
 }) => {
   const inputRef = useRef(null);
@@ -286,7 +288,7 @@ const SearchBar = ({
                 whileTap={{ scale: 0.95 }}
                 className="px-4 py-1.5 mr-2 text-xs font-medium rounded-full bg-gradient-to-r from-purple-500 to-pink-500 text-white backdrop-blur-sm transition-all shadow-md shrink-0"
               >
-                Search
+                {searchButtonLabel}
               </motion.button>
             )}
           </AnimatePresence>
