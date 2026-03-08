@@ -18,74 +18,66 @@ query "admin/auth/login" verb=POST {
       error = "Invalid Credentials."
     }
   
-    var $admin_password_salt {
-      value = $env.ADMIN_PASSWORD_SALT
-        |first_notnull:($env.RESET_TOKEN_SALT
-          |first_notnull:"admin-default-salt"
-        )
+    var $stored_password {
+      value = ($admin.password|first_notnull:"")|trim
     }
-  
+
     var $stored_password_hash {
       value = ($admin.password_hash|first_notnull:"")|trim
-    }
-  
-    var $input_password_hash {
-      value = (($input.password|trim) ~ ":" ~ $admin_password_salt)|sha256
     }
   
     var $valid {
       value = false
     }
   
-    // Preferred salted hash check.
+    // Preferred password-field check.
     conditional {
-      if ($stored_password_hash == $input_password_hash) {
-        var.update $valid {
-          value = true
-        }
-      }
-    }
-  
-    // Backward compatibility for legacy unsalted SHA-256 values.
-    conditional {
-      if ($valid == false && $stored_password_hash == (($input.password|trim)|sha256)) {
-        var.update $valid {
-          value = true
-        }
-      
-        db.edit feud_admin {
-          field_name = "id"
-          field_value = $admin.id
-          data = {password_hash: $input_password_hash}
-        } as $admin_migrated_legacy_sha
-      }
-    }
-  
-    // Last fallback for reversible encrypted legacy rows.
-    conditional {
-      if ($valid == false && ($stored_password_hash|strlen) != 64) {
-        var $cipher_bytes {
-          value = $stored_password_hash|base64_decode
-        }
-      
-        security.decrypt {
-          data = $cipher_bytes
-          algorithm = "aes-256-cbc"
-          key = $env.ADMIN_ENC_KEY
-          iv = $env.ADMIN_ENC_IV
-        } as $legacy_password
-      
+      if ($stored_password != "") {
+        security.check_password {
+          text_password = $input.password
+          hash_password = $stored_password
+        } as $pass_ok
+
         conditional {
-          if ($legacy_password == $input.password) {
+          if ($pass_ok) {
             var.update $valid {
               value = true
             }
-          
+          }
+        }
+      }
+    }
+  
+    // One-time migration path for legacy salted SHA-256 hashes.
+    conditional {
+      if ($valid == false && $stored_password == "" && $stored_password_hash != "") {
+        var $admin_password_salt {
+          value = ($env.ADMIN_PASSWORD_SALT|first_notnull:"")|trim
+        }
+
+        precondition ($admin_password_salt != "") {
+          error_type = "servererror"
+          error = "Admin password salt is not configured."
+        }
+
+        var $input_password_hash {
+          value = (($input.password|trim) ~ ":" ~ $admin_password_salt)|sha256
+        }
+
+        conditional {
+          if ($stored_password_hash == $input_password_hash) {
+            var.update $valid {
+              value = true
+            }
+
             db.edit feud_admin {
               field_name = "id"
               field_value = $admin.id
-              data = {password_hash: $input_password_hash}
-            } as $admin_migrated_legacy_enc
+              data = {
+                password     : $input.password
+                password_hash: null
+              }
+            } as $admin_migrated_legacy_sha
           }
         }
       }

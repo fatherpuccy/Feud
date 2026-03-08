@@ -88,8 +88,7 @@ export function AuthProvider({ children }) {
       try {
         const res = await authenticationAuthLoginPOST({ data: payload });
         const accessToken = res?.accessToken || res?.token || res?.authToken;
-        const refreshToken = res?.refreshToken;
-        if (accessToken) setAuthTokens({ accessToken, refreshToken });
+        if (accessToken) setAuthTokens({ accessToken });
         await refresh();
         return res;
       } catch (e) {
@@ -108,8 +107,7 @@ export function AuthProvider({ children }) {
       setLoading(true);
       const res = await authenticationAuthSignupPOST({ data: payload });
       const accessToken = res?.accessToken || res?.token || res?.authToken;
-      const refreshToken = res?.refreshToken;
-      if (accessToken) setAuthTokens({ accessToken, refreshToken });
+      if (accessToken) setAuthTokens({ accessToken });
       await refresh();
       return res;
     },
@@ -124,8 +122,7 @@ export function AuthProvider({ children }) {
       try {
         const res = await authenticationAuthGooglePOST({ data: { id_token: idToken } });
         const accessToken = res?.accessToken || res?.token || res?.authToken;
-        const refreshToken = res?.refreshToken;
-        if (accessToken) setAuthTokens({ accessToken, refreshToken });
+        if (accessToken) setAuthTokens({ accessToken });
         await refresh();
         return res;
       } catch (e) {

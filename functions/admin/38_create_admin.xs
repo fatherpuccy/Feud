@@ -24,33 +24,11 @@ function "admin/create_admin" {
       symbol_whitelist = "!@#$%^&*_-+=?"
     } as $generated_password
   
-    // ✅ 16-char IV per admin (store it)
-    security.create_password {
-      character_count = 16
-      require_lowercase = true
-      require_uppercase = true
-      require_digit = true
-      require_symbol = false
-      symbol_whitelist = ""
-    } as $iv_16
-  
-    security.encrypt {
-      data = $generated_password
-      algorithm = "aes-256-cbc"
-      key = $env.ADMIN_ENC_KEY
-      iv = $iv_16
-    } as $cipher_bytes
-  
-    var $cipher_b64 {
-      value = $cipher_bytes|base64_encode
-    }
-  
     db.add feud_admin {
       data = {
-        email        : $input.email
-        password_hash: $cipher_b64
-        password_iv  : $iv_16
-        created_at   : "now"|to_timestamp
+        email      : $input.email
+        password   : $generated_password
+        created_at : "now"|to_timestamp
       }
     } as $admin
   }

@@ -262,7 +262,6 @@ export default function FeudConfirm() {
       const payload = {
         description: disputeReason.trim(),
         dispute_nature: disputeNature,
-        winner_feud_player_id: feud?.winner_feud_player_id,
         token,
       };
       if (itemPicture) {

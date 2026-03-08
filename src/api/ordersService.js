@@ -41,7 +41,7 @@ export async function ordersConfirmReceiptPOST(payload = {}) {
 }
 
 export async function ordersOpenDisputePOST(data = {}, options = {}) {
-  const { query = {}, headers = {} } = options; // expects { token? or order_id?, winner_feud_player_id, description, dispute_nature?, item_picture? }
+  const { query = {}, headers = {} } = options; // expects { token, description, dispute_nature?, item_picture? }
   const file = data.item_picture;
   const isFile =
     (typeof File !== "undefined" && file instanceof File) ||
@@ -53,9 +53,7 @@ export async function ordersOpenDisputePOST(data = {}, options = {}) {
     formData.append("item_picture", file, file.name || "item_picture");
     if (data.description != null) formData.append("description", data.description);
     if (data.dispute_nature != null) formData.append("dispute_nature", data.dispute_nature);
-    if (data.winner_feud_player_id != null) formData.append("winner_feud_player_id", data.winner_feud_player_id);
     if (data.token != null) formData.append("token", data.token);
-    if (data.order_id != null) formData.append("order_id", data.order_id);
 
     const requestHeaders = { ...headers };
     if (requestHeaders["Content-Type"]) delete requestHeaders["Content-Type"];

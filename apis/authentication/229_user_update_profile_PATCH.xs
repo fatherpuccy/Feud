@@ -26,6 +26,42 @@ query "user/update_profile" verb=PATCH {
       field_name = "id"
       field_value = $auth.id
     } as $existing_user
+
+    var $next_username {
+      value = $input.username|first_notempty:$existing_user.username
+    }
+
+    var $next_email {
+      value = $input.email|first_notempty:$existing_user.email
+    }
+
+    conditional {
+      if ($next_username != $existing_user.username) {
+        db.get user {
+          field_name = "username"
+          field_value = $next_username
+        } as $username_owner
+
+        precondition ($username_owner == null || $username_owner.id == $auth.id) {
+          error_type = "inputerror"
+          error = "This username is already in use."
+        }
+      }
+    }
+
+    conditional {
+      if ($next_email != $existing_user.email) {
+        db.get user {
+          field_name = "email"
+          field_value = $next_email
+        } as $email_owner
+
+        precondition ($email_owner == null || $email_owner.id == $auth.id) {
+          error_type = "inputerror"
+          error = "This email is already in use."
+        }
+      }
+    }
   
     // Determine the profile picture value
     // If delete_profile_picture is true, set to null
@@ -54,8 +90,8 @@ query "user/update_profile" verb=PATCH {
       field_name = "id"
       field_value = $auth.id
       data = {
-        username            : $input.username|first_notempty:$existing_user.username
-        email               : $input.email|first_notempty:$existing_user.email
+        username            : $next_username
+        email               : $next_email
         first_name          : $input.first_name|first_notempty:$existing_user.first_name
         last_name           : $input.last_name|first_notempty:$existing_user.last_name
         phone               : $input.phone|first_notempty:$existing_user.phone
