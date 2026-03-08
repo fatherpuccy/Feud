@@ -25,6 +25,10 @@ import { APP_LANGUAGE_EVENT, getStoredAppLanguage } from "../lib/appLanguage";
 import { useAuth } from "../hooks/useAuth";
 import { useDominantColor } from "../hooks/useDominantColor";
 import { getPlayUrl } from "../lib/gamePlayUrl";
+import {
+  localizeKnownMarketplaceValue,
+  localizeMarketplaceSpecLabel,
+} from "../lib/marketplaceValueLocalization";
 import { formatMoney } from "../lib/money";
 
 const fillTemplate = (template, vars = {}) => {
@@ -1386,6 +1390,17 @@ export default function FeudPublic() {
   const [bestTimeMs, setBestTimeMs] = useState(null);
   const copy = FEUD_PUBLIC_TEXT[language] || FEUD_PUBLIC_TEXT.en;
   const t = useCallback((key, vars) => fillTemplate(copy?.[key] ?? FEUD_PUBLIC_TEXT.en?.[key] ?? key, vars), [copy]);
+  const formatSpecLabel = useCallback(
+    (label) => localizeMarketplaceSpecLabel(label, language),
+    [language]
+  );
+  const formatSpecValue = useCallback(
+    (value) => {
+      if (value == null || value === "") return "--";
+      return localizeKnownMarketplaceValue(String(value), language);
+    },
+    [language]
+  );
 
   const storageKey = useMemo(() => {
     if (feud?.id) return `feud_player_session_${feud.id}`;
@@ -2716,10 +2731,10 @@ export default function FeudPublic() {
                               {itemSpecificPages[itemSpecificsPage].map((spec, i) => (
                                 <div key={`${spec?.label || "spec"}-${itemSpecificsPage}-${i}`}>
                                   <div className="text-[10px] uppercase tracking-widest text-neutral-500 mb-1">
-                                    {spec?.label || t("itemFallback")}
+                                    {formatSpecLabel(spec?.label) || t("itemFallback")}
                                   </div>
                                   <div className="text-sm text-neutral-900 break-words [overflow-wrap:anywhere]">
-                                    {spec?.value == null || spec?.value === "" ? "--" : String(spec.value)}
+                                    {formatSpecValue(spec?.value)}
                                   </div>
                                 </div>
                               ))}
