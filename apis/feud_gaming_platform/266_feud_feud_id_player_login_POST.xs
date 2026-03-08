@@ -36,9 +36,54 @@ query "feud/{feud_id}/player/login" verb=POST {
       }
     
       else {
-        // Support both plain text and legacy SHA256-hashed passwords
+        var $stored_password {
+          value = ($player.password|first_notnull:"")|trim
+        }
+
         var $valid {
-          value = $player.password_hash == $input.password || $player.password_hash == ($input.password|sha256)
+          value = false
+        }
+
+        conditional {
+          if ($stored_password != "") {
+            security.check_password {
+              text_password = $input.password
+              hash_password = $player.password
+            } as $pass_ok
+
+            conditional {
+              if ($pass_ok) {
+                var.update $valid {
+                  value = true
+                }
+              }
+            }
+          }
+        }
+
+        conditional {
+          if ($valid == false && ($player.password_hash|first_notnull:"")|trim != "") {
+            var $legacy_valid {
+              value = $player.password_hash == ($input.password|sha256)
+            }
+
+            conditional {
+              if ($legacy_valid) {
+                var.update $valid {
+                  value = true
+                }
+
+                db.edit feud_player {
+                  field_name = "id"
+                  field_value = $player.id
+                  data = {
+                    password     : $input.password
+                    password_hash: null
+                  }
+                } as $player
+              }
+            }
+          }
         }
       
         conditional {

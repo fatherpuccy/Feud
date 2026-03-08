@@ -5,7 +5,8 @@ table feud_admin {
     int id
     timestamp created_at?=now
     email email filters=trim|lower
-    text password_hash filters=trim
+    password password? filters=min:8|minAlpha:1|minDigit:1
+    text password_hash? filters=trim
     timestamp last_login_at?
   }
 

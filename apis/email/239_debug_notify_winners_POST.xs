@@ -15,6 +15,15 @@ query debug_notify_winners verb=POST {
       field_name = "id"
       field_value = $input.feud_id
     } as $feud
+
+    precondition ($feud != null) {
+      error_type = "notfound"
+      error = "Feud not found."
+    }
+
+    function.run require_seller_auth {
+      input = {seller_user_id: $feud.user_id}
+    } as $seller_auth
   
     db.query winner {
       where = $db.winner.feud_id == $input.feud_id

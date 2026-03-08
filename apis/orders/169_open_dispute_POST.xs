@@ -3,9 +3,7 @@ query "open-dispute" verb=POST {
   api_group = "Orders"
 
   input {
-    text token? filters=trim
-    int order_id?
-    int winner_feud_player_id filters=min:1
+    text token filters=trim|min:8
     text description filters=trim|min:3|max:1000
     enum dispute_nature? {
       values = [
@@ -20,36 +18,11 @@ query "open-dispute" verb=POST {
   }
 
   stack {
-    // 1) Validate we have either token or order_id
-    var $has_token {
-      value = ($input.token != null && $input.token != "")
-    }
-  
-    var $has_order_id {
-      value = ($input.order_id != null)
-    }
-  
-    precondition ($has_token || $has_order_id) {
-      error_type = "badrequest"
-      error = "Provide either token or order_id."
-    }
-  
-    // 2) Load order (token takes precedence)
-    conditional {
-      if ($has_token) {
-        db.query feud_order {
-          where = $db.feud_order.confirm_token == $input.token
-          return = {type: "single"}
-        } as $order
-      }
-    
-      else {
-        db.get feud_order {
-          field_name = "id"
-          field_value = $input.order_id
-        } as $order
-      }
-    }
+    // 1) Load order by confirmation token only
+    db.query feud_order {
+      where = $db.feud_order.confirm_token == $input.token
+      return = {type: "single"}
+    } as $order
   
     precondition ($order != null) {
       error_type = "notfound"
@@ -69,12 +42,6 @@ query "open-dispute" verb=POST {
     precondition ($now_ms <= $exp_ms) {
       error_type = "badrequest"
       error = "Token expired."
-    }
-  
-    // Ensure the caller-provided winner_feud_player_id matches the order
-    precondition ($order.winner_feud_player_id != null && $order.winner_feud_player_id == $input.winner_feud_player_id) {
-      error_type = "accessdenied"
-      error = "Winner mismatch for this order."
     }
   
     // 4) Business checks

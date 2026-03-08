@@ -26,10 +26,14 @@ query "email/debug_seller_winner_selected" verb=POST {
       value = $feud.user_id|first_notnull:$feud.user_id
     }
   
-    precondition ($owner_user_id != null || $owner_user_id != 0) {
+    precondition ($owner_user_id != null && $owner_user_id != 0) {
       error_type = "inputerror"
       error = "Feud has no owner user_id."
     }
+
+    function.run require_seller_auth {
+      input = {seller_user_id: $owner_user_id}
+    } as $seller_auth
   
     // 3) Load seller user
     db.get user {

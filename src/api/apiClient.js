@@ -29,18 +29,10 @@ function getAccessToken() {
   }
 }
 
-function getRefreshToken() {
-  try {
-    return localStorage.getItem("refreshToken");
-  } catch (_) {
-    return null;
-  }
-}
-
-export function setAuthTokens({ accessToken, refreshToken } = {}) {
+export function setAuthTokens({ accessToken } = {}) {
   try {
     if (accessToken) localStorage.setItem("accessToken", accessToken);
-    if (refreshToken) localStorage.setItem("refreshToken", refreshToken);
+    localStorage.removeItem("refreshToken");
   } catch (_) {}
 }
 
@@ -88,73 +80,14 @@ function attachInterceptors(client) {
     return config;
   });
 
-  let isRefreshing = false;
-  let refreshPromise = null;
-  const queuedRequests = [];
-
-  async function performTokenRefresh(baseUrlHint) {
-    if (isRefreshing) return refreshPromise;
-    isRefreshing = true;
-
-    const rt = getRefreshToken();
-    // IMPORTANT: refresh should hit the AUTH API group if available
-    const base = AUTH_BASE || baseUrlHint || client.defaults.baseURL || "/";
-    const url = String(base).replace(/\/$/, "") + "/auth/refresh";
-
-    refreshPromise = axios
-      .post(url, rt ? { refreshToken: rt } : undefined, { withCredentials: withCreds })
-      .then((res) => {
-        const newAccess = res?.data?.accessToken || res?.data?.token;
-        const newRefresh = res?.data?.refreshToken;
-        if (newAccess) setAuthTokens({ accessToken: newAccess, refreshToken: newRefresh });
-        return newAccess;
-      })
-      .finally(() => {
-        isRefreshing = false;
-      });
-
-    return refreshPromise;
-  }
-
   client.interceptors.response.use(
     (response) => response,
     async (error) => {
       const originalRequest = error?.config || {};
       const status = error?.response?.status;
-      const baseForRefresh = originalRequest.baseURL || client.defaults.baseURL;
 
-      if ((status === 401 || status === 403) && !originalRequest.__isRetryRequest) {
-        try {
-          const newToken = await performTokenRefresh(baseForRefresh);
-          if (!newToken) throw error;
-
-          return new Promise((resolve, reject) => {
-            queuedRequests.push({ resolve, reject, config: originalRequest });
-
-            if (!isRefreshing) {
-              performTokenRefresh(baseForRefresh)
-                .then(() => {
-                  const t = getAccessToken();
-                  while (queuedRequests.length) {
-                    const { resolve: res, reject: rej, config } = queuedRequests.shift();
-                    const cfg = { ...config, __isRetryRequest: true };
-                    cfg.headers = cfg.headers || {};
-                    if (t) cfg.headers.Authorization = `Bearer ${t}`;
-                    client.request(cfg).then(res).catch(rej);
-                  }
-                })
-                .catch((e) => {
-                  while (queuedRequests.length) {
-                    const { reject: rej } = queuedRequests.shift();
-                    rej(e);
-                  }
-                });
-            }
-          });
-        } catch (e) {
-          clearAuthTokens();
-          return Promise.reject(e);
-        }
+      if (status === 401 || status === 403) {
+        clearAuthTokens();
       }
 
       if (!error.response) {

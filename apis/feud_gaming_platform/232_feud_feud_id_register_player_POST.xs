@@ -24,10 +24,6 @@ query "feud/{feud_id}/register_player" verb=POST {
       error = "Feud not found"
     }
   
-    var $password_hash {
-      value = $input.password|sha256
-    }
-  
     db.add feud_player {
       data = {
         feud_id           : $input.feud_id
@@ -36,7 +32,8 @@ query "feud/{feud_id}/register_player" verb=POST {
         address           : $input.address
         phone             : $input.phone
         username          : $input.username
-        password_hash     : $password_hash
+        password          : $input.password
+        password_hash     : null
         referral_code     : $input.username
         referrer_code_used: $input.referral_code
         status            : "registered"

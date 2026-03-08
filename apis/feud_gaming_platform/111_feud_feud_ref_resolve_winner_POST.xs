@@ -13,6 +13,10 @@ query "feud/{feud_ref}/resolve_winner" verb=POST {
     function.run "feud/get_by_ref" {
       input = {ref: $input.feud_ref}
     } as $feud
+
+    function.run require_seller_auth {
+      input = {seller_user_id: $feud.user_id}
+    } as $seller_auth
   
     // 2) Resolve winner (writes winner + updates feud)
     function.run "feud/resolve_winner" {

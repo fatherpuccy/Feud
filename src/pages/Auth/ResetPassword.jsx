@@ -27,8 +27,7 @@ export default function ResetPassword() {
   const location = useLocation();
   const searchParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
   const rawToken = (searchParams.get("token") || "").trim();
-  const tokenMatch = rawToken.match(/[a-f0-9]{64}/i);
-  const token = tokenMatch ? tokenMatch[0] : "";
+  const token = rawToken;
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
