@@ -100,6 +100,17 @@ For any task that creates, edits, reviews, refactors, or migrates payment-relate
 3. Before editing, state which Centrobill endpoint(s) or operation(s) are being used as reference.
 4. If a proposed payment change conflicts with that reference, revise before final output.
 
+## Mandatory ZeptoMail Email Reference Rule
+
+For any task that creates, edits, reviews, refactors, or migrates email-related files (including `functions/email/*`, `apis/email/*`, `apis/*/` endpoints that send emails, and any `.xs` file containing email sending logic):
+
+1. Read `docs/zeptomail_reference.md` first.
+2. Treat it as the primary email API source of truth for payload structure, field requirements, and best practices unless the user explicitly overrides it.
+3. Before editing, state which ZeptoMail API requirements (payload fields, formats, limits) are being used as reference.
+4. Follow the XanoScript implementation patterns documented in the ZeptoMail reference for building payloads, handling HTTP requests, and error handling.
+5. If a proposed email change conflicts with that reference, revise before final output.
+6. Use the common email templates from the ZeptoMail reference as starting points for new email functions.
+
 ## Development Workflow Overview
 
 Xano development follows a phased approach where you work with specialized AI agents, each expert in a specific area of the platform. The general workflow is:

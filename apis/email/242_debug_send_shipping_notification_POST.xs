@@ -18,10 +18,6 @@ query debug_send_shipping_notification verb=POST {
       error_type = "notfound"
       error = "Feud order not found."
     }
-
-    function.run require_seller_auth {
-      input = {seller_user_id: $feud_order.seller_user_id}
-    } as $seller_auth
   
     // ✅ trim-safe required checks
     precondition (($feud_order.winner_email|trim|strlen) != 0) {
@@ -53,7 +49,7 @@ query debug_send_shipping_notification verb=POST {
     }
   
     var $recipient_name {
-      value = ($feud_order.confirmed_full_name|trim)|first_notnull($to_email)
+      value = ($feud_order.confirmed_full_name|trim)|first_notempty:$to_email
     }
   
     // ✅ Build bodies as vars (avoids the "~" parsing error)
