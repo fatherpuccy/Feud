@@ -1360,7 +1360,7 @@ function SearchResultCard({ item, now, copy }) {
         <div className="flex flex-col gap-3 pt-1">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="text-[2rem] font-semibold tracking-tight text-neutral-950 md:text-[2.2rem]">{formatMoney(item.buy, item.currency)}</div>
+              <div className="text-[1.5rem] font-semibold tracking-tight text-neutral-950 md:text-[1.75rem]">{formatMoney(item.buy, item.currency)}</div>
             </div>
             {item.verified && <ShieldCheck className="mt-1 h-6 w-6 text-orange-500" strokeWidth={1.8} />}
           </div>
