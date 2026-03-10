@@ -17,6 +17,7 @@ import {
   User,
   X,
 } from "lucide-react";
+import HeroText from "../components/HeroText";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Footer } from "../components/Footer";
 import { SearchBar } from "../components/SearchBar";
@@ -1620,48 +1621,64 @@ const MARKETPLACE_BANNER_TEXT = {
     primaryBody: "Feud is a platform where players compete in skill-based games to win items of their choice. Multiple items, fun and easy games await. Shop and have fun!",
     referralTitle: "Our Dynamic Referral System",
     referralBody: "Invite friends and earn retries. Every time someone registers with your referral code and buys their first attempt at a Feud, you earn one free retry. Share your code, earn retries, and keep playing!",
+    thirdTitle: "Skill Meets Reward",
+    thirdBody: "Every game on Feud is designed to test your skills. Prove yourself, beat the competition, and walk away with the prize. No luck involved — just pure skill.",
   },
   fr: {
     primaryTitle: "Découvrez un mélange d'excitation et d'innovation dans une seule marketplace",
     primaryBody: "Feud est une plateforme où les joueurs s'affrontent dans des jeux basés sur la compétence pour gagner les objets de leur choix. De nombreux articles et des jeux simples et amusants vous attendent.",
     referralTitle: "Notre système de parrainage dynamique",
     referralBody: "Invitez des amis et gagnez des nouvelles tentatives. Chaque fois qu'une personne s'inscrit avec votre code de parrainage et achète sa première tentative sur un Feud, vous gagnez une tentative gratuite.",
+    thirdTitle: "La compétence rencontre la récompense",
+    thirdBody: "Chaque jeu sur Feud est conçu pour tester vos compétences. Prouvez votre valeur, battez la concurrence et repartez avec le prix. Pas de chance — juste du talent pur.",
   },
   es: {
     primaryTitle: "Descubre una mezcla de emoción e innovación en un solo marketplace",
     primaryBody: "Feud es una plataforma donde los jugadores compiten en juegos basados en habilidad para ganar los artículos que elijan. Te esperan múltiples artículos y juegos fáciles y divertidos.",
     referralTitle: "Nuestro sistema dinámico de referidos",
     referralBody: "Invita a tus amigos y gana reintentos. Cada vez que alguien se registra con tu código de referido y compra su primer intento en un Feud, ganas un reintento gratis.",
+    thirdTitle: "La habilidad encuentra su recompensa",
+    thirdBody: "Cada juego en Feud está diseñado para poner a prueba tus habilidades. Demuestra tu valía, vence a la competencia y llévate el premio. Sin suerte — solo habilidad pura.",
   },
   pt: {
     primaryTitle: "Descubra uma mistura de emoção e inovação em um só marketplace",
     primaryBody: "Feud é uma plataforma onde jogadores competem em jogos baseados em habilidade para ganhar os itens que escolherem. Vários itens e jogos fáceis e divertidos esperam por você.",
     referralTitle: "Nosso sistema dinâmico de indicação",
     referralBody: "Convide amigos e ganhe novas tentativas. Toda vez que alguém se cadastra com o seu código de indicação e compra a primeira tentativa em um Feud, você ganha uma tentativa grátis.",
+    thirdTitle: "Habilidade encontra recompensa",
+    thirdBody: "Cada jogo no Feud é projetado para testar suas habilidades. Prove seu valor, vença a concorrência e saia com o prêmio. Sem sorte — apenas habilidade pura.",
   },
   de: {
     primaryTitle: "Entdecke Spannung und Innovation in einem einzigen Marktplatz",
     primaryBody: "Feud ist eine Plattform, auf der Spieler in geschicklichkeitsbasierten Spielen antreten, um Gegenstände ihrer Wahl zu gewinnen. Viele Artikel sowie einfache und unterhaltsame Spiele warten auf dich.",
     referralTitle: "Unser dynamisches Empfehlungssystem",
     referralBody: "Lade Freunde ein und verdiene neue Versuche. Jedes Mal, wenn sich jemand mit deinem Empfehlungscode registriert und seinen ersten Versuch in einem Feud kauft, erhältst du einen kostenlosen weiteren Versuch.",
+    thirdTitle: "Können trifft Belohnung",
+    thirdBody: "Jedes Spiel auf Feud ist darauf ausgelegt, deine Fähigkeiten zu testen. Beweise dich, schlage die Konkurrenz und gewinne den Preis. Kein Glück — nur reines Können.",
   },
   it: {
     primaryTitle: "Scopri un mix di emozione e innovazione in un unico marketplace",
     primaryBody: "Feud è una piattaforma in cui i giocatori competono in giochi basati sull'abilità per vincere gli articoli che desiderano. Ti aspettano tanti articoli e giochi semplici e divertenti.",
     referralTitle: "Il nostro sistema referral dinamico",
     referralBody: "Invita i tuoi amici e ottieni nuovi tentativi. Ogni volta che qualcuno si registra con il tuo codice referral e acquista il suo primo tentativo in un Feud, guadagni un tentativo gratuito.",
+    thirdTitle: "L'abilità incontra la ricompensa",
+    thirdBody: "Ogni gioco su Feud è progettato per mettere alla prova le tue abilità. Dimostra il tuo valore, batti la concorrenza e porta a casa il premio. Nessuna fortuna — solo pura abilità.",
   },
   zh: {
     primaryTitle: "在一个市场中发现激情与创新的结合",
     primaryBody: "Feud 是一个让玩家通过技巧型游戏竞争并赢取心仪物品的平台。多种商品和轻松有趣的游戏等你来体验。",
     referralTitle: "我们的动态邀请系统",
     referralBody: "邀请好友并获得额外重试机会。每当有人使用你的邀请码注册并购买第一次 Feud 尝试时，你都会获得一次免费重试。",
+    thirdTitle: "技能与奖励的碰撞",
+    thirdBody: "Feud 上的每一款游戏都旨在测试你的技能。证明自己，击败对手，赢取奖品。不靠运气——只凭实力。",
   },
   ja: {
     primaryTitle: "ひとつのマーケットプレイスで興奮と革新を体験しよう",
     primaryBody: "Feud は、プレイヤーがスキルベースのゲームで競い合い、欲しいアイテムを勝ち取れるプラットフォームです。さまざまな商品と、簡単で楽しいゲームが待っています。",
     referralTitle: "ダイナミックな紹介システム",
     referralBody: "友だちを招待して再挑戦を獲得しましょう。あなたの紹介コードで誰かが登録し、Feud で最初の挑戦を購入すると、無料の再挑戦を 1 回獲得できます。",
+    thirdTitle: "スキルが報酬と出会う",
+    thirdBody: "Feud のすべてのゲームはあなたのスキルを試すために設計されています。自分を証明し、競争に勝ち、賞品を手に入れましょう。運ではなく、純粋なスキルだけ。",
   },
 };
 
@@ -1831,7 +1848,7 @@ export default function FeudMarketplace() {
   }, [heroBannerCount]);
   useEffect(() => {
     const id = setInterval(() => {
-      setHeroBannerIndex((i) => (i + 1) % 2);
+      setHeroBannerIndex((i) => (i + 1) % 3);
     }, 10000);
     return () => clearInterval(id);
   }, []);
@@ -2435,12 +2452,12 @@ export default function FeudMarketplace() {
       `}</style>
       <header className="sticky top-0 z-50 w-full bg-white/80 backdrop-blur-md border-b border-neutral-100">
         <div
-          className="relative grid h-16 w-full grid-cols-[auto,1fr] items-center gap-3 px-4 sm:px-6 lg:px-8 md:grid-cols-[auto,1fr,auto] md:gap-4 max-w-[1440px] mx-auto"
+          className="relative grid h-20 w-full grid-cols-[auto,1fr] items-center gap-3 px-3 sm:h-24 sm:px-6 lg:h-[6.48rem] lg:px-8 md:grid-cols-[auto,1fr,auto] md:gap-4 max-w-[1440px] mx-auto"
           ref={mobileHeaderLayoutRef}
         >
           <div className="flex items-center gap-4" ref={mobileLogoRef}>
             <Link to="/marketplace" onClick={handleMarketplaceLogoClick}>
-              <img src="/feud-logo.png" alt="FEUD" className="h-16 w-auto opacity-90 transition-opacity hover:opacity-100" />
+              <img src="/feud-logo.png" alt="FEUD" className="h-20 w-auto opacity-90 transition-opacity hover:opacity-100 sm:h-24 lg:h-[6.48rem]" />
             </Link>
           </div>
           <div className="hidden justify-center md:flex">
@@ -2792,6 +2809,28 @@ export default function FeudMarketplace() {
               <AnimatePresence mode="sync" initial={false}>
                 {heroBannerIndex === 0 ? (
                   <motion.section
+                    key="banner-dark"
+                    initial={{ x: '100%' }}
+                    animate={{ x: 0 }}
+                    exit={{ x: '-100%' }}
+                    transition={{ duration: 0.6, ease: 'easeInOut' }}
+                    className="absolute inset-0 overflow-hidden bg-[#d8dff4]"
+                  >
+                    <div
+                      className="absolute inset-0"
+                      style={{
+                        backgroundImage:
+                          "radial-gradient(circle at 50% 108%, rgba(255, 106, 0, 0.92), rgba(255, 153, 0, 0.72) 18%, rgba(247, 179, 92, 0.34) 34%, rgba(244, 187, 133, 0.14) 48%, transparent 64%), linear-gradient(180deg, #d6e0f7 0%, #dcc4e4 52%, #eab3c7 100%)",
+                        backgroundSize: "100% 100%, 100% 100%",
+                        backgroundPosition: "center, center",
+                      }}
+                    />
+                    <div className="relative z-10 w-full h-full flex items-center justify-center">
+                      <HeroText text="Welcome to Feud" />
+                    </div>
+                  </motion.section>
+                ) : heroBannerIndex === 1 ? (
+                  <motion.section
                     key="banner-image"
                     initial={{ x: '100%' }}
                     animate={{ x: 0 }}
@@ -2843,6 +2882,40 @@ export default function FeudMarketplace() {
                   </motion.section>
                 )}
               </AnimatePresence>
+
+              {/* Banner Details Navigation Controls */}
+              <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full bg-black/10 px-2.5 py-1.5 backdrop-blur-sm sm:bottom-5 sm:gap-4 sm:px-3 sm:py-2">
+                <button 
+                  onClick={() => setHeroBannerIndex((prev) => prev === 0 ? 2 : prev - 1)}
+                  className="rounded-full border border-white/10 bg-black/10 p-1 text-white opacity-80 transition-all hover:bg-black/30 hover:opacity-100 group md:p-1.5"
+                  aria-label="Previous banner"
+                >
+                  <ChevronLeft className="w-4 h-4 md:w-5 md:h-5 group-hover:-translate-x-0.5 transition-transform" />
+                </button>
+                
+                <div className="flex gap-2 sm:gap-2.5">
+                  {[0, 1, 2].map((idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setHeroBannerIndex(idx)}
+                      aria-label={`Go to banner ${idx + 1}`}
+                      className={`h-2 rounded-full transition-all duration-300 ${
+                        heroBannerIndex === idx 
+                          ? "w-6 bg-white/90 shadow-[0_0_8px_rgba(255,255,255,0.7)] sm:w-8" 
+                          : "w-2 bg-white/40 hover:bg-white/70"
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                <button 
+                  onClick={() => setHeroBannerIndex((prev) => (prev + 1) % 3)}
+                  className="rounded-full border border-white/10 bg-black/10 p-1 text-white opacity-80 transition-all hover:bg-black/30 hover:opacity-100 group md:p-1.5"
+                  aria-label="Next banner"
+                >
+                  <ChevronRight className="w-4 h-4 md:w-5 md:h-5 group-hover:translate-x-0.5 transition-transform" />
+                </button>
+              </div>
             </div>
 
 
