@@ -896,7 +896,7 @@ const DEFAULT_FILTERS = {
   max_players: "",
   country: "",
   condition: "",
-  status: "",
+  status: "active",
 };
 
 const MARKETPLACE_CHROME_TEXT = {
@@ -1708,7 +1708,7 @@ export default function FeudMarketplace() {
       max_players: _p.get("max_players") || "",
       country: _p.get("country") || "",
       condition: _p.get("condition") || "",
-      status: normalizeStatusFilterValue(_p.get("status")),
+      status: normalizeStatusFilterValue(_p.get("status")) || "active",
     };
   });
   const [debouncedFilters, setDebouncedFilters] = useState(() => {
@@ -1722,7 +1722,7 @@ export default function FeudMarketplace() {
       max_players: _p.get("max_players") || "",
       country: _p.get("country") || "",
       condition: _p.get("condition") || "",
-      status: normalizeStatusFilterValue(_p.get("status")),
+      status: normalizeStatusFilterValue(_p.get("status")) || "active",
     };
   });
   const [sort, setSort] = useState(() => {
