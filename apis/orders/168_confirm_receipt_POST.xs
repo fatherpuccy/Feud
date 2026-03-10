@@ -49,7 +49,7 @@ query "confirm-receipt" verb=POST {
       error = "Order is currently in dispute."
     }
   
-    // 4) Capture IP (optional) — XS-safe fallback (no $request in this runtime)
+    // 4) Capture IP optional fallback with no request object in this runtime
     var $ip_clean {
       value = null
     }

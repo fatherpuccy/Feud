@@ -62,7 +62,7 @@ query "feud/{feud_id}/player/login" verb=POST {
         }
       
         conditional {
-          if (`$valid == false && ($player.password_hash|first_notnull:"")|trim != ""`) {
+          if ($valid == false && (($player.password_hash|first_notnull:"")|trim) != "") {
             var $legacy_valid {
               value = $player.password_hash == ($input.password|sha256)
             }
