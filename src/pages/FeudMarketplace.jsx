@@ -172,6 +172,23 @@ const HERO_PRODUCT_SHOWCASE = [
     delay: 0,
   },
 ];
+const MARKETPLACE_SECOND_BANNER_ITEMS = [
+  {
+    src: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
+    alt: "Phone product photo",
+    label: "Phone",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1552346154-21d32810aba3?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
+    alt: "Sneakers product photo",
+    label: "Sneakers",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1546435770-a3e426bf472b?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
+    alt: "Headphones product photo",
+    label: "Headphones",
+  },
+];
 const SORTS = [
   ["ending_soon", "sortEndingSoon"],
   ["most_players", "sortMostPlayers"],
@@ -2864,22 +2881,51 @@ export default function FeudMarketplace() {
                     animate={{ x: 0 }}
                     exit={{ x: '-100%' }}
                     transition={{ duration: 0.6, ease: 'easeInOut' }}
-                    className="absolute inset-0 flex flex-col items-center justify-center text-center bg-[url('https://raw.githubusercontent.com/prebuiltui/prebuiltui/main/assets/banners/image-2.png')] bg-cover bg-center bg-no-repeat"
+                    className="absolute inset-0 overflow-hidden bg-[url('https://raw.githubusercontent.com/prebuiltui/prebuiltui/main/assets/banners/image-2.png')] bg-cover bg-center bg-no-repeat"
                   >
-                    <TextType
-                      as="h1"
-                      text={bannerCopy.primaryTitle}
-                      typingSpeed={38}
-                      deletingSpeed={26}
-                      initialDelay={120}
-                      loop={false}
-                      showCursor={false}
-                      className="text-2xl md:text-3xl font-medium text-white max-w-2xl"
-                    />
-                    <div className="h-[3px] w-32 my-1 bg-gradient-to-l from-transparent to-white"></div>
-                    <p className="text-sm md:text-base text-white max-w-xl">
-                      {bannerCopy.primaryBody}
-                    </p>
+                    <div className="absolute inset-0 bg-black/40" />
+                    <div className="relative z-10 flex h-full w-full flex-col justify-center px-6 md:flex-row md:items-center md:justify-between md:px-16 lg:px-24">
+                      
+                      {/* Left Side: Original Text & Effects */}
+                      <div className="flex flex-col items-start text-left md:max-w-xl">
+                        <TextType
+                          as="h1"
+                          text={bannerCopy.primaryTitle}
+                          typingSpeed={38}
+                          deletingSpeed={26}
+                          initialDelay={120}
+                          loop={false}
+                          showCursor={false}
+                          className="text-2xl md:text-3xl font-medium text-white max-w-2xl"
+                        />
+                        <div className="h-[3px] w-32 my-1 bg-gradient-to-r from-white to-transparent"></div>
+                        <p className="text-sm md:text-base text-white max-w-xl">
+                          {bannerCopy.primaryBody}
+                        </p>
+                      </div>
+
+                      {/* Right Side: Well Organized Pictures */}
+                      <div className="mt-8 flex flex-row items-center justify-center gap-4 md:mt-0 pb-4 md:pb-0">
+                        {MARKETPLACE_SECOND_BANNER_ITEMS.map((item, index) => (
+                          <motion.div
+                            key={item.label}
+                            initial={{ opacity: 0, y: 15 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.5, delay: 0.2 + index * 0.1, ease: 'easeOut' }}
+                            className="relative overflow-hidden rounded-2xl border border-white/10 shadow-xl w-[100px] h-[140px] sm:w-[130px] sm:h-[180px] md:w-[160px] md:h-[220px]"
+                          >
+                            <img
+                              src={item.src}
+                              alt=""
+                              className="h-full w-full object-cover"
+                            />
+                            {/* Empty overlay to retain a slight premium darkened aesthetic, no text */}
+                            <div className="absolute inset-0 bg-black/10"></div>
+                          </motion.div>
+                        ))}
+                      </div>
+
+                    </div>
                   </motion.section>
                 ) : (
                   <motion.section
@@ -2912,7 +2958,7 @@ export default function FeudMarketplace() {
               </AnimatePresence>
 
               {/* Banner Details Navigation Controls */}
-              <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full bg-black/10 px-2.5 py-1.5 backdrop-blur-sm sm:bottom-5 sm:gap-4 sm:px-3 sm:py-2">
+              <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 sm:bottom-5 sm:gap-4">
                 <button 
                   onClick={() => setHeroBannerIndex((prev) => prev === 0 ? 2 : prev - 1)}
                   className="rounded-full border border-white/10 bg-black/10 p-1 text-white opacity-80 transition-all hover:bg-black/30 hover:opacity-100 group md:p-1.5"
