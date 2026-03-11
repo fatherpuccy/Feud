@@ -2854,24 +2854,45 @@ export default function FeudMarketplace() {
               <AnimatePresence mode="sync" initial={false}>
                 {heroBannerIndex === 0 ? (
                   <motion.section
-                    key="banner-dark"
+                    key="banner-welcome"
                     initial={{ x: '100%' }}
                     animate={{ x: 0 }}
                     exit={{ x: '-100%' }}
                     transition={{ duration: 0.6, ease: 'easeInOut' }}
-                    className="absolute inset-0 overflow-hidden bg-[#d8dff4]"
+                    className="absolute inset-0 overflow-hidden"
+                    style={{ backgroundColor: '#ffefe8' }} // Pale orange/salmon background
                   >
-                    <div
-                      className="absolute inset-0"
-                      style={{
-                        backgroundImage:
-                          "radial-gradient(circle at 50% 108%, rgba(255, 106, 0, 0.92), rgba(255, 153, 0, 0.72) 18%, rgba(247, 179, 92, 0.34) 34%, rgba(244, 187, 133, 0.14) 48%, transparent 64%), linear-gradient(180deg, #d6e0f7 0%, #dcc4e4 52%, #eab3c7 100%)",
-                        backgroundSize: "100% 100%, 100% 100%",
-                        backgroundPosition: "center, center",
-                      }}
-                    />
-                    <div className="relative z-10 w-full h-full flex items-center justify-center">
-                      <HeroText text="Welcome to Feud" />
+                    {/* Background image container */}
+                    <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
+                      {/* Image tag right-aligned with an internal CSS mask for a completely flawless, seamless fade */}
+                      <img 
+                        src="/images/hero-products/pexels-kevin-malik-8762737.jpg" 
+                        alt="Shop Compete Win" 
+                        className="absolute right-0 top-0 h-full w-full sm:w-[90%] md:w-[80%] lg:w-[65%] object-cover object-[center_35%]"
+                        style={{
+                          WebkitMaskImage: 'linear-gradient(to right, transparent 0%, transparent 5%, rgba(0,0,0,1) 45%)',
+                          maskImage: 'linear-gradient(to right, transparent 0%, transparent 5%, rgba(0,0,0,1) 45%)'
+                        }}
+                      />
+                    </div>
+                    
+                    {/* Overlay to ensure readability on mobile and set the layout for the text */}
+                    <div className="relative z-10 w-full h-full flex items-center px-6 md:px-16 lg:px-24">
+                      <div className="w-full sm:w-[80%] md:w-[65%] lg:w-[50%] h-full flex flex-col justify-center items-start">
+                        <div className="flex flex-col items-start text-left md:max-w-xl">
+                          <TextType
+                            as="h1"
+                            text="Shop, Compete, Win"
+                            typingSpeed={38}
+                            deletingSpeed={26}
+                            initialDelay={120}
+                            loop={false}
+                            showCursor={false}
+                            className="text-2xl md:text-3xl font-medium text-gray-900 max-w-2xl"
+                          />
+                          <div className="h-[3px] w-32 my-1 bg-gradient-to-r from-orange-500 to-transparent"></div>
+                        </div>
+                      </div>
                     </div>
                   </motion.section>
                 ) : heroBannerIndex === 1 ? (
