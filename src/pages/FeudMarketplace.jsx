@@ -22,7 +22,6 @@ import HeroText from "../components/HeroText";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Footer } from "../components/Footer";
 import { SearchBar } from "../components/SearchBar";
-import LiquidGradientBg from "../components/LiquidGradientBg";
 import TextType from "../components/TextType";
 import Login from "./Auth/Login";
 import Signup from "./Auth/Signup";
@@ -2937,7 +2936,7 @@ export default function FeudMarketplace() {
                     className="absolute inset-0 overflow-hidden"
                   >
                     <div className="absolute inset-0">
-                      <LiquidGradientBg />
+                      <div className="absolute inset-0 bg-red-950" />
                       <div className="absolute inset-0 bg-black/30" />
                     </div>
                     
