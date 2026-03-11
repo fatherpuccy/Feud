@@ -2906,24 +2906,50 @@ export default function FeudMarketplace() {
                     animate={{ x: 0 }}
                     exit={{ x: '-100%' }}
                     transition={{ duration: 0.6, ease: 'easeInOut' }}
-                    className="absolute inset-0 flex flex-col items-center justify-center text-center overflow-hidden"
+                    className="absolute inset-0 overflow-hidden"
                   >
-                    <LiquidGradientBg />
-                    <div className="relative z-10 flex flex-col items-center">
-                      <TextType
-                        as="h1"
-                        text={bannerCopy.referralTitle}
-                        typingSpeed={38}
-                        deletingSpeed={26}
-                        initialDelay={120}
-                        loop={false}
-                        showCursor={false}
-                        className="text-2xl md:text-3xl font-medium text-white max-w-2xl"
-                      />
-                      <div className="h-[3px] w-32 my-1 bg-gradient-to-l from-transparent to-white"></div>
-                      <p className="text-sm md:text-base text-white max-w-xl">
-                        {bannerCopy.referralBody}
-                      </p>
+                    <div className="absolute inset-0">
+                      <LiquidGradientBg />
+                      <div className="absolute inset-0 bg-black/30" />
+                    </div>
+                    
+                    <div className="relative z-10 flex h-full w-full flex-col justify-center px-6 md:flex-row md:items-center md:justify-between md:px-16 lg:px-24">
+                      
+                      {/* Left Side: Original Text & Effects */}
+                      <div className="flex flex-col items-start text-left md:max-w-xl">
+                        <TextType
+                          as="h1"
+                          text={bannerCopy.referralTitle}
+                          typingSpeed={38}
+                          deletingSpeed={26}
+                          initialDelay={120}
+                          loop={false}
+                          showCursor={false}
+                          className="text-2xl md:text-3xl font-medium text-white max-w-2xl"
+                        />
+                        <div className="h-[3px] w-32 my-1 bg-gradient-to-r from-white to-transparent"></div>
+                        <p className="text-sm md:text-base text-white max-w-xl">
+                          {bannerCopy.referralBody}
+                        </p>
+                      </div>
+
+                      {/* Right Side: Shared Referral Illustration */}
+                      <div className="mt-8 flex md:mt-0 pb-4 md:pb-0 items-center justify-center">
+                        <motion.div
+                          initial={{ opacity: 0, y: 15 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.5, delay: 0.2, ease: 'easeOut' }}
+                          className="relative overflow-hidden rounded-2xl border border-white/10 shadow-xl w-[260px] h-[160px] sm:w-[320px] sm:h-[200px] md:w-[380px] md:h-[240px] lg:w-[440px] lg:h-[280px]"
+                        >
+                          <img
+                            src="https://images.pexels.com/photos/5632402/pexels-photo-5632402.jpeg?auto=compress&cs=tinysrgb&w=1200"
+                            alt=""
+                            className="h-full w-full object-cover"
+                          />
+                          <div className="absolute inset-0 bg-black/10"></div>
+                        </motion.div>
+                      </div>
+
                     </div>
                   </motion.section>
                 )}
