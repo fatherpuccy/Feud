@@ -8,6 +8,7 @@ import {
   Clock3,
   Flame,
   Globe2,
+  MapPin,
   Heart,
   Search,
   ShieldCheck,
@@ -1788,6 +1789,7 @@ export default function FeudMarketplace() {
   const mobileMenuButtonRef = useRef(null);
   const [now, setNow] = useState(Date.now());
   const [activity, setActivity] = useState("");
+  const [visitorCountry, setVisitorCountry] = useState(null);
   const bestRef = useRef({});
   const resultsRef = useRef(null);
   const copy = useMemo(() => MARKETPLACE_TEXT[language] || MARKETPLACE_TEXT.en, [language]);
@@ -1825,6 +1827,25 @@ export default function FeudMarketplace() {
   const activeHeroBanner = HERO_BANNERS[heroSlideIndex] || HERO_BANNERS[0];
   // eslint-disable-next-line
   const isBlankHeroSlide = Boolean(activeHeroBanner?.blank);
+  
+  // Fetch visitor's country based on IP geolocation
+  useEffect(() => {
+    const fetchVisitorCountry = async () => {
+      try {
+        const response = await fetch("https://ipapi.co/json/");
+        const data = await response.json();
+        if (data.country_name) {
+          setVisitorCountry(data.country_name);
+        }
+      } catch (err) {
+        console.warn("Failed to fetch visitor country:", err);
+        // Fallback to default if geolocation fails
+        setVisitorCountry("Your Region");
+      }
+    };
+    fetchVisitorCountry();
+  }, []);
+  
   useEffect(() => {
     const id = setInterval(() => {
       if (!filterDropdownOpenRef.current) setNow(Date.now());
@@ -2469,13 +2490,20 @@ export default function FeudMarketplace() {
       `}</style>
       <header className="sticky top-0 z-50 w-full bg-white/80 backdrop-blur-md border-b border-neutral-100">
         <div
-          className="relative grid h-20 w-full grid-cols-[auto,1fr] items-center gap-3 px-3 sm:h-24 sm:px-6 lg:h-[6.48rem] lg:px-8 md:grid-cols-[auto,1fr,auto] md:gap-4 max-w-[1440px] mx-auto"
+          className="relative grid h-[4.5rem] w-full grid-cols-[auto,1fr] items-center gap-3 px-3 sm:h-[5.4rem] sm:px-6 lg:h-[5.832rem] lg:px-8 md:grid-cols-[auto,1fr,auto] md:gap-4 max-w-[1440px] mx-auto"
           ref={mobileHeaderLayoutRef}
         >
           <div className="flex items-center gap-4" ref={mobileLogoRef}>
             <Link to="/marketplace" onClick={handleMarketplaceLogoClick}>
-              <img src="/feud-logo.png" alt="FEUD" className="h-20 w-auto opacity-90 transition-opacity hover:opacity-100 sm:h-24 lg:h-[6.48rem]" />
+              <img src="/feud-logo.png" alt="FEUD" className="h-[4.5rem] w-auto opacity-90 transition-opacity hover:opacity-100 sm:h-[5.4rem] lg:h-[5.832rem]" />
             </Link>
+            <div className="hidden sm:flex flex-col items-start">
+              <div className="flex items-center gap-1">
+                <MapPin className="w-4 h-4 text-neutral-500" />
+                <span className="text-xs text-neutral-600">Deliver to</span>
+              </div>
+              <span className="text-sm font-medium text-neutral-900">{visitorCountry || "Loading..."}</span>
+            </div>
           </div>
           <div className="hidden justify-center md:flex">
             <div className="flex w-full max-w-[720px] items-center gap-3">
