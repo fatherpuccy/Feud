@@ -7,7 +7,6 @@ export default function HeroText({
   className = "",
 }) {
   const [count, setCount] = useState(0);
-  const characters = text.split("");
 
   // Periodically re-trigger the animation so it stays alive
   useEffect(() => {
