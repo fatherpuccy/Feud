@@ -2853,45 +2853,50 @@ export default function FeudMarketplace() {
               <AnimatePresence mode="sync" initial={false}>
                 {heroBannerIndex === 0 ? (
                   <motion.section
-                    key="banner-welcome"
+                    key="banner-liquid"
                     initial={{ x: '100%' }}
                     animate={{ x: 0 }}
                     exit={{ x: '-100%' }}
                     transition={{ duration: 0.6, ease: 'easeInOut' }}
                     className="absolute inset-0 overflow-hidden"
-                    style={{ backgroundColor: '#ffefe8' }} // Pale orange/salmon background
                   >
-                    {/* Background image container */}
-                    <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden flex justify-end">
-                      {/* Image tag right-aligned with an internal CSS mask for a completely flawless, seamless fade.
-                          Responsive width and object placement ensures it doesn't overlap text on mobile/tablets. */}
-                      <img 
-                        src="/images/hero-products/pexels-kevin-malik-8762737.jpg" 
-                        alt="Shop Compete Win" 
-                        className="h-full w-[130%] max-w-none sm:w-full md:w-[80%] lg:w-[65%] object-cover object-[80%_center] sm:object-[center_35%]"
-                        style={{
-                          WebkitMaskImage: 'linear-gradient(to right, transparent 0%, transparent 20%, rgba(0,0,0,1) 50%)',
-                          maskImage: 'linear-gradient(to right, transparent 0%, transparent 20%, rgba(0,0,0,1) 50%)'
-                        }}
-                      />
+                    <div className="absolute inset-0">
+                      <div className="absolute inset-0 bg-red-950" />
+                      <div className="absolute inset-0 bg-black/30" />
                     </div>
                     
-                    {/* Overlay to ensure readability on mobile and set the layout for the text */}
-                    <div className="relative z-10 w-full h-full flex items-center px-5 sm:px-8 md:px-16 lg:px-24">
-                      <div className="w-full sm:w-[90%] md:w-[70%] lg:w-[50%] h-full flex flex-col justify-center items-start">
-                        <div className="flex flex-col items-start text-left md:max-w-xl">
-                          <TextType
-                            as="h1"
-                            text="Shop, Compete, Win"
-                            typingSpeed={38}
-                            deletingSpeed={26}
-                            initialDelay={120}
-                            loop={false}
-                            showCursor={false}
-                            className="text-[28px] sm:text-3xl md:text-4xl font-medium text-gray-900 max-w-2xl leading-tight"
+                    <div className="relative z-10 flex h-full w-full flex-col justify-center px-6 md:flex-row md:items-center md:justify-between md:px-16 lg:px-24">
+                      <div className="flex flex-col items-start text-left md:max-w-xl">
+                        <TextType
+                          as="h1"
+                          text="Shop, Compete, Win"
+                          typingSpeed={38}
+                          deletingSpeed={26}
+                          initialDelay={120}
+                          loop={false}
+                          showCursor={false}
+                          className="text-2xl md:text-3xl font-medium text-white max-w-2xl"
+                        />
+                        <div className="h-[3px] w-32 my-1 bg-gradient-to-r from-white to-transparent"></div>
+                        <p className="max-w-xl text-sm md:text-base text-white/90 leading-relaxed">
+                          New Feuds are created every week. Browse through the vast diversity of winnable items. Train yourself at the game upon registration to a Feud. Check the leaderboard frequently. <span className="font-bold text-orange-400">Beat the champion, be the champion !</span>
+                        </p>
+                      </div>
+
+                      <div className="mt-8 flex md:mt-0 pb-4 md:pb-0 items-center justify-center">
+                        <motion.div
+                          initial={{ opacity: 0, y: 15 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.5, delay: 0.2, ease: 'easeOut' }}
+                          className="relative overflow-hidden rounded-2xl border border-white/10 shadow-xl w-[260px] h-[160px] sm:w-[320px] sm:h-[200px] md:w-[380px] md:h-[240px] lg:w-[440px] lg:h-[280px]"
+                        >
+                          <img
+                            src="https://images.pexels.com/photos/5632402/pexels-photo-5632402.jpeg?auto=compress&cs=tinysrgb&w=1200"
+                            alt=""
+                            className="h-full w-full object-cover"
                           />
-                          <div className="h-[3px] w-24 sm:w-32 my-2 bg-gradient-to-r from-orange-500 to-transparent"></div>
-                        </div>
+                          <div className="absolute inset-0 bg-black/10"></div>
+                        </motion.div>
                       </div>
                     </div>
                   </motion.section>
@@ -2950,55 +2955,45 @@ export default function FeudMarketplace() {
                   </motion.section>
                 ) : (
                   <motion.section
-                    key="banner-liquid"
+                    key="banner-welcome"
                     initial={{ x: '100%' }}
                     animate={{ x: 0 }}
                     exit={{ x: '-100%' }}
                     transition={{ duration: 0.6, ease: 'easeInOut' }}
                     className="absolute inset-0 overflow-hidden"
+                    style={{ backgroundColor: '#ffefe8' }}
                   >
-                    <div className="absolute inset-0">
-                      <div className="absolute inset-0 bg-red-950" />
-                      <div className="absolute inset-0 bg-black/30" />
+                    <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden flex justify-end">
+                      <img 
+                        src="/images/hero-products/pexels-kevin-malik-8762737.jpg" 
+                        alt="Referral banner" 
+                        className="h-full w-[130%] max-w-none sm:w-full md:w-[80%] lg:w-[65%] object-cover object-[80%_center] sm:object-[center_35%]"
+                        style={{
+                          WebkitMaskImage: 'linear-gradient(to right, transparent 0%, transparent 20%, rgba(0,0,0,1) 50%)',
+                          maskImage: 'linear-gradient(to right, transparent 0%, transparent 20%, rgba(0,0,0,1) 50%)'
+                        }}
+                      />
                     </div>
                     
-                    <div className="relative z-10 flex h-full w-full flex-col justify-center px-6 md:flex-row md:items-center md:justify-between md:px-16 lg:px-24">
-                      
-                      {/* Left Side: Original Text & Effects */}
-                      <div className="flex flex-col items-start text-left md:max-w-xl">
-                        <TextType
-                          as="h1"
-                          text={bannerCopy.referralTitle}
-                          typingSpeed={38}
-                          deletingSpeed={26}
-                          initialDelay={120}
-                          loop={false}
-                          showCursor={false}
-                          className="text-2xl md:text-3xl font-medium text-white max-w-2xl"
-                        />
-                        <div className="h-[3px] w-32 my-1 bg-gradient-to-r from-white to-transparent"></div>
-                        <p className="text-sm md:text-base text-white max-w-xl">
-                          {bannerCopy.referralBody}
-                        </p>
-                      </div>
-
-                      {/* Right Side: Shared Referral Illustration */}
-                      <div className="mt-8 flex md:mt-0 pb-4 md:pb-0 items-center justify-center">
-                        <motion.div
-                          initial={{ opacity: 0, y: 15 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.5, delay: 0.2, ease: 'easeOut' }}
-                          className="relative overflow-hidden rounded-2xl border border-white/10 shadow-xl w-[260px] h-[160px] sm:w-[320px] sm:h-[200px] md:w-[380px] md:h-[240px] lg:w-[440px] lg:h-[280px]"
-                        >
-                          <img
-                            src="https://images.pexels.com/photos/5632402/pexels-photo-5632402.jpeg?auto=compress&cs=tinysrgb&w=1200"
-                            alt=""
-                            className="h-full w-full object-cover"
+                    <div className="relative z-10 w-full h-full flex items-center px-5 sm:px-8 md:px-16 lg:px-24">
+                      <div className="w-full sm:w-[90%] md:w-[70%] lg:w-[50%] h-full flex flex-col justify-center items-start">
+                        <div className="flex flex-col items-start text-left md:max-w-xl">
+                          <TextType
+                            as="h1"
+                            text={bannerCopy.referralTitle}
+                            typingSpeed={38}
+                            deletingSpeed={26}
+                            initialDelay={120}
+                            loop={false}
+                            showCursor={false}
+                            className="text-[28px] sm:text-3xl md:text-4xl font-medium text-gray-900 max-w-2xl leading-tight"
                           />
-                          <div className="absolute inset-0 bg-black/10"></div>
-                        </motion.div>
+                          <div className="h-[3px] w-24 sm:w-32 my-2 bg-gradient-to-r from-orange-500 to-transparent"></div>
+                          <p className="max-w-xl text-sm md:text-base text-gray-700">
+                            {bannerCopy.referralBody}
+                          </p>
+                        </div>
                       </div>
-
                     </div>
                   </motion.section>
                 )}

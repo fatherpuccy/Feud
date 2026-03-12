@@ -124,6 +124,54 @@ export async function feudGamingPlatformFeudFeudIdPlayerPlayerIdUseRetryPOST(opt
   }
 }
 
+export async function feudGamingPlatformFeudFeudIdPlayerPlayerIdCommentsPOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/feud/{feud_id}/player/{player_id}/comments";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function feudGamingPlatformFeudFeudIdCommentsCommentIdReplyPOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/feud/{feud_id}/comments/{comment_id}/reply";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function feudGamingPlatformFeudFeudRefCommentsGET(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/feud/{feud_ref}/comments";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function feudGamingPlatformHostCommentNotificationsGET(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/host/comment_notifications";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
 export async function feudGamingPlatformFeudFeudIdLeaderboardGET(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
   let url = "/feud/{feud_id}/leaderboard";
@@ -488,19 +536,23 @@ export async function feudGamingPlatformWinnerPOST(options = {}) {
 const feudGamingPlatformService = {
   feudGamingPlatformFeudFeudIdAttemptPOST,
   feudGamingPlatformFeudFeudIdCancelPOST,
+  feudGamingPlatformFeudFeudIdCommentsCommentIdReplyPOST,
   feudGamingPlatformFeudFeudIdConfirmReceiptPOST,
   feudGamingPlatformFeudFeudIdDisputePOST,
   feudGamingPlatformFeudFeudIdJoinPOST,
   feudGamingPlatformFeudFeudIdLeaderboardGET,
+  feudGamingPlatformFeudFeudIdPlayerPlayerIdCommentsPOST,
   feudGamingPlatformFeudFeudIdResolveWinnerPOST,
   feudGamingPlatformFeudFeudIdGET,
   feudGamingPlatformFeudFeudIdPATCH,
+  feudGamingPlatformFeudFeudRefCommentsGET,
   feudGamingPlatformFeudGET,
   feudGamingPlatformFeudPOST,
   feudGamingPlatformGameLibraryGameIdGET,
   feudGamingPlatformGameLibraryGET,
   feudGamingPlatformGetLoggedInUserGET,
   feudGamingPlatformGetWinnerResultsGET,
+  feudGamingPlatformHostCommentNotificationsGET,
   feudGamingPlatformPlatformRevenuePlatformRevenueIdDELETE,
   feudGamingPlatformPlatformRevenuePlatformRevenueIdGET,
   feudGamingPlatformPlatformRevenuePlatformRevenueIdPATCH,

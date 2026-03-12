@@ -10,6 +10,7 @@ import Landing from './pages/Landing';
 import Profile from './pages/Profile';
 // ...existing code...
 import Winners from './pages/Winners';
+import Notifications from './pages/Notifications';
 import Login from './pages/Auth/Login';
 import Signup from './pages/Auth/Signup';
 import ResetPassword from './pages/Auth/ResetPassword';
@@ -21,7 +22,7 @@ import Contact from './pages/Contact';
 import { AuthProvider } from './hooks/useAuth';
 import { useAuth } from './hooks/useAuth';
 import { Sidebar, SidebarBody, SidebarLink, useSidebar } from './components/Sidebar';
-import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings, FileText, Store, Wallet } from 'lucide-react';
+import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings, FileText, Store, Wallet, Bell } from 'lucide-react';
 import { motion } from 'framer-motion';
 import SettingsPage from './pages/Settings';
 import PayoutSetup from './pages/PayoutSetup';
@@ -31,6 +32,7 @@ import { getMissingRequiredSettingsFieldsFromUser } from './lib/profileCompleten
 import { getMissingPayoutSetupCountFromUser, getPayoutSetupRoute } from './lib/payoutSetup';
 import { getStoredAppLanguage, readAppLanguageFromSearch, setStoredAppLanguage } from './lib/appLanguage';
 import { feudGetList } from './api/feudMarketplaceService';
+import { feudGamingPlatformHostCommentNotificationsGET } from './api/feudgamingplatformService';
 
 const WINNER_BADGE_FETCH_STATUSES = ["completed", "disputed", "cancelled"];
 const WINNER_BADGE_DISPLAY_STATUSES = new Set(["completed", "disputed"]);
@@ -89,6 +91,7 @@ function AppSidebarContent() {
   const { logout, user, loading } = useAuth();
   const { open, animate } = useSidebar();
   const [pendingWinnerOrdersCount, setPendingWinnerOrdersCount] = useState(0);
+  const [commentNotificationCount, setCommentNotificationCount] = useState(0);
 
   const missingSettingsFieldsCount = useMemo(() => {
     if (loading || !user) return 0;
@@ -143,6 +146,33 @@ function AppSidebarContent() {
     };
   }, [loading, user?.id]);
 
+  useEffect(() => {
+    if (loading || !user?.id) {
+      setCommentNotificationCount(0);
+      return undefined;
+    }
+
+    let cancelled = false;
+
+    const loadCommentNotificationCount = async () => {
+      try {
+        const response = await feudGamingPlatformHostCommentNotificationsGET({ query: { page: 1, per_page: 100 } });
+        const nextCount = Math.max(0, Number(response?.unaddressed_count || 0));
+        if (!cancelled) setCommentNotificationCount(nextCount);
+      } catch (_) {
+        if (!cancelled) setCommentNotificationCount(0);
+      }
+    };
+
+    loadCommentNotificationCount();
+    const intervalId = setInterval(loadCommentNotificationCount, 30000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(intervalId);
+    };
+  }, [loading, user?.id]);
+
   const links = [
     { label: 'Marketplace', href: '/marketplace', icon: <Store className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Create', href: '/create', icon: <PlusCircle className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
@@ -167,6 +197,13 @@ function AppSidebarContent() {
       icon: <Trophy className="h-5 w-5 text-neutral-600 dark:text-neutral-300" />,
       badgeCount: pendingWinnerOrdersCount,
       badgeAriaLabel: `${pendingWinnerOrdersCount} winner orders need action`,
+    },
+    {
+      label: 'Notifications',
+      href: '/notifications',
+      icon: <Bell className="h-5 w-5 text-neutral-600 dark:text-neutral-300" />,
+      badgeCount: commentNotificationCount,
+      badgeAriaLabel: `${commentNotificationCount} Ask the Host comments need action`,
     },
     { label: 'Guidelines', href: '/guidelines', icon: <FileText className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Contact', href: '/contact', icon: <Mail className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
@@ -381,6 +418,14 @@ function AppShell() {
         element={(
           <RequireAuth>
             <Winners />
+          </RequireAuth>
+        )}
+      />
+      <Route
+        path="/notifications"
+        element={(
+          <RequireAuth>
+            <Notifications />
           </RequireAuth>
         )}
       />

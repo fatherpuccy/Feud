@@ -1,6 +1,6 @@
 // ...existing code...
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, Check, RotateCcw, ArrowRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
@@ -14,11 +14,14 @@ import {
 import {
   feudGamingPlatformReferralPOST,
   feudGamingPlatformCheckUsernamePOST,
+  feudGamingPlatformFeudFeudIdCommentsCommentIdReplyPOST,
   feudGamingPlatformFeudFeudIdRegisterPlayerPOST,
   feudGamingPlatformFeudFeudIdPlayerLoginPOST,
+  feudGamingPlatformFeudFeudIdPlayerPlayerIdCommentsPOST,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdGET,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdUseRetryPOST,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptPOST,
+  feudGamingPlatformFeudFeudRefCommentsGET,
 } from "../api/feudgamingplatformService";
 import { emailMessageFeudHostPOST } from "../api/emailService";
 import resolveImageUrl from "../lib/resolveImageUrl";
@@ -1323,6 +1326,7 @@ function getTimeLeft(endMs, status) {
 }
 export default function FeudPublic() {
   const { slug } = useParams();
+  const location = useLocation();
   const { user } = useAuth();
   const [language, setLanguage] = useState(() => {
     return getStoredAppLanguage("en");
@@ -1395,6 +1399,18 @@ export default function FeudPublic() {
   const [showSpamNotice, setShowSpamNotice] = useState(false);
   const [showLandingNotice, setShowLandingNotice] = useState(false);
   const [bestTimeMs, setBestTimeMs] = useState(null);
+  const [comments, setComments] = useState([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentsError, setCommentsError] = useState(null);
+  const [commentDraft, setCommentDraft] = useState("");
+  const [commentSubmitting, setCommentSubmitting] = useState(false);
+  const [replyDrafts, setReplyDrafts] = useState({});
+  const [replySubmittingCommentId, setReplySubmittingCommentId] = useState(null);
+  const [expandedReplies, setExpandedReplies] = useState({});
+  const [highlightedCommentId, setHighlightedCommentId] = useState(null);
+  const commentSectionRef = useRef(null);
+  const commentItemRefs = useRef({});
+  const commentHighlightTimerRef = useRef(null);
   const copy = FEUD_PUBLIC_TEXT[language] || FEUD_PUBLIC_TEXT.en;
   const t = useCallback((key, vars) => fillTemplate(copy?.[key] ?? FEUD_PUBLIC_TEXT.en?.[key] ?? key, vars), [copy]);
   const formatSpecLabel = useCallback(
@@ -1414,6 +1430,12 @@ export default function FeudPublic() {
     if (slug) return `feud_player_session_${slug}`;
     return "";
   }, [feud?.id, slug]);
+
+  const highlightedCommentIdFromSearch = useMemo(() => {
+    const params = new URLSearchParams(location.search);
+    const value = params.get("commentId");
+    return value ? String(value) : null;
+  }, [location.search]);
 
   const attemptsAvailable = Math.max(0, Number(registrationSummary?.attempts_available ?? 0));
   const consumeAttempt = useCallback(async () => {
@@ -1678,6 +1700,37 @@ export default function FeudPublic() {
     }
   }, [feud?.slug, slug]);
 
+  const fetchComments = useCallback(async () => {
+    const feudRef = feud?.slug ?? slug;
+    if (!feudRef) return;
+
+    setCommentsLoading(true);
+    setCommentsError(null);
+    try {
+      const response = await feudGamingPlatformFeudFeudRefCommentsGET({
+        pathParams: { feud_ref: feudRef },
+        query: { page: 1, per_page: 100 },
+      });
+
+      if (response?.status && response?.message) {
+        throw new Error(response.message);
+      }
+
+      const items = Array.isArray(response?.items)
+        ? response.items
+        : Array.isArray(response)
+          ? response
+          : [];
+
+      setComments(items);
+    } catch (err) {
+      setComments([]);
+      setCommentsError(err?.message || "Unable to load Ask the Host comments.");
+    } finally {
+      setCommentsLoading(false);
+    }
+  }, [feud?.slug, slug]);
+
   useEffect(() => {
     let cancelled = false;
     async function load() {
@@ -1699,6 +1752,44 @@ export default function FeudPublic() {
       cancelled = true;
     };
   }, [fetchFeud, fetchLeaderboard]);
+
+  useEffect(() => {
+    fetchComments();
+  }, [fetchComments]);
+
+  useEffect(() => {
+    return () => {
+      if (commentHighlightTimerRef.current) {
+        clearTimeout(commentHighlightTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!highlightedCommentIdFromSearch || commentsLoading) return;
+
+    const targetId = String(highlightedCommentIdFromSearch);
+    const targetElement = commentItemRefs.current[targetId];
+
+    if (!targetElement) {
+      if (comments.length > 0) {
+        commentSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      return;
+    }
+
+    commentSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    targetElement.scrollIntoView({ behavior: "smooth", block: "center" });
+    setHighlightedCommentId(targetId);
+
+    if (commentHighlightTimerRef.current) {
+      clearTimeout(commentHighlightTimerRef.current);
+    }
+
+    commentHighlightTimerRef.current = setTimeout(() => {
+      setHighlightedCommentId(null);
+    }, 2600);
+  }, [comments, commentsLoading, highlightedCommentIdFromSearch]);
 
   useEffect(() => {
     if (!feud?.slug || feud.status !== "active") return undefined;
@@ -1960,6 +2051,13 @@ export default function FeudPublic() {
 
     return { avatar, name, username, id: sellerId, about };
   }, [feud?.seller_public, feud?.seller_user, feud?.user, feud?.user_id]);
+
+  const canReplyAsHost = useMemo(() => {
+    if (!user?.id || !feud) return false;
+    const feudUserId = typeof feud?.user_id === "object" ? feud?.user_id?.id : feud?.user_id;
+    const sellerId = sellerProfile?.id ?? feudUserId;
+    return Number(user.id) === Number(sellerId);
+  }, [user?.id, feud, sellerProfile?.id]);
 
   const [showGameWarning, setShowGameWarning] = useState(false);
   const [pendingPlay, setPendingPlay] = useState(false);
@@ -2251,6 +2349,70 @@ export default function FeudPublic() {
       setForgotPasswordLoading(false);
     }
   };
+
+  const handleCommentSubmit = useCallback(async (event) => {
+    event.preventDefault();
+    const message = String(commentDraft || "").trim();
+
+    if (!registrationSummary?.player_id) {
+      setCommentsError("Only registered players can post public comments.");
+      return;
+    }
+
+    if (!message) return;
+
+    setCommentSubmitting(true);
+    setCommentsError(null);
+    try {
+      const response = await feudGamingPlatformFeudFeudIdPlayerPlayerIdCommentsPOST({
+        pathParams: {
+          feud_id: feud?.id,
+          player_id: registrationSummary.player_id,
+        },
+        data: { message },
+      });
+
+      if (response?.status && response?.message) {
+        throw new Error(response.message);
+      }
+
+      setCommentDraft("");
+      await fetchComments();
+    } catch (err) {
+      setCommentsError(err?.message || "Unable to send your comment.");
+    } finally {
+      setCommentSubmitting(false);
+    }
+  }, [commentDraft, feud?.id, registrationSummary?.player_id, fetchComments]);
+
+  const handleHostReplySubmit = useCallback(async (commentId) => {
+    const replyMessage = String(replyDrafts[String(commentId)] || "").trim();
+    if (!replyMessage || !canReplyAsHost) return;
+
+    setReplySubmittingCommentId(commentId);
+    setCommentsError(null);
+    try {
+      const response = await feudGamingPlatformFeudFeudIdCommentsCommentIdReplyPOST({
+        pathParams: {
+          feud_id: feud?.id,
+          comment_id: commentId,
+        },
+        data: { message: replyMessage },
+      });
+
+      if (response?.status && response?.message) {
+        throw new Error(response.message);
+      }
+
+      setReplyDrafts((prev) => ({ ...prev, [String(commentId)]: "" }));
+      setExpandedReplies((prev) => ({ ...prev, [String(commentId)]: true }));
+      await fetchComments();
+    } catch (err) {
+      setCommentsError(err?.message || "Unable to send host reply.");
+    } finally {
+      setReplySubmittingCommentId(null);
+    }
+  }, [replyDrafts, canReplyAsHost, feud?.id, fetchComments]);
 
   const handleNextImage = useCallback((e) => {
     e?.stopPropagation();
@@ -3179,6 +3341,155 @@ export default function FeudPublic() {
                 </div>
               </div>
 
+            </div>
+          </section>
+
+          <section id="ask-host" ref={commentSectionRef} className="relative z-10 w-full pb-24 lg:pb-32 bg-[#f7f7f4]">
+            <div className="max-w-6xl mx-auto px-6">
+              <div className="rounded-sm border border-black/10 bg-white p-6 shadow-sm sm:p-8 lg:p-10">
+                <div className="flex flex-col gap-3 border-b border-black/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <h3 className="text-3xl font-light text-neutral-900">Ask the Host</h3>
+                    <p className="mt-2 max-w-2xl text-sm text-neutral-500">
+                      Public questions from registered players appear here. Everyone can read them, and only the authenticated host of this Feud can reply.
+                    </p>
+                  </div>
+                  <div className="text-[10px] uppercase tracking-widest text-neutral-400">
+                    {comments.length} public comment{comments.length === 1 ? "" : "s"}
+                  </div>
+                </div>
+
+                <div className="mt-8 space-y-8">
+                  {registrationSummary ? (
+                    <form onSubmit={handleCommentSubmit} className="space-y-4 rounded-sm border border-black/10 bg-neutral-50 p-4 sm:p-5">
+                      <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-500">
+                        Ask publicly as {registrationSummary.username || registrationSummary.full_name || "player"}
+                      </div>
+                      <textarea
+                        value={commentDraft}
+                        onChange={(event) => setCommentDraft(event.target.value)}
+                        rows="4"
+                        placeholder="Write your public question to the host..."
+                        className="w-full resize-none border border-black/15 bg-white p-4 text-sm text-neutral-900 outline-none transition-colors focus:border-neutral-500"
+                      />
+                      <div className="flex items-center justify-between gap-4">
+                        <p className="text-xs text-neutral-500">
+                          Your message will be visible to every visitor on this page.
+                        </p>
+                        <button
+                          type="submit"
+                          disabled={commentSubmitting || !commentDraft.trim()}
+                          className="px-5 py-3 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {commentSubmitting ? "Sending..." : "Send Comment"}
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="rounded-sm border border-dashed border-black/15 bg-neutral-50 px-5 py-4 text-sm text-neutral-500">
+                      Register as a player on this Feud to post a public question to the host.
+                    </div>
+                  )}
+
+                  {commentsError && (
+                    <div className="rounded-sm border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                      {commentsError}
+                    </div>
+                  )}
+
+                  <div className="space-y-4">
+                    {commentsLoading ? (
+                      <div className="rounded-sm border border-black/10 px-6 py-12 text-center text-sm uppercase tracking-widest text-neutral-400">
+                        Loading comments...
+                      </div>
+                    ) : comments.length === 0 ? (
+                      <div className="rounded-sm border border-black/10 px-6 py-12 text-center text-sm text-neutral-500">
+                        No public questions yet. Be the first registered player to ask the host something.
+                      </div>
+                    ) : (
+                      comments.map((comment) => {
+                        const commentId = String(comment?.id ?? "");
+                        const hasReply = String(comment?.host_reply_message || "").trim() !== "";
+                        const isReplyOpen = Boolean(expandedReplies[commentId]);
+                        const isHighlighted = highlightedCommentId === commentId;
+
+                        return (
+                          <article
+                            key={commentId || `${comment?.feud_player_id}-${comment?.created_at}`}
+                            ref={(element) => {
+                              if (element && commentId) {
+                                commentItemRefs.current[commentId] = element;
+                              }
+                            }}
+                            className={`rounded-sm border px-5 py-5 transition-all duration-300 ${
+                              isHighlighted
+                                ? "border-orange-400 bg-orange-50 shadow-[0_0_0_1px_rgba(249,115,22,0.28)]"
+                                : "border-black/10 bg-white"
+                            }`}
+                          >
+                            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                              <div className="min-w-0 flex-1">
+                                <div className="text-sm font-semibold text-neutral-900">
+                                  {comment?.player_username_snapshot || "Player"}: <span className="font-normal text-neutral-700">{comment?.message}</span>
+                                </div>
+                              </div>
+                              <div className="text-[10px] uppercase tracking-widest text-neutral-400">
+                                {comment?.created_at ? new Date(comment.created_at).toLocaleString() : ""}
+                              </div>
+                            </div>
+
+                            {hasReply && (
+                              <div className="mt-4">
+                                <button
+                                  type="button"
+                                  onClick={() => setExpandedReplies((prev) => ({ ...prev, [commentId]: !prev[commentId] }))}
+                                  className="text-[10px] font-bold uppercase tracking-widest text-orange-600 transition-colors hover:text-orange-500"
+                                >
+                                  {isReplyOpen ? "Hide host reply" : "See host's reply"}
+                                </button>
+
+                                {isReplyOpen && (
+                                  <div className="mt-3 rounded-sm border border-orange-100 bg-orange-50 px-4 py-3 text-sm text-neutral-700">
+                                    <span className="font-semibold text-orange-700">
+                                      @{String(comment?.host_username_snapshot || sellerProfile?.username || "host").replace(/^@/, "")}
+                                    </span>
+                                    : <em>{comment?.host_reply_message}</em>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+
+                            {canReplyAsHost && !hasReply && (
+                              <div className="mt-4 rounded-sm border border-black/10 bg-neutral-50 p-4">
+                                <label className="block text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-2">
+                                  Host reply
+                                </label>
+                                <textarea
+                                  value={replyDrafts[commentId] || ""}
+                                  onChange={(event) => setReplyDrafts((prev) => ({ ...prev, [commentId]: event.target.value }))}
+                                  rows="3"
+                                  placeholder="Write your public reply..."
+                                  className="w-full resize-none border border-black/15 bg-white p-3 text-sm text-neutral-900 outline-none transition-colors focus:border-neutral-500"
+                                />
+                                <div className="mt-3 flex justify-end">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleHostReplySubmit(comment.id)}
+                                    disabled={replySubmittingCommentId === comment.id || !String(replyDrafts[commentId] || "").trim()}
+                                    className="px-4 py-2 bg-neutral-900 text-white text-[10px] font-bold uppercase tracking-widest transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
+                                  >
+                                    {replySubmittingCommentId === comment.id ? "Replying..." : "Reply as host"}
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </article>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
           </section>
 
