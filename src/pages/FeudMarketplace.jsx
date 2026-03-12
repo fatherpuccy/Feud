@@ -2861,22 +2861,23 @@ export default function FeudMarketplace() {
                     style={{ backgroundColor: '#ffefe8' }} // Pale orange/salmon background
                   >
                     {/* Background image container */}
-                    <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
-                      {/* Image tag right-aligned with an internal CSS mask for a completely flawless, seamless fade */}
+                    <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden flex justify-end">
+                      {/* Image tag right-aligned with an internal CSS mask for a completely flawless, seamless fade.
+                          Responsive width and object placement ensures it doesn't overlap text on mobile/tablets. */}
                       <img 
                         src="/images/hero-products/pexels-kevin-malik-8762737.jpg" 
                         alt="Shop Compete Win" 
-                        className="absolute right-0 top-0 h-full w-full sm:w-[90%] md:w-[80%] lg:w-[65%] object-cover object-[center_35%]"
+                        className="h-full w-[130%] max-w-none sm:w-full md:w-[80%] lg:w-[65%] object-cover object-[80%_center] sm:object-[center_35%]"
                         style={{
-                          WebkitMaskImage: 'linear-gradient(to right, transparent 0%, transparent 5%, rgba(0,0,0,1) 45%)',
-                          maskImage: 'linear-gradient(to right, transparent 0%, transparent 5%, rgba(0,0,0,1) 45%)'
+                          WebkitMaskImage: 'linear-gradient(to right, transparent 0%, transparent 20%, rgba(0,0,0,1) 50%)',
+                          maskImage: 'linear-gradient(to right, transparent 0%, transparent 20%, rgba(0,0,0,1) 50%)'
                         }}
                       />
                     </div>
                     
                     {/* Overlay to ensure readability on mobile and set the layout for the text */}
-                    <div className="relative z-10 w-full h-full flex items-center px-6 md:px-16 lg:px-24">
-                      <div className="w-full sm:w-[80%] md:w-[65%] lg:w-[50%] h-full flex flex-col justify-center items-start">
+                    <div className="relative z-10 w-full h-full flex items-center px-5 sm:px-8 md:px-16 lg:px-24">
+                      <div className="w-full sm:w-[90%] md:w-[70%] lg:w-[50%] h-full flex flex-col justify-center items-start">
                         <div className="flex flex-col items-start text-left md:max-w-xl">
                           <TextType
                             as="h1"
@@ -2886,9 +2887,9 @@ export default function FeudMarketplace() {
                             initialDelay={120}
                             loop={false}
                             showCursor={false}
-                            className="text-2xl md:text-3xl font-medium text-gray-900 max-w-2xl"
+                            className="text-[28px] sm:text-3xl md:text-4xl font-medium text-gray-900 max-w-2xl leading-tight"
                           />
-                          <div className="h-[3px] w-32 my-1 bg-gradient-to-r from-orange-500 to-transparent"></div>
+                          <div className="h-[3px] w-24 sm:w-32 my-2 bg-gradient-to-r from-orange-500 to-transparent"></div>
                         </div>
                       </div>
                     </div>

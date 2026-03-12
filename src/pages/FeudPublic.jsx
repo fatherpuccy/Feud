@@ -43,10 +43,10 @@ const fillTemplate = (template, vars = {}) => {
 const FEUD_PUBLIC_TEXT = {
   en: {
     ended: "Ended",
-    endsIn: "Ends in:",
+    endsIn: "Ends In:",
     officialEvent: "Official Event",
     live: "Live",
-    noVisuals: "No Visuals",
+    noVisuals: "No visuals",
     host: "Host",
     seeMore: "See more",
     verifiedSeller: "Verified Seller",
@@ -54,14 +54,14 @@ const FEUD_PUBLIC_TEXT = {
     feudId: "Feud ID",
     entryFee: "Entry Fee",
     topScore: "Top Score",
-    readFullDetails: "Read Full Details",
+    readFullDetails: "Read full details",
     next: "Next",
     itemFallback: "Item",
     enterCompetition: "Enter Competition",
     secureEntryHint: "Secure entry • Instant access",
     activeChallenge: "Active Challenge",
     challengeFallback: "The Challenge",
-    challengeDescriptionFallback: "Push your limits. Beat the clock. Claim the prize.",
+    challengeDescriptionFallback: "Push your limits. Beat the clock. Win the prize.",
     startAttempt: "Start Attempt",
     preparing: "Preparing...",
     registrationRequired: "Registration Required",
@@ -73,9 +73,9 @@ const FEUD_PUBLIC_TEXT = {
       { title: "Secure Transactions", desc: "Encrypted payment processing" },
       { title: "Global Ranking", desc: "Real-time leaderboard updates" },
       { title: "Free Registration", desc: "Sign up instantly with no fees or hidden costs" },
-      { title: "Unlimited Free Game Trials", desc: "Practice as many times as you want in the free trial mode" },
-      { title: "Referral Rewards", desc: "Refer friends with your code and earn a free attempt when they buy their first attempt" },
-      { title: "1 Free Attempt", desc: "To request a free attempt, send a message to support@feudgames.com. We will reach out within 48 to 72 hours." },
+      { title: "Unlimited Free Game Trials", desc: "Practice as many times as you want in free trial mode" },
+      { title: "Referral Rewards", desc: "Refer friends and earn a free attempt" },
+      { title: "1 Free Attempt", desc: "To request a free attempt, email support@feudgames.com. Response within 48 to 72 hours." },
     ],
     status: "Status",
     playerDetails: "Player Details",
@@ -87,12 +87,12 @@ const FEUD_PUBLIC_TEXT = {
     password: "Password",
     accessEntry: "Access Entry",
     checking: "Checking...",
-    forgotPassword: "Forgot your password?",
+    forgotPassword: "Forgot Password?",
     fullName: "Full Name",
     email: "Email",
     username: "Username",
     address: "Address",
-    addressHelp: "Address is required for delivery purposes.",
+    addressHelp: "Address is required for delivery.",
     code: "Code",
     phone: "Phone",
     areYouBeingReferred: "Are you being referred?",
@@ -104,13 +104,13 @@ const FEUD_PUBLIC_TEXT = {
     yourReferralCode: "Your referral code",
     referralHint: "Refer friends to earn free attempts",
     attemptsAvailable: "Attempts available: {count}",
-    yourBestScore: "Your Best Score",
+    yourBestScore: "Your best score",
     buyAttempt: "Buy Attempt",
     freeTrial: "Free Trial",
     logOut: "Log Out",
     leaderboard: "Leaderboard",
     totalEntries: "Total Entries",
-    loadingData: "Loading data...",
+    loadingData: "Loading Data...",
     noEntriesRecorded: "No entries recorded",
     rank: "Rank",
     playerName: "Player Name",
@@ -1377,6 +1377,7 @@ export default function FeudPublic() {
   const [showGameResult, setShowGameResult] = useState(false);
   const [descriptionModalOpen, setDescriptionModalOpen] = useState(false);
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
+  const [registrationModalOpen, setRegistrationModalOpen] = useState(false);
   const [showReferralInfoModal, setShowReferralInfoModal] = useState(false);
   const [showMessageModal, setShowMessageModal] = useState(false);
   const [messageFormData, setMessageFormData] = useState({ email: "", message: "" });
@@ -2859,351 +2860,322 @@ export default function FeudPublic() {
 
           {/* REGISTRATION & LEADERBOARD */}
           <section className="relative z-10 w-full py-24 lg:py-32 bg-[#f7f7f4]">
-            <div className="max-w-5xl mx-auto px-6">
-              
-              <div ref={registrationSectionRef} className="grid lg:grid-cols-[1fr_1.2fr] gap-16 lg:gap-24 mb-24 pb-24 border-b border-black/10">
-                
-                {/* Left: Motivation */}
-                <div className="space-y-8">
-                  <div className="inline-block">
-                    <h3 className="text-3xl font-light text-neutral-900 mb-2">{t("registration")}</h3>
-                    <div className="h-0.5 w-12 bg-black/15" />
+            <div className="max-w-6xl mx-auto px-6">
+              <div ref={registrationSectionRef} className="grid gap-10 xl:grid-cols-2 xl:items-start">
+                <div className="order-2 xl:order-1">
+                  <div className="flex items-end justify-between mb-8">
+                    <h3 className="text-3xl font-light text-neutral-900">{t("leaderboard")}</h3>
+                    <div className="text-right">
+                      <div className="text-[10px] uppercase tracking-widest text-neutral-500">{t("totalEntries")}</div>
+                      <div className="text-xl font-medium text-neutral-900">{playersCount}</div>
+                    </div>
                   </div>
-                  
-                  <p className="text-xl text-neutral-600 font-light leading-relaxed">
-                     {t("registrationIntro")}
-                  </p>
 
-                  <div className="space-y-6 pt-4">
-                    {copy.benefits.map((item, i) => (
-                        <div key={i} className="flex gap-4">
-                           <div className="mt-1 h-1.5 w-1.5 rounded-full bg-black/20" />
-                           <div>
-                              <div className="text-sm font-medium text-neutral-900 mb-1">{item.title}</div>
-                              <div className="text-xs text-neutral-500 uppercase tracking-wider">{item.desc}</div>
-                           </div>
-                        </div>
-                     ))}
-                  </div>
-                </div>
-
-                {/* Right: Form */}
-                <div className="bg-white border border-black/10 p-8 sm:p-10 rounded-sm shadow-sm">
-                   {/* Form Header */}
-                   <div className="flex items-center justify-between mb-8 pb-8 border-b border-black/10">
-                      <span className="text-sm font-medium text-neutral-900">
-                         {registrationSummary ? t("status") : t("playerDetails")}
-                      </span>
-                      {registrationSummary ? (
-                         <span className="text-emerald-600 text-xs font-bold uppercase tracking-widest">{t("active")}</span>
-                      ) : (
-                         <span className="text-neutral-500 text-xs font-bold uppercase tracking-widest">{t("stepOneOfTwo")}</span>
-                      )}
-                   </div>
-
-                   {/* Error/Notice */}
-                   {!registrationSummary && playNotice && (
-                      <div className="mb-6 px-4 py-3 bg-amber-100 border border-amber-300 text-amber-800 text-sm">
-                         {playNotice}
-                      </div>
-                   )}
-
-                   {/* Returning User Toggle */}
-                   {!registrationSummary && (
-                      <div className="mb-6 flex justify-end">
-                         <button
-                           type="button"
-                           onClick={() => setShowReturningAccess((s) => !s)}
-                            className="text-xs text-neutral-500 hover:text-neutral-900 transition uppercase tracking-wider font-semibold"
-                         >
-                           {showReturningAccess ? t("registerNewPlayer") : t("alreadyRegistered")}
-                         </button>
-                      </div>
-                   )}
-
-                   {/* Returning Form */}
-                   {showReturningAccess && (
-                      <form onSubmit={handleReturningAccessSubmit} className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300" autoComplete="off">
-                         <div className="space-y-4">
-                           <div>
-                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("yourEmail")}</label>
-                              <input
-                                 type="email"
-                                 name="returning_email_noautofill"
-                                 autoComplete="off"
-                                 value={returningEmail}
-                                 onChange={(e) => setReturningEmail(e.target.value)}
-                                 className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                                 required
-                              />
-                           </div>
-                           <div>
-                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("password")}</label>
-                              <input
-                                 type="password"
-                                 name="returning_password_noautofill"
-                                 autoComplete="new-password"
-                                 value={returningPassword}
-                                 onChange={(e) => setReturningPassword(e.target.value)}
-                                 className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                                 required
-                              />
-                           </div>
-                         </div>
-                         <button type="submit" disabled={returningLoading} className="w-full py-4 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800">
-                           {returningLoading ? t("checking") : t("accessEntry")}
-                         </button>
-                         {returningError && <div className="text-xs text-red-400 text-center">{String(returningError)}</div>}
-                         <button
-                           type="button"
-                           onClick={() => {
-                             setForgotPasswordEmail(returningEmail);
-                             setForgotPasswordOpen(true);
-                           }}
-                            className="w-full text-center text-xs text-neutral-500 hover:text-neutral-900 transition mt-2"
-                         >
-                           {t("forgotPassword")}
-                         </button>
-                      </form>
-                   )}
-
-                   {/* New Registration Form */}
-                   {!registrationSummary && !showReturningAccess && (
-                      <form onSubmit={handleRegistrationSubmit} className="space-y-6" autoComplete="off">
-                         <div className="grid grid-cols-2 gap-4">
-                           <div className="col-span-2">
-                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("fullName")}</label>
-                              <input
-                                 ref={(el) => (registrationInputRefs.current.name = el)}
-                                 type="text"
-                                 autoComplete="off"
-                                 value={registration.name}
-                                 onChange={(e) => setRegistration((r) => ({ ...r, name: e.target.value }))}
-                                 className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                                 required
-                              />
-                           </div>
-                           <div className="col-span-2 sm:col-span-1">
-                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("email")}</label>
-                              <input
-                                 ref={(el) => (registrationInputRefs.current.email = el)}
-                                 type="email"
-                                 autoComplete="off"
-                                 value={registration.email}
-                                 onChange={(e) => setRegistration((r) => ({ ...r, email: e.target.value }))}
-                                 className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                                 required
-                              />
-                           </div>
-                           <div className="col-span-2 sm:col-span-1">
-                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("username")}</label>
-                              <input
-                                 ref={(el) => (registrationInputRefs.current.username = el)}
-                                 type="text"
-                                 autoComplete="off"
-                                  value={registration.username}
-                                 onChange={(e) => setRegistration((r) => ({ ...r, username: e.target.value }))}
-                                 className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                                 required
-                              />
-                           </div>
-                           <div className="col-span-2">
-                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("address")}</label>
-                              <input
-                                 ref={(el) => (registrationInputRefs.current.address = el)}
-                                 type="text"
-                                 autoComplete="off"
-                                 value={registration.address}
-                                 onChange={(e) => setRegistration((r) => ({ ...r, address: e.target.value }))}
-                                 className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                                 required
-                              />
-                              <p className="mt-2 text-[10px] text-neutral-500">{t("addressHelp")}</p>
-                           </div>
-                           <div className="col-span-2 flex gap-3">
-                              <div className="w-24">
-                                <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("code")}</label>
-                                <select
-                                   value={registration.phone_country}
-                                   onChange={(e) => setRegistration((r) => ({ ...r, phone_country: e.target.value }))}
-                                   className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none"
-                                >
-                                   {["+1", "+44", "+33", "+49", "+39", "+34", "+31", "+91", "+61", "+81"].map(c => (
-                                      <option key={c} value={c}>{c}</option>
-                                   ))}
-                                </select>
-                              </div>
-                              <div className="flex-1">
-                                <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("phone")}</label>
-                                <input
-                                 ref={(el) => (registrationInputRefs.current.phone = el)}
-                                 type="tel"
-                                 autoComplete="off"
-                                 value={registration.phone}
-                                 onChange={(e) => setRegistration((r) => ({ ...r, phone: e.target.value }))}
-                                 className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                                 required
-                                />
-                              </div>
-                           </div>
-                           <div className="col-span-2">
-                              <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("password")}</label>
-                              <input
-                                 ref={(el) => (registrationInputRefs.current.password = el)}
-                                 type="password"
-                                 autoComplete="new-password"
-                                 value={registration.password}
-                                 onChange={(e) => setRegistration((r) => ({ ...r, password: e.target.value }))}
-                                 className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                                 required
-                              />
-                           </div>
-                           <div className="col-span-2">
-                              <p className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("areYouBeingReferred")}</p>
-                              <input
-                                 type="text"
-                                 value={registration.referral_code}
-                                 onChange={(e) => setRegistration((r) => ({ ...r, referral_code: e.target.value }))}
-                                 className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                                 placeholder={t("referralPlaceholder")}
-                              />
-                           </div>
-                         </div>
-
-                         {registrationError && (
-                            <div className="px-4 py-3 bg-red-100 border border-red-300 text-red-700 text-xs mt-4">
-                               {registrationError.message || String(registrationError)}
-                            </div>
-                         )}
-
-                         <button
-                           type="submit"
-                           disabled={registrationSubmitting}
-                           className="w-full py-4 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors disabled:opacity-50"
-                         >
-                           {registrationSubmitting ? t("processing") : t("register")}
-                         </button>
-                      </form>
-                   )}
-
-                   {/* POST-REGISTRATION SUMMARY */}
-                   {registrationSummary && (
-                      <div className="text-center py-8 space-y-4">
-                         <div className="mx-auto w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400">
-                           <Trophy className="w-6 h-6" />
-                         </div>
-                         <h4 className="text-neutral-900 text-lg">{t("youAreRegistered")}</h4>
-                         <p className="text-neutral-600 text-sm">{t("welcomeUser", { username: registrationSummary.username })}</p>
-                         <div className="mx-auto w-full max-w-xs border-t border-black/10" />
-                         {registrationSummary.referral_code_self && (
-                           <div className="pt-2">
-                              <div className="text-[10px] uppercase tracking-widest text-neutral-500">{t("yourReferralCode")}</div>
-                              <div className="mt-1 inline-flex items-center justify-center px-3 py-1.5 bg-neutral-100 border border-black/10 text-xs font-mono text-neutral-700">
-                                {registrationSummary.referral_code_self}
-                              </div>
-                              <div className="flex flex-col items-center gap-2">
-                                <p className="text-neutral-500 text-[10px] uppercase tracking-widest pt-2">{t("referralHint")}</p>
-                                <button
-                                  onClick={() => setShowReferralInfoModal(true)}
-                                  className="text-[10px] text-orange-500 hover:text-orange-600 uppercase tracking-widest font-semibold transition-colors"
-                                >
-                                  Learn More
-                                </button>
-                              </div>
-                              <div className="mx-auto mt-2 w-full max-w-xs border-t border-black/10" />
-                           </div>
-                         )}
-                         <p className="text-neutral-500 text-xs">{t("attemptsAvailable", { count: attemptsAvailable })}</p>
-                         <button
-                           onClick={handlePlayNowClick}
-                           disabled={attemptsAvailable <= 0 || consumingAttempt}
-                           className="w-full max-w-xs mx-auto px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-orange-500 hover:bg-orange-400 hover:shadow-[0_0_24px_6px_rgba(249,115,22,0.5)] hover:scale-[1.02] active:scale-100"
-                         >
-                           {consumingAttempt ? t("preparing") : t("startAttempt")}
-                         </button>
-                         {playNotice && (
-                           <div className="mx-auto w-full max-w-xs px-3 py-2 bg-amber-100 border border-amber-300 text-amber-800 text-[11px]">
-                             {playNotice}
-                           </div>
-                         )}
-                         {bestTimeMs && (
-                           <div className="pt-2">
-                              <div className="text-[10px] uppercase tracking-widest text-neutral-500">{t("yourBestScore")}</div>
-                             <div className="mt-1 inline-flex items-center justify-center px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 text-sm font-mono text-emerald-400">
-                               {formatTimeMs(bestTimeMs)}
-                             </div>
-                           </div>
-                         )}
-                         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-4">
-                           <button
-                             onClick={() => setCheckoutOpen(true)}
-                             className="px-8 py-3 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800"
-                           >
-                             {t("buyAttempt")}
-                           </button>
-                           <button
-                             onClick={openWarningForTestPlay}
-                             className="px-8 py-3 bg-transparent border border-black/20 text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-black/5"
-                           >
-                             {t("freeTrial")}
-                           </button>
-                         </div>
-                         <button
-                           onClick={handlePlayerLogout}
-                            className="mt-8 text-xs uppercase tracking-widest text-neutral-500 hover:text-neutral-900 transition"
-                         >
-                           {t("logOut")}
-                         </button>
-                      </div>
-                   )}
-                </div>
-              </div>
-
-              {/* Leaderboard */}
-              <div>
-                <div className="flex items-end justify-between mb-8">
-                  <h3 className="text-3xl font-light text-neutral-900">{t("leaderboard")}</h3>
-                  <div className="text-right">
-                    <div className="text-[10px] uppercase tracking-widest text-neutral-500">{t("totalEntries")}</div>
-                    <div className="text-xl font-medium text-neutral-900">{playersCount}</div>
-                  </div>
-                </div>
-
-                <div className="border border-black/10 rounded-sm overflow-x-auto bg-white shadow-sm">
-                  {leaderboardLoading ? (
-                    <div className="py-20 text-center text-neutral-500 text-sm uppercase tracking-widest">{t("loadingData")}</div>
-                  ) : leaderboard.length === 0 ? (
-                    <div className="py-20 text-center text-neutral-500 text-sm uppercase tracking-widest">{t("noEntriesRecorded")}</div>
-                  ) : (
-                    <table className="w-full text-left border-collapse">
-                      <thead>
-                        <tr className="border-b border-black/10 bg-neutral-50">
-                          <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium">{t("rank")}</th>
-                          <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium w-full">{t("playerName")}</th>
-                          <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium text-right">{t("time")}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {leaderboard.slice(0, 50).map((entry, idx) => (
-                          <tr key={entry.id || idx} className="border-b border-black/10 hover:bg-neutral-50 transition-colors group">
-                            <td className="py-4 px-6">
-                              <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold ${
-                                idx < 3 ? 'bg-neutral-900 text-white' : 'bg-neutral-100 text-neutral-600'
-                              }`}>
-                                {idx + 1}
-                              </span>
-                            </td>
-                            <td className="py-4 px-6 text-sm font-medium text-neutral-800 group-hover:text-neutral-900 transition-colors">
-                              {entry.username || t("anonymous")}
-                            </td>
-                            <td className="py-4 px-6 text-right">
-                              <span className="font-mono text-emerald-400 text-sm">{formatTimeMs(entry.best_time_ms)}</span>
-                            </td>
+                  <div className="border border-black/10 rounded-sm overflow-x-auto bg-white shadow-sm">
+                    {leaderboardLoading ? (
+                      <div className="py-20 text-center text-neutral-500 text-sm uppercase tracking-widest">{t("loadingData")}</div>
+                    ) : leaderboard.length === 0 ? (
+                      <div className="py-20 text-center text-neutral-500 text-sm uppercase tracking-widest">{t("noEntriesRecorded")}</div>
+                    ) : (
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="border-b border-black/10 bg-neutral-50">
+                            <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium w-full">{t("playerName")}</th>
+                            <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium text-right">{t("time")}</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {[...leaderboard]
+                            .sort((left, right) => Number(left?.best_time_ms || 0) - Number(right?.best_time_ms || 0))
+                            .slice(0, 5)
+                            .map((entry, idx) => (
+                            <tr key={entry.id || idx} className="border-b border-black/10 transition-colors">
+                              <td className="py-4 px-6 text-sm font-medium text-black">
+                                {entry.username || t("anonymous")}
+                              </td>
+                              <td className="py-4 px-6 text-right">
+                                <span
+                                  className={`font-mono ${idx === 0 ? "text-2xl text-emerald-600 font-semibold" : "text-sm text-black"}`}
+                                >
+                                  {formatTimeMs(entry.best_time_ms)}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                </div>
+
+                <div className="order-1 xl:order-2">
+                  <div className="mb-8">
+                    <h3 className="text-3xl font-light text-neutral-900">{t("registration")}</h3>
+                  </div>
+
+                  <div className="bg-white border border-black/10 p-6 sm:p-8 rounded-sm shadow-sm xl:sticky xl:top-8">
+                  <div className="flex items-center justify-between mb-8 pb-8 border-b border-black/10">
+                    <span className="text-sm font-medium text-neutral-900">
+                      {registrationSummary ? t("status") : t("playerDetails")}
+                    </span>
+                    {registrationSummary ? (
+                      <span className="text-emerald-600 text-xs font-bold uppercase tracking-widest">{t("active")}</span>
+                    ) : (
+                      <span className="text-neutral-500 text-xs font-bold uppercase tracking-widest">{t("stepOneOfTwo")}</span>
+                    )}
+                  </div>
+
+                  {!registrationSummary && playNotice && (
+                    <div className="mb-6 px-4 py-3 bg-amber-100 border border-amber-300 text-amber-800 text-sm">
+                      {playNotice}
+                    </div>
                   )}
+
+                  {!registrationSummary && (
+                    <div className="mb-6 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setShowReturningAccess((s) => !s)}
+                        className="text-xs font-semibold uppercase tracking-wider text-neutral-500 transition hover:text-neutral-900"
+                      >
+                        {showReturningAccess ? t("registerNewPlayer") : t("alreadyRegistered")}
+                      </button>
+                    </div>
+                  )}
+
+                  {showReturningAccess && (
+                    <form onSubmit={handleReturningAccessSubmit} className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300" autoComplete="off">
+                      <div className="space-y-4">
+                        <div>
+                          <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("yourEmail")}</label>
+                          <input
+                            type="email"
+                            name="returning_email_noautofill"
+                            autoComplete="off"
+                            value={returningEmail}
+                            onChange={(e) => setReturningEmail(e.target.value)}
+                            className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
+                            required
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("password")}</label>
+                          <input
+                            type="password"
+                            name="returning_password_noautofill"
+                            autoComplete="new-password"
+                            value={returningPassword}
+                            onChange={(e) => setReturningPassword(e.target.value)}
+                            className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
+                            required
+                          />
+                        </div>
+                      </div>
+                      <button type="submit" disabled={returningLoading} className="w-full py-4 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800">
+                        {returningLoading ? t("checking") : t("accessEntry")}
+                      </button>
+                      {returningError && <div className="text-xs text-red-400 text-center">{String(returningError)}</div>}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForgotPasswordEmail(returningEmail);
+                          setForgotPasswordOpen(true);
+                        }}
+                        className="w-full text-center text-xs text-neutral-500 transition hover:text-neutral-900"
+                      >
+                        {t("forgotPassword")}
+                      </button>
+                    </form>
+                  )}
+
+                  {!registrationSummary && !showReturningAccess && (
+                    <form onSubmit={handleRegistrationSubmit} className="space-y-6" autoComplete="off">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="col-span-2">
+                          <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("fullName")}</label>
+                          <input
+                            ref={(el) => (registrationInputRefs.current.name = el)}
+                            type="text"
+                            autoComplete="off"
+                            value={registration.name}
+                            onChange={(e) => setRegistration((r) => ({ ...r, name: e.target.value }))}
+                            className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
+                            required
+                          />
+                        </div>
+                        <div className="col-span-2 sm:col-span-1">
+                          <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("email")}</label>
+                          <input
+                            ref={(el) => (registrationInputRefs.current.email = el)}
+                            type="email"
+                            autoComplete="off"
+                            value={registration.email}
+                            onChange={(e) => setRegistration((r) => ({ ...r, email: e.target.value }))}
+                            className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
+                            required
+                          />
+                        </div>
+                        <div className="col-span-2 sm:col-span-1">
+                          <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("username")}</label>
+                          <input
+                            ref={(el) => (registrationInputRefs.current.username = el)}
+                            type="text"
+                            autoComplete="off"
+                            value={registration.username}
+                            onChange={(e) => setRegistration((r) => ({ ...r, username: e.target.value }))}
+                            className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
+                            required
+                          />
+                        </div>
+                        <div className="col-span-2">
+                          <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("address")}</label>
+                          <input
+                            ref={(el) => (registrationInputRefs.current.address = el)}
+                            type="text"
+                            autoComplete="off"
+                            value={registration.address}
+                            onChange={(e) => setRegistration((r) => ({ ...r, address: e.target.value }))}
+                            className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
+                            required
+                          />
+                          <p className="mt-2 text-[10px] text-neutral-500">{t("addressHelp")}</p>
+                        </div>
+                        <div className="col-span-2 flex gap-3">
+                          <div className="w-24">
+                            <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("code")}</label>
+                            <select
+                              value={registration.phone_country}
+                              onChange={(e) => setRegistration((r) => ({ ...r, phone_country: e.target.value }))}
+                              className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none"
+                            >
+                              {["+1", "+44", "+33", "+49", "+39", "+34", "+31", "+91", "+61", "+81"].map((c) => (
+                                <option key={c} value={c}>{c}</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="flex-1">
+                            <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("phone")}</label>
+                            <input
+                              ref={(el) => (registrationInputRefs.current.phone = el)}
+                              type="tel"
+                              autoComplete="off"
+                              value={registration.phone}
+                              onChange={(e) => setRegistration((r) => ({ ...r, phone: e.target.value }))}
+                              className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
+                              required
+                            />
+                          </div>
+                        </div>
+                        <div className="col-span-2">
+                          <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("password")}</label>
+                          <input
+                            ref={(el) => (registrationInputRefs.current.password = el)}
+                            type="password"
+                            autoComplete="new-password"
+                            value={registration.password}
+                            onChange={(e) => setRegistration((r) => ({ ...r, password: e.target.value }))}
+                            className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
+                            required
+                          />
+                        </div>
+                        <div className="col-span-2">
+                          <p className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("areYouBeingReferred")}</p>
+                          <input
+                            type="text"
+                            value={registration.referral_code}
+                            onChange={(e) => setRegistration((r) => ({ ...r, referral_code: e.target.value }))}
+                            className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
+                            placeholder={t("referralPlaceholder")}
+                          />
+                        </div>
+                      </div>
+
+                      {registrationError && (
+                        <div className="px-4 py-3 bg-red-100 border border-red-300 text-red-700 text-xs mt-4">
+                          {registrationError.message || String(registrationError)}
+                        </div>
+                      )}
+
+                      <button
+                        type="submit"
+                        disabled={registrationSubmitting}
+                        className="w-full py-4 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors disabled:opacity-50"
+                      >
+                        {registrationSubmitting ? t("processing") : t("register")}
+                      </button>
+                    </form>
+                  )}
+
+                  {registrationSummary && (
+                    <div className="text-center py-4 sm:py-8 space-y-4">
+                      <div className="mx-auto w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400">
+                        <Trophy className="w-6 h-6" />
+                      </div>
+                      <h4 className="text-neutral-900 text-lg">{t("youAreRegistered")}</h4>
+                      <p className="text-neutral-600 text-sm">{t("welcomeUser", { username: registrationSummary.username })}</p>
+                      <div className="mx-auto w-full max-w-xs border-t border-black/10" />
+                      {registrationSummary.referral_code_self && (
+                        <div className="pt-2">
+                          <div className="text-[10px] uppercase tracking-widest text-neutral-500">{t("yourReferralCode")}</div>
+                          <div className="mt-1 inline-flex items-center justify-center px-3 py-1.5 bg-neutral-100 border border-black/10 text-xs font-mono text-neutral-700">
+                            {registrationSummary.referral_code_self}
+                          </div>
+                          <div className="flex flex-col items-center gap-2">
+                            <p className="text-neutral-500 text-[10px] uppercase tracking-widest pt-2">{t("referralHint")}</p>
+                            <button
+                              onClick={() => setShowReferralInfoModal(true)}
+                              className="text-[10px] text-orange-500 hover:text-orange-600 uppercase tracking-widest font-semibold transition-colors"
+                            >
+                              Learn More
+                            </button>
+                          </div>
+                          <div className="mx-auto mt-2 w-full max-w-xs border-t border-black/10" />
+                        </div>
+                      )}
+                      <p className="text-neutral-500 text-xs">{t("attemptsAvailable", { count: attemptsAvailable })}</p>
+                      <button
+                        onClick={handlePlayNowClick}
+                        disabled={attemptsAvailable <= 0 || consumingAttempt}
+                        className="w-full max-w-xs mx-auto px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-orange-500 hover:bg-orange-400 hover:shadow-[0_0_24px_6px_rgba(249,115,22,0.5)] hover:scale-[1.02] active:scale-100"
+                      >
+                        {consumingAttempt ? t("preparing") : t("startAttempt")}
+                      </button>
+                      {playNotice && (
+                        <div className="mx-auto w-full max-w-xs px-3 py-2 bg-amber-100 border border-amber-300 text-amber-800 text-[11px]">
+                          {playNotice}
+                        </div>
+                      )}
+                      {bestTimeMs && (
+                        <div className="pt-2">
+                          <div className="text-[10px] uppercase tracking-widest text-neutral-500">{t("yourBestScore")}</div>
+                          <div className="mt-1 inline-flex items-center justify-center px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 text-sm font-mono text-emerald-400">
+                            {formatTimeMs(bestTimeMs)}
+                          </div>
+                        </div>
+                      )}
+                      <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-4">
+                        <button
+                          onClick={() => setCheckoutOpen(true)}
+                          className="px-8 py-3 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800"
+                        >
+                          {t("buyAttempt")}
+                        </button>
+                        <button
+                          onClick={openWarningForTestPlay}
+                          className="px-8 py-3 bg-transparent border border-black/20 text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-black/5"
+                        >
+                          {t("freeTrial")}
+                        </button>
+                      </div>
+                      <button
+                        onClick={handlePlayerLogout}
+                        className="mt-8 text-xs uppercase tracking-widest text-neutral-500 transition hover:text-neutral-900"
+                      >
+                        {t("logOut")}
+                      </button>
+                    </div>
+                  )}
+                  </div>
                 </div>
               </div>
 
@@ -3250,6 +3222,51 @@ export default function FeudPublic() {
                    {sellerProfile?.about}
                 </div>
              </motion.div>
+          </div>
+        )}
+        {registrationModalOpen && (
+          <div
+            className="fixed inset-0 z-[110] flex items-center justify-center bg-black/85 px-4 py-6 backdrop-blur-sm sm:px-6"
+            onClick={() => setRegistrationModalOpen(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 8 }}
+              className="relative w-full max-w-2xl rounded-sm border border-black/10 bg-[#f7f7f4] shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setRegistrationModalOpen(false)}
+                className="absolute right-5 top-5 z-10 text-neutral-500 transition-colors hover:text-neutral-900"
+              >
+                <X className="h-6 w-6" />
+              </button>
+
+              <div className="max-h-[92vh] overflow-y-auto p-6 sm:p-8 lg:p-10">
+                <div className="inline-block">
+                  <h3 className="text-3xl font-light text-neutral-900 mb-2">{t("registration")}</h3>
+                  <div className="h-0.5 w-12 bg-black/15" />
+                </div>
+
+                <p className="mt-6 text-lg sm:text-xl text-neutral-600 font-light leading-relaxed pr-0 sm:pr-8">
+                  {t("registrationIntro")}
+                </p>
+
+                <div className="mt-8 space-y-6">
+                  {copy.benefits.map((item, i) => (
+                    <div key={i} className="flex gap-4">
+                      <div className="mt-1.5 h-1.5 w-1.5 rounded-full bg-black/20" />
+                      <div>
+                        <div className="text-sm font-medium text-neutral-900 mb-1">{item.title}</div>
+                        <div className="text-xs uppercase tracking-wider text-neutral-500">{item.desc}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
           </div>
         )}
         {descriptionModalOpen && (
