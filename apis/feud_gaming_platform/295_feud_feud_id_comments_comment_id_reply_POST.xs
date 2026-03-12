@@ -20,7 +20,7 @@ query "feud/{feud_id}/comments/{comment_id}/reply" verb=POST {
       error = "Feud not found"
     }
   
-    precondition ($feud.user_id == $auth.id) {
+    precondition (($feud.user_id.id|first_notnull:$feud.user_id) == $auth.id) {
       error_type = "accessdenied"
       error = "Only the feud host can reply to comments"
     }
