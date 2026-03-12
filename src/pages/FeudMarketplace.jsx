@@ -18,7 +18,6 @@ import {
   User,
   X,
 } from "lucide-react";
-import HeroText from "../components/HeroText";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Footer } from "../components/Footer";
 import { SearchBar } from "../components/SearchBar";
