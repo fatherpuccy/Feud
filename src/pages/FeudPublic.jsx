@@ -2372,10 +2372,6 @@ export default function FeudPublic() {
         data: { message },
       });
 
-      if (response?.status && response?.message) {
-        throw new Error(response.message);
-      }
-
       setCommentDraft("");
       await fetchComments();
     } catch (err) {
@@ -2399,10 +2395,6 @@ export default function FeudPublic() {
         },
         data: { message: replyMessage },
       });
-
-      if (response?.status && response?.message) {
-        throw new Error(response.message);
-      }
 
       setReplyDrafts((prev) => ({ ...prev, [String(commentId)]: "" }));
       setExpandedReplies((prev) => ({ ...prev, [String(commentId)]: true }));

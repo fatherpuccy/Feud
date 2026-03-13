@@ -34,10 +34,14 @@ query "feud/{feud_id}/player/{player_id}/comments" verb=POST {
       error = "Player not found"
     }
   
+    var $host_user_id {
+      value = $feud.user_id
+    }
+  
     db.add feud_comment {
       data = {
         feud_id                 : $feud.id
-        host_user_id            : $feud.user_id
+        host_user_id            : $host_user_id
         feud_player_id          : $player.id
         player_username_snapshot: ($player.username|first_notnull:"player")|trim
         message                 : $input.message

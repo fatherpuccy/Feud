@@ -39,10 +39,17 @@ query "feud/{feud_id}/comments/{comment_id}/reply" verb=POST {
       field_name = "id"
       field_value = $comment.id
       data = {
-        host_username_snapshot: ($auth.username|first_notnull:($auth.name|first_notnull:$auth.email))|trim
-        host_reply_message    : $input.message
-        host_reply_at         : "now"
-        status                : "replied"
+        feud_id                 : $comment.feud_id
+        host_user_id            : $comment.host_user_id
+        feud_player_id          : $comment.feud_player_id
+        player_username_snapshot: $comment.player_username_snapshot
+        message                 : $comment.message
+        feud_title_snapshot     : $comment.feud_title_snapshot
+        feud_slug_snapshot      : $comment.feud_slug_snapshot
+        host_username_snapshot  : ($auth.username|first_notnull:($auth.name|first_notnull:$auth.email))|trim
+        host_reply_message      : $input.message
+        host_reply_at           : "now"
+        status                  : "replied"
       }
     } as $updated_comment
   }

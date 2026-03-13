@@ -10,7 +10,14 @@ query "host/comment_notifications" verb=GET {
 
   stack {
     db.query feud_comment {
-      where = $db.feud_comment.host_user_id == $auth.id
+      join = {
+        feud: {
+          table: "feud"
+          where: $db.feud_comment.feud_id == $db.feud.id
+        }
+      }
+    
+      where = $db.feud_comment.host_user_id == $auth.id && $db.feud.user_id == $auth.id && $db.feud.status == "active"
       sort = {feud_comment.created_at: "desc"}
       return = {
         type  : "list"
@@ -23,7 +30,14 @@ query "host/comment_notifications" verb=GET {
     } as $comments
   
     db.query feud_comment {
-      where = $db.feud_comment.host_user_id == $auth.id && $db.feud_comment.status == "open"
+      join = {
+        feud: {
+          table: "feud"
+          where: $db.feud_comment.feud_id == $db.feud.id
+        }
+      }
+    
+      where = $db.feud_comment.host_user_id == $auth.id && $db.feud_comment.status == "open" && $db.feud.user_id == $auth.id && $db.feud.status == "active"
       return = {type: "count"}
     } as $unaddressed_count
   }
