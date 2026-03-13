@@ -33,13 +33,12 @@ export default function Notifications() {
 
     try {
       const response = await feudGamingPlatformHostCommentNotificationsGET({ query: { page: 1, per_page: 100 } });
-      if (response?.status && response?.message) {
-        throw new Error(response.message);
-      }
+      console.log("[Notifications] API response:", JSON.stringify(response, null, 2));
 
       setNotifications(Array.isArray(response?.items) ? response.items : []);
       setUnaddressedCount(Math.max(0, Number(response?.unaddressed_count || 0)));
     } catch (err) {
+      console.error("[Notifications] API error:", err);
       setError(err?.message || "Unable to load notifications.");
       setNotifications([]);
       setUnaddressedCount(0);

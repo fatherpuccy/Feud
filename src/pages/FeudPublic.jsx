@@ -23,7 +23,6 @@ import {
   feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptPOST,
   feudGamingPlatformFeudFeudRefCommentsGET,
 } from "../api/feudgamingplatformService";
-import { emailMessageFeudHostPOST } from "../api/emailService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { APP_LANGUAGE_EVENT, getStoredAppLanguage } from "../lib/appLanguage";
 import { useAuth } from "../hooks/useAuth";
@@ -1383,10 +1382,6 @@ export default function FeudPublic() {
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
   const [registrationModalOpen, setRegistrationModalOpen] = useState(false);
   const [showReferralInfoModal, setShowReferralInfoModal] = useState(false);
-  const [showMessageModal, setShowMessageModal] = useState(false);
-  const [messageFormData, setMessageFormData] = useState({ email: "", message: "" });
-  const [messageSending, setMessageSending] = useState(false);
-  const [messageSendError, setMessageSendError] = useState(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [itemSpecificsPage, setItemSpecificsPage] = useState(0);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
@@ -2763,27 +2758,6 @@ export default function FeudPublic() {
                     </motion.div>
                   )}
                 </AnimatePresence>
-
-                {/* Message Host Button */}
-                <div className="mt-4 flex justify-center">
-                  <motion.button
-                    onClick={() => setShowMessageModal(true)}
-                    className="group text-orange-500 text-sm font-semibold flex items-center gap-2 hover:text-orange-600 transition-colors py-3 px-1"
-                    whileHover="hover"
-                    initial="rest"
-                  >
-                    Message Host
-                    <motion.div
-                      variants={{
-                        rest: { x: 0 },
-                        hover: { x: 4 }
-                      }}
-                      transition={{ duration: 0.3 }}
-                    >
-                      <ArrowRight size={18} />
-                    </motion.div>
-                  </motion.button>
-                </div>
                </div>
 
                {/* RIGHT: Details */}
@@ -3642,111 +3616,6 @@ export default function FeudPublic() {
                      This way, everyone wins! You help grow our community while earning rewards, and your friends get bonus attempts to enjoy the Feud experience.
                    </p>
                 </div>
-             </motion.div>
-          </div>
-        )}
-        {showMessageModal && (
-          <div 
-             className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 px-6 backdrop-blur-sm" 
-             onClick={() => setShowMessageModal(false)}
-          >
-             <motion.div 
-               initial={{ opacity: 0, scale: 0.95 }}
-               animate={{ opacity: 1, scale: 1 }}
-               exit={{ opacity: 0, scale: 0.95 }}
-               className="bg-white p-8 sm:p-12 max-w-2xl w-full border border-black/10 relative shadow-2xl" 
-               onClick={e => e.stopPropagation()}
-             >
-                <button 
-                   onClick={() => {
-                     setShowMessageModal(false);
-                     setMessageSendError(null);
-                   }}
-                   className="absolute top-6 right-6 text-neutral-500 hover:text-neutral-900 transition-colors"
-                >
-                   <X className="w-6 h-6" />
-                </button>
-                <h3 className="text-2xl font-light text-neutral-900 mb-2 uppercase tracking-wide">Message Host</h3>
-                <p className="text-neutral-600 text-sm mb-6">Send a message to {sellerProfile?.username || "the host"} about this FEUD</p>
-                
-                {messageSendError && (
-                  <div className="mb-4 p-3 bg-red-100 border border-red-300 rounded-sm text-red-700 text-sm">
-                    {messageSendError}
-                  </div>
-                )}
-                
-                <form className="space-y-4">
-                  <div>
-                    <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Your Email</label>
-                    <input
-                      type="email"
-                      value={messageFormData.email}
-                      onChange={(e) => setMessageFormData(prev => ({ ...prev, email: e.target.value }))}
-                      placeholder="your@email.com"
-                      className="w-full px-4 py-3 border border-black/10 rounded-sm font-light text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                    />
-                  </div>
-                  
-                  <div>
-                    <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">Message</label>
-                    <textarea
-                      value={messageFormData.message}
-                      onChange={(e) => setMessageFormData(prev => ({ ...prev, message: e.target.value }))}
-                      placeholder="Write your message here..."
-                      rows="6"
-                      className="w-full px-4 py-3 border border-black/10 rounded-sm font-light text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent resize-none"
-                    />
-                  </div>
-                  
-                  <div className="flex gap-3 pt-4">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowMessageModal(false);
-                        setMessageSendError(null);
-                      }}
-                      className="flex-1 px-6 py-3 border border-black/20 text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-black/5 transition-colors rounded-sm"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!messageFormData.message.trim()) {
-                          setMessageSendError("Message cannot be empty");
-                          return;
-                        }
-
-                        setMessageSending(true);
-                        setMessageSendError(null);
-
-                        try {
-                          const response = await emailMessageFeudHostPOST({
-                            data: {
-                              feud_id: feud?.id,
-                              message: messageFormData.message,
-                            }
-                          });
-
-                          if (response?.ok) {
-                            setShowMessageModal(false);
-                            setMessageFormData({ email: "", message: "" });
-                          } else {
-                            setMessageSendError(response?.message || "Failed to send message");
-                          }
-                        } catch (error) {
-                          setMessageSendError(error?.message || "An error occurred while sending the message");
-                        } finally {
-                          setMessageSending(false);
-                        }
-                      }}
-                      disabled={messageSending}
-                      className="flex-1 px-6 py-3 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-600 transition-colors rounded-sm disabled:bg-orange-300 disabled:cursor-not-allowed"
-                    >
-                      {messageSending ? "Sending..." : "Send Message"}
-                    </button>
-                  </div>
-                </form>
              </motion.div>
           </div>
         )}
