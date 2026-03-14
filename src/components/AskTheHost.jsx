@@ -1,0 +1,331 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import { motion } from "framer-motion";
+import { cn } from "../lib/utils";
+import { Button } from "./ui/button";
+
+const NAME_COLORS = [
+  "text-red-500",
+  "text-blue-500",
+  "text-green-500",
+  "text-amber-600",
+  "text-pink-500",
+  "text-indigo-500",
+  "text-teal-500",
+  "text-orange-500",
+  "text-cyan-600",
+];
+
+function getTimeAgo(timestamp) {
+  if (!timestamp) return "";
+
+  const date = new Date(timestamp);
+  const now = new Date();
+  const timeDifference = now.getTime() - date.getTime();
+
+  const seconds = Math.floor(timeDifference / 1000);
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
+  const months = Math.floor(days / 30);
+  const years = Math.floor(months / 12);
+
+  if (seconds < 60) return "Just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  if (hours < 24) return `${hours} hr ago`;
+  if (days < 30) return `${days} day${days === 1 ? "" : "s"} ago`;
+  if (months < 12) return `${months} mo ago`;
+  return `${years} yr ago`;
+}
+
+function useNameColor() {
+  const registryRef = useRef(new Map());
+
+  return (name) => {
+    const key = String(name || "Anonymous");
+    const existing = registryRef.current.get(key);
+    if (existing) return existing;
+
+    const used = new Set(registryRef.current.values());
+    const available = NAME_COLORS.filter((color) => !used.has(color));
+    const source = available.length ? available : NAME_COLORS;
+    const nextColor = source[Math.floor(Math.random() * source.length)];
+    registryRef.current.set(key, nextColor);
+    return nextColor;
+  };
+}
+
+function normalizeComment(comment, hostUser) {
+  const hostReply = String(comment?.host_reply_message || "").trim();
+
+  return {
+    id: String(comment?.id ?? crypto.randomUUID()),
+    content: comment?.message || comment?.content || "",
+    createdAt: comment?.created_at || comment?.createdAt || null,
+    user: {
+      id: String(comment?.feud_player_id ?? comment?.user?.id ?? comment?.player_id ?? comment?.id ?? "anonymous"),
+      name: comment?.player_username_snapshot || comment?.user?.name || comment?.username || "Player",
+    },
+    replies: hostReply
+      ? [
+          {
+            id: `host-reply-${comment?.id}`,
+            content: hostReply,
+            createdAt: comment?.host_replied_at || comment?.updated_at || comment?.created_at || null,
+            user: {
+              id: String(hostUser?.id || "host"),
+              name: String(hostUser?.username || hostUser?.name || "Host").replace(/^@/, ""),
+            },
+          },
+        ]
+      : [],
+  };
+}
+
+function CardLayout({ data, className, colorForName, children }) {
+  const { user, createdAt } = data;
+
+  return (
+    <div className={cn("rounded-md border border-neutral-200 bg-white px-4 py-3", className)}>
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 text-sm">
+            <p className={cn("font-medium", colorForName(user?.name))}>{user?.name || "Anonymous"}</p>
+            <div className="h-1 w-1 rounded-full bg-neutral-300" />
+            <p className="text-neutral-500">{getTimeAgo(createdAt)}</p>
+          </div>
+          <div className="px-1 py-3 text-sm text-neutral-700">{children}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ReplyCard({ data, colorForName }) {
+  return (
+    <CardLayout
+      data={data}
+      colorForName={colorForName}
+      className="bg-neutral-50"
+    >
+      <p>{data.content}</p>
+    </CardLayout>
+  );
+}
+
+function SkeletonCard({ isReply }) {
+  return (
+    <div className="rounded-md border border-neutral-200 px-4 py-3">
+      <div className="flex items-center gap-2 text-sm">
+        <div className="h-4 w-24 animate-pulse rounded bg-neutral-200" />
+        <div className="h-1 w-1 rounded-full bg-neutral-200" />
+        <div className="h-4 w-12 animate-pulse rounded bg-neutral-200" />
+      </div>
+      <div className="px-1 py-3">
+        <div className="mb-2 h-3.5 w-2/3 animate-pulse rounded bg-neutral-200" />
+        <div className="h-3.5 w-1/2 animate-pulse rounded bg-neutral-200" />
+      </div>
+      {!isReply && <div className="h-3.5 w-16 animate-pulse rounded bg-neutral-200" />}
+    </div>
+  );
+}
+
+function CommentForm({ onSubmit, canComment, submitting }) {
+  const [value, setValue] = useState("");
+
+  const handleSubmit = async () => {
+    const content = value.trim();
+    if (!content || !canComment) return;
+
+    await onSubmit(content);
+    setValue("");
+  };
+
+  return (
+    <div className="w-full space-y-2">
+      <textarea
+        className="flex min-h-[96px] w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-500 focus:outline-none"
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        placeholder={canComment ? "Ask a question" : "Register to ask a public question"}
+        disabled={!canComment || submitting}
+      />
+      <div className="flex justify-end">
+        <Button
+          type="button"
+          size="sm"
+          className="w-full px-4 py-2 text-xs sm:w-auto"
+          disabled={!canComment || !value.trim() || submitting}
+          onClick={handleSubmit}
+        >
+          {submitting ? "Sending..." : "Ask Question"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function CommentCard({ data, colorForName, highlighted, refCallback }) {
+  const [showReplies, setShowReplies] = useState(false);
+  const replies = Array.isArray(data.replies) ? data.replies : [];
+  const repliesCount = replies.length;
+
+  const handleToggleReplies = () => {
+    if (showReplies) {
+      setShowReplies(false);
+      return;
+    }
+
+    setShowReplies(true);
+  };
+
+  return (
+    <div ref={refCallback}>
+    <CardLayout
+      data={data}
+      colorForName={colorForName}
+      className={highlighted ? "ring-2 ring-orange-400 bg-orange-50/40 transition-all duration-500" : ""}
+    >
+      <p>{data.content}</p>
+      {repliesCount > 0 && (
+        <button
+          type="button"
+          onClick={handleToggleReplies}
+          className="my-2 flex items-center gap-1 text-xs text-neutral-500 transition-colors hover:text-neutral-900 [&_svg]:h-3.5 [&_svg]:w-4.5"
+        >
+          {showReplies ? <ChevronUpIcon /> : <ChevronDownIcon />}
+          {`${repliesCount === 1 ? "reply" : "replies"} (${repliesCount})`}
+        </button>
+      )}
+
+      {showReplies && repliesCount > 0 && (
+        <div className="space-y-4 border-l border-t border-neutral-200 pl-5 pt-4">
+          {replies.map((reply) => (
+            <motion.div
+              key={reply.id}
+              initial={{ opacity: 0, y: -16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25 }}
+            >
+              <ReplyCard data={reply} colorForName={colorForName} />
+            </motion.div>
+          ))}
+        </div>
+      )}
+    </CardLayout>
+    </div>
+  );
+}
+
+const PAGE_SIZE = 5;
+
+export default function AskTheHost({
+  className,
+  user,
+  comments,
+  loading,
+  error,
+  canComment,
+  onSubmitComment,
+  submitting,
+  highlightedCommentId,
+  commentRefs,
+}) {
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  const normalizedComments = useMemo(
+    () => (Array.isArray(comments) ? comments.map((comment) => normalizeComment(comment, user)) : []),
+    [comments, user]
+  );
+
+  const colorForName = useNameColor();
+
+  // Auto-expand if the highlighted comment is beyond the visible fold
+  useEffect(() => {
+    if (!highlightedCommentId || normalizedComments.length === 0) return;
+    const idx = normalizedComments.findIndex((c) => c.id === String(highlightedCommentId));
+    if (idx >= 0 && idx >= visibleCount) {
+      setVisibleCount(Math.ceil((idx + 1) / PAGE_SIZE) * PAGE_SIZE);
+    }
+  }, [highlightedCommentId, normalizedComments, visibleCount]);
+
+  const registerRef = useCallback(
+    (commentId) => (el) => {
+      if (commentRefs) {
+        if (el) {
+          commentRefs.current[String(commentId)] = el;
+        } else {
+          delete commentRefs.current[String(commentId)];
+        }
+      }
+    },
+    [commentRefs]
+  );
+
+  const visibleComments = normalizedComments.slice(0, visibleCount);
+  const remainingCount = normalizedComments.length - visibleCount;
+  const hasMore = remainingCount > 0;
+
+  return (
+    <div className={cn("mt-12 w-full rounded-sm border border-black/10 bg-white p-6 shadow-sm sm:p-8", className)}>
+      <div className="mb-6 border-b border-black/10 pb-6">
+        <h3 className="text-3xl font-light text-neutral-900">Ask the host</h3>
+        <p className="mt-2 max-w-2xl text-sm text-neutral-500">
+          Public questions and replies are visible to everyone viewing this Feud.
+        </p>
+      </div>
+
+      <div className="space-y-6">
+        <CommentForm canComment={canComment} onSubmit={onSubmitComment} submitting={submitting} />
+
+        {error && (
+          <div className="rounded-sm border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {error}
+          </div>
+        )}
+
+        {!canComment && (
+          <div className="rounded-sm border border-dashed border-black/15 bg-neutral-50 px-5 py-4 text-sm text-neutral-500">
+            Register as a player on this Feud to post a public question to the host.
+          </div>
+        )}
+
+        <div className="space-y-4">
+          {loading ? (
+            <>
+              <SkeletonCard />
+              <SkeletonCard />
+            </>
+          ) : normalizedComments.length === 0 ? (
+            <div className="rounded-sm border border-black/10 px-6 py-12 text-center text-sm text-neutral-500">
+              No public questions yet. Be the first registered player to ask the host something.
+            </div>
+          ) : (
+            <>
+              {visibleComments.map((comment) => (
+                <CommentCard
+                  key={comment.id}
+                  data={comment}
+                  colorForName={colorForName}
+                  highlighted={String(highlightedCommentId) === String(comment.id)}
+                  refCallback={registerRef(comment.id)}
+                />
+              ))}
+
+              {hasMore && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                  className="flex w-full items-center justify-center gap-2 rounded-md border border-black/10 py-3 text-sm font-medium text-neutral-600 transition-colors hover:bg-neutral-50 hover:text-neutral-900"
+                >
+                  <ChevronDownIcon className="h-4 w-4" />
+                  Show more ({Math.min(remainingCount, PAGE_SIZE)} of {remainingCount} remaining)
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -2999,25 +2999,25 @@ export default function FeudMarketplace() {
               </AnimatePresence>
 
               {/* Banner Details Navigation Controls */}
-              <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 sm:bottom-5 sm:gap-4">
+              <div className="absolute bottom-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 sm:bottom-5 sm:gap-3">
                 <button 
                   onClick={() => setHeroBannerIndex((prev) => prev === 0 ? 2 : prev - 1)}
-                  className="rounded-full border border-white/10 bg-black/10 p-1 text-white opacity-80 transition-all hover:bg-black/30 hover:opacity-100 group md:p-1.5"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-black/10 text-white/90 opacity-80 transition-all hover:bg-black/30 hover:opacity-100 group sm:h-9 sm:w-9"
                   aria-label="Previous banner"
                 >
-                  <ChevronLeft className="w-4 h-4 md:w-5 md:h-5 group-hover:-translate-x-0.5 transition-transform" />
+                  <ChevronLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5 sm:h-4 sm:w-4 md:h-5 md:w-5" />
                 </button>
                 
-                <div className="flex gap-2 sm:gap-2.5">
+                <div className="flex items-center gap-1 rounded-full bg-black/10 px-1.5 py-1 backdrop-blur-sm sm:gap-2 sm:border sm:border-white/10 sm:bg-black/15 sm:px-2">
                   {[0, 1, 2].map((idx) => (
                     <button
                       key={idx}
                       onClick={() => setHeroBannerIndex(idx)}
                       aria-label={`Go to banner ${idx + 1}`}
-                      className={`h-2 rounded-full transition-all duration-300 ${
+                      className={`rounded-full transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-0 ${
                         heroBannerIndex === idx 
-                          ? "w-6 bg-white/90 shadow-[0_0_8px_rgba(255,255,255,0.7)] sm:w-8" 
-                          : "w-2 bg-white/40 hover:bg-white/70"
+                          ? "h-1 w-3 bg-white/90 shadow-[0_0_4px_rgba(255,255,255,0.28)] sm:h-1.5 sm:w-6" 
+                          : "h-1 w-1 bg-white/45 hover:bg-white/70 sm:h-1.5 sm:w-1.5"
                       }`}
                     />
                   ))}
@@ -3025,10 +3025,10 @@ export default function FeudMarketplace() {
 
                 <button 
                   onClick={() => setHeroBannerIndex((prev) => (prev + 1) % 3)}
-                  className="rounded-full border border-white/10 bg-black/10 p-1 text-white opacity-80 transition-all hover:bg-black/30 hover:opacity-100 group md:p-1.5"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-black/10 text-white/90 opacity-80 transition-all hover:bg-black/30 hover:opacity-100 group sm:h-9 sm:w-9"
                   aria-label="Next banner"
                 >
-                  <ChevronRight className="w-4 h-4 md:w-5 md:h-5 group-hover:translate-x-0.5 transition-transform" />
+                  <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 sm:h-4 sm:w-4 md:h-5 md:w-5" />
                 </button>
               </div>
             </div>
