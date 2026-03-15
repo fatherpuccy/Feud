@@ -6,7 +6,6 @@ import FeudPublic from './pages/FeudPublic';
 import FeudPlay from './pages/FeudPlay';
 import FeudConfirm from './pages/FeudConfirm';
 import FeudMarketplace from './pages/FeudMarketplace';
-import Landing from './pages/Landing';
 import Profile from './pages/Profile';
 // ...existing code...
 import Winners from './pages/Winners';
@@ -290,12 +289,11 @@ function AppShell() {
   const hideNav = location.pathname === '/login' || location.pathname === '/signup' || location.pathname === '/reset-password' || isAdminRoute;
   const disableMobileNotice = process.env.REACT_APP_DISABLE_MOBILE_NOTICE === 'true';
   const isMobileNotice = !disableMobileNotice && location.pathname === '/mobile-desktop';
-  const isLanding = location.pathname === '/';
   const { isAuthenticated } = useAuth();
   const isPublicFeud = location.pathname.startsWith('/feud');
-  const isMarketplace = location.pathname.startsWith('/marketplace');
+  const isMarketplace = location.pathname === '/' || location.pathname.startsWith('/marketplace');
   const isDisclaimer = location.pathname === '/disclaimer';
-  const showSidebar = !hideNav && !isLanding && !isPublicFeud && !isMarketplace && !isDisclaimer && !isMobileNotice;
+  const showSidebar = !hideNav && !isPublicFeud && !isMarketplace && !isDisclaimer && !isMobileNotice;
   const navigate = useNavigate();
   const [isMobile, setIsMobile] = useState(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return false;
@@ -344,14 +342,7 @@ function AppShell() {
 
   const routes = (
     <Routes>
-      <Route
-        path="/"
-        element={
-          isAuthenticated
-            ? (isMobile ? <Navigate to={withLanguage("/mobile-desktop")} replace /> : <Navigate to={withLanguage("/profile")} replace />)
-            : <Landing />
-        }
-      />
+      <Route path="/" element={<FeudMarketplace />} />
       <Route path="/feud/:slug/confirm" element={<FeudConfirm />} />
       <Route path="/feud/:slug" element={<FeudPublic />} />
       <Route path="/feud/:slug/play" element={<FeudPlay />} />
@@ -469,7 +460,7 @@ function AppShell() {
         </div>
       ) : (
         <>
-          {(isLanding || isDisclaimer) && <NavBar />}
+          {isDisclaimer && <NavBar />}
           <main className="page-shell flex-1">
             {routes}
           </main>
