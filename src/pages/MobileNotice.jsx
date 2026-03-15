@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 
-// Simple notice shown on small screens. Acts like logging out then sending to landing.
+// Simple notice shown on small screens. Acts like logging out then sending to the marketplace.
 export default function MobileNotice() {
   const navigate = useNavigate();
   const { logout } = useAuth();
@@ -37,7 +37,7 @@ export default function MobileNotice() {
               onClick={handleGoHome}
               className="inline-flex items-center justify-center rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:bg-orange-700"
             >
-              Back to landing
+              Back to marketplace
             </button>
           </div>
         </div>
