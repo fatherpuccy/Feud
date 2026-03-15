@@ -54,9 +54,12 @@ export function AuthProvider({ children }) {
         composed = merged;
       }
 
-      setUser(normalizeUser(composed));
+      const normalizedUser = normalizeUser(composed);
+      setUser(normalizedUser);
+      return normalizedUser;
     } catch (e) {
       setUser(null);
+      return null;
     } finally {
       setLoading(false);
     }
@@ -88,8 +91,10 @@ export function AuthProvider({ children }) {
       try {
         const res = await authenticationAuthLoginPOST({ data: payload });
         const accessToken = res?.accessToken || res?.token || res?.authToken;
-        if (accessToken) setAuthTokens({ accessToken });
-        await refresh();
+        if (!accessToken) throw new Error("Login did not return an authentication token.");
+        setAuthTokens({ accessToken });
+        const nextUser = await refresh();
+        if (!nextUser) throw new Error("Login succeeded but the account profile could not be loaded.");
         return res;
       } catch (e) {
         console.error("Login failed:", e?.status, e?.message, e?.data || e);
@@ -107,8 +112,10 @@ export function AuthProvider({ children }) {
       setLoading(true);
       const res = await authenticationAuthSignupPOST({ data: payload });
       const accessToken = res?.accessToken || res?.token || res?.authToken;
-      if (accessToken) setAuthTokens({ accessToken });
-      await refresh();
+      if (!accessToken) throw new Error("Signup did not return an authentication token.");
+      setAuthTokens({ accessToken });
+      const nextUser = await refresh();
+      if (!nextUser) throw new Error("Signup succeeded but the account profile could not be loaded.");
       return res;
     },
     [] // eslint-disable-line react-hooks/exhaustive-deps
@@ -122,8 +129,10 @@ export function AuthProvider({ children }) {
       try {
         const res = await authenticationAuthGooglePOST({ data: { id_token: idToken } });
         const accessToken = res?.accessToken || res?.token || res?.authToken;
-        if (accessToken) setAuthTokens({ accessToken });
-        await refresh();
+        if (!accessToken) throw new Error("Google sign-in did not return an authentication token.");
+        setAuthTokens({ accessToken });
+        const nextUser = await refresh();
+        if (!nextUser) throw new Error("Google sign-in succeeded but the account profile could not be loaded.");
         return res;
       } catch (e) {
         console.error("Google login failed:", e?.status, e?.message, e?.data || e);

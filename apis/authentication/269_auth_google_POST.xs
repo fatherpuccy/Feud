@@ -54,7 +54,7 @@ query "auth/google" verb=POST {
     }
   
     var $expected_google_client_id {
-      value = (($env.GOOGLE_CLIENT_ID|first_notnull:"")|to_text)|trim
+      value = (($env.REACT_APP_GOOGLE_CLIENT_ID|first_notnull:$env.GOOGLE_CLIENT_ID|first_notnull:"")|to_text)|trim
     }
   
     precondition ($expected_google_client_id != "") {

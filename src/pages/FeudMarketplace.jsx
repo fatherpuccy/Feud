@@ -1062,6 +1062,7 @@ const EMPTY_SECTIONS = {
   low_buy_attempt_cost: [],
   by_game_type: [],
   ships_from_user_country: [],
+  by_category: [],
 };
 const SEARCH_POOL_STATUSES = ["active", "live", "ended", "completed", "cancelled", "closed", "deleted", "expired", "finished"];
 
@@ -1119,6 +1120,18 @@ const bestTime = (v) => {
   const n = num(v, 0);
   return n > 0 ? `${(n / 1000).toFixed(3)}s` : "--";
 };
+
+const normalizeCategoryValue = (value) => txt(value).toLowerCase();
+
+const buildCategoryGroups = (items = []) => {
+  return ITEM_CATEGORIES.map((category) => {
+    const normalizedCategory = normalizeCategoryValue(category);
+    const categoryItems = items.filter((item) => normalizeCategoryValue(item?.category) === normalizedCategory);
+    return { category, items: categoryItems };
+  }).filter((group) => group.items.length > 0);
+};
+
+const getCategorySectionId = (category) => `section-category-${txt(category).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")}`;
 
 const matchesStatusFilter = (item, filterValue, now) => {
   const filter = normalizeStatusFilterValue(filterValue);
@@ -1490,6 +1503,7 @@ function sectionData(items, country) {
     if (!byGame[i.game]) byGame[i.game] = [];
     if (byGame[i.game].length < 10) byGame[i.game].push(i);
   });
+  const byCategory = buildCategoryGroups(newest);
   return {
     ending_soon: ending.slice(0, 20),
     newly_created: newest.slice(0, 20),
@@ -1498,6 +1512,7 @@ function sectionData(items, country) {
     low_buy_attempt_cost: cost.slice(0, 20),
     by_game_type: Object.entries(byGame).slice(0, 5).map(([game_type, items]) => ({ game_type, items })),
     ships_from_user_country: country ? ending.filter((i) => i.ships.toLowerCase().includes(country.toLowerCase())).slice(0, 20) : [],
+    by_category: byCategory,
   };
 }
 
@@ -1710,6 +1725,16 @@ export default function FeudMarketplace() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const handleAuthSuccess = useCallback(() => {
+    setAuthView(null);
+
+    if (typeof window !== "undefined" && window.matchMedia?.("(max-width: 767px)").matches) {
+      navigate("/mobile-desktop", { replace: true });
+      return;
+    }
+
+    navigate("/profile", { replace: true });
+  }, [navigate]);
   const [language, setLanguage] = useState(() => {
     const supported = new Set(LANGUAGE_OPTIONS.map((option) => option.value));
     const stored = getStoredAppLanguage("en");
@@ -1970,8 +1995,23 @@ export default function FeudMarketplace() {
       }
     };
 
-    // Try the unfiltered list first, then explicitly merge known statuses because some API variants
-    // only return a subset when no status is provided.
+    const fetchMarketplacePaged = async () => {
+      let currentPage = 1;
+      while (true) {
+        const res = await feudMarketplaceGet({ page: currentPage, page_size: perPage });
+        const batch = Array.isArray(res) ? res : res?.items ?? [];
+        addBatch(batch);
+        if (batch.length < perPage) break;
+        currentPage += 1;
+      }
+    };
+
+    // Start with the marketplace endpoint because it exposes normalized category/condition fields.
+    try {
+      await fetchMarketplacePaged();
+    } catch (_) { /* no-op */ }
+
+    // Then merge the broader feud listing variants for search coverage across statuses.
     try {
       await fetchPaged({});
     } catch (_) { /* no-op */ }
@@ -2149,7 +2189,42 @@ export default function FeudMarketplace() {
         const byGame = Array.isArray(res?.by_game_type)
           ? (res.by_game_type[0]?.items ? res.by_game_type.map((g) => ({ game_type: txt(g.game_type || t("skillGame")), items: (g.items || []).map(toItem).filter(Boolean) })) : [{ game_type: t("skillGame"), items: res.by_game_type.map(toItem).filter(Boolean) }])
           : [];
-        if (!stop) setSections({ ending_soon: (res?.ending_soon || []).map(toItem).filter(Boolean), newly_created: (res?.newly_created || []).map(toItem).filter(Boolean), most_competitive: (res?.most_competitive || []).map(toItem).filter(Boolean), high_value: (res?.high_value || []).map(toItem).filter(Boolean), low_buy_attempt_cost: (res?.low_buy_attempt_cost || []).map(toItem).filter(Boolean), by_game_type: byGame, ships_from_user_country: (res?.ships_from_user_country || []).map(toItem).filter(Boolean) });
+        const endingSoon = (res?.ending_soon || []).map(toItem).filter(Boolean);
+        const newlyCreated = (res?.newly_created || []).map(toItem).filter(Boolean);
+        const mostCompetitive = (res?.most_competitive || []).map(toItem).filter(Boolean);
+        const highValue = (res?.high_value || []).map(toItem).filter(Boolean);
+        const lowBuyAttemptCost = (res?.low_buy_attempt_cost || []).map(toItem).filter(Boolean);
+        const shipsFromUserCountry = (res?.ships_from_user_country || []).map(toItem).filter(Boolean);
+        const fullSource = pool.length ? pool : await loadPool().catch(() => []);
+        const categorySourceMap = new Map();
+
+        [fullSource, endingSoon, newlyCreated, mostCompetitive, highValue, lowBuyAttemptCost, shipsFromUserCountry].forEach((group) => {
+          (group || []).forEach((item) => {
+            if (item?.id && !categorySourceMap.has(item.id)) categorySourceMap.set(item.id, item);
+          });
+        });
+
+        byGame.forEach((group) => {
+          (group.items || []).forEach((item) => {
+            if (item?.id && !categorySourceMap.has(item.id)) categorySourceMap.set(item.id, item);
+          });
+        });
+
+        const categorySource = Array.from(categorySourceMap.values()).filter((item) => stateOf(item.status, item.endTime, Date.now()) === "live");
+
+        if (!stop) {
+          if (!pool.length && fullSource.length) setPool(fullSource);
+          setSections({
+            ending_soon: endingSoon,
+            newly_created: newlyCreated,
+            most_competitive: mostCompetitive,
+            high_value: highValue,
+            low_buy_attempt_cost: lowBuyAttemptCost,
+            by_game_type: byGame,
+            ships_from_user_country: shipsFromUserCountry,
+            by_category: buildCategoryGroups(categorySource),
+          });
+        }
       } catch (_) {
         const source = pool.length ? pool : await loadPool().catch(() => []);
         if (!stop) { if (!pool.length && source.length) setPool(source); setSections(sectionData(source, user?.country_of_residence)); }
@@ -2335,6 +2410,33 @@ export default function FeudMarketplace() {
     };
   }, [mobileHeaderSearchOpen, updateMobileSearchDropdownStyle]);
   const totalPages = Math.max(1, Math.ceil(Math.max(0, num(pagination.total, 0)) / Math.max(1, num(pagination.page_size, PAGE_SIZE))));
+  const categorySectionGroups = useMemo(() => {
+    if (Array.isArray(sections.by_category) && sections.by_category.length > 0) {
+      return sections.by_category;
+    }
+
+    const source = pool.length > 0 ? pool : collectSectionItems();
+    return buildCategoryGroups(source);
+  }, [collectSectionItems, pool, sections.by_category]);
+
+  const sectionNavItems = useMemo(() => {
+    const baseItems = [
+      { id: "section-ending-soon", label: t("sectionEndingSoon"), hasItems: sections.ending_soon?.length > 0 },
+      { id: "section-newly-created", label: t("sectionNewlyCreated"), hasItems: sections.newly_created?.length > 0 },
+      { id: "section-competitive", label: t("sectionMostCompetitive"), hasItems: sections.most_competitive?.length > 0 },
+      { id: "section-high-value", label: t("sectionHighValueItems"), hasItems: sections.high_value?.length > 0 },
+      { id: "section-low-cost", label: t("sectionLowBuyAttemptCost"), hasItems: sections.low_buy_attempt_cost?.length > 0 },
+      { id: "section-ships-country", label: t("sectionShipsFromCountry"), hasItems: sections.ships_from_user_country?.length > 0 },
+    ];
+
+    const categoryItems = categorySectionGroups.map((group) => ({
+      id: getCategorySectionId(group.category),
+      label: localizeCategory(group.category, language),
+      hasItems: (group.items || []).length > 0,
+    }));
+
+    return [...baseItems, ...categoryItems].filter((item) => item.hasItems);
+  }, [categorySectionGroups, language, sections.ending_soon, sections.high_value, sections.low_buy_attempt_cost, sections.most_competitive, sections.newly_created, sections.ships_from_user_country, t]);
 
   // eslint-disable-next-line
   const scrollToResults = useCallback((behavior = "smooth") => {
@@ -2803,12 +2905,12 @@ export default function FeudMarketplace() {
               {authView === "signup" ? (
                 <Signup
                   onSwitchToLogin={() => setAuthView("login")}
-                  onSuccess={() => setAuthView(null)}
+                  onSuccess={handleAuthSuccess}
                 />
               ) : (
                 <Login
                   onSwitchToSignup={() => setAuthView("signup")}
-                  onSuccess={() => setAuthView(null)}
+                  onSuccess={handleAuthSuccess}
                 />
               )}
             </div>
@@ -2819,14 +2921,7 @@ export default function FeudMarketplace() {
           <div className="w-full mb-0">
             <div className="w-full overflow-x-auto no-scrollbar border-b border-neutral-200">
               <div className="mx-auto flex w-max min-w-full items-center justify-start gap-6 px-4 sm:gap-10 sm:px-6 lg:justify-center lg:gap-14 lg:px-8 py-2">
-                {[
-                  { id: "section-ending-soon",    label: t("sectionEndingSoon"),        key: "ending_soon" },
-                  { id: "section-newly-created",  label: t("sectionNewlyCreated"),      key: "newly_created" },
-                  { id: "section-competitive",    label: t("sectionMostCompetitive"),   key: "most_competitive" },
-                  { id: "section-high-value",     label: t("sectionHighValueItems"),    key: "high_value" },
-                  { id: "section-low-cost",       label: t("sectionLowBuyAttemptCost"),key: "low_buy_attempt_cost" },
-                  { id: "section-ships-country",  label: t("sectionShipsFromCountry"), key: "ships_from_user_country" },
-                ].filter(({ key }) => sections[key]?.length > 0).map(({ id, label }) => (
+                {sectionNavItems.map(({ id, label }) => (
                   <button
                     key={id}
                     type="button"
@@ -3196,6 +3291,16 @@ export default function FeudMarketplace() {
                   <SectionRow id="section-high-value"     title={t("sectionHighValueItems")}    items={sections.high_value}               now={now} copy={cardCopy} />
                   <SectionRow id="section-low-cost"       title={t("sectionLowBuyAttemptCost")} items={sections.low_buy_attempt_cost}     now={now} copy={cardCopy} />
                   <SectionRow id="section-ships-country"  title={t("sectionShipsFromCountry")} items={sections.ships_from_user_country} now={now} copy={cardCopy} />
+                  {categorySectionGroups.map((group) => (
+                    <SectionRow
+                      key={group.category}
+                      id={getCategorySectionId(group.category)}
+                      title={localizeCategory(group.category, language)}
+                      items={group.items}
+                      now={now}
+                      copy={cardCopy}
+                    />
+                  ))}
                 </>
                 }
               </section>

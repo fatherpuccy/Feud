@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Mail } from "lucide-react";
 import { Button } from "../../components/ui/button";
@@ -11,7 +11,7 @@ const inputClass =
 
 export default function Signup({ onSwitchToLogin, onSuccess }) {
   const navigate = useNavigate();
-  const { signup, loginWithGoogle } = useAuth();
+  const { signup, loginWithGoogle, isAuthenticated, loading: authLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -29,21 +29,33 @@ export default function Signup({ onSwitchToLogin, onSuccess }) {
   const [isLoading, setIsLoading] = useState(false);
   const referral = "";
 
+  useEffect(() => {
+    if (authLoading || !isAuthenticated) return;
+
+    if (onSuccess) {
+      onSuccess();
+      return;
+    }
+
+    const isMobile =
+      typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 767px)").matches;
+    navigate(isMobile ? "/mobile-desktop" : "/profile", { replace: true });
+  }, [authLoading, isAuthenticated, navigate, onSuccess]);
+
   const handleGoogleCredential = useCallback(
     async (credential) => {
       setError("");
       setIsLoading(true);
       try {
         await loginWithGoogle(credential);
-        if (onSuccess) { onSuccess(); return; }
-        navigate("/profile");
       } catch (err) {
+        setError(err?.message || "Google sign-in failed. Please try again.");
         throw new Error(err?.message || "Google sign-in failed. Please try again.");
       } finally {
         setIsLoading(false);
       }
     },
-    [loginWithGoogle, navigate, onSuccess]
+    [loginWithGoogle]
   );
 
   const onSubmit = async (e) => {
@@ -67,8 +79,6 @@ export default function Signup({ onSwitchToLogin, onSuccess }) {
         referral,
         referral_code: String(username || "").trim(),
       });
-      if (onSuccess) { onSuccess(); return; }
-      navigate("/profile");
     } catch (err) {
       setError(err?.message || "Failed to sign up. Please try again.");
     } finally {

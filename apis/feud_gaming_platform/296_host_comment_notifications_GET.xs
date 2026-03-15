@@ -13,6 +13,7 @@ query "host/comment_notifications" verb=GET {
     // Step 1: Get all feuds owned by the authenticated user
     db.query feud {
       where = $db.feud.user_id == $auth.id
+      return = {type: "list"}
     } as $my_feuds
   
     // Step 2: Collect all comments for those feuds
@@ -24,14 +25,15 @@ query "host/comment_notifications" verb=GET {
       value = 0
     }
   
-    foreach ($my_feuds ?? []) {
+    foreach ($my_feuds.items ?? []) {
       each as $my_feud {
         db.query feud_comment {
           where = $db.feud_comment.feud_id == $my_feud.id
           sort = {feud_comment.created_at: "desc"}
+          return = {type: "list"}
         } as $feud_comments
       
-        foreach ($feud_comments ?? []) {
+        foreach ($feud_comments.items ?? []) {
           each as $c {
             array.push $all_items {
               value = $c

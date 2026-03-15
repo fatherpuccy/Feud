@@ -108,6 +108,7 @@ const collectRevenueTotalsByCurrency = (feuds = []) => {
 export default function Profile() {
   const navigate = useNavigate();
   const { user, loading, refresh, setUser } = useAuth();
+  const storedTotalFeuds = Number(user?.total_feuds ?? 0);
   const [filter, setFilter] = useState(STATUS_FILTERS[0]);
   const [feuds, setFeuds] = useState([]);
   const [loadingFeuds, setLoadingFeuds] = useState(false);
@@ -440,6 +441,7 @@ const completedFeudsDisplay = useMemo(() => {
 
   const fetchUserFeuds = useCallback(async (statuses = null) => {
     if (!user?.id) return [];
+    if (storedTotalFeuds <= 0) return [];
 
     const perPage = 100;
     const merged = new Map();
@@ -479,11 +481,12 @@ const completedFeudsDisplay = useMemo(() => {
     }
 
     if (merged.size === 0 && requestErrors.length === normalizedStatuses.length) {
+      if (storedTotalFeuds <= 0) return [];
       throw requestErrors[0]?.error || new Error("Failed to load feuds.");
     }
 
     return Array.from(merged.values());
-  }, [user?.id]);
+  }, [storedTotalFeuds, user?.id]);
 
   useEffect(() => {
     if (!user) return;

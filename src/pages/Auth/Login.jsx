@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Mail } from "lucide-react";
 import { Button } from "../../components/ui/button";
@@ -11,7 +11,7 @@ const inputClass =
 
 export default function Login({ onSwitchToSignup, onSuccess }) {
   const navigate = useNavigate();
-  const { login, loginWithGoogle } = useAuth();
+  const { login, loginWithGoogle, isAuthenticated, loading: authLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -22,6 +22,19 @@ export default function Login({ onSwitchToSignup, onSuccess }) {
   const [resetLoading, setResetLoading] = useState(false);
   const [isForgotMode, setIsForgotMode] = useState(false);
 
+  useEffect(() => {
+    if (authLoading || !isAuthenticated) return;
+
+    if (onSuccess) {
+      onSuccess();
+      return;
+    }
+
+    const isMobile =
+      typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 767px)").matches;
+    navigate(isMobile ? "/mobile-desktop" : "/profile", { replace: true });
+  }, [authLoading, isAuthenticated, navigate, onSuccess]);
+
   const handleGoogleCredential = useCallback(
     async (credential) => {
       setError("");
@@ -30,17 +43,14 @@ export default function Login({ onSwitchToSignup, onSuccess }) {
       setIsLoading(true);
       try {
         await loginWithGoogle(credential);
-        if (onSuccess) { onSuccess(); return; }
-        const isMobile =
-          typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 767px)").matches;
-        navigate(isMobile ? "/mobile-desktop" : "/profile");
       } catch (err) {
+        setError(err?.message || "Google sign-in failed. Please try again.");
         throw new Error(err?.message || "Google sign-in failed. Please try again.");
       } finally {
         setIsLoading(false);
       }
     },
-    [loginWithGoogle, navigate, onSuccess]
+    [loginWithGoogle]
   );
 
   const handleForgotPassword = useCallback(async () => {
@@ -80,10 +90,6 @@ export default function Login({ onSwitchToSignup, onSuccess }) {
     try {
       const identifier = String(email || "").trim();
       await login({ email: identifier, username: identifier, password });
-      if (onSuccess) { onSuccess(); return; }
-      const isMobile =
-        typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 767px)").matches;
-      navigate(isMobile ? "/mobile-desktop" : "/profile");
     } catch (err) {
       setError(err?.message || "Invalid email or password. Please try again.");
     } finally {

@@ -1,4 +1,4 @@
-table feu_comment {
+table feud_comment {
   auth = false
 
   schema {
