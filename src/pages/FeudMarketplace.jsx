@@ -1121,13 +1121,39 @@ const bestTime = (v) => {
   return n > 0 ? `${(n / 1000).toFixed(3)}s` : "--";
 };
 
-const normalizeCategoryValue = (value) => txt(value).toLowerCase();
+const normalizeCategoryValue = (value) => txt(value)
+  .toLowerCase()
+  .replace(/&/g, " and ")
+  .replace(/[^a-z0-9]+/g, " ")
+  .replace(/\s+/g, " ")
+  .trim();
+
+const CATEGORY_ALIASES = {
+  [normalizeCategoryValue("Electronics")]: ["electronics", "electronic"],
+  [normalizeCategoryValue("Gaming")]: ["gaming", "game", "video game"],
+  [normalizeCategoryValue("Fashion & Sneakers")]: ["fashion sneakers", "fashion and sneakers", "sneakers", "fashion"],
+  [normalizeCategoryValue("Luxury")]: ["luxury", "luxury item", "luxury items"],
+  [normalizeCategoryValue("Vehicles")]: ["vehicles", "vehicle", "car", "cars", "motorcycle", "bike"],
+  [normalizeCategoryValue("Home & Living")]: ["home living", "home and living", "home", "living"],
+  [normalizeCategoryValue("Tools")]: ["tools", "tool"],
+  [normalizeCategoryValue("Collectibles")]: ["collectibles", "collectible", "memorabilia", "trading cards"],
+};
+
+const matchesMarketplaceCategory = (item, category) => {
+  const normalizedCategory = normalizeCategoryValue(category);
+  const aliases = CATEGORY_ALIASES[normalizedCategory] || [normalizedCategory];
+  const categoryValue = normalizeCategoryValue(item?.category);
+  const tagsValue = normalizeCategoryValue(item?.tags);
+  const searchable = `${categoryValue} ${tagsValue}`.trim();
+
+  if (!searchable) return false;
+  return aliases.some((alias) => searchable.includes(normalizeCategoryValue(alias)));
+};
 
 const buildCategoryGroups = (items = []) => {
   return ITEM_CATEGORIES.map((category) => {
-    const normalizedCategory = normalizeCategoryValue(category);
-    const categoryItems = items.filter((item) => normalizeCategoryValue(item?.category) === normalizedCategory);
-    return { category, items: categoryItems };
+    const categoryItems = items.filter((item) => matchesMarketplaceCategory(item, category));
+    return { category, items: categoryItems.slice(0, 20) };
   }).filter((group) => group.items.length > 0);
 };
 
@@ -1516,7 +1542,7 @@ function sectionData(items, country) {
   };
 }
 
-function SectionRow({ id, title, items, now, copy }) {
+function SectionRow({ id, title, items, now, copy, showWhenEmpty = false, emptyMessage = "No active FEUDs in this category yet." }) {
   const scrollRef = useRef(null);
 
   const scroll = (direction) => {
@@ -1527,7 +1553,7 @@ function SectionRow({ id, title, items, now, copy }) {
     }
   };
 
-  if (!items?.length) return null;
+  if (!items?.length && !showWhenEmpty) return null;
   return (
     <section id={id} className="space-y-4 scroll-mt-[56px]">
       <div className="flex items-center justify-between">
@@ -1541,11 +1567,17 @@ function SectionRow({ id, title, items, now, copy }) {
           </button>
         </div>
       </div>
-      <div ref={scrollRef} className="overflow-x-auto pb-6 pt-2 px-2 -mx-2 no-scrollbar scroll-smooth">
-        <div className="flex min-w-max gap-5">
-          {items.map((i) => <div key={`${title}-${i.id}`} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[320px]"><Card item={i} now={now} compact copy={copy} /></div>)}
+      {items?.length ? (
+        <div ref={scrollRef} className="overflow-x-auto pb-6 pt-2 px-2 -mx-2 no-scrollbar scroll-smooth">
+          <div className="flex min-w-max gap-5">
+            {items.map((i) => <div key={`${title}-${i.id}`} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[320px]"><Card item={i} now={now} compact copy={copy} /></div>)}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 px-6 py-10 text-sm text-neutral-500">
+          {emptyMessage}
+        </div>
+      )}
     </section>
   );
 }
@@ -1802,6 +1834,7 @@ export default function FeudMarketplace() {
   const [mobileHeaderMenuOpen, setMobileHeaderMenuOpen] = useState(false);
   const [mobileHeaderSearchOpen, setMobileHeaderSearchOpen] = useState(false);
   const [mobileSearchDropdownStyle, setMobileSearchDropdownStyle] = useState(null);
+  const sectionNavScrollRef = useRef(null);
   const filterDropdownOpenRef = useRef(false);
   const profileMenuRef = useRef(null);
   const mobileHeaderMenuRef = useRef(null);
@@ -2411,12 +2444,15 @@ export default function FeudMarketplace() {
   }, [mobileHeaderSearchOpen, updateMobileSearchDropdownStyle]);
   const totalPages = Math.max(1, Math.ceil(Math.max(0, num(pagination.total, 0)) / Math.max(1, num(pagination.page_size, PAGE_SIZE))));
   const categorySectionGroups = useMemo(() => {
-    if (Array.isArray(sections.by_category) && sections.by_category.length > 0) {
-      return sections.by_category;
-    }
+    const existingGroups = Array.isArray(sections.by_category) && sections.by_category.length > 0
+      ? sections.by_category
+      : buildCategoryGroups(pool.length > 0 ? pool : collectSectionItems());
+    const groupMap = new Map(existingGroups.map((group) => [group.category, group.items || []]));
 
-    const source = pool.length > 0 ? pool : collectSectionItems();
-    return buildCategoryGroups(source);
+    return ITEM_CATEGORIES.map((category) => ({
+      category,
+      items: groupMap.get(category) || [],
+    }));
   }, [collectSectionItems, pool, sections.by_category]);
 
   const sectionNavItems = useMemo(() => {
@@ -2432,11 +2468,18 @@ export default function FeudMarketplace() {
     const categoryItems = categorySectionGroups.map((group) => ({
       id: getCategorySectionId(group.category),
       label: localizeCategory(group.category, language),
-      hasItems: (group.items || []).length > 0,
+      hasItems: true,
     }));
 
     return [...baseItems, ...categoryItems].filter((item) => item.hasItems);
   }, [categorySectionGroups, language, sections.ending_soon, sections.high_value, sections.low_buy_attempt_cost, sections.most_competitive, sections.newly_created, sections.ships_from_user_country, t]);
+
+  const scrollSectionNav = useCallback((direction) => {
+    if (!sectionNavScrollRef.current) return;
+
+    const amount = direction === "left" ? -320 : 320;
+    sectionNavScrollRef.current.scrollBy({ left: amount, behavior: "smooth" });
+  }, []);
 
   // eslint-disable-next-line
   const scrollToResults = useCallback((behavior = "smooth") => {
@@ -2899,7 +2942,7 @@ export default function FeudMarketplace() {
           </div>
         </header>
 
-        <main className="flex-1 flex flex-col relative w-full pt-4">
+        <main className={cn("flex-1 flex flex-col relative w-full", authView ? "pt-4" : "pt-0")}>
           {authView ? (
             <div className="flex-1">
               {authView === "signup" ? (
@@ -2919,25 +2962,43 @@ export default function FeudMarketplace() {
             {/* Section nav strip */}
         {!isSearchMode && (
           <div className="w-full mb-0">
-            <div className="w-full overflow-x-auto no-scrollbar border-b border-neutral-200">
-              <div className="mx-auto flex w-max min-w-full items-center justify-start gap-6 px-4 sm:gap-10 sm:px-6 lg:justify-center lg:gap-14 lg:px-8 py-2">
-                {sectionNavItems.map(({ id, label }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      const el = document.getElementById(id);
-                      if (el) {
-                        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                      }
-                    }}
-                    className="shrink-0 pb-2 text-[11px] font-medium uppercase tracking-widest text-neutral-500 transition-colors hover:text-gray-900 whitespace-nowrap"
-                  >
-                    {label}
-                  </button>
-                ))}
+            <div className="flex h-14 items-center gap-2 border-b border-neutral-200 px-2 sm:px-4 lg:px-6">
+              <button
+                type="button"
+                onClick={() => scrollSectionNav("left")}
+                aria-label="Scroll category navigation left"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center bg-transparent text-neutral-700 transition-colors hover:text-orange-500"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <div ref={sectionNavScrollRef} className="w-full overflow-x-auto no-scrollbar">
+                <div className="mx-auto flex h-14 w-max min-w-full items-center justify-start gap-6 px-4 sm:gap-10 sm:px-6 lg:justify-center lg:gap-14 lg:px-8">
+                  {sectionNavItems.map(({ id, label }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        const el = document.getElementById(id);
+                        if (el) {
+                          el.scrollIntoView({ behavior: "smooth", block: "start" });
+                        }
+                      }}
+                      className="inline-flex h-full shrink-0 items-center whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-neutral-500 transition-colors hover:text-gray-900"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={() => scrollSectionNav("right")}
+                aria-label="Scroll category navigation right"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center bg-transparent text-neutral-700 transition-colors hover:text-orange-500"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
             </div>
           </div>
         )}
@@ -3299,6 +3360,7 @@ export default function FeudMarketplace() {
                       items={group.items}
                       now={now}
                       copy={cardCopy}
+                      showWhenEmpty
                     />
                   ))}
                 </>
