@@ -1191,17 +1191,6 @@ const readMarketplaceFilters = (search) => {
 const readMarketplaceSort = (search) => new URLSearchParams(search || "").get("sort") || "ending_soon";
 const readMarketplacePage = (search) => Math.max(1, num(new URLSearchParams(search || "").get("page"), 1));
 
-const areMarketplaceFiltersEqual = (leftFilters, rightFilters) => (
-  leftFilters.category === rightFilters.category
-  && leftFilters.min_price === rightFilters.min_price
-  && leftFilters.max_price === rightFilters.max_price
-  && leftFilters.min_players === rightFilters.min_players
-  && leftFilters.max_players === rightFilters.max_players
-  && leftFilters.country === rightFilters.country
-  && leftFilters.condition === rightFilters.condition
-  && leftFilters.status === rightFilters.status
-);
-
 const matchesStatusFilter = (item, filterValue, now) => {
   const filter = normalizeStatusFilterValue(filterValue);
   if (!filter) return true;
@@ -2546,7 +2535,7 @@ export default function FeudMarketplace() {
     }));
 
     return [...baseItems, ...categoryItems].filter((item) => item.hasItems);
-  }, [categorySectionGroups, language, sections.ending_soon, sections.high_value, sections.low_buy_attempt_cost, sections.most_competitive, sections.newly_created, sections.ships_from_user_country, t]);
+  }, [categorySectionGroups, language, sections, t]);
 
   const scrollSectionNav = useCallback((direction) => {
     if (!sectionNavScrollRef.current) return;
