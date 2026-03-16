@@ -347,6 +347,7 @@ function AppShell() {
       <Route path="/feud/:slug" element={<FeudPublic />} />
       <Route path="/feud/:slug/play" element={<FeudPlay />} />
       <Route path="/marketplace" element={<FeudMarketplace />} />
+      <Route path="/marketplace/section/:sectionSlug" element={<FeudMarketplace />} />
       <Route path="/disclaimer" element={<Disclaimer />} />
       <Route
         path="/contact"

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ChevronDown,
@@ -1157,7 +1157,50 @@ const buildCategoryGroups = (items = []) => {
   }).filter((group) => group.items.length > 0);
 };
 
-const getCategorySectionId = (category) => `section-category-${txt(category).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")}`;
+const slugifySectionValue = (value) => txt(value).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+const MARKETPLACE_SECTION_DEFINITIONS = [
+  { id: "section-ending-soon", slug: "ending-soon", labelKey: "sectionEndingSoon", sectionKey: "ending_soon" },
+  { id: "section-newly-created", slug: "newly-created", labelKey: "sectionNewlyCreated", sectionKey: "newly_created" },
+  { id: "section-competitive", slug: "most-competitive", labelKey: "sectionMostCompetitive", sectionKey: "most_competitive" },
+  { id: "section-high-value", slug: "high-value", labelKey: "sectionHighValueItems", sectionKey: "high_value" },
+  { id: "section-low-cost", slug: "low-buy-attempt-cost", labelKey: "sectionLowBuyAttemptCost", sectionKey: "low_buy_attempt_cost" },
+  { id: "section-ships-country", slug: "ships-from-country", labelKey: "sectionShipsFromCountry", sectionKey: "ships_from_user_country" },
+];
+
+const getCategorySectionId = (category) => `section-category-${slugifySectionValue(category)}`;
+const getCategorySectionSlug = (category) => `category-${slugifySectionValue(category)}`;
+const getMarketplaceSectionPath = (sectionSlug) => `/marketplace/section/${encodeURIComponent(sectionSlug)}`;
+
+const readMarketplaceSearch = (search) => new URLSearchParams(search || "").get("q") || "";
+
+const readMarketplaceFilters = (search) => {
+  const params = new URLSearchParams(search || "");
+  return {
+    category: params.get("category") || "",
+    min_price: params.get("min_price") || "",
+    max_price: params.get("max_price") || "",
+    min_players: params.get("min_players") || "",
+    max_players: params.get("max_players") || "",
+    country: params.get("country") || "",
+    condition: params.get("condition") || "",
+    status: normalizeStatusFilterValue(params.get("status")) || "active",
+  };
+};
+
+const readMarketplaceSort = (search) => new URLSearchParams(search || "").get("sort") || "ending_soon";
+const readMarketplacePage = (search) => Math.max(1, num(new URLSearchParams(search || "").get("page"), 1));
+
+const areMarketplaceFiltersEqual = (leftFilters, rightFilters) => (
+  leftFilters.category === rightFilters.category
+  && leftFilters.min_price === rightFilters.min_price
+  && leftFilters.max_price === rightFilters.max_price
+  && leftFilters.min_players === rightFilters.min_players
+  && leftFilters.max_players === rightFilters.max_players
+  && leftFilters.country === rightFilters.country
+  && leftFilters.condition === rightFilters.condition
+  && leftFilters.status === rightFilters.status
+);
 
 const matchesStatusFilter = (item, filterValue, now) => {
   const filter = normalizeStatusFilterValue(filterValue);
@@ -1542,7 +1585,7 @@ function sectionData(items, country) {
   };
 }
 
-function SectionRow({ id, title, items, now, copy, showWhenEmpty = false, emptyMessage = "No active FEUDs in this category yet." }) {
+function SectionRow({ id, title, items, now, copy, href, showWhenEmpty = false, emptyMessage = "No active FEUDs in this category yet." }) {
   const scrollRef = useRef(null);
 
   const scroll = (direction) => {
@@ -1557,7 +1600,14 @@ function SectionRow({ id, title, items, now, copy, showWhenEmpty = false, emptyM
   return (
     <section id={id} className="space-y-4 scroll-mt-[56px]">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900">{title}</h2>
+        <h2 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900">
+          {href ? (
+            <Link to={href} className="inline-flex items-center gap-1.5 transition-colors hover:text-orange-500">
+              <span>{title}</span>
+              <ChevronRight className="h-4 w-4" />
+            </Link>
+          ) : title}
+        </h2>
         <div className="hidden items-center gap-2 sm:flex">
           <button type="button" onClick={() => scroll("left")} aria-label="Scroll left" className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/5 bg-white shadow-sm transition-all hover:border-orange-200 hover:bg-orange-50 hover:text-orange-500 hover:scale-105 active:scale-95">
             <ChevronLeft className="h-4 w-4" />
@@ -1757,6 +1807,7 @@ export default function FeudMarketplace() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { sectionSlug } = useParams();
   const handleAuthSuccess = useCallback(() => {
     setAuthView(null);
 
@@ -1776,50 +1827,25 @@ export default function FeudMarketplace() {
     return supported.has(browserLanguage) ? browserLanguage : "en";
   });
   const [search, setSearch] = useState(() => {
-    if (typeof window === "undefined") return "";
-    return new URLSearchParams(window.location.search).get("q") || "";
+    return readMarketplaceSearch(location.search);
   });
   const [headerWordIndex, setHeaderWordIndex] = useState(0);
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
   const [heroBannerIndex, setHeroBannerIndex] = useState(0);
   const [trendingSlideIndex, setTrendingSlideIndex] = useState(0);
   const [debouncedSearch, setDebouncedSearch] = useState(() => {
-    if (typeof window === "undefined") return "";
-    return new URLSearchParams(window.location.search).get("q") || "";
+    return readMarketplaceSearch(location.search);
   });
   const [filters, setFilters] = useState(() => {
-    if (typeof window === "undefined") return { ...DEFAULT_FILTERS };
-    const _p = new URLSearchParams(window.location.search);
-    return {
-      category: _p.get("category") || "",
-      min_price: _p.get("min_price") || "",
-      max_price: _p.get("max_price") || "",
-      min_players: _p.get("min_players") || "",
-      max_players: _p.get("max_players") || "",
-      country: _p.get("country") || "",
-      condition: _p.get("condition") || "",
-      status: normalizeStatusFilterValue(_p.get("status")) || "active",
-    };
+    return readMarketplaceFilters(location.search);
   });
   const [debouncedFilters, setDebouncedFilters] = useState(() => {
-    if (typeof window === "undefined") return { ...DEFAULT_FILTERS };
-    const _p = new URLSearchParams(window.location.search);
-    return {
-      category: _p.get("category") || "",
-      min_price: _p.get("min_price") || "",
-      max_price: _p.get("max_price") || "",
-      min_players: _p.get("min_players") || "",
-      max_players: _p.get("max_players") || "",
-      country: _p.get("country") || "",
-      condition: _p.get("condition") || "",
-      status: normalizeStatusFilterValue(_p.get("status")) || "active",
-    };
+    return readMarketplaceFilters(location.search);
   });
   const [sort, setSort] = useState(() => {
-    if (typeof window === "undefined") return "ending_soon";
-    return new URLSearchParams(window.location.search).get("sort") || "ending_soon";
+    return readMarketplaceSort(location.search);
   });
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(() => readMarketplacePage(location.search));
   const [items, setItems] = useState([]);
   const [pool, setPool] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, page_size: PAGE_SIZE, total: 0, has_more: false });
@@ -2091,6 +2117,38 @@ export default function FeudMarketplace() {
     if (merged.length > 0) setPool(merged);
   }, [pool.length, sectionsLoading, collectSectionItems]);
 
+  const isSectionMode = Boolean(sectionSlug);
+  const sectionBrowsePath = isSectionMode ? getMarketplaceSectionPath(sectionSlug) : "/marketplace";
+  const selectedSectionMeta = useMemo(() => {
+    if (!sectionSlug) return null;
+
+    const definition = MARKETPLACE_SECTION_DEFINITIONS.find((item) => item.slug === sectionSlug);
+    if (definition) {
+      return {
+        slug: definition.slug,
+        title: t(definition.labelKey),
+        items: sections[definition.sectionKey] || [],
+      };
+    }
+
+    const categoryGroups = buildCategoryGroups(pool.length > 0 ? pool : collectSectionItems());
+    const categoryGroup = categoryGroups.find((group) => getCategorySectionSlug(group.category) === sectionSlug);
+    if (categoryGroup) {
+      return {
+        slug: sectionSlug,
+        title: localizeCategory(categoryGroup.category, language),
+        items: categoryGroup.items || [],
+      };
+    }
+
+    return {
+      slug: sectionSlug,
+      title: txt(sectionSlug).split("-").filter(Boolean).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" "),
+      items: [],
+      notFound: true,
+    };
+  }, [collectSectionItems, language, pool, sectionSlug, sections, t]);
+
   const normalizedFilters = useMemo(() => {
     const next = { ...debouncedFilters };
     const minPrice = next.min_price === "" ? null : num(next.min_price, 0);
@@ -2143,6 +2201,25 @@ export default function FeudMarketplace() {
   useEffect(() => {
     let stop = false;
     (async () => {
+      if (isSectionMode) {
+        if (sectionsLoading) {
+          if (!stop) {
+            setLoading(true);
+            setError(null);
+          }
+          return;
+        }
+
+        const local = applyLocal(selectedSectionMeta?.items || [], params);
+        if (!stop) {
+          setItems(local.items);
+          setPagination(local.pagination);
+          setError(null);
+          setLoading(false);
+        }
+        return;
+      }
+
       setLoading(true); setError(null);
       try {
         const res = await feudMarketplaceGet(apiParams);
@@ -2211,7 +2288,7 @@ export default function FeudMarketplace() {
       } finally { if (!stop) setLoading(false); }
     })();
     return () => { stop = true; };
-  }, [apiParams, collectSectionItems, loadPool, page, params, pool]);
+  }, [apiParams, collectSectionItems, isSectionMode, loadPool, page, params, pool, sectionsLoading, selectedSectionMeta]);
 
   useEffect(() => {
     let stop = false;
@@ -2456,14 +2533,11 @@ export default function FeudMarketplace() {
   }, [collectSectionItems, pool, sections.by_category]);
 
   const sectionNavItems = useMemo(() => {
-    const baseItems = [
-      { id: "section-ending-soon", label: t("sectionEndingSoon"), hasItems: sections.ending_soon?.length > 0 },
-      { id: "section-newly-created", label: t("sectionNewlyCreated"), hasItems: sections.newly_created?.length > 0 },
-      { id: "section-competitive", label: t("sectionMostCompetitive"), hasItems: sections.most_competitive?.length > 0 },
-      { id: "section-high-value", label: t("sectionHighValueItems"), hasItems: sections.high_value?.length > 0 },
-      { id: "section-low-cost", label: t("sectionLowBuyAttemptCost"), hasItems: sections.low_buy_attempt_cost?.length > 0 },
-      { id: "section-ships-country", label: t("sectionShipsFromCountry"), hasItems: sections.ships_from_user_country?.length > 0 },
-    ];
+    const baseItems = MARKETPLACE_SECTION_DEFINITIONS.map((item) => ({
+      id: item.id,
+      label: t(item.labelKey),
+      hasItems: (sections[item.sectionKey] || []).length > 0,
+    }));
 
     const categoryItems = categorySectionGroups.map((group) => ({
       id: getCategorySectionId(group.category),
@@ -2503,8 +2577,8 @@ export default function FeudMarketplace() {
     if (f.status) params.set("status", f.status);
     if (s && s !== "ending_soon") params.set("sort", s);
     if (nextPage > 1) params.set("page", String(nextPage));
-    return `/marketplace${params.toString() ? `?${params.toString()}` : ""}`;
-  }, []);
+    return `${sectionBrowsePath}${params.toString() ? `?${params.toString()}` : ""}`;
+  }, [sectionBrowsePath]);
 
   const runSearch = useCallback(async (valueOverride) => {
     const q = String(valueOverride ?? search).trim();
@@ -2531,7 +2605,7 @@ export default function FeudMarketplace() {
     setDebouncedSearch("");
     setSort("ending_soon");
     setPage(1);
-    navigate("/marketplace");
+    navigate(sectionBrowsePath);
   };
 
   const handleMarketplaceLogoClick = useCallback(() => {
@@ -2547,6 +2621,7 @@ export default function FeudMarketplace() {
   }, [navigate]);
 
   const isSearchMode = !!debouncedSearch || Object.entries(filters).some(([k, v]) => v !== "" && v !== DEFAULT_FILTERS[k]);
+  const isResultsMode = isSearchMode || isSectionMode;
 
   const filterInteractionProps = {
     onFocus: () => { filterDropdownOpenRef.current = true; },
@@ -2960,7 +3035,7 @@ export default function FeudMarketplace() {
           ) : (
           <div>
             {/* Section nav strip */}
-        {!isSearchMode && (
+        {!isResultsMode && (
           <div className="w-full mb-0">
             <div className="flex h-14 items-center gap-2 border-b border-neutral-200 px-2 sm:px-4 lg:px-6">
               <button
@@ -3004,7 +3079,7 @@ export default function FeudMarketplace() {
         )}
 
             {/* Custom banner under nav bar */}
-            <div className="relative w-full overflow-hidden mb-8 bg-[#0a0a1a]" style={{ display: isSearchMode ? 'none' : undefined, minHeight: '340px' }}>
+            <div className="relative w-full overflow-hidden mb-8 bg-[#0a0a1a]" style={{ display: isResultsMode ? 'none' : undefined, minHeight: '340px' }}>
               <AnimatePresence mode="sync" initial={false}>
                 {heroBannerIndex === 0 ? (
                   <motion.section
@@ -3192,12 +3267,14 @@ export default function FeudMarketplace() {
 
 
           <div className="w-full flex-1">
-            {isSearchMode ? (
+            {isResultsMode ? (
               <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
                 <nav className="mb-4 flex items-center gap-1.5 text-sm text-neutral-500">
-                  <button type="button" onClick={clear} className="hover:text-orange-500 transition-colors">Home</button>
+                  <button type="button" onClick={handleMarketplaceLogoClick} className="hover:text-orange-500 transition-colors">Home</button>
                   <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-                  {debouncedSearch ? (
+                  {isSectionMode ? (
+                    <><span>Section</span><ChevronRight className="h-3.5 w-3.5 shrink-0 mx-0.5" /><span className="truncate font-medium text-gray-900 max-w-[280px]">{selectedSectionMeta?.title || "Section"}</span></>
+                  ) : debouncedSearch ? (
                     <><span>Search</span><ChevronRight className="h-3.5 w-3.5 shrink-0 mx-0.5" /><span className="truncate font-medium text-gray-900 max-w-[280px]">&ldquo;{debouncedSearch}&rdquo;</span></>
                   ) : (
                     <span className="font-medium text-gray-900">Browse</span>
@@ -3206,14 +3283,18 @@ export default function FeudMarketplace() {
                 <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
                   <div>
                     <h1 className="text-3xl font-bold tracking-tight text-gray-900">
-                      {debouncedSearch ? <>Results for <span className="text-orange-500">&ldquo;{debouncedSearch}&rdquo;</span></> : "All Listings"}
+                      {isSectionMode
+                        ? <>{selectedSectionMeta?.title || "Section"}</>
+                        : debouncedSearch
+                          ? <>Results for <span className="text-orange-500">&ldquo;{debouncedSearch}&rdquo;</span></>
+                          : "All Listings"}
                     </h1>
                     <p className="mt-1.5 text-sm text-neutral-500">
                       {loading ? "Searching…" : `${pagination.total.toLocaleString()} listing${pagination.total !== 1 ? "s" : ""} found`}
                     </p>
                   </div>
-                  <button type="button" onClick={clear} className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-600 transition-all hover:bg-neutral-200 hover:text-orange-500">
-                    <X className="h-3.5 w-3.5" /> Clear search
+                  <button type="button" onClick={isSectionMode ? handleMarketplaceLogoClick : clear} className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-600 transition-all hover:bg-neutral-200 hover:text-orange-500">
+                    <X className="h-3.5 w-3.5" /> {isSectionMode ? "Back to marketplace" : "Clear search"}
                   </button>
                 </div>
                 <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
@@ -3250,7 +3331,7 @@ export default function FeudMarketplace() {
                         <Search className="mx-auto mb-4 h-10 w-10 text-neutral-300" />
                         <div className="text-xl font-light text-gray-900">{t("noFeudsMatch")}</div>
                         <p className="mx-auto mt-2 max-w-xl text-sm text-neutral-600">{t("noFeudsHint")}</p>
-                        <button type="button" onClick={clear} className="mt-6 inline-flex items-center gap-1.5 rounded-full bg-orange-500 px-6 py-2.5 text-sm font-bold uppercase tracking-widest text-white hover:bg-orange-600 transition-colors">Back to marketplace</button>
+                        <button type="button" onClick={isSectionMode ? clear : handleMarketplaceLogoClick} className="mt-6 inline-flex items-center gap-1.5 rounded-full bg-orange-500 px-6 py-2.5 text-sm font-bold uppercase tracking-widest text-white hover:bg-orange-600 transition-colors">Back to marketplace</button>
                       </div>
                     ) : debouncedSearch ? (
                       <div className="space-y-4">
@@ -3346,12 +3427,12 @@ export default function FeudMarketplace() {
   
               <section className="w-full space-y-12 px-4 pb-12 sm:px-6 lg:px-8 max-w-[1440px] mx-auto mt-6">
                 {sectionsLoading ? <div className="py-12 text-center text-sm uppercase tracking-widest text-neutral-400">{t("loadingSections")}</div> : <>
-                  <SectionRow id="section-ending-soon"    title={t("sectionEndingSoon")}        items={sections.ending_soon}              now={now} copy={cardCopy} />
-                  <SectionRow id="section-newly-created"  title={t("sectionNewlyCreated")}      items={sections.newly_created}            now={now} copy={cardCopy} />
-                  <SectionRow id="section-competitive"    title={t("sectionMostCompetitive")}   items={sections.most_competitive}         now={now} copy={cardCopy} />
-                  <SectionRow id="section-high-value"     title={t("sectionHighValueItems")}    items={sections.high_value}               now={now} copy={cardCopy} />
-                  <SectionRow id="section-low-cost"       title={t("sectionLowBuyAttemptCost")} items={sections.low_buy_attempt_cost}     now={now} copy={cardCopy} />
-                  <SectionRow id="section-ships-country"  title={t("sectionShipsFromCountry")} items={sections.ships_from_user_country} now={now} copy={cardCopy} />
+                  <SectionRow id="section-ending-soon"    title={t("sectionEndingSoon")}        items={sections.ending_soon}              now={now} copy={cardCopy} href={getMarketplaceSectionPath("ending-soon")} />
+                  <SectionRow id="section-newly-created"  title={t("sectionNewlyCreated")}      items={sections.newly_created}            now={now} copy={cardCopy} href={getMarketplaceSectionPath("newly-created")} />
+                  <SectionRow id="section-competitive"    title={t("sectionMostCompetitive")}   items={sections.most_competitive}         now={now} copy={cardCopy} href={getMarketplaceSectionPath("most-competitive")} />
+                  <SectionRow id="section-high-value"     title={t("sectionHighValueItems")}    items={sections.high_value}               now={now} copy={cardCopy} href={getMarketplaceSectionPath("high-value")} />
+                  <SectionRow id="section-low-cost"       title={t("sectionLowBuyAttemptCost")} items={sections.low_buy_attempt_cost}     now={now} copy={cardCopy} href={getMarketplaceSectionPath("low-buy-attempt-cost")} />
+                  <SectionRow id="section-ships-country"  title={t("sectionShipsFromCountry")} items={sections.ships_from_user_country} now={now} copy={cardCopy} href={getMarketplaceSectionPath("ships-from-country")} />
                   {categorySectionGroups.map((group) => (
                     <SectionRow
                       key={group.category}
@@ -3360,6 +3441,7 @@ export default function FeudMarketplace() {
                       items={group.items}
                       now={now}
                       copy={cardCopy}
+                      href={getMarketplaceSectionPath(getCategorySectionSlug(group.category))}
                       showWhenEmpty
                     />
                   ))}
