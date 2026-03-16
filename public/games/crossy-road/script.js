@@ -63,14 +63,38 @@ function stopTimer() {
 const scene = new THREE.Scene();
 
 const distance = 500;
-const camera = new THREE.OrthographicCamera(
-  window.innerWidth / -2,
-  window.innerWidth / 2,
-  window.innerHeight / 2,
-  window.innerHeight / -2,
-  0.1,
-  10000
-);
+let camera;
+
+function getViewportSize() {
+  const doc = document.documentElement;
+  return {
+    width: Math.max(window.innerWidth || doc?.clientWidth || 0, 1),
+    height: Math.max(window.innerHeight || doc?.clientHeight || 0, 1)
+  };
+}
+
+function syncCameraViewport() {
+  const { width, height } = getViewportSize();
+
+  if (!camera) {
+    camera = new THREE.OrthographicCamera(
+      width / -2,
+      width / 2,
+      height / 2,
+      height / -2,
+      0.1,
+      10000
+    );
+  } else {
+    camera.left = width / -2;
+    camera.right = width / 2;
+    camera.top = height / 2;
+    camera.bottom = height / -2;
+    camera.updateProjectionMatrix();
+  }
+}
+
+syncCameraViewport();
 
 camera.rotation.x = (50 * Math.PI) / 180;
 camera.rotation.y = (20 * Math.PI) / 180;
@@ -612,8 +636,23 @@ const renderer = new THREE.WebGLRenderer({
 });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.setSize(window.innerWidth, window.innerHeight);
+function syncRendererViewport() {
+  const { width, height } = getViewportSize();
+  renderer.setSize(width, height);
+}
+
+syncRendererViewport();
 document.body.appendChild(renderer.domElement);
+
+function syncViewport() {
+  syncCameraViewport();
+  syncRendererViewport();
+}
+
+window.addEventListener("resize", syncViewport);
+window.addEventListener("orientationchange", syncViewport);
+window.addEventListener("load", syncViewport);
+requestAnimationFrame(syncViewport);
 
 /**************  INPUT  **************/
 document
