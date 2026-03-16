@@ -165,10 +165,63 @@ function CommentForm({ onSubmit, canComment, submitting }) {
   );
 }
 
-function CommentCard({ data, colorForName, highlighted, refCallback }) {
+function ReplyForm({ value, onChange, onCancel, onSubmit, submitting }) {
+  return (
+    <div className="mt-3 space-y-2 rounded-md border border-neutral-200 bg-neutral-50 p-3">
+      <textarea
+        className="flex min-h-[88px] w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-500 focus:outline-none"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="Write a public reply"
+        disabled={submitting}
+      />
+      <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="px-4 py-2 text-xs"
+          onClick={onCancel}
+          disabled={submitting}
+        >
+          Cancel
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          className="px-4 py-2 text-xs"
+          onClick={onSubmit}
+          disabled={!value.trim() || submitting}
+        >
+          {submitting ? "Replying..." : "Reply"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function CommentCard({
+  data,
+  colorForName,
+  highlighted,
+  refCallback,
+  canReply,
+  onSubmitReply,
+  isReplySubmitting,
+}) {
   const [showReplies, setShowReplies] = useState(false);
+  const [replyOpen, setReplyOpen] = useState(false);
+  const [replyValue, setReplyValue] = useState("");
   const replies = Array.isArray(data.replies) ? data.replies : [];
   const repliesCount = replies.length;
+
+  useEffect(() => {
+    if (repliesCount > 0) {
+      setShowReplies(true);
+      setReplyOpen(false);
+      setReplyValue("");
+    }
+  }, [repliesCount]);
 
   const handleToggleReplies = () => {
     if (showReplies) {
@@ -177,6 +230,13 @@ function CommentCard({ data, colorForName, highlighted, refCallback }) {
     }
 
     setShowReplies(true);
+  };
+
+  const handleReplySubmit = async () => {
+    const content = replyValue.trim();
+    if (!content || !canReply || !onSubmitReply) return;
+
+    await onSubmitReply(data.id, content);
   };
 
   return (
@@ -196,6 +256,29 @@ function CommentCard({ data, colorForName, highlighted, refCallback }) {
           {showReplies ? <ChevronUpIcon /> : <ChevronDownIcon />}
           {`${repliesCount === 1 ? "reply" : "replies"} (${repliesCount})`}
         </button>
+      )}
+
+      {canReply && repliesCount === 0 && !replyOpen && (
+        <button
+          type="button"
+          onClick={() => setReplyOpen(true)}
+          className="my-2 text-xs font-medium text-neutral-500 transition-colors hover:text-neutral-900"
+        >
+          Reply
+        </button>
+      )}
+
+      {canReply && repliesCount === 0 && replyOpen && (
+        <ReplyForm
+          value={replyValue}
+          onChange={setReplyValue}
+          onCancel={() => {
+            setReplyOpen(false);
+            setReplyValue("");
+          }}
+          onSubmit={handleReplySubmit}
+          submitting={isReplySubmitting}
+        />
       )}
 
       {showReplies && repliesCount > 0 && (
@@ -221,12 +304,15 @@ const PAGE_SIZE = 5;
 
 export default function AskTheHost({
   className,
-  user,
+  hostUser,
   comments,
   loading,
   error,
   canComment,
+  canReply,
   onSubmitComment,
+  onSubmitReply,
+  replySubmittingCommentId,
   submitting,
   highlightedCommentId,
   commentRefs,
@@ -234,8 +320,8 @@ export default function AskTheHost({
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const normalizedComments = useMemo(
-    () => (Array.isArray(comments) ? comments.map((comment) => normalizeComment(comment, user)) : []),
-    [comments, user]
+    () => (Array.isArray(comments) ? comments.map((comment) => normalizeComment(comment, hostUser)) : []),
+    [comments, hostUser]
   );
 
   const colorForName = useNameColor();
@@ -309,6 +395,9 @@ export default function AskTheHost({
                   colorForName={colorForName}
                   highlighted={String(highlightedCommentId) === String(comment.id)}
                   refCallback={registerRef(comment.id)}
+                  canReply={canReply}
+                  onSubmitReply={onSubmitReply}
+                  isReplySubmitting={String(replySubmittingCommentId) === String(comment.id)}
                 />
               ))}
 

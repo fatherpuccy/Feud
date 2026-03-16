@@ -15,6 +15,7 @@ import {
 import {
   feudGamingPlatformReferralPOST,
   feudGamingPlatformCheckUsernamePOST,
+  feudGamingPlatformFeudFeudIdCommentsCommentIdReplyPOST,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdCommentsPOST,
   feudGamingPlatformFeudFeudIdRegisterPlayerPOST,
   feudGamingPlatformFeudFeudIdPlayerLoginPOST,
@@ -1398,6 +1399,7 @@ export default function FeudPublic() {
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentsError, setCommentsError] = useState(null);
   const [commentSubmitting, setCommentSubmitting] = useState(false);
+  const [replySubmittingCommentId, setReplySubmittingCommentId] = useState(null);
   const [highlightedCommentId, setHighlightedCommentId] = useState(null);
   const commentSectionRef = useRef(null);
   const commentItemRefs = useRef({});
@@ -1778,6 +1780,48 @@ export default function FeudPublic() {
     }
   }, [feud?.id, fetchComments, registrationSummary?.player_id]);
 
+  const handleCommentReply = useCallback(async (commentId, message) => {
+    const trimmedMessage = String(message || "").trim();
+    const authenticatedUserId = user?.id;
+    const feudOwnerId = feud?.user_id ?? feud?.seller_public?.id ?? feud?.seller_user?.user?.id ?? feud?.seller_user?.id ?? feud?.user?.id ?? null;
+    const canReplyAsHost = authenticatedUserId != null && feudOwnerId != null && String(authenticatedUserId) === String(feudOwnerId);
+
+    if (!canReplyAsHost) {
+      setCommentsError("Only the authenticated feud host can reply to comments.");
+      return;
+    }
+
+    if (!feud?.id || !commentId || !trimmedMessage) return;
+
+    setReplySubmittingCommentId(String(commentId));
+    setCommentsError(null);
+
+    try {
+      await feudGamingPlatformFeudFeudIdCommentsCommentIdReplyPOST({
+        pathParams: {
+          feud_id: feud.id,
+          comment_id: commentId,
+        },
+        data: { message: trimmedMessage },
+      });
+
+      await fetchComments();
+    } catch (err) {
+      setCommentsError(err?.message || "Unable to send your reply.");
+    } finally {
+      setReplySubmittingCommentId(null);
+    }
+  }, [
+    feud?.id,
+    feud?.seller_public?.id,
+    feud?.seller_user?.id,
+    feud?.seller_user?.user?.id,
+    feud?.user?.id,
+    feud?.user_id,
+    fetchComments,
+    user?.id,
+  ]);
+
   useEffect(() => {
     return () => {
       if (commentHighlightTimerRef.current) {
@@ -2072,6 +2116,20 @@ export default function FeudPublic() {
 
     return { avatar, name, username, id: sellerId, about };
   }, [feud?.seller_public, feud?.seller_user, feud?.user, feud?.user_id]);
+
+  const hostDisplayUser = useMemo(() => ({
+    id: sellerProfile?.id ?? null,
+    username: sellerProfile?.username || sellerProfile?.name || "Host",
+    name: sellerProfile?.name || sellerProfile?.username || "Host",
+  }), [sellerProfile?.id, sellerProfile?.name, sellerProfile?.username]);
+
+  const isAuthenticatedHost = useMemo(() => {
+    const authenticatedUserId = user?.id;
+    const feudOwnerId = sellerProfile?.id ?? feud?.user_id ?? feud?.user?.id ?? null;
+
+    if (authenticatedUserId == null || feudOwnerId == null) return false;
+    return String(authenticatedUserId) === String(feudOwnerId);
+  }, [feud?.user?.id, feud?.user_id, sellerProfile?.id, user?.id]);
 
   const [showGameWarning, setShowGameWarning] = useState(false);
   const [pendingPlay, setPendingPlay] = useState(false);
@@ -3276,12 +3334,15 @@ export default function FeudPublic() {
           <section id="ask-host" ref={commentSectionRef} className="relative z-10 w-full pb-24 lg:pb-32">
             <div className="max-w-6xl mx-auto px-6">
               <AskTheHost
-                user={{ ...user, username: sellerProfile?.username || user?.username }}
+                hostUser={hostDisplayUser}
                 comments={comments}
                 loading={commentsLoading}
                 error={commentsError}
                 canComment={Boolean(registrationSummary?.player_id)}
+                canReply={isAuthenticatedHost}
                 onSubmitComment={handleCommentSubmit}
+                onSubmitReply={handleCommentReply}
+                replySubmittingCommentId={replySubmittingCommentId}
                 submitting={commentSubmitting}
                 highlightedCommentId={highlightedCommentId}
                 commentRefs={commentItemRefs}
