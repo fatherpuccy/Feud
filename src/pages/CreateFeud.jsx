@@ -88,6 +88,21 @@ const parseEntryFeeValue = (value) => {
   return Number.isFinite(parsed) ? parsed : null;
 };
 
+const resolveRecordedAttemptCount = (feud) => {
+  if (!feud || typeof feud !== 'object') return 0;
+  const candidates = [
+    feud.attempts_count,
+    feud.recorded_attempts_count,
+    feud.feud_attempts_count,
+  ];
+  for (const candidate of candidates) {
+    const parsed = Number(candidate);
+    if (Number.isFinite(parsed) && parsed >= 0) return parsed;
+  }
+  if (feud.has_recorded_attempts === true) return 1;
+  return 0;
+};
+
 const normalizeAttachment = (attachment) => {
   if (!attachment || typeof attachment !== 'object') return null;
   const next = { ...attachment };
@@ -217,6 +232,7 @@ export default function CreateFeud() {
   const [games, setGames] = useState([]);
   const [loadingGames, setLoadingGames] = useState(true);
   const [loadingFeud, setLoadingFeud] = useState(false);
+  const [recordedAttemptsCount, setRecordedAttemptsCount] = useState(0);
   const [error, setError] = useState(null);
   const [step, setStep] = useState(0);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -269,6 +285,7 @@ export default function CreateFeud() {
   useEffect(() => {
     if (isEditing) return;
     if (!cloneFrom) return;
+    setRecordedAttemptsCount(0);
     const data = cloneFrom;
     const startAnchor = new Date();
     const maxAllowedEnd = getMaxEndTime(startAnchor);
@@ -311,6 +328,7 @@ export default function CreateFeud() {
       try {
         const data = await feudGetById(feudId);
         if (cancelled) return;
+        setRecordedAttemptsCount(resolveRecordedAttemptCount(data));
         setTitle(data?.title ?? '');
         setDescription(normalizeDescription(data?.description ?? ''));
         setGameId(data?.game_id ? String(data.game_id) : '');
@@ -351,11 +369,26 @@ export default function CreateFeud() {
     };
   }, [feudId, isEditing]);
 
-  const steps = [
-    { id: 1, label: 'Listing', description: 'Item details + media' },
-    { id: 2, label: 'Game selection', description: 'Choose a game' },
-    { id: 3, label: 'Schedule & entry fee', description: 'Set timing + fee' },
-  ];
+  useEffect(() => {
+    if (!isEditing) {
+      setRecordedAttemptsCount(0);
+    }
+  }, [isEditing]);
+
+  const hasRecordedAttempts = recordedAttemptsCount > 0;
+  const lockGameSelection = isEditing && hasRecordedAttempts;
+
+  const steps = useMemo(() => {
+    const nextSteps = [{ id: 1, label: 'Listing', description: 'Item details + media' }];
+    if (!lockGameSelection) {
+      nextSteps.push({ id: 2, label: 'Game selection', description: 'Choose a game' });
+    }
+    nextSteps.push({ id: 3, label: 'Schedule & entry fee', description: 'Set timing + fee' });
+    return nextSteps;
+  }, [lockGameSelection]);
+
+  const gameStepIndex = lockGameSelection ? -1 : 1;
+  const scheduleStepIndex = lockGameSelection ? 1 : 2;
 
   const descriptionText = useMemo(() => normalizeDescription(description), [description]);
 
@@ -445,11 +478,12 @@ export default function CreateFeud() {
   }, [acceptedTerms, endDate, isEndTimeWithinCap, isEntryFeeValid]);
 
   const maxStepAllowed = useMemo(() => {
-    if (canProceedListing && canProceedGame && canProceedSchedule) return 3;
-    if (canProceedListing && canProceedGame) return 2;
-    if (canProceedListing) return 1;
-    return 1;
-  }, [canProceedListing, canProceedGame, canProceedSchedule]);
+    if (!canProceedListing) return 1;
+    if (lockGameSelection) return 2;
+    if (!canProceedGame) return 1;
+    if (!canProceedSchedule) return 2;
+    return 3;
+  }, [canProceedGame, canProceedListing, canProceedSchedule, lockGameSelection]);
 
   const handleEntryFeeChange = (event) => {
     const nextValue = normalizeDecimalInput(event.target.value);
@@ -539,8 +573,8 @@ export default function CreateFeud() {
 
   const goNext = () => {
     if (step === 0 && !canProceedListing) return;
-    if (step === 1 && !canProceedGame) return;
-    if (step === 2 && !canProceedSchedule) return;
+    if (step === gameStepIndex && !canProceedGame) return;
+    if (step === scheduleStepIndex && !canProceedSchedule) return;
     setStep((prev) => Math.min(prev + 1, steps.length - 1));
   };
 
@@ -562,22 +596,22 @@ export default function CreateFeud() {
     }
     if (!canProceedGame) {
       setError(new Error('Please select a game to continue.'));
-      setStep(1);
+      setStep(lockGameSelection ? scheduleStepIndex : gameStepIndex);
       return;
     }
     if (!isEntryFeeValid) {
       setError(new Error(entryFeeErrorMessage));
-      setStep(2);
+      setStep(scheduleStepIndex);
       return;
     }
     if (!acceptedTerms) {
       setError(new Error('Please accept the Terms & Conditions to continue.'));
-      setStep(2);
+      setStep(scheduleStepIndex);
       return;
     }
     if (!payoutReady) {
       setError(new Error('Payout setup is required before publishing a feud.'));
-      setStep(2);
+      setStep(scheduleStepIndex);
       return;
     }
     const endTimestamp = buildEndTimestamp(endDate);
@@ -596,7 +630,7 @@ export default function CreateFeud() {
         ? `End time cannot be later than ${effectiveMaxEndTimeLabel}.`
         : `End time cannot exceed ${FEUD_MAX_DURATION_DAYS} days from feud start time.`;
       setError(new Error(cutoffMessage));
-      setStep(2);
+      setStep(scheduleStepIndex);
       return;
     }
     setSaving(true);
@@ -653,7 +687,7 @@ export default function CreateFeud() {
 
   return (
     <div className='min-h-screen bg-white'>
-      {step === 2 && (
+      {step === scheduleStepIndex && (
         <div className='w-full'>
           <PayoutStatusBanner user={user} />
         </div>
@@ -708,8 +742,13 @@ export default function CreateFeud() {
             <img src='/feud-logo.png' alt='Feud' className='h-24 w-auto' />
           </h1>
           <p className='text-sm text-gray-600 mt-2'>
-            Complete each step to publish your Feud. All listing details and media are required before you can choose a game.
+            Complete each step to publish your Feud. All listing details and media are required before continuing.
           </p>
+          {lockGameSelection && (
+            <p className='mt-2 text-xs text-amber-700'>
+              Game selection is locked for this feud because at least one recorded player attempt already exists.
+            </p>
+          )}
 
           {loadingFeud && (
             <div className='mb-6'>
@@ -982,7 +1021,7 @@ export default function CreateFeud() {
           </div>
           )}
 
-            {step === 1 && (<div className='space-y-4'>
+            {!lockGameSelection && step === gameStepIndex && (<div className='space-y-4'>
             <div className='flex items-center justify-between'>
               <div>
                 <h2 className='text-lg font-semibold text-gray-900'>Choose a game</h2>
@@ -1065,7 +1104,7 @@ export default function CreateFeud() {
           </div>
           )}
 
-            {step === 2 && (<div className='space-y-6'>
+            {step === scheduleStepIndex && (<div className='space-y-6'>
             <div>
               <h2 className='text-lg font-semibold text-gray-900'>Schedule & entry fee</h2>
               <p className='text-sm text-gray-600'>
@@ -1176,8 +1215,8 @@ export default function CreateFeud() {
                     }}
                     disabled={
                       (step === 0 && !canProceedListing) ||
-                      (step === 1 && !canProceedGame) ||
-                      (step === 2 && !canProceedSchedule)
+                      (step === gameStepIndex && !canProceedGame) ||
+                      (step === scheduleStepIndex && !canProceedSchedule)
                     }
                     className='inline-flex items-center rounded-lg bg-orange-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-700 disabled:opacity-50'
                   >

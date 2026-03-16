@@ -29,8 +29,15 @@ query "feud/id/{feud_id}" verb=GET {
       where = $db.feud_player.feud_id == $feud.id
       return = {type: "count"}
     } as $registered_player_count
+
+    db.query feud_attempt {
+      where = $db.feud_attempt.feud_id == $feud.id
+      return = {type: "count"}
+    } as $recorded_attempt_count
   }
 
   response = $feud
     |set:"players_count":$registered_player_count
+    |set:"attempts_count":$recorded_attempt_count
+    |set:"has_recorded_attempts":$recorded_attempt_count > 0
 }

@@ -78,7 +78,7 @@ export default function Guidelines() {
               You can update any active FEUD: add or remove specifics, update pictures or videos, change the selected game, modify the end date, and adjust the entry fee. The same requirements and validation rules that apply when creating a FEUD also apply when editing, and all edits must comply with the Terms &amp; Conditions. A FEUD can be edited as often as needed while it remains active; edits do not apply to closed games.
             </p>
             <p className="text-xs text-neutral-600">
-              Edits are allowed anytime while the FEUD is active, as often as needed. Edits do not apply to closed games. Terms &amp; Conditions still apply when editing.
+              Edits are allowed anytime while the FEUD is active, as often as needed. When editing a Feud, changing the game is not possible if there is at least one recorded attempt for the Feud. Edits do not apply to ended Feuds. Terms & Conditions still apply when editing.
             </p>
           </div>
 
