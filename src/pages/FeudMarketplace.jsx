@@ -1873,7 +1873,6 @@ export default function FeudMarketplace() {
   const [authView, setAuthView] = useState(null);
   const [mobileHeaderMenuOpen, setMobileHeaderMenuOpen] = useState(false);
   const [mobileHeaderSearchOpen, setMobileHeaderSearchOpen] = useState(false);
-  const [mobileSearchDropdownStyle, setMobileSearchDropdownStyle] = useState(null);
   const sectionNavScrollRef = useRef(null);
   const filterDropdownOpenRef = useRef(false);
   const profileMenuRef = useRef(null);
@@ -2589,21 +2588,6 @@ export default function FeudMarketplace() {
     setProfileMenuOpen(false);
     setMobileHeaderMenuOpen(false);
   }, [logout]);
-  const updateMobileSearchDropdownStyle = useCallback(() => {
-    if (!mobileHeaderLayoutRef.current) return;
-    setMobileSearchDropdownStyle({ left: "0px", right: "0px" });
-  }, []);
-  useEffect(() => {
-    if (!mobileHeaderSearchOpen) return undefined;
-    updateMobileSearchDropdownStyle();
-    const onViewportChange = () => updateMobileSearchDropdownStyle();
-    window.addEventListener("resize", onViewportChange);
-    window.addEventListener("orientationchange", onViewportChange);
-    return () => {
-      window.removeEventListener("resize", onViewportChange);
-      window.removeEventListener("orientationchange", onViewportChange);
-    };
-  }, [mobileHeaderSearchOpen, updateMobileSearchDropdownStyle]);
   const totalPages = Math.max(1, Math.ceil(Math.max(0, num(pagination.total, 0)) / Math.max(1, num(pagination.page_size, PAGE_SIZE))));
   const categorySectionGroups = useMemo(() => {
     const existingGroups = Array.isArray(sections.by_category) && sections.by_category.length > 0
@@ -2796,7 +2780,13 @@ export default function FeudMarketplace() {
           className="relative grid h-[4.5rem] w-full grid-cols-[auto,1fr] items-center gap-3 px-3 sm:h-[5.4rem] sm:px-6 lg:h-[5.832rem] lg:px-8 md:grid-cols-[auto,1fr,auto] md:gap-4 max-w-[1440px] mx-auto"
           ref={mobileHeaderLayoutRef}
         >
-          <div className="flex items-center gap-4" ref={mobileLogoRef}>
+          <motion.div
+            className="flex items-center gap-4"
+            ref={mobileLogoRef}
+            animate={mobileHeaderSearchOpen ? { opacity: 0, x: -24 } : { opacity: 1, x: 0 }}
+            transition={{ duration: 0.22, ease: 'easeInOut' }}
+            style={{ pointerEvents: mobileHeaderSearchOpen ? 'none' : 'auto' }}
+          >
             <Link to="/marketplace" onClick={handleMarketplaceLogoClick}>
               <img src="/feud-logo.png" alt="FEUD" className="h-[4.5rem] w-auto opacity-90 transition-opacity hover:opacity-100 sm:h-[5.4rem] lg:h-[5.832rem]" />
             </Link>
@@ -2807,7 +2797,7 @@ export default function FeudMarketplace() {
               </div>
               <span className="text-sm font-medium text-neutral-900">{visitorCountry || "Loading..."}</span>
             </div>
-          </div>
+          </motion.div>
           <div className="hidden justify-center md:flex">
             <div className="flex w-full max-w-[720px] items-center gap-3">
               <div className="relative min-w-0 flex-1">
@@ -2841,25 +2831,56 @@ export default function FeudMarketplace() {
           <div className="invisible hidden items-center md:flex pr-2">
             <div className="h-9 w-16" />
           </div>
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 md:hidden" ref={mobileHeaderSearchRef}>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileHeaderSearchOpen((open) => {
-                    const next = !open;
-                    if (next) requestAnimationFrame(updateMobileSearchDropdownStyle);
-                    return next;
-                  });
-                  setMobileHeaderMenuOpen(false);
-                }}
-                aria-label={mobileHeaderSearchOpen ? t("closeSearch") : t("openSearch")}
-                aria-expanded={mobileHeaderSearchOpen}
-                className="inline-flex h-10 min-w-[10.2rem] items-center justify-center rounded-full bg-neutral-100 px-3 text-neutral-700 shadow-sm"
-              >
-                {mobileHeaderSearchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
-              </button>
-            </div>
-            <div className="absolute right-4 top-1/2 -translate-y-1/2 md:hidden" ref={mobileHeaderMenuRef}>
+            <AnimatePresence initial={false}>
+              {!mobileHeaderSearchOpen ? (
+                <motion.div
+                  key="mobile-search-icon"
+                  className="absolute left-1/2 top-0 bottom-0 md:hidden z-[60] flex items-center"
+                  ref={mobileHeaderSearchRef}
+                  initial={{ opacity: 0, scale: 0.7, x: "-50%" }}
+                  animate={{ opacity: 1, scale: 1, x: "-50%" }}
+                  exit={{ opacity: 0, scale: 0.7, x: "-50%" }}
+                  transition={{ duration: 0.18, ease: 'easeInOut' }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => { setMobileHeaderSearchOpen(true); setMobileHeaderMenuOpen(false); }}
+                    aria-label={t("openSearch")}
+                    aria-expanded={false}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-neutral-100 text-neutral-700 shadow-sm"
+                  >
+                    <Search className="h-4 w-4" />
+                  </button>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="mobile-search-bar"
+                  className="absolute inset-x-4 top-0 bottom-0 md:hidden z-[60] flex items-center"
+                  ref={(el) => { mobileHeaderSearchRef.current = el; mobileHeaderSearchDropdownRef.current = el; }}
+                  initial={{ opacity: 0, scaleX: 0.5 }}
+                  animate={{ opacity: 1, scaleX: 1 }}
+                  exit={{ opacity: 0, scaleX: 0.5 }}
+                  transition={{ duration: 0.25, ease: 'easeOut' }}
+                  style={{ transformOrigin: 'center' }}
+                >
+                  <SearchBar
+                    value={search}
+                    onChange={setSearch}
+                    onSearch={() => { runSearch(); setMobileHeaderSearchOpen(false); }}
+                    placeholder={t("searchPlaceholder")}
+                    searchButtonLabel={t("searchButton")}
+                    suggestions={liveSearchSuggestions}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <motion.div
+              className="absolute right-4 top-0 bottom-0 md:hidden flex items-center"
+              ref={mobileHeaderMenuRef}
+              animate={mobileHeaderSearchOpen ? { opacity: 0, x: 24 } : { opacity: 1, x: 0 }}
+              transition={{ duration: 0.22, ease: 'easeInOut' }}
+              style={{ pointerEvents: mobileHeaderSearchOpen ? 'none' : 'auto' }}
+            >
               <button
                 type="button"
                 onClick={() => {
@@ -2948,47 +2969,8 @@ export default function FeudMarketplace() {
                   </motion.div>
                 )}
               </AnimatePresence>
-            </div>
-            <AnimatePresence>
-              {mobileHeaderSearchOpen && (
-                <motion.div
-                  ref={mobileHeaderSearchDropdownRef}
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.18, ease: "easeOut" }}
-                  className="absolute top-full z-[76] mt-2 rounded-2xl bg-white p-2 shadow-md border border-neutral-100 md:hidden"
-                  style={mobileSearchDropdownStyle || { left: "0px", right: "0px" }}
-                >
-                  <div className="relative overflow-hidden rounded-full bg-white/90 shadow-sm focus-within:border-orange-500">
-                    <input
-                      type="search"
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          runSearch();
-                        }
-                      }}
-                      placeholder={t("searchPlaceholder")}
-                      className="w-full bg-transparent py-3 pl-4 pr-14 text-sm text-gray-900 focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        runSearch();
-                        setMobileHeaderSearchOpen(false);
-                      }}
-                      aria-label={t("searchButton")}
-                      className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center border-l border-black/5 bg-white/70 text-neutral-700 transition hover:bg-white/90"
-                    >
-                      <Search className="h-4 w-4" />
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            </motion.div>
+
 
             <div className="absolute right-4 top-1/2 hidden -translate-y-1/2 items-center gap-2 sm:right-6 lg:right-8 md:flex">
               <div className="relative">
@@ -3190,10 +3172,10 @@ export default function FeudMarketplace() {
                           initialDelay={120}
                           loop={false}
                           showCursor={false}
-                          className="text-2xl md:text-3xl font-medium text-white max-w-2xl"
+                          className="text-base md:text-3xl font-medium text-white max-w-2xl"
                         />
                         <div className="h-[3px] w-32 my-1 bg-gradient-to-r from-white to-transparent"></div>
-                        <p className="max-w-xl text-sm md:text-base text-white/90 leading-relaxed">
+                        <p className="max-w-xl text-xs md:text-base text-white/90 leading-relaxed">
                           New Feuds are created every week. Browse through the vast diversity of winnable items. Train yourself at the game upon registration to a Feud. Check the leaderboard frequently. <span className="font-bold text-orange-400">Beat the champion, be the champion !</span>
                         </p>
                       </div>
@@ -3237,10 +3219,10 @@ export default function FeudMarketplace() {
                           initialDelay={120}
                           loop={false}
                           showCursor={false}
-                          className="text-2xl md:text-3xl font-medium text-white max-w-2xl"
+                          className="text-base md:text-3xl font-medium text-white max-w-2xl"
                         />
                         <div className="h-[3px] w-32 my-1 bg-gradient-to-r from-white to-transparent"></div>
-                        <p className="text-sm md:text-base text-white max-w-xl">
+                        <p className="text-xs md:text-base text-white max-w-xl">
                           {bannerCopy.primaryBody}
                         </p>
                       </div>
@@ -3291,7 +3273,7 @@ export default function FeudMarketplace() {
                     </div>
                     
                     <div className="relative z-10 w-full h-full flex items-center px-5 sm:px-8 md:px-16 lg:px-24">
-                      <div className="w-full sm:w-[90%] md:w-[70%] lg:w-[50%] h-full flex flex-col justify-center items-start">
+                      <div className="w-full sm:w-[90%] md:w-[70%] lg:w-[50%] h-full flex flex-col justify-start pt-5 md:justify-center md:pt-0 items-start">
                         <div className="flex flex-col items-start text-left md:max-w-xl">
                           <TextType
                             as="h1"
@@ -3301,10 +3283,10 @@ export default function FeudMarketplace() {
                             initialDelay={120}
                             loop={false}
                             showCursor={false}
-                            className="text-[28px] sm:text-3xl md:text-4xl font-medium text-gray-900 max-w-2xl leading-tight"
+                            className="text-base sm:text-3xl md:text-4xl font-medium text-gray-900 max-w-2xl leading-tight"
                           />
                           <div className="h-[3px] w-24 sm:w-32 my-2 bg-gradient-to-r from-orange-500 to-transparent"></div>
-                          <p className="max-w-xl text-sm md:text-base text-gray-700">
+                          <p className="max-w-xl text-xs md:text-base text-gray-700">
                             {bannerCopy.referralBody}
                           </p>
                           <div className="relative mt-5">
@@ -3406,7 +3388,7 @@ export default function FeudMarketplace() {
               </AnimatePresence>
 
               {/* Banner Details Navigation Controls */}
-              <div className="absolute bottom-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 sm:bottom-5 sm:gap-3">
+              <div className="hidden sm:flex absolute bottom-2 left-1/2 z-20 -translate-x-1/2 items-center gap-1.5 sm:bottom-5 sm:gap-3">
                 <button 
                   onClick={() => setHeroBannerIndex((prev) => prev === 0 ? 2 : prev - 1)}
                   className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-black/10 text-white/90 opacity-80 transition-all hover:bg-black/30 hover:opacity-100 group sm:h-9 sm:w-9"

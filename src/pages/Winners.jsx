@@ -6,6 +6,7 @@ import { formatMoney } from "../lib/money";
 import {
   feudGetList,
   feudGetMyCompletedWinners,
+  feudGetWinnerList,
   feudUpdate,
   feudDelete,
   orderCreateFromFeudEnd,
@@ -402,6 +403,36 @@ export default function Winners() {
         });
 
         const winnersLookup = buildWinnersLookup(sorted);
+
+        // Fetch the separate winner table records which contain actual user details
+        // (the feud API only returns winner_feud_player_id, not name/email/phone/address)
+        try {
+          const winnerRows = await feudGetWinnerList();
+          const rows = Array.isArray(winnerRows) ? winnerRows : winnerRows?.items ?? [];
+          rows.forEach((row) => {
+            if (!row) return;
+            const feudId = Number(row.feud_id ?? row.feud_id_int);
+            const playerId = Number(row.feud_player_id);
+            if (Number.isFinite(feudId) && feudId > 0) {
+              const enriched = {
+                feud_player_id: playerId || null,
+                full_name: row.full_name ?? null,
+                username: row.username ?? null,
+                email: row.email ?? null,
+                phone: row.phone ?? null,
+                address: row.address ?? null,
+                best_time_ms: row.best_time_ms ?? null,
+              };
+              winnersLookup[`feud:${feudId}`] = enriched;
+              if (Number.isFinite(playerId) && playerId > 0) {
+                winnersLookup[`${feudId}:${playerId}`] = enriched;
+              }
+            }
+          });
+        } catch (winnerFetchErr) {
+          console.warn("Could not fetch winner list:", winnerFetchErr);
+        }
+
         const nextOrdersMap = {};
 
         sorted.forEach((feud) => {
