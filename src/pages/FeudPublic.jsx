@@ -1251,8 +1251,9 @@ function CountdownTimer({ endTime, status, endedLabel = "Ended", endsInLabel = "
       <span className="px-3 py-1 rounded bg-red-700/80 text-white text-xs font-bold tracking-widest border border-red-300/30 ml-4">{endedLabel}</span>
     );
   }
+  const isUrgent = remaining.days === 0 && remaining.total > 0;
   return (
-    <span className="px-3 py-1 rounded bg-white/85 text-neutral-900 text-xs font-bold tracking-widest border border-black/10 ml-4 flex items-center gap-1 shadow-sm">
+    <span className={`px-3 py-1 rounded bg-white/85 text-xs font-bold tracking-widest border border-black/10 ml-4 flex items-center gap-1 shadow-sm ${isUrgent ? 'text-red-600' : 'text-neutral-900'}`}>
       <span className="hidden sm:inline">{endsInLabel}</span>
       {remaining.days > 0 && <span>{remaining.days}d</span>}
       <span>{String(remaining.hours).padStart(2, '0')}:</span>
