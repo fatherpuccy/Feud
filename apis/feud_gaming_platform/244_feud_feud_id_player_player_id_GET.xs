@@ -33,7 +33,7 @@ query "feud/{feud_id}/player/{player_id}" verb=GET {
     }
   
     // Return player data without sensitive fields
-    var $response {
+    var $player_data {
       value = {
         id                : $player.id
         feud_id           : $player.feud_id
@@ -52,5 +52,5 @@ query "feud/{feud_id}/player/{player_id}" verb=GET {
     }
   }
 
-  response = $response[""]
+  response = $player_data
 }
