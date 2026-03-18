@@ -1251,8 +1251,9 @@ function CountdownTimer({ endTime, status, endedLabel = "Ended", endsInLabel = "
       <span className="px-3 py-1 rounded bg-red-700/80 text-white text-xs font-bold tracking-widest border border-red-300/30 ml-4">{endedLabel}</span>
     );
   }
+  const isUrgent = remaining.days === 0 && remaining.total > 0;
   return (
-    <span className="px-3 py-1 rounded bg-white/85 text-neutral-900 text-xs font-bold tracking-widest border border-black/10 ml-4 flex items-center gap-1 shadow-sm">
+    <span className={`px-3 py-1 rounded bg-white/85 text-xs font-bold tracking-widest border border-black/10 ml-4 flex items-center gap-1 shadow-sm ${isUrgent ? 'text-red-600' : 'text-neutral-900'}`}>
       <span className="hidden sm:inline">{endsInLabel}</span>
       {remaining.days > 0 && <span>{remaining.days}d</span>}
       <span>{String(remaining.hours).padStart(2, '0')}:</span>
@@ -3036,7 +3037,7 @@ export default function FeudPublic() {
                         <tbody>
                           {[...leaderboard]
                             .sort((left, right) => Number(left?.best_time_ms || 0) - Number(right?.best_time_ms || 0))
-                            .slice(0, 5)
+                            .slice(0, 10)
                             .map((entry, idx) => (
                             <tr key={entry.id || idx} className="border-b border-black/10 transition-colors">
                               <td className="py-4 px-6 text-sm font-medium text-black">
