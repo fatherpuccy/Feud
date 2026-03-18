@@ -3037,7 +3037,7 @@ export default function FeudPublic() {
                         <tbody>
                           {[...leaderboard]
                             .sort((left, right) => Number(left?.best_time_ms || 0) - Number(right?.best_time_ms || 0))
-                            .slice(0, 5)
+                            .slice(0, 10)
                             .map((entry, idx) => (
                             <tr key={entry.id || idx} className="border-b border-black/10 transition-colors">
                               <td className="py-4 px-6 text-sm font-medium text-black">
