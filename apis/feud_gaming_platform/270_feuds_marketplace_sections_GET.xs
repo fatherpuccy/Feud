@@ -132,7 +132,7 @@ query "feuds/marketplace/sections" verb=GET {
     foreach ($new_source.items ?? []) {
       each as $f {
         conditional {
-          if (($newly_created|count) < 20) {
+          if (($newly_created|count) < 20 && ($f.end_time == null || ($f.end_time|to_ms) > $now_ms)) {
             function.run "feud/build_marketplace_item" {
               input = {feud: $f}
             } as $item
@@ -148,7 +148,7 @@ query "feuds/marketplace/sections" verb=GET {
     foreach ($competitive_source.items ?? []) {
       each as $f {
         conditional {
-          if (($most_competitive|count) < 20) {
+          if (($most_competitive|count) < 20 && ($f.end_time == null || ($f.end_time|to_ms) > $now_ms)) {
             function.run "feud/build_marketplace_item" {
               input = {feud: $f}
             } as $item
@@ -164,7 +164,7 @@ query "feuds/marketplace/sections" verb=GET {
     foreach ($value_source.items ?? []) {
       each as $f {
         conditional {
-          if (($high_value|count) < 20) {
+          if (($high_value|count) < 20 && ($f.end_time == null || ($f.end_time|to_ms) > $now_ms)) {
             function.run "feud/build_marketplace_item" {
               input = {feud: $f}
             } as $item
@@ -180,7 +180,7 @@ query "feuds/marketplace/sections" verb=GET {
     foreach ($low_cost_source.items ?? []) {
       each as $f {
         conditional {
-          if (($low_buy_attempt_cost|count) < 20) {
+          if (($low_buy_attempt_cost|count) < 20 && ($f.end_time == null || ($f.end_time|to_ms) > $now_ms)) {
             function.run "feud/build_marketplace_item" {
               input = {feud: $f}
             } as $item
@@ -207,12 +207,16 @@ query "feuds/marketplace/sections" verb=GET {
       
         foreach ($game_feuds.items ?? []) {
           each as $gf {
-            function.run "feud/build_marketplace_item" {
-              input = {feud: $gf}
-            } as $game_item
-          
-            array.push $game_items {
-              value = $game_item
+            conditional {
+              if ($gf.end_time == null || ($gf.end_time|to_ms) > $now_ms) {
+                function.run "feud/build_marketplace_item" {
+                  input = {feud: $gf}
+                } as $game_item
+              
+                array.push $game_items {
+                  value = $game_item
+                }
+              }
             }
           }
         }
@@ -232,7 +236,7 @@ query "feuds/marketplace/sections" verb=GET {
         foreach ($ending_source.items ?? []) {
           each as $f {
             conditional {
-              if (($ships_from_user_country|count) < 20) {
+              if (($ships_from_user_country|count) < 20 && ($f.end_time == null || ($f.end_time|to_ms) > $now_ms)) {
                 function.run "feud/build_marketplace_item" {
                   input = {feud: $f}
                 } as $item

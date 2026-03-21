@@ -23,8 +23,10 @@ import {
   StepperTrigger,
 } from '../components/ui/stepper';
 
-const FEUD_MAX_DURATION_DAYS = 30;
+const FEUD_MAX_DURATION_DAYS = 60;
 const FEUD_MAX_DURATION_MS = FEUD_MAX_DURATION_DAYS * 24 * 60 * 60 * 1000;
+const FEUD_MIN_DURATION_HOURS = 72;
+const FEUD_MIN_DURATION_MS = FEUD_MIN_DURATION_HOURS * 60 * 60 * 1000;
 
 const buildEndTimestamp = (dateValue) => {
   if (!dateValue) return null;
@@ -39,6 +41,11 @@ const toDateTimeInputValue = (dateValue) => {
 const getMaxEndTime = (startAt) => {
   if (!(startAt instanceof Date) || Number.isNaN(startAt.getTime())) return null;
   return new Date(startAt.getTime() + FEUD_MAX_DURATION_MS);
+};
+
+const getMinEndTime = (startAt) => {
+  if (!(startAt instanceof Date) || Number.isNaN(startAt.getTime())) return null;
+  return new Date(startAt.getTime() + FEUD_MIN_DURATION_MS);
 };
 
 function isVideoAttachment(attachment) {
@@ -446,9 +453,14 @@ export default function CreateFeud() {
     entryFeeValue != null && entryFeeValue > 0 && (!requiresIntegerFee || Number.isInteger(entryFeeValue));
 
   const maxEndTime = isEditing ? getMaxEndTime(startDateAnchor) : getMaxEndTime(new Date());
+  const minEndTime = isEditing ? getMinEndTime(startDateAnchor) : getMinEndTime(new Date());
   const maxEndTimeLabel = useMemo(
     () => (maxEndTime && !Number.isNaN(maxEndTime.getTime()) ? maxEndTime.toLocaleString() : null),
     [maxEndTime]
+  );
+  const minEndTimeInputValue = useMemo(
+    () => (minEndTime && !Number.isNaN(minEndTime.getTime()) ? toDateTimeInputValue(minEndTime) : ''),
+    [minEndTime]
   );
   const startTimeLabel = useMemo(() => {
     if (!isEditing) return 'Starts now';
@@ -468,14 +480,25 @@ export default function CreateFeud() {
     if (!maxEndTime || Number.isNaN(maxEndTime.getTime())) return true;
     return endTimestamp <= maxEndTime;
   }, [endDate, isEndTimeEdited, maxEndTime]);
+  const isEndTimeAboveMin = useMemo(() => {
+    if (!endDate) return false;
+    const endTimestamp = buildEndTimestamp(endDate);
+    if (!endTimestamp || Number.isNaN(endTimestamp.getTime())) return false;
+    if (!minEndTime || Number.isNaN(minEndTime.getTime())) return true;
+    return endTimestamp >= minEndTime;
+  }, [endDate, minEndTime]);
   const showEndTimeCapError = useMemo(
     () => Boolean(endDate) && isEndTimeEdited && !isEndTimeWithinCap,
     [endDate, isEndTimeEdited, isEndTimeWithinCap]
   );
+  const showEndTimeMinError = useMemo(
+    () => Boolean(endDate) && !isEndTimeAboveMin,
+    [endDate, isEndTimeAboveMin]
+  );
 
   const canProceedSchedule = useMemo(() => {
-    return Boolean(endDate) && isEntryFeeValid && acceptedTerms && isEndTimeWithinCap;
-  }, [acceptedTerms, endDate, isEndTimeWithinCap, isEntryFeeValid]);
+    return Boolean(endDate) && isEntryFeeValid && acceptedTerms && isEndTimeWithinCap && isEndTimeAboveMin;
+  }, [acceptedTerms, endDate, isEndTimeAboveMin, isEndTimeWithinCap, isEntryFeeValid]);
 
   const maxStepAllowed = useMemo(() => {
     if (!canProceedListing) return 1;
@@ -630,6 +653,12 @@ export default function CreateFeud() {
         ? `End time cannot be later than ${effectiveMaxEndTimeLabel}.`
         : `End time cannot exceed ${FEUD_MAX_DURATION_DAYS} days from feud start time.`;
       setError(new Error(cutoffMessage));
+      setStep(scheduleStepIndex);
+      return;
+    }
+    const effectiveMinEndTime = isEditing ? minEndTime : getMinEndTime(new Date());
+    if (effectiveMinEndTime && endTimestamp < effectiveMinEndTime) {
+      setError(new Error(`End time must be at least ${FEUD_MIN_DURATION_HOURS} hours from the feud start time.`));
       setStep(scheduleStepIndex);
       return;
     }
@@ -1128,10 +1157,16 @@ export default function CreateFeud() {
                   type='datetime-local'
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
+                  min={minEndTimeInputValue}
                   className='mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400'
                   required
                 />
                 <p className='mt-1 text-xs text-gray-500'>{endTimeLimitLabel}</p>
+                {showEndTimeMinError && (
+                  <p className='mt-1 text-xs text-red-600'>
+                    End time must be at least {FEUD_MIN_DURATION_HOURS} hours from the feud start time.
+                  </p>
+                )}
                 {showEndTimeCapError && (
                   <p className='mt-1 text-xs text-red-600'>
                     End time cannot exceed {FEUD_MAX_DURATION_DAYS} days from the feud start time.

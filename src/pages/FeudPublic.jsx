@@ -2504,7 +2504,9 @@ export default function FeudPublic() {
   const dominantColor = useDominantColor(currentMedia?.isVideo ? null : currentMedia?.url);
 
   const feudStatus = String(feud?.status || "").toLowerCase();
-  const isClosedFeud = feudStatus === "completed" || feudStatus === "cancelled" || feudStatus === "closed";
+  const feudEndTimeMs = feud?.end_time ? parseTimestampMs(feud.end_time) : null;
+  const isExpiredByTime = feudEndTimeMs != null && feudEndTimeMs <= Date.now();
+  const isClosedFeud = feudStatus === "completed" || feudStatus === "cancelled" || feudStatus === "closed" || feudStatus === "ended" || isExpiredByTime;
   if (isClosedFeud) {
     const isCancelled = feudStatus === "cancelled";
     return (

@@ -49,7 +49,7 @@ query feud verb=GET {
           value = []
         }
       
-        foreach ($rows.items) {
+        foreach ($rows.items ?? []) {
           each as $f {
             db.query feud_order {
               where = $db.feud_order.feud_id == $f.id
@@ -114,7 +114,13 @@ query feud verb=GET {
           value = []
         }
       
-        foreach ($feuds) {
+        // $feuds may be a paged result object {items:[...]} or a raw array.
+        // Use .items if present, otherwise fall back to $feuds itself (raw array), then [].
+        var $feuds_items {
+          value = $feuds.items ?? $feuds ?? []
+        }
+      
+        foreach ($feuds_items) {
           each as $f {
             db.query feud_order {
               where = $db.feud_order.feud_id == $f.id

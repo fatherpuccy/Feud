@@ -514,8 +514,11 @@ const completedFeudsDisplay = useMemo(() => {
               .map((f, idx) => (resultsClose[idx]?.status === "fulfilled" ? f.id : null))
               .filter(Boolean);
             const hadFailures = resultsClose.some((r) => r.status === "rejected");
-            if (hadFailures && !cancelled) {
-              setError((prev) => prev || new Error("Some feuds could not be closed automatically."));
+            if (hadFailures) {
+              console.warn(
+                "Some feuds could not be closed automatically.",
+                resultsClose.filter((r) => r.status === "rejected").map((r) => r.reason)
+              );
             }
             if (successfullyClosedIds.length) {
               const closedSet = new Set(successfullyClosedIds);
