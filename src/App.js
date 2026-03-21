@@ -27,6 +27,7 @@ import SettingsPage from './pages/Settings';
 import PayoutSetup from './pages/PayoutSetup';
 import MobileNotice from './pages/MobileNotice';
 import Guidelines from './pages/Guidelines';
+import ReferralInfo from './pages/ReferralInfo';
 import { getMissingRequiredSettingsFieldsFromUser } from './lib/profileCompleteness';
 import { getMissingPayoutSetupCountFromUser, getPayoutSetupRoute } from './lib/payoutSetup';
 import { getStoredAppLanguage, readAppLanguageFromSearch, setStoredAppLanguage } from './lib/appLanguage';
@@ -348,6 +349,8 @@ function AppShell() {
       <Route path="/feud/:slug/play" element={<FeudPlay />} />
       <Route path="/marketplace" element={<FeudMarketplace />} />
       <Route path="/marketplace/section/:sectionSlug" element={<FeudMarketplace />} />
+      <Route path="/marketplace/referral-info" element={<ReferralInfo />} />
+      <Route path="/referral-info" element={<Navigate to="/marketplace/referral-info" replace />} />
       <Route path="/disclaimer" element={<Disclaimer />} />
       <Route
         path="/contact"

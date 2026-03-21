@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -11,7 +10,6 @@ import {
   Globe2,
   MapPin,
   Heart,
-  Loader2,
   Search,
   ShieldCheck,
   SlidersHorizontal,
@@ -1787,25 +1785,6 @@ const MARKETPLACE_BANNER_TEXT = {
   },
 };
 
-const REFERRAL_MODAL_COPY = {
-  title: "HOW OUR REFERRAL SYSTEM WORKS",
-  intro: "Our referral system rewards both you and your friends for joining the Feud community. Here's how it works:",
-  steps: [
-    {
-      title: "1. Share Your Referral Code",
-      body: "Once registered, you receive a unique referral code displayed in your player profile. Share this code with your friends so they can use it during registration.",
-    },
-    {
-      title: "2. They Register with Your Code",
-      body: 'Your friends enter your referral code in the "Are you being referred?" field when creating their account.',
-    },
-    {
-      title: "3. They Buy Their First Attempt",
-      body: "After registration, they need to purchase their first attempt to trigger the referral reward. This is the key step that activates the reward system.",
-    },
-  ],
-};
-
 const extractFeudIdQuery = (value) => {
   const raw = String(value ?? "").trim();
   if (!raw) return null;
@@ -1866,9 +1845,6 @@ export default function FeudMarketplace() {
   const [error, setError] = useState(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const [referralButtonStatus, setReferralButtonStatus] = useState("idle");
-  const [referralButtonSparkle, setReferralButtonSparkle] = useState(false);
-  const [referralModalOpen, setReferralModalOpen] = useState(false);
   // inline auth view: null = marketplace, "login" = login form, "signup" = signup form
   const [authView, setAuthView] = useState(null);
   const [mobileHeaderMenuOpen, setMobileHeaderMenuOpen] = useState(false);
@@ -1882,8 +1858,6 @@ export default function FeudMarketplace() {
   const mobileHeaderLayoutRef = useRef(null);
   const mobileLogoRef = useRef(null);
   const mobileMenuButtonRef = useRef(null);
-  const referralButtonOpenTimeoutRef = useRef(null);
-  const referralButtonResetTimeoutRef = useRef(null);
   const [now, setNow] = useState(Date.now());
   const [activity, setActivity] = useState("");
   const [visitorCountry, setVisitorCountry] = useState(null);
@@ -2046,76 +2020,11 @@ export default function FeudMarketplace() {
       document.removeEventListener("keydown", onEscape);
     };
   }, [mobileHeaderSearchOpen]);
-  useEffect(() => {
-    if (!referralModalOpen) return undefined;
-    const originalOverflow = document.body.style.overflow;
-    const onEscape = (event) => {
-      if (event.key === "Escape") setReferralModalOpen(false);
-    };
-
-    document.body.style.overflow = "hidden";
-    document.addEventListener("keydown", onEscape);
-
-    return () => {
-      document.body.style.overflow = originalOverflow;
-      document.removeEventListener("keydown", onEscape);
-    };
-  }, [referralModalOpen]);
-  useEffect(() => {
-    return () => {
-      if (referralButtonOpenTimeoutRef.current) clearTimeout(referralButtonOpenTimeoutRef.current);
-      if (referralButtonResetTimeoutRef.current) clearTimeout(referralButtonResetTimeoutRef.current);
-    };
-  }, []);
   useEffect(() => { if (!activity) return; const id = setTimeout(() => setActivity(""), 4200); return () => clearTimeout(id); }, [activity]);
 
   const handleReferralLearnMore = useCallback(() => {
-    if (referralButtonStatus !== "idle") return;
-
-    setReferralButtonStatus("saving");
-
-    if (referralButtonOpenTimeoutRef.current) clearTimeout(referralButtonOpenTimeoutRef.current);
-    if (referralButtonResetTimeoutRef.current) clearTimeout(referralButtonResetTimeoutRef.current);
-
-    referralButtonOpenTimeoutRef.current = setTimeout(() => {
-      setReferralModalOpen(true);
-      setReferralButtonStatus("saved");
-      setReferralButtonSparkle(true);
-
-      referralButtonResetTimeoutRef.current = setTimeout(() => {
-        setReferralButtonStatus("idle");
-        setReferralButtonSparkle(false);
-      }, 1800);
-    }, 280);
-  }, [referralButtonStatus]);
-
-  const referralButtonVariants = useMemo(() => ({
-    idle: {
-      backgroundColor: "rgb(243, 244, 246)",
-      color: "rgb(17, 24, 39)",
-      scale: 1,
-    },
-    saving: {
-      backgroundColor: "rgb(249, 115, 22)",
-      color: "rgb(255, 255, 255)",
-      scale: 1,
-    },
-    saved: {
-      backgroundColor: "rgb(34, 197, 94)",
-      color: "rgb(255, 255, 255)",
-      scale: [1, 1.08, 1],
-      transition: {
-        duration: 0.22,
-        times: [0, 0.5, 1],
-      },
-    },
-  }), []);
-
-  const referralSparkleVariants = useMemo(() => ({
-    initial: { opacity: 0, scale: 0.5, rotate: -18 },
-    animate: { opacity: 1, scale: 1, rotate: 0 },
-    exit: { opacity: 0, scale: 0.5, rotate: 18 },
-  }), []);
+    navigate("/marketplace/referral-info");
+  }, [navigate]);
 
   const loadPool = useCallback(async () => {
     const perPage = 100;
@@ -3293,92 +3202,22 @@ export default function FeudMarketplace() {
                             <motion.button
                               type="button"
                               onClick={handleReferralLearnMore}
-                              animate={referralButtonStatus}
-                              variants={referralButtonVariants}
-                              className={cn(
-                                "group relative grid min-w-[168px] overflow-hidden rounded-full px-6 py-2.5 transition-shadow duration-200",
-                                referralButtonStatus === "idle"
-                                  ? "shadow-[0_1000px_0_0_rgba(243,244,246,1)_inset,0_10px_30px_rgba(15,23,42,0.08)]"
-                                  : "shadow-[0_18px_36px_rgba(15,23,42,0.16)]"
-                              )}
-                              whileHover={referralButtonStatus === "idle" ? { scale: 1.05 } : {}}
-                              whileTap={referralButtonStatus === "idle" ? { scale: 0.96 } : {}}
+                              className="group relative grid min-w-[168px] overflow-hidden rounded-full px-6 py-2.5 transition-shadow duration-200 shadow-[0_1000px_0_0_rgba(243,244,246,1)_inset,0_10px_30px_rgba(15,23,42,0.08)]"
+                              whileHover={{ scale: 1.05 }}
+                              whileTap={{ scale: 0.96 }}
                               aria-label={bannerCopy.referralLearnMore || MARKETPLACE_BANNER_TEXT.en.referralLearnMore}
                             >
-                              <AnimatePresence>
-                                {referralButtonStatus === "idle" && (
-                                  <motion.span
-                                    initial={{ opacity: 0.4, x: "-135%" }}
-                                    animate={{ opacity: [0.25, 0.6, 0.25], x: ["-135%", "135%"] }}
-                                    exit={{ opacity: 0 }}
-                                    transition={{ duration: 1.9, repeat: Number.POSITIVE_INFINITY, ease: "linear" }}
-                                    className="pointer-events-none absolute inset-y-0 left-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/80 to-transparent"
-                                  />
-                                )}
-                              </AnimatePresence>
-                              <span
-                                className={cn(
-                                  "absolute inset-px rounded-full transition-colors duration-200",
-                                  referralButtonStatus === "idle" ? "bg-neutral-100 group-hover:bg-neutral-200" : "bg-transparent"
-                                )}
+                              <motion.span
+                                initial={{ opacity: 0.4, x: "-135%" }}
+                                animate={{ opacity: [0.25, 0.6, 0.25], x: ["-135%", "135%"] }}
+                                transition={{ duration: 1.9, repeat: Number.POSITIVE_INFINITY, ease: "linear" }}
+                                className="pointer-events-none absolute inset-y-0 left-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/80 to-transparent"
                               />
+                              <span className="absolute inset-px rounded-full transition-colors duration-200 bg-neutral-100 group-hover:bg-neutral-200" />
                               <span className="relative z-10 flex items-center justify-center gap-2 text-sm font-semibold uppercase tracking-[0.18em]">
-                                <AnimatePresence mode="wait">
-                                  {referralButtonStatus === "saving" && (
-                                    <motion.span
-                                      key="saving-icon"
-                                      initial={{ opacity: 0, rotate: 0 }}
-                                      animate={{ opacity: 1, rotate: 360 }}
-                                      exit={{ opacity: 0 }}
-                                      transition={{
-                                        duration: 0.3,
-                                        rotate: { repeat: Number.POSITIVE_INFINITY, duration: 0.9, ease: "linear" },
-                                      }}
-                                    >
-                                      <Loader2 className="h-4 w-4" />
-                                    </motion.span>
-                                  )}
-                                  {referralButtonStatus === "saved" && (
-                                    <motion.span
-                                      key="saved-icon"
-                                      initial={{ opacity: 0, scale: 0.5 }}
-                                      animate={{ opacity: 1, scale: 1 }}
-                                      exit={{ opacity: 0 }}
-                                    >
-                                      <Check className="h-4 w-4" />
-                                    </motion.span>
-                                  )}
-                                </AnimatePresence>
-                                <AnimatePresence mode="wait" initial={false}>
-                                  <motion.span
-                                    key={referralButtonStatus}
-                                    initial={{ opacity: 0, y: 8 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, y: -8 }}
-                                    transition={{ duration: 0.18 }}
-                                  >
-                                    {referralButtonStatus === "idle"
-                                      ? (bannerCopy.referralLearnMore || MARKETPLACE_BANNER_TEXT.en.referralLearnMore)
-                                      : referralButtonStatus === "saving"
-                                        ? "Opening..."
-                                        : "Opened"}
-                                  </motion.span>
-                                </AnimatePresence>
+                                {bannerCopy.referralLearnMore || MARKETPLACE_BANNER_TEXT.en.referralLearnMore}
                               </span>
                             </motion.button>
-                            <AnimatePresence>
-                              {referralButtonSparkle && (
-                                <motion.div
-                                  className="absolute -right-2 -top-2"
-                                  initial="initial"
-                                  animate="animate"
-                                  exit="exit"
-                                  variants={referralSparkleVariants}
-                                >
-                                  <Sparkles className="h-6 w-6 text-amber-400" />
-                                </motion.div>
-                              )}
-                            </AnimatePresence>
                           </div>
                         </div>
                       </div>
@@ -3611,60 +3450,6 @@ export default function FeudMarketplace() {
           </div>
   
           <AnimatePresence>{mobileFiltersOpen && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm lg:hidden" onClick={() => setMobileFiltersOpen(false)}><motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", stiffness: 280, damping: 28 }} className="absolute right-0 top-0 h-full w-[92%] max-w-sm overflow-y-auto border-l border-black/10 bg-[#f7f8fa] p-4" onClick={(e) => e.stopPropagation()}>{renderFilters(() => setMobileFiltersOpen(false))}</motion.div></motion.div>}</AnimatePresence>
-            <AnimatePresence>
-              {referralModalOpen && (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="fixed inset-0 z-[100] bg-black/80 p-4 backdrop-blur-sm"
-                  onClick={() => setReferralModalOpen(false)}
-                >
-                  <motion.div
-                    initial={{ opacity: 0, y: 24, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 16, scale: 0.98 }}
-                    transition={{ duration: 0.2, ease: "easeOut" }}
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="referral-modal-title"
-                    className="mx-auto mt-10 w-full max-w-2xl rounded-[28px] bg-white shadow-[0_30px_80px_rgba(0,0,0,0.35)] sm:mt-16"
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    <div className="flex items-start justify-between gap-4 px-6 pb-3 pt-6 sm:px-12 sm:pb-4 sm:pt-10">
-                      <div>
-                        <h2 id="referral-modal-title" className="text-2xl font-medium uppercase tracking-[0.08em] text-neutral-800 sm:text-[2rem]">
-                          {REFERRAL_MODAL_COPY.title}
-                        </h2>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setReferralModalOpen(false)}
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-800"
-                        aria-label="Close referral details"
-                      >
-                        <X className="h-6 w-6" />
-                      </button>
-                    </div>
-
-                    <div className="max-h-[70vh] overflow-y-auto px-6 pb-8 sm:px-12 sm:pb-10">
-                      <p className="max-w-[42rem] text-lg leading-8 text-neutral-600">
-                        {REFERRAL_MODAL_COPY.intro}
-                      </p>
-
-                      <div className="mt-8 space-y-7">
-                        {REFERRAL_MODAL_COPY.steps.map((step) => (
-                          <div key={step.title} className="border-l-2 border-orange-500 pl-4 sm:pl-5">
-                            <h3 className="text-xl font-semibold text-neutral-900">{step.title}</h3>
-                            <p className="mt-2 text-lg leading-8 text-neutral-600">{step.body}</p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </motion.div>
-                </motion.div>
-              )}
-            </AnimatePresence>
           <AnimatePresence>{activity && <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} className="fixed bottom-5 right-5 z-[95] max-w-sm rounded-2xl bg-white/95 px-4 py-3 shadow-sm backdrop-blur-sm"><div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-neutral-700"><Sparkles className="h-3.5 w-3.5 text-emerald-600" />{t("newBestTime")}</div><div className="mt-1 text-sm text-neutral-800">{activity}</div></motion.div>}</AnimatePresence>
           </div>
           )}
