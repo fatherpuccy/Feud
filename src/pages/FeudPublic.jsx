@@ -2097,7 +2097,13 @@ export default function FeudPublic() {
     return leaderboard.length;
   }, [leaderboardMeta.total, leaderboard.length, feud?.players_count, feud?.participants_count]);
 
-  const bestEntry = leaderboard.length ? leaderboard[0] : null;
+  const bestEntry = leaderboard.length
+    ? leaderboard[0]
+    : feud?.winner_summary
+      ? { username: feud.winner_summary.username, best_time_ms: feud.winner_summary.best_time_ms }
+      : feud?.winner_time_ms
+        ? { username: null, best_time_ms: feud.winner_time_ms }
+        : null;
   const gamePreviewUrl = useMemo(() => resolveVideoUrl(game?.preview_video), [game?.preview_video]);
 
   const sellerProfile = useMemo(() => {
@@ -2968,6 +2974,32 @@ export default function FeudPublic() {
                       ? t("closedCancelledBody")
                       : t("closedEndedBody")}
                   </p>
+
+                  {/* Winner row — shown whenever a winner exists */}
+                  {bestEntry && (
+                    <div className="mt-4 border border-black/10 rounded-sm overflow-x-auto bg-white shadow-sm">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="border-b border-black/10 bg-neutral-50">
+                            <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium w-full">{t("playerName")}</th>
+                            <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium text-right">{t("time")}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr className="border-b border-black/10 transition-colors">
+                            <td className="py-4 px-6 text-sm font-medium text-black">
+                              {bestEntry.username || t("anonymous")}
+                            </td>
+                            <td className="py-4 px-6 text-right">
+                              <span className="font-mono text-2xl text-emerald-600 font-semibold">
+                                {formatTimeMs(bestEntry.best_time_ms)}
+                              </span>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
               </div>
               </div>
