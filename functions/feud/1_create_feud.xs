@@ -72,8 +72,8 @@ function "feud/create_feud" {
       error = "Seller account is closed"
     }
   
-    // Backend payout gate: block feud publishing when seller Centrobill payout destination is not ready.
-    precondition ($seller.centrobill_payout_status == "ready" && (($seller.centrobill_consumer_id|first_notnull:"")|trim) != "" && (($seller.centrobill_payment_account_id|first_notnull:"")|trim) != "") {
+    // Backend payout gate: block feud publishing when seller payout destination is not ready.
+    precondition ($seller.provider_payout_status == "ready" && (($seller.provider_consumer_id|first_notnull:"")|trim) != "" && (($seller.provider_payout_destination_id|first_notnull:"")|trim) != "") {
       error_type = "accessdenied"
       error = "Payout setup is required before publishing a feud."
     }

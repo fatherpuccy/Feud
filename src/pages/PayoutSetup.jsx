@@ -18,8 +18,8 @@ const STORAGE_KEY = "feud_payout_setup_draft_v1";
 const METHOD_OPTIONS = [
   {
     value: "payment_account_id",
-    label: "Centrobill Account IDs (Recommended)",
-    description: "Use your existing Centrobill consumer ID and payment account ID.",
+    label: "Provider Account IDs (Recommended)",
+    description: "Use your existing payment provider consumer ID and payment account ID.",
   },
   {
     value: "sepa",
@@ -163,9 +163,9 @@ export default function PayoutSetup() {
       ...prev,
       method:
         prev.method ||
-        (user.centrobill_consumer_id || user.centrobill_payment_account_id ? "payment_account_id" : "payment_account_id"),
-      consumerId: prev.consumerId || String(user.centrobill_consumer_id || ""),
-      paymentAccountId: prev.paymentAccountId || String(user.centrobill_payment_account_id || ""),
+        (user.provider_consumer_id || user.provider_payout_destination_id ? "payment_account_id" : "payment_account_id"),
+      consumerId: prev.consumerId || String(user.provider_consumer_id || ""),
+      paymentAccountId: prev.paymentAccountId || String(user.provider_payout_destination_id || ""),
       fullName: prev.fullName || String(user.full_name || fallbackName || ""),
       iban: prev.iban || String(user.iban || user.sepa_iban || ""),
       email: prev.email || String(user.payout_email || user.email || ""),
@@ -240,7 +240,7 @@ export default function PayoutSetup() {
       const setupStatus = String(setupResponse?.status || "").trim().toLowerCase();
       const statusResponse = await paymentSellerPayoutStatusGET().catch(() => null);
       const resolvedStatus = String(
-        statusResponse?.status || statusResponse?.centrobill_payout_status || setupStatus || "pending"
+        statusResponse?.status || statusResponse?.provider_payout_status || setupStatus || "pending"
       )
         .trim()
         .toLowerCase();
@@ -254,16 +254,16 @@ export default function PayoutSetup() {
       });
 
       const optimisticUserPatch = {
-        centrobill_payout_status: resolvedStatus === "ready" ? "ready" : "pending",
-        centrobill_payout_updated_at:
+        provider_payout_status: resolvedStatus === "ready" ? "ready" : "pending",
+        provider_payout_updated_at:
           statusResponse?.updated_at ||
-          statusResponse?.centrobill_payout_updated_at ||
+          statusResponse?.provider_payout_updated_at ||
           new Date().toISOString(),
       };
 
       if (normalizedPayload.method === "payment_account_id") {
-        optimisticUserPatch.centrobill_consumer_id = normalizedPayload.consumer_id || user?.centrobill_consumer_id || "";
-        optimisticUserPatch.centrobill_payment_account_id = normalizedPayload.payment_account_id || user?.centrobill_payment_account_id || "";
+        optimisticUserPatch.provider_consumer_id = normalizedPayload.consumer_id || user?.provider_consumer_id || "";
+        optimisticUserPatch.provider_payout_destination_id = normalizedPayload.payment_account_id || user?.provider_payout_destination_id || "";
       }
 
       if (statusResponse && typeof statusResponse === "object") {
@@ -299,7 +299,7 @@ export default function PayoutSetup() {
             <div>
               <h1 className="text-2xl font-bold text-gray-900">Payout Setup</h1>
               <p className="mt-2 text-sm text-gray-600">
-                Configure your payout destination details for Centrobill migration.
+                Configure your payout destination details.
               </p>
             </div>
             <span

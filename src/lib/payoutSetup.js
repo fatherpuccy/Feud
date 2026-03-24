@@ -59,18 +59,18 @@ export const getPayoutSetupRoute = () => "/settings/payout";
 
 export const getSellerPayoutStatus = (user) => {
   const source = user && typeof user === "object" ? user : {};
-  const hasCentrobillConsumerId = Boolean(normalizeText(source.centrobill_consumer_id));
-  const hasCentrobillPaymentAccountId = Boolean(
-    normalizeText(source.centrobill_payment_account_id)
+  const hasProviderConsumerId = Boolean(normalizeText(source.provider_consumer_id));
+  const hasProviderPayoutDestinationId = Boolean(
+    normalizeText(source.provider_payout_destination_id)
   );
-  const hasCentrobillDestination = hasCentrobillConsumerId && hasCentrobillPaymentAccountId;
+  const hasProviderDestination = hasProviderConsumerId && hasProviderPayoutDestinationId;
 
-  const centrobillStatus = toKnownStatus(source.centrobill_payout_status);
-  if (centrobillStatus === READY_STATUS) {
-    return hasCentrobillDestination ? READY_STATUS : NOT_SET_STATUS;
+  const providerPayoutStatus = toKnownStatus(source.provider_payout_status);
+  if (providerPayoutStatus === READY_STATUS) {
+    return hasProviderDestination ? READY_STATUS : NOT_SET_STATUS;
   }
-  if (centrobillStatus && centrobillStatus !== NOT_SET_STATUS) {
-    return centrobillStatus;
+  if (providerPayoutStatus && providerPayoutStatus !== NOT_SET_STATUS) {
+    return providerPayoutStatus;
   }
 
   const localMeta = readLocalPayoutStatusMeta();
@@ -84,27 +84,27 @@ export const getSellerPayoutStatus = (user) => {
 
 export const isSellerPayoutReady = (user) => getSellerPayoutStatus(user) === READY_STATUS;
 
-export const isCentrobillPayoutReady = (user) => {
+export const isProviderPayoutReady = (user) => {
   const source = user && typeof user === "object" ? user : {};
-  const hasCentrobillConsumerId = Boolean(normalizeText(source.centrobill_consumer_id));
-  const hasCentrobillPaymentAccountId = Boolean(
-    normalizeText(source.centrobill_payment_account_id)
+  const hasProviderConsumerId = Boolean(normalizeText(source.provider_consumer_id));
+  const hasProviderPayoutDestinationId = Boolean(
+    normalizeText(source.provider_payout_destination_id)
   );
-  const hasCentrobillDestination = hasCentrobillConsumerId && hasCentrobillPaymentAccountId;
+  const hasProviderDestination = hasProviderConsumerId && hasProviderPayoutDestinationId;
 
-  const centrobillStatus = toKnownStatus(source.centrobill_payout_status);
-  return centrobillStatus === READY_STATUS && hasCentrobillDestination;
+  const providerPayoutStatus = toKnownStatus(source.provider_payout_status);
+  return providerPayoutStatus === READY_STATUS && hasProviderDestination;
 };
 
 export const getMissingPayoutSetupFieldsFromUser = (user) => {
   const source = user && typeof user === "object" ? user : {};
-  if (isCentrobillPayoutReady(source)) return [];
+  if (isProviderPayoutReady(source)) return [];
   const missing = [];
 
-  if (!normalizeText(source.centrobill_consumer_id)) {
+  if (!normalizeText(source.provider_consumer_id)) {
     missing.push("consumer_id");
   }
-  if (!normalizeText(source.centrobill_payment_account_id)) {
+  if (!normalizeText(source.provider_payout_destination_id)) {
     missing.push("payment_account_id");
   }
 
@@ -124,14 +124,14 @@ export const getSellerPayoutStatusDetails = (user) => {
   const localMeta = readLocalPayoutStatusMeta();
 
   const lastUpdatedAt =
-    normalizeText(source.centrobill_payout_ready_at) ||
-    normalizeText(source.centrobill_payout_updated_at) ||
+    normalizeText(source.provider_payout_ready_at) ||
+    normalizeText(source.provider_payout_updated_at) ||
     normalizeText(source.payout_updated_at) ||
     normalizeText(localMeta.lastUpdatedAt) ||
     "";
 
   const lastError =
-    normalizeText(source.centrobill_last_error) ||
+    normalizeText(source.provider_last_error) ||
     normalizeText(source.payout_last_error) ||
     normalizeText(localMeta.lastError) ||
     "";

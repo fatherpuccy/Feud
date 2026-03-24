@@ -1,5 +1,5 @@
-// Create or reuse a Centrobill consumer for a seller and persist the consumer id.
-function "payment/centrobill_upsert_consumer" {
+// Create or reuse a payment provider consumer for a seller and persist the consumer id.
+function "payment/provider_upsert_consumer" {
   input {
     int user_id filters=min:1 {
       table = "user"
@@ -20,20 +20,20 @@ function "payment/centrobill_upsert_consumer" {
     }
   
     var $api_key {
-      value = ($env.CENTROBILL_API_KEY|first_notnull:"")|trim
+      value = ($env.PAYMENT_PROVIDER_API_KEY|first_notnull:"")|trim
     }
   
     precondition ($api_key != "") {
       error_type = "inputerror"
-      error = "Centrobill API key is not configured."
+      error = "Payment provider API key is not configured."
     }
   
     var $base_url {
-      value = ($env.CENTROBILL_API_BASE_URL|first_notnull:"https://stage.api.centrobill.com")|trim
+      value = ($env.PAYMENT_PROVIDER_API_BASE_URL|first_notnull:"https://stage.api.centrobill.com")|trim
     }
   
     var $stored_consumer_id {
-      value = ($user.centrobill_consumer_id|first_notnull:"")|trim
+      value = ($user.provider_consumer_id|first_notnull:"")|trim
     }
   
     var $override_consumer_id {
@@ -99,8 +99,8 @@ function "payment/centrobill_upsert_consumer" {
               field_name = "id"
               field_value = $user.id
               data = {
-                centrobill_consumer_id: $lookup.response.result.id|to_text
-                centrobill_last_error : ""
+                provider_consumer_id: $lookup.response.result.id|to_text
+                provider_last_error : ""
               }
             } as $user
           
@@ -109,7 +109,7 @@ function "payment/centrobill_upsert_consumer" {
                 ok         : true
                 source     : "existing"
                 consumer_id: ($lookup.response.result.id|to_text)|trim
-                message    : "Existing Centrobill consumer reused."
+                message    : "Existing provider consumer reused."
               }
             }
           }
@@ -212,8 +212,8 @@ function "payment/centrobill_upsert_consumer" {
               field_name = "id"
               field_value = $user.id
               data = {
-                centrobill_consumer_id: ($create_consumer.response.result.id|to_text)|trim
-                centrobill_last_error : ""
+                provider_consumer_id: ($create_consumer.response.result.id|to_text)|trim
+                provider_last_error : ""
               }
             } as $user
           
@@ -222,7 +222,7 @@ function "payment/centrobill_upsert_consumer" {
                 ok         : true
                 source     : "created"
                 consumer_id: ($create_consumer.response.result.id|to_text)|trim
-                message    : "Centrobill consumer created."
+                message    : "Provider consumer created."
               }
             }
           }
@@ -235,7 +235,7 @@ function "payment/centrobill_upsert_consumer" {
             conditional {
               if ($provider_error_message == "") {
                 var.update $provider_error_message {
-                  value = "Centrobill consumer upsert failed."
+                  value = "Provider consumer upsert failed."
                 }
               }
             }
@@ -244,8 +244,8 @@ function "payment/centrobill_upsert_consumer" {
               field_name = "id"
               field_value = $user.id
               data = {
-                centrobill_last_error   : $provider_error_message
-                centrobill_payout_status: "error"
+                provider_last_error   : $provider_error_message
+                provider_payout_status: "error"
               }
             } as $user
           

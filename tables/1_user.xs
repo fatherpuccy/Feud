@@ -21,18 +21,18 @@ table user {
     text postal_code filters=trim
     json profile_picture?
     text stripe_account_id? filters=trim
-    text centrobill_consumer_id? filters=trim
-    text centrobill_payment_account_id? filters=trim
-    enum centrobill_payout_method? {
+    text provider_consumer_id? filters=trim
+    text provider_payout_destination_id? filters=trim
+    enum provider_payout_method? {
       values = ["payment_account_id", "sepa"]
     }
   
-    enum centrobill_payout_status? {
+    enum provider_payout_status? {
       values = ["not_set", "pending", "ready", "error"]
     }
   
-    timestamp centrobill_payout_ready_at?
-    text centrobill_last_error? filters=trim
+    timestamp provider_payout_ready_at?
+    text provider_last_error? filters=trim
     int total_feuds? filters=min:0
     int total_players? filters=min:0
   

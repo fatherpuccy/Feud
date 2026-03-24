@@ -1,4 +1,4 @@
-// Refund all held payments for a feud via Centrobill credit
+// Refund all held payments for a feud via payment provider credit
 function "payment/refund_feud_payments" {
   input {
     int feud_id
@@ -22,16 +22,16 @@ function "payment/refund_feud_payments" {
     } as $payments
   
     var $api_key {
-      value = ($env.CENTROBILL_API_KEY|first_notnull:"")|trim
+      value = ($env.PAYMENT_PROVIDER_API_KEY|first_notnull:"")|trim
     }
   
     precondition ($api_key != "") {
       error_type = "inputerror"
-      error = "CENTROBILL_API_KEY is not configured"
+      error = "PAYMENT_PROVIDER_API_KEY is not configured"
     }
   
     var $base_url {
-      value = ($env.CENTROBILL_API_BASE_URL|first_notnull:"https://stage.api.centrobill.com")|trim
+      value = ($env.PAYMENT_PROVIDER_API_BASE_URL|first_notnull:"https://stage.api.centrobill.com")|trim
     }
   
     var $refunded_count {
@@ -93,7 +93,7 @@ function "payment/refund_feud_payments" {
           }
         
           else {
-            // Call Centrobill credit endpoint for full refund
+            // Call provider credit endpoint for full refund
             try_catch {
               try {
                 api.request {

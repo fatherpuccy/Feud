@@ -26,7 +26,7 @@ function "feud/confirm_receipt" {
       error = "Only the winner can confirm receipt"
     }
   
-    // Release payout to seller (90/10 split via Centrobill)
+    // Release payout to seller (90/10 split via payment provider)
     var $payout {
       value = null
     }

@@ -1,5 +1,5 @@
-// Handles Centrobill IPN (Instant Payment Notification) callbacks for feud payments and referral attempts.
-query centrobill_ipn verb=POST {
+// Handles payment provider webhook notifications for feud payments and referral attempts.
+query provider_webhook verb=POST {
   api_group = "Payment"
 
   input {

@@ -91,14 +91,16 @@ For any task that creates, edits, reviews, or refactors `*.xs` files:
 2. Treat it as the primary style and syntax reference unless the user explicitly overrides it.
 3. If a generated `.xs` change conflicts with that reference, revise before final output.
 
-## Mandatory Centrobill Payment Reference Rule
+## Mandatory Payment Provider Reference Rule
 
 For any task that creates, edits, reviews, refactors, or migrates payment-related files (including `apis/payment/*`, `functions/payment/*`, `tables/*payment*`, and frontend payment clients such as `src/api/paymentService.js`):
 
-1. Read `docs/centrobill_reference.md` first.
-2. Treat it as the primary payment integration source of truth unless the user explicitly overrides it.
-3. Before editing, state which Centrobill endpoint(s) or operation(s) are being used as reference.
-4. If a proposed payment change conflicts with that reference, revise before final output.
+1. Read `docs/payment_implementation_tracker.md` first to understand the current payment integration state.
+2. Treat `PAYMENT_PROVIDER_API_KEY`, `PAYMENT_PROVIDER_API_BASE_URL`, and `PAYMENT_PROVIDER_SITE_ID` as the canonical env var names — never hard-code a provider brand.
+3. Before editing, identify which provider wrapper files (`functions/payment/41_provider_upsert_consumer.xs`, `functions/payment/42_provider_validate_payout_destination.xs`, `apis/payment/277_provider_webhook_POST.xs`, `functions/payment/10_release_feud_payout.xs`, `functions/payment/11_refund_feud_payments.xs`, `apis/payment/36_payment_checkout_POST.xs`) are in scope.
+4. Use `provider_*` field names (e.g. `provider_consumer_id`, `provider_payout_destination_id`, `provider_payout_status`) everywhere outside the 6 provider wrapper files.
+5. Always use the term **webhook** — never IPN or callback — for payment notifications.
+6. If a proposed payment change conflicts with these guidelines, revise before final output.
 
 ## Mandatory ZeptoMail Email Reference Rule
 

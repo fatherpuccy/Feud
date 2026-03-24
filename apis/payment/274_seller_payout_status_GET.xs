@@ -18,15 +18,15 @@ query seller_payout_status verb=GET {
     }
   
     var $consumer_id {
-      value = ($user.centrobill_consumer_id|first_notnull:"")|trim
+      value = ($user.provider_consumer_id|first_notnull:"")|trim
     }
   
     var $payment_account_id {
-      value = ($user.centrobill_payment_account_id|first_notnull:"")|trim
+      value = ($user.provider_payout_destination_id|first_notnull:"")|trim
     }
   
     var $stored_status {
-      value = (($user.centrobill_payout_status|first_notnull:"")|to_text)|trim
+      value = (($user.provider_payout_status|first_notnull:"")|to_text)|trim
     }
   
     var $resolved_status {
@@ -77,11 +77,11 @@ query seller_payout_status verb=GET {
   response = {
     status            : $resolved_status
     ready             : $is_ready
-    payout_method     : $user.centrobill_payout_method
+    payout_method     : $user.provider_payout_method
     consumer_id       : $consumer_id
     payment_account_id: $payment_account_id
-    ready_at          : $user.centrobill_payout_ready_at
-    last_error        : $user.centrobill_last_error
+    ready_at          : $user.provider_payout_ready_at
+    last_error        : $user.provider_last_error
     missing_fields    : $missing_fields
   }
 }

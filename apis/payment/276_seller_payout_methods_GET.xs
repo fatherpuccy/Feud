@@ -24,8 +24,8 @@ query seller_payout_methods verb=GET {
     array.push $methods {
       value = {
         method             : "payment_account_id"
-        label              : "Centrobill Account IDs (Recommended)"
-        description        : "Use your existing Centrobill consumer ID and payment account ID."
+        label              : "Provider Account IDs (Recommended)"
+        description        : "Use your existing payment provider consumer ID and payment account ID."
         required_fields_csv: "consumer_id,payment_account_id"
       }
     }
@@ -42,7 +42,7 @@ query seller_payout_methods verb=GET {
 
   response = {
     default_method: "payment_account_id"
-    current_method: $user.centrobill_payout_method
+    current_method: $user.provider_payout_method
     methods       : $methods
   }
 }
