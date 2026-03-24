@@ -1,6 +1,6 @@
 // ...existing code...
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, Check, RotateCcw } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
@@ -9,6 +9,7 @@ import FeudCheckoutModal from "../components/FeudCheckoutModal";
 import AskTheHost from "../components/AskTheHost";
 import {
   feudGetByRef,
+  feudGetList,
   feudGetTopPlayers,
   gameLibraryGetById,
 } from "../api/feudMarketplaceService";
@@ -1396,6 +1397,8 @@ export default function FeudPublic() {
   const [showSpamNotice, setShowSpamNotice] = useState(false);
   const [showLandingNotice, setShowLandingNotice] = useState(false);
   const [bestTimeMs, setBestTimeMs] = useState(null);
+  const [similarFeuds, setSimilarFeuds] = useState([]);
+  const [similarFeudsLoading, setSimilarFeudsLoading] = useState(false);
   const [comments, setComments] = useState([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentsError, setCommentsError] = useState(null);
@@ -2504,41 +2507,47 @@ export default function FeudPublic() {
   const dominantColor = useDominantColor(currentMedia?.isVideo ? null : currentMedia?.url);
 
   const feudStatus = String(feud?.status || "").toLowerCase();
+  const feudCategory = useMemo(() => {
+    if (feud?.category) return feud.category;
+    const specs = Array.isArray(feud?.item_specifics) ? feud.item_specifics : [];
+    const catSpec = specs.find((s) => /^(category|type)$/i.test(String(s?.label || "")));
+    return catSpec?.value ? String(catSpec.value) : null;
+  }, [feud?.category, feud?.item_specifics]);
+
+  useEffect(() => {
+    if (!feud?.id) return;
+    const feudStatusLocal = String(feud?.status || "").toLowerCase();
+    const feudEndTimeMsLocal = feud?.end_time ? parseTimestampMs(feud.end_time) : null;
+    const isClosed = feudStatusLocal === "completed" || feudStatusLocal === "cancelled" || feudStatusLocal === "closed" || feudStatusLocal === "ended" || (feudEndTimeMsLocal != null && feudEndTimeMsLocal <= Date.now());
+    if (!isClosed) return;
+    let cancelled = false;
+    setSimilarFeudsLoading(true);
+    const params = { page: 1, page_size: 20, status: "active" };
+    if (feudCategory) params.category = feudCategory;
+    feudGetList(params).then((res) => {
+      if (cancelled) return;
+      const items = Array.isArray(res?.items) ? res.items : Array.isArray(res) ? res : [];
+      const now = Date.now();
+      const activeItems = items.filter((item) => {
+        if (item.id === feud.id) return false;
+        const s = String(item.status || "").toLowerCase();
+        if (s === "cancelled" || s === "completed" || s === "closed" || s === "ended") return false;
+        const endMs = item.end_time ? parseTimestampMs(item.end_time) : null;
+        if (endMs != null && endMs <= now) return false;
+        return true;
+      });
+      setSimilarFeuds(activeItems.slice(0, 8));
+    }).catch(() => {
+      if (!cancelled) setSimilarFeuds([]);
+    }).finally(() => {
+      if (!cancelled) setSimilarFeudsLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [feud?.id, feud?.status, feud?.end_time, feudCategory]);
   const feudEndTimeMs = feud?.end_time ? parseTimestampMs(feud.end_time) : null;
   const isExpiredByTime = feudEndTimeMs != null && feudEndTimeMs <= Date.now();
   const isClosedFeud = feudStatus === "completed" || feudStatus === "cancelled" || feudStatus === "closed" || feudStatus === "ended" || isExpiredByTime;
-  if (isClosedFeud) {
-    const isCancelled = feudStatus === "cancelled";
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-white text-neutral-900 px-6 py-10">
-        <div className="max-w-md w-full text-center space-y-6">
-          <img
-            src="/images/feud-logo-animation.gif"
-            alt="Feud animated logo"
-            className="mx-auto h-32 w-32 object-contain"
-          />
-          <div className="space-y-2">
-            <h1 className="text-2xl font-bold">
-              {isCancelled ? t("closedCancelledTitle") : t("closedEndedTitle")}
-            </h1>
-            <p className="text-sm text-neutral-600">
-              {isCancelled
-                ? t("closedCancelledBody")
-                : t("closedEndedBody")}
-            </p>
-            <div className="pt-2">
-              <a
-                href="/"
-                className="inline-flex items-center justify-center rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:bg-orange-600"
-              >
-                {t("startFeudCta")}
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const isCancelled = feudStatus === "cancelled";
 
   const bgStyle = {
     backgroundColor: dominantColor
@@ -2926,13 +2935,14 @@ export default function FeudPublic() {
 
                    <div className="mt-auto">
                      <button
-                       onClick={handlePlayNowClick}
-                       className="w-full py-5 bg-neutral-900 text-white text-sm font-bold uppercase tracking-[0.15em] hover:bg-neutral-800 transition-colors rounded-sm"
+                       onClick={isClosedFeud ? undefined : handlePlayNowClick}
+                       disabled={isClosedFeud}
+                       className={`w-full py-5 text-sm font-bold uppercase tracking-[0.15em] transition-colors rounded-sm ${isClosedFeud ? "bg-neutral-200 text-neutral-400 cursor-not-allowed" : "bg-neutral-900 text-white hover:bg-neutral-800"}`}
                      >
                        {t("enterCompetition")}
                      </button>
                      <p className="text-center text-[10px] text-neutral-500 mt-4 uppercase tracking-wider">
-                       {t("secureEntryHint")}
+                       {isClosedFeud ? t("ended") : t("secureEntryHint")}
                      </p>
                    </div>
                  </motion.div>
@@ -2940,6 +2950,163 @@ export default function FeudPublic() {
              </div>
           </section>
 
+          {isClosedFeud ? (
+            <div className="bg-white text-neutral-900">
+              <div className="min-h-[60vh] flex items-center justify-center px-6 py-10">
+              <div className="max-w-md w-full text-center space-y-6">
+                <img
+                  src="/images/feud-logo-animation.gif"
+                  alt="Feud animated logo"
+                  className="mx-auto h-32 w-32 object-contain"
+                />
+                <div className="space-y-2">
+                  <h1 className="text-2xl font-bold">
+                    {isCancelled ? t("closedCancelledTitle") : t("closedEndedTitle")}
+                  </h1>
+                  <p className="text-sm text-neutral-600">
+                    {isCancelled
+                      ? t("closedCancelledBody")
+                      : t("closedEndedBody")}
+                  </p>
+                </div>
+              </div>
+              </div>
+
+              {/* Similar Feuds Section */}
+              {(similarFeudsLoading || similarFeuds.length >= 0) && (
+                <div className="w-full max-w-screen-xl mx-auto px-4 sm:px-6 pb-16">
+                  <div className="flex items-center justify-between mb-6">
+                    <h2 className="text-xl font-bold tracking-tight text-neutral-900">
+                      {feudCategory ? `Feuds with similar items` : "Other Active Feuds"}
+                    </h2>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          document.getElementById("similar-feuds-scroll")?.scrollBy({ left: -300, behavior: "smooth" });
+                        }}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/10 bg-white shadow-sm transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-500"
+                        aria-label="Scroll left"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          document.getElementById("similar-feuds-scroll")?.scrollBy({ left: 300, behavior: "smooth" });
+                        }}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/10 bg-white shadow-sm transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-500"
+                        aria-label="Scroll right"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {similarFeudsLoading ? (
+                    <div className="flex gap-5 overflow-hidden">
+                      {[...Array(4)].map((_, i) => (
+                        <div key={i} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[300px] rounded-2xl bg-neutral-100 animate-pulse" style={{ height: 320 }} />
+                      ))}
+                    </div>
+                  ) : similarFeuds.length === 0 ? (
+                    <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 px-6 py-10 text-sm text-neutral-500">
+                      No active Feuds at this time.
+                    </div>
+                  ) : (
+                    <div
+                      id="similar-feuds-scroll"
+                      className="overflow-x-auto pb-4 pt-1 px-1 -mx-1 scroll-smooth"
+                      style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+                    >
+                      <div className="flex min-w-max gap-5">
+                        {similarFeuds.map((raw) => {
+                          const itemImage = resolveImageUrl(raw.primary_image || raw.item_media || raw.image) || "";
+                          const itemTitle = raw.title || "Untitled";
+                          const itemSlug = raw.slug || raw.ref || raw.id;
+                          const itemBuy = raw.buy_attempt_price ?? raw.entry_fee_amount ?? 0;
+                          const itemCurrency = (raw.buy_attempt_currency || raw.entry_fee_currency || "usd").toLowerCase();
+                          const itemStatus = String(raw.status || "").toLowerCase();
+                          const isLive = itemStatus === "active" || itemStatus === "live";
+                          const sellerName = raw.seller_name || raw?.seller?.username || raw?.user?.username || "";
+                          const sellerAvatar = resolveImageUrl(raw.seller_profile_picture || raw?.seller?.profile_picture) || "";
+                          const bestMs = Number(raw.best_completion_time ?? raw.best_time_ms ?? 0) || null;
+                          const bestLabel = bestMs ? `${Math.floor(bestMs / 60000)}m ${String(Math.floor((bestMs % 60000) / 1000)).padStart(2, "0")}s` : "--";
+                          return (
+                            <div key={raw.id} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[300px]">
+                              <Link to={`/feud/${encodeURIComponent(itemSlug)}`} className="group block focus:outline-none">
+                                <motion.article
+                                  initial={{ opacity: 0, scale: 0.98 }}
+                                  whileInView={{ opacity: 1, scale: 1 }}
+                                  viewport={{ once: true, margin: "-40px" }}
+                                  whileHover={{ y: -5, scale: 1.02 }}
+                                  transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                                  className="relative flex flex-col overflow-hidden rounded-2xl bg-white border border-neutral-200 shadow-lg group-focus-visible:ring-2 group-focus-visible:ring-orange-500"
+                                >
+                                  <div className="relative w-full h-44 sm:h-52 overflow-hidden bg-neutral-50">
+                                    {itemImage ? (
+                                      <img src={itemImage} alt={itemTitle} className="h-full w-full object-cover" />
+                                    ) : (
+                                      <div className="flex h-full items-center justify-center text-[10px] font-bold uppercase tracking-widest text-neutral-400">No image</div>
+                                    )}
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
+                                    <div className="absolute left-3 top-3">
+                                      <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest backdrop-blur-md border shadow-sm ${isLive ? "bg-emerald-500/90 text-white border-emerald-400/30" : "bg-black/60 text-white border-white/10"}`}>
+                                        {isLive ? "Live" : "Ended"}
+                                      </span>
+                                    </div>
+                                    <div className="absolute bottom-0 left-0 w-full p-4">
+                                      <h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-white drop-shadow">
+                                        {itemTitle}
+                                      </h3>
+                                    </div>
+                                  </div>
+                                  <div className="p-4">
+                                    <div className="flex items-center gap-2 mb-3">
+                                      {sellerAvatar ? (
+                                        <img src={sellerAvatar} alt={sellerName} className="h-6 w-6 rounded-full object-cover border border-neutral-200" />
+                                      ) : (
+                                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-neutral-100 text-[10px] font-medium text-neutral-500 border border-neutral-200">
+                                          {(sellerName || "?").charAt(0).toUpperCase()}
+                                        </div>
+                                      )}
+                                      <span className="text-[11px] font-medium text-neutral-700 truncate max-w-[120px]">@{sellerName || "seller"}</span>
+                                    </div>
+                                    <div className="h-px w-full bg-neutral-100 mb-3" />
+                                    <div className="flex justify-between">
+                                      <div className="flex flex-col">
+                                        <span className="text-[14px] font-semibold text-gray-900">{formatMoney(itemBuy, itemCurrency)}</span>
+                                        <span className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500">Entry</span>
+                                      </div>
+                                      <div className="flex flex-col items-end">
+                                        <span className="text-[14px] font-semibold text-gray-900">{bestLabel}</span>
+                                        <span className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500">Best time</span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </motion.article>
+                              </Link>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Start a Feud CTA */}
+              <div className="w-full text-center py-10">
+                <a
+                  href="/"
+                  className="inline-flex items-center justify-center rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:bg-orange-600"
+                >
+                  {t("startFeudCta")}
+                </a>
+              </div>
+            </div>
+          ) : (
+            <>
           {/* GAME PREVIEW (Full Width) */}
           <motion.section
             initial={{ opacity: 0 }}
@@ -3352,6 +3519,8 @@ export default function FeudPublic() {
               />
             </div>
           </section>
+            </>
+          )}
 
           {/* Footer */}
           <footer className="py-12 border-t border-black/10 bg-white text-center">
@@ -3973,7 +4142,7 @@ export default function FeudPublic() {
 
       {/* Landing Notice (Bottom Center) */}
       <AnimatePresence>
-        {showLandingNotice && (
+        {!isClosedFeud && showLandingNotice && (
           <div className="fixed inset-x-0 bottom-4 z-[200] px-4 sm:px-6">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -4005,7 +4174,7 @@ export default function FeudPublic() {
 
       {/* Spam Notice (Bottom Right) */}
       <AnimatePresence>
-        {showSpamNotice && (
+        {!isClosedFeud && showSpamNotice && (
           <motion.div
             initial={{ opacity: 0, x: 20, y: 20 }}
             animate={{ opacity: 1, x: 0, y: 0 }}
