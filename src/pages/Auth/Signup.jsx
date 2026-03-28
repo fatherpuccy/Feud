@@ -37,9 +37,7 @@ export default function Signup({ onSwitchToLogin, onSuccess }) {
       return;
     }
 
-    const isMobile =
-      typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 767px)").matches;
-    navigate(isMobile ? "/mobile-desktop" : "/profile", { replace: true });
+    navigate("/profile", { replace: true });
   }, [authLoading, isAuthenticated, navigate, onSuccess]);
 
   const handleGoogleCredential = useCallback(
@@ -107,7 +105,7 @@ export default function Signup({ onSwitchToLogin, onSuccess }) {
             />
           </Link>
 
-          <div className="max-h-[86vh] overflow-y-auto rounded-sm border border-black/10 bg-white/85 p-6 shadow-sm backdrop-blur-sm sm:p-8">
+          <div className="rounded-sm border border-black/10 bg-white/85 p-6 shadow-sm backdrop-blur-sm sm:p-8 sm:max-h-[86vh] sm:overflow-y-auto">
             <div className="mb-8 text-center">
               <h1 className="text-3xl font-semibold tracking-tight text-neutral-900">Create your account</h1>
               <p className="mt-2 text-sm text-neutral-600">Join FEUD by entering your details</p>

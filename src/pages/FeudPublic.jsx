@@ -2000,7 +2000,7 @@ export default function FeudPublic() {
           try {
             const submitRes = await feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptPOST({
               pathParams: { feud_id: feud.id, player_id: playerId },
-              data: { time_ms: roundedTime },
+              data: { time_ms: roundedTime, player_token: registrationSummary?.session_token },
             });
             scoreRecorded = true;
 
@@ -2275,6 +2275,7 @@ export default function FeudPublic() {
       });
       
       const playerId = playerRes?.id || playerRes?.result?.id || playerRes?.player?.id;
+      const sessionToken = playerRes?.session_token || playerRes?.player?.session_token || null;
       
       // Registration is free; set summary immediately
       const summary = {
@@ -2283,6 +2284,7 @@ export default function FeudPublic() {
         player_id: playerId,
         attempts_available: 0,
         referrer_code_used: referralCode || null,
+        session_token: sessionToken,
         password: undefined,
       };
       loggedOutRef.current = false;
@@ -2392,6 +2394,7 @@ export default function FeudPublic() {
         attempts_available: payload.attempts_available ?? 0,
         referral_code_self: payload.referral_code || payload.username,
         referrer_code_used: payload.referrer_code_used,
+        session_token: payload.session_token || null,
       });
       // Initialize best time from login response
       if (payload.score_time_ms != null && payload.score_time_ms > 0) {

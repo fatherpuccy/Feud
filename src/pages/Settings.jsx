@@ -285,7 +285,7 @@ export default function Settings() {
         <PayoutStatusBanner user={user} />
       </div>
       <div className="w-full px-4 sm:px-6 lg:px-10 py-6">
-        <div className="mb-8">
+        <div className="mb-8 text-center lg:text-left">
           <h1 className="mt-2 text-3xl font-bold text-gray-900">Settings</h1>
           <p className="mt-2 text-sm text-gray-600">
             Update the information you provided when signing up. These details are used for your profile and payouts.

@@ -296,7 +296,7 @@ export default function PayoutSetup() {
       <div className="w-full px-4 sm:px-6 lg:px-10 py-8">
         <div className="w-full">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
+            <div className="w-full text-center lg:w-auto lg:text-left">
               <h1 className="text-2xl font-bold text-gray-900">Payout Setup</h1>
               <p className="mt-2 text-sm text-gray-600">
                 Configure your payout destination details.

@@ -25,7 +25,6 @@ import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings, FileText, Store
 import { motion } from 'framer-motion';
 import SettingsPage from './pages/Settings';
 import PayoutSetup from './pages/PayoutSetup';
-import MobileNotice from './pages/MobileNotice';
 import Guidelines from './pages/Guidelines';
 import ReferralInfo from './pages/ReferralInfo';
 import { getMissingRequiredSettingsFieldsFromUser } from './lib/profileCompleteness';
@@ -89,7 +88,7 @@ function RequireAuth({ children }) {
 function AppSidebarContent() {
   const navigate = useNavigate();
   const { logout, user, loading } = useAuth();
-  const { open, animate } = useSidebar();
+  const { open, animate, mobileOpen } = useSidebar();
   const [pendingWinnerOrdersCount, setPendingWinnerOrdersCount] = useState(0);
   const [commentNotificationCount, setCommentNotificationCount] = useState(0);
 
@@ -225,7 +224,7 @@ function AppSidebarContent() {
             aria-label="Payout setup"
           >
             <img src="/favicon.ico" alt="Feud" className="h-10 w-10 shrink-0" />
-            {!open && (
+            {!open && !mobileOpen && (
               <span className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 hidden group-hover/sidebar:block z-50">
                 <span className="inline-block whitespace-nowrap rounded-md bg-neutral-900 text-white text-xs px-2 py-1 shadow-lg">
                   Payout setup
@@ -242,11 +241,11 @@ function AppSidebarContent() {
         <button
           type="button"
           onClick={handleLogout}
-          className="flex w-full items-center justify-center gap-2 group/sidebar py-2 text-neutral-700 dark:text-neutral-200"
+          className={`flex w-full items-center gap-2 group/sidebar py-2 text-neutral-700 dark:text-neutral-200 ${mobileOpen ? 'justify-start px-2' : 'justify-center'}`}
         >
           <div className="relative flex items-center justify-center">
             <LogOut className="h-5 w-5 text-neutral-600 dark:text-neutral-300" />
-            {!open && (
+            {!open && !mobileOpen && (
               <span className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 hidden group-hover/sidebar:block z-50">
                 <span className="inline-block whitespace-nowrap rounded-md bg-neutral-900 text-white text-xs px-2 py-1 shadow-lg">
                   Log out
@@ -257,8 +256,8 @@ function AppSidebarContent() {
 
           <motion.span
             animate={{
-              display: animate ? (open ? "inline-block" : "none") : "inline-block",
-              opacity: animate ? (open ? 1 : 0) : 1,
+              display: animate ? ((open || mobileOpen) ? "inline-block" : "none") : "inline-block",
+              opacity: animate ? ((open || mobileOpen) ? 1 : 0) : 1,
             }}
             className="text-sm group-hover/sidebar:translate-x-1 transition duration-150 whitespace-pre inline-block !p-0 !m-0"
           >
@@ -288,28 +287,12 @@ function AppShell() {
   };
   const isAdminRoute = location.pathname.startsWith('/admin');
   const hideNav = location.pathname === '/login' || location.pathname === '/signup' || location.pathname === '/reset-password' || isAdminRoute;
-  const disableMobileNotice = process.env.REACT_APP_DISABLE_MOBILE_NOTICE === 'true';
-  const isMobileNotice = !disableMobileNotice && location.pathname === '/mobile-desktop';
   const { isAuthenticated } = useAuth();
   const isPublicFeud = location.pathname.startsWith('/feud');
   const isMarketplace = location.pathname === '/' || location.pathname.startsWith('/marketplace');
   const isDisclaimer = location.pathname === '/disclaimer';
-  const showSidebar = !hideNav && !isPublicFeud && !isMarketplace && !isDisclaimer && !isMobileNotice;
+  const showSidebar = !hideNav && !isPublicFeud && !isMarketplace && !isDisclaimer;
   const navigate = useNavigate();
-  const [isMobile, setIsMobile] = useState(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return false;
-    return window.matchMedia('(max-width: 767px)').matches;
-  });
-
-  useEffect(() => {
-    const updateIsMobile = () => {
-      if (typeof window === 'undefined' || !window.matchMedia) return;
-      setIsMobile(window.matchMedia('(max-width: 767px)').matches);
-    };
-    updateIsMobile();
-    window.addEventListener('resize', updateIsMobile);
-    return () => window.removeEventListener('resize', updateIsMobile);
-  }, []);
 
   useEffect(() => {
     const languageFromQuery = readAppLanguageFromSearch(location.search);
@@ -324,22 +307,6 @@ function AppShell() {
       navigate(withLanguage("/create"));
     }
   }, [isAuthenticated, location.pathname, navigate]);
-
-  useEffect(() => {
-    if (disableMobileNotice) return;
-    const isMobileRestricted = !isPublicFeud && !isMarketplace;
-    if (isAuthenticated && isMobile && isMobileRestricted && location.pathname !== '/mobile-desktop') {
-      navigate(withLanguage('/mobile-desktop'), { replace: true });
-    }
-  }, [disableMobileNotice, isAuthenticated, isMobile, isMarketplace, isPublicFeud, location.pathname, navigate]);
-
-  const mobileNoticeElement = disableMobileNotice
-    ? <Navigate to={isAuthenticated ? withLanguage("/create") : withLanguage("/")} replace />
-    : (
-      <RequireAuth>
-        <MobileNotice />
-      </RequireAuth>
-    );
 
   const routes = (
     <Routes>
@@ -444,7 +411,7 @@ function AppShell() {
           </AdminAuthGuard>
         )}
       />
-      <Route path="/mobile-desktop" element={mobileNoticeElement} />
+      <Route path="/mobile-desktop" element={<Navigate to={withLanguage("/")} replace />} />
       <Route path="/disclaimer" element={<Disclaimer />} />
       <Route path="/legacy-landing" element={<Navigate to={withLanguage("/")} replace />} />
       <Route path="*" element={<Navigate to={withLanguage("/create")} replace />} />

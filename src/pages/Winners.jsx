@@ -599,7 +599,7 @@ export default function Winners() {
   return (
     <>
     <div className="w-full px-4 sm:px-6 lg:px-10 py-10">
-      <div className="mb-6">
+      <div className="mb-6 text-center lg:text-left">
         <h1 className="text-2xl font-bold text-gray-900">Winners</h1>
         <p className="text-sm text-gray-600">Find your winner&apos;s information below and send order.</p>
       </div>
