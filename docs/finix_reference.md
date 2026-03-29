@@ -370,43 +370,19 @@ foreach player_payment in feud_payments:
 
 ---
 
-## 7. Winner Payouts (Bank Payouts)
+## 7. Seller Payouts (Bank Payouts)
 
 Corresponds to tracker step **P5-01**.
 
 ### Overview
 
-Feud releases 90% of total funds to the winner (minus the platform's 10% fee) after the winner confirms receipt. This uses a **CREDIT Transfer** targeting the winner's bank account Payment Instrument via their Recipient Merchant.
+> **Feud business model clarification:** The **seller/host** of the Feud (the person who listed the item and collected entry fees) receives the 90% cash payout. The **winner** of the Feud receives the physical item listed — not a cash payment. The payout flow described here is entirely between Feud and the seller.
 
-### Step 1 — Create Recipient Identity (if not already exists)
+Feud releases 90% of total collected entry fees to the **seller/host** after the winner confirms receipt of the item. The remaining 10% is retained by the platform. This uses a **CREDIT Transfer** targeting the seller's bank account Payment Instrument via their Merchant account (already provisioned during seller onboarding — see Section 3).
 
-```
-POST /identities
-```
+> **No separate recipient provisioning needed.** The seller's Identity, bank account Payment Instrument, and Merchant are all set up during the payout setup flow (Section 3). Reuse the seller's existing `provider_consumer_id`, `provider_payout_destination_id`, and `provider_merchant_id` stored on the user record.
 
-Use `"type": "RECIPIENT"` in the entity block. Same structure as seller Identity.
-
-Key response field: `id` → `provider_consumer_id` (winner's user record).
-
-### Step 2 — Register Bank Account (Payment Instrument)
-
-```
-POST /payment_instruments
-```
-
-Same structure as seller bank account. Linked to recipient `identity` ID.
-
-Key response field: `id` → `provider_payout_destination_id`.
-
-### Step 3 — Provision Recipient Merchant
-
-```
-POST /identities/{identity_id}/merchants
-```
-
-Must be `APPROVED` before payout can be sent. Wait for `merchant.approval_status_updated` webhook.
-
-### Step 4 — Send the Payout (CREDIT Transfer)
+### Step 1 — Send the Payout (CREDIT Transfer)
 
 ```
 POST /transfers
@@ -414,14 +390,14 @@ POST /transfers
 
 ```json
 {
-  "merchant_identity": "<recipient_identity_id>",
+  "merchant_identity": "<seller_identity_id>",
   "currency": "USD",
   "amount": 9000,
-  "destination": "<payment_instrument_id>",
+  "destination": "<seller_payment_instrument_id>",
   "processor": "PUSH_TO_ACH",
   "tags": {
     "feud_id": "789",
-    "payout_type": "winner_90_percent"
+    "payout_type": "seller_90_percent"
   }
 }
 ```
@@ -444,10 +420,12 @@ Store the Transfer `id` as `provider_transfer_id` and map `state` to `provider_p
 ### Feud Payout Calculation
 
 ```
-total_pot     = sum of all player entry fees
-platform_fee  = total_pot * 0.10
-winner_payout = total_pot * 0.90
+total_pot      = sum of all player entry fees
+platform_fee   = total_pot * 0.10   ← retained in Application Settlement; no API call
+seller_payout  = total_pot * 0.90   ← CREDIT Transfer amount sent to the seller/host
 ```
+
+> The feud **winner** receives the physical item listed on the feud — this is handled outside of Finix (shipping/delivery). The seller payout is compensation to the host for the item and for running the feud.
 
 Platform retains 100% when dispute review confirms scam or non-delivery (do not issue CREDIT Transfer in that case).
 
@@ -465,11 +443,12 @@ The flow:
 
 **Feud payout example:**
 ```
-entry_fee     = 1000 cents ($10.00)
-players       = 5
-total_pot     = 5000 cents ($50.00)
-winner_payout = 4500 cents ($45.00)   ← CREDIT Transfer amount
-platform_fee  = 500 cents  ($5.00)    ← retained in Application Settlement; no API call
+entry_fee      = 1000 cents ($10.00)
+players        = 5
+total_pot      = 5000 cents ($50.00)
+seller_payout  = 4500 cents ($45.00)   ← CREDIT Transfer amount sent to the seller/host
+platform_fee   =  500 cents  ($5.00)   ← retained in Application Settlement; no API call
+// The feud winner receives the physical item — no Finix transfer involved
 ```
 
 ---
@@ -866,7 +845,7 @@ On `429`: use exponential backoff. Begin retrying after 1 second, doubling each 
 | P3-01 | Charge player entry fee | `POST /transfers` (DEBIT) with `idempotency_id` |
 | P4-01 | Hosted checkout flow | Finix Payment Links (low-code) or Finix.js |
 | P4-02 | Register webhook endpoint | `POST /webhooks` |
-| P5-01 | Release 90% to winner | `POST /transfers` (CREDIT, PUSH_TO_ACH); amount = `total_pot * 0.90` |
+| P5-01 | Release 90% to seller/host | `POST /transfers` (CREDIT, PUSH_TO_ACH); amount = `total_pot * 0.90`; winner receives the item, not cash |
 | P5-02 | Refund players on cancellation | `POST /transfers/{id}/reversals` |
 | P5-03 | Platform retains 10% fee | No API call — retained in Application Settlement automatically |
 | P5-04 | Handle disputes/chargebacks | Webhook: `dispute.created`/`dispute.updated`; `GET /disputes/{id}` |
