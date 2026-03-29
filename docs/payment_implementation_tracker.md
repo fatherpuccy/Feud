@@ -128,10 +128,16 @@ Implementation checklist:
 - [ ] Add conditional fields per selected method.
 - [ ] Add client-side validation with actionable error copy.
 - [ ] Add loading, success, and failure states.
+- [ ] **Defer SSN collection** — do not ask for identity verification (SSN/DOB/address) on signup or profile creation. Only surface the identity form when the user actively navigates to payout setup or attempts their first withdrawal. This is the standard industry pattern (Venmo, Cash App, etc.) and dramatically reduces abandonment.
+- [ ] **Use Finix's hosted Onboarding Form (white-label option)** — Finix provides a pre-built, Finix-hosted identity verification form. Redirecting sellers to this form shifts the trust burden to a regulated financial entity rather than Feud. Evaluate this as the preferred path for SSN/identity collection before building a custom form. See `docs/finix_reference.md` Section 3 and the Finix Dashboard for Onboarding Form configuration.
+- [ ] **Trust-building copy** — If a custom form is used instead of Finix's hosted form, the following messaging must appear immediately above the SSN field: *"To comply with US financial regulations, your identity must be verified before we can send money to your bank account. Your Social Security Number is submitted directly and securely to our payment processor — it is never stored on Feud's servers."*
+- [ ] **No SSN storage** — Raw SSN must never be written to any Feud database table or logged. The only value persisted after successful submission is `provider_consumer_id` (the opaque identity token returned by the provider).
 
 Acceptance criteria:
 - Invalid fields are blocked client-side and server-side.
 - Form submission only sends required fields for the chosen method.
+- SSN field is never present outside of the dedicated payout setup flow.
+- Raw SSN does not appear in any Feud API request body, log, or database record after the provider call completes.
 
 ### P1-03 Seller payout setup status UI and gating
 Status: `not_started`
