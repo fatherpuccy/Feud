@@ -13,14 +13,14 @@ query "feud/{feud_ref}" verb=GET {
   
     db.query feud {
       join = {
-        game_library: {
+        game_library      : {
           table: "game_library"
           where: $db.feud.game_id == $db.game_library.id
         }
-        user        : {table: "user", where: $db.feud.user_id == $db.user.id}
+        user              : {table: "user", where: $db.feud.user_id == $db.user.id}
         winner_feud_player: {
-          type: "left"
           table: "feud_player"
+          type : "left"
           where: $db.feud.winner_feud_player_id == $db.winner_feud_player.id
         }
       }
@@ -76,7 +76,7 @@ query "feud/{feud_ref}" verb=GET {
       if ($feud.winner_feud_player_id != null) {
         var.update $winner_summary {
           value = {
-            username: $feud._winner_feud_player.username
+            username    : $feud._winner_feud_player.username
             best_time_ms: $feud.winner_time_ms
           }
         }
