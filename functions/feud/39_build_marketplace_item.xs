@@ -31,16 +31,14 @@ function "feud/build_marketplace_item" {
       field_value = $f.game_id
     } as $game
   
-    db.query feud_player {
-      where = $db.feud_player.feud_id == $f.id
-      return = {type: "count"}
-    } as $players_count
+    // Use denormalized counters already stored on the feud row — avoids 2 per-feud queries
+    var $players_count {
+      value = $f.players_count|first_notnull:0
+    }
   
-    db.query feud_player {
-      where = $db.feud_player.feud_id == $f.id && $db.feud_player.score_time_ms != null
-      sort = {feud_player.score_time_ms: "asc"}
-      return = {type: "single"}
-    } as $best_entry
+    var $best_completion_time {
+      value = $f.winner_time_ms
+    }
   
     var $primary_image {
       value = null
@@ -170,7 +168,7 @@ function "feud/build_marketplace_item" {
         buy_attempt_price     : $f.entry_fee_amount
         buy_attempt_currency  : $f.entry_fee_currency
         end_time              : $f.end_time
-        best_completion_time  : $best_entry.score_time_ms
+        best_completion_time  : $best_completion_time
         players_count         : $players_count
         seller_name           : $seller.username
         seller_profile_picture: $seller.profile_picture

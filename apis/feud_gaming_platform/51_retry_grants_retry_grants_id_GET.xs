@@ -1,14 +1,14 @@
-// Get retry_grants record
+// Get referral (retry grant) record
 query "retry_grants/{retry_grants_id}" verb=GET {
   api_group = "Feud Gaming Platform"
-
+  auth = "feud_admin"
   input {
     int retry_grants_id? filters=min:1
   }
 
   stack {
-    db.get "" {
-      field_name = "id"
+    db.get referral {
+      field_name  = "id"
       field_value = $input.retry_grants_id
     } as $retry_grants
   

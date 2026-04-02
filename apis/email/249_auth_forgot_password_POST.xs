@@ -7,6 +7,14 @@ query "auth/forgot_password" verb=POST {
   }
 
   stack {
+    function.run "utils/rate_limit_check" {
+      input = {
+        key           : "rl:forgot:" + $input.email
+        max_requests  : 2
+        window_seconds: 60
+      }
+    } as $rl
+
     db.get user {
       field_name = "email"
       field_value = $input.email
@@ -112,25 +120,35 @@ query "auth/forgot_password" verb=POST {
       }
     }
   
-    api.request {
-      url = "https://api.zeptomail.ca/v1.1/email"
-      method = "POST"
-      params = $payload
-      headers = []
-        |push:"Authorization: " ~ $env.ZEPTO_API_KEY
-        |push:"Content-Type: application/json"
-        |push:"Accept: application/json"
-    } as $api_response
-  
-    conditional {
-      if ($api_response.response.status >= 200 && $api_response.response.status <= 299) {
-        // success
+    try_catch {
+      try {
+        api.request {
+          url = "https://api.zeptomail.ca/v1.1/email"
+          method = "POST"
+          params = $payload
+          headers = []
+            |push:"Authorization: " ~ $env.ZEPTO_API_KEY
+            |push:"Content-Type: application/json"
+            |push:"Accept: application/json"
+        } as $api_response
+
+        conditional {
+          if ($api_response.response.status >= 200 && $api_response.response.status <= 299) {
+            // success
+          }
+
+          else {
+            throw {
+              name  = "ZeptoMailError"
+              value = "ZeptoMail HTTP " ~ ($api_response.response.status|to_text) ~ ": " ~ ($api_response.response.result|json_encode)
+            }
+          }
+        }
       }
-    
-      else {
+      catch {
         throw {
-          name = "servererror"
-          value = "ZeptoMail send failed: " ~ ($api_response.response.result|json_encode)
+          name  = "ZeptoMailUnavailable"
+          value = "Email service temporarily unavailable. Please try again later."
         }
       }
     }

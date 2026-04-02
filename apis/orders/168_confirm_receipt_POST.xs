@@ -9,6 +9,14 @@ query "confirm-receipt" verb=POST {
 
   stack {
     // 1) Find order by token
+    function.run "utils/rate_limit_check" {
+      input = {
+        key           : "rl:confirm_tok:" + ($input.token|first_notnull:"")
+        max_requests  : 1
+        window_seconds: 60
+      }
+    } as $rl
+
     db.query feud_order {
       where = $db.feud_order.confirm_token == $input.token
       return = {type: "single"}
@@ -55,6 +63,9 @@ query "confirm-receipt" verb=POST {
     }
   
     // 5) Confirm feud completion (validates winner by feud_player id)
+    // Wrapped in a transaction: the function's idempotency check + payout + order update are atomic
+    db.transaction {
+    stack {
     function.run "feud/confirm_receipt" {
       input = {
         feud_id              : $order.feud_id
@@ -86,6 +97,8 @@ query "confirm-receipt" verb=POST {
         updated_at             : $now_ms|to_timestamp
       }
     } as $updated
+    }
+    }
   
     // 8) Response (camelCase keys only)
     var $out {
@@ -103,6 +116,16 @@ query "confirm-receipt" verb=POST {
         error  : null
       }
     }
+
+    function.run "utils/log_audit_event" {
+      input = {
+        endpoint   : "confirm-receipt"
+        feud_id    : $order.feud_id
+        action     : "receipt_confirmed"
+        before_state: {order_status: $order.status}
+        after_state : {order_status: "released", payout_status: "released"}
+      }
+    } as $__
   }
 
   response = $out

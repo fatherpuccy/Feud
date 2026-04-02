@@ -37,7 +37,9 @@ query "admin/disputes/{dispute_id}/release_payout" verb=POST {
     function.run "payment/release_feud_payout" {
       input = {feud_id: $feud.id}
     } as $payout_result
-  
+
+    db.transaction {
+    stack {
     db.edit feud_dispute {
       field_name = "id"
       field_value = $dispute.id
@@ -70,6 +72,8 @@ query "admin/disputes/{dispute_id}/release_payout" verb=POST {
         } as $order_updated
       }
     }
+    }
+    }
   
     var $out {
       value = {
@@ -78,6 +82,18 @@ query "admin/disputes/{dispute_id}/release_payout" verb=POST {
         payout_result: $payout_result
       }
     }
+
+    function.run "utils/log_audit_event" {
+      input = {
+        user_id    : $auth.id
+        endpoint   : "admin/disputes/{dispute_id}/release_payout"
+        feud_id    : $feud.id
+        dispute_id : $dispute.id
+        action     : "release_payout_to_seller"
+        before_state: {status: $dispute.status}
+        after_state : {status: "resolved_release"}
+      }
+    } as $__
   }
 
   response = $out

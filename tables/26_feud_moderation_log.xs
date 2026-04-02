@@ -8,7 +8,7 @@ table feud_moderation_log {
       table = "feud_admin"
     }
   
-    int feud_id {
+    int feud_id? {
       table = "feud"
     }
   
@@ -17,7 +17,7 @@ table feud_moderation_log {
     }
   
     enum action {
-      values = ["approve", "remove_and_flag"]
+      values = ["approve", "remove_and_flag", "confirm_closure", "reject_closure"]
     }
   
     text note? filters=trim

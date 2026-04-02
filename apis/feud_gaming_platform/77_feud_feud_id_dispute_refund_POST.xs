@@ -1,5 +1,5 @@
 // Resolve a dispute with refunds
-query "feud/{feud_id}/dispute/refund" verb=POST {
+query "feu/{feud_id}/dispute/refund" verb=POST {
   api_group = "Feud Gaming Platform"
   auth = "user"
 
@@ -12,6 +12,14 @@ query "feud/{feud_id}/dispute/refund" verb=POST {
   }
 
   stack {
+    function.run "utils/rate_limit_check" {
+      input = {
+        key           : "rl:dispute_refund:" + ($auth.id|to_text)
+        max_requests  : 1
+        window_seconds: 60
+      }
+    } as $rl
+
     function.run "feud/resolve_dispute_refund" {
       input = {
         feud_id         : $input.feud_id

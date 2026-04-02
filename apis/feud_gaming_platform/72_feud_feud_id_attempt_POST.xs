@@ -1,5 +1,5 @@
 // Submit a feud attempt time
-query "feud/{feud_id}/attempt" verb=POST {
+query "feu/{feud_id}/attempt" verb=POST {
   api_group = "Feud Gaming Platform"
   auth = "user"
 
@@ -12,6 +12,14 @@ query "feud/{feud_id}/attempt" verb=POST {
   }
 
   stack {
+    function.run "utils/rate_limit_check" {
+      input = {
+        key           : "rl:attempt:" + ($auth.id|to_text) + ":" + ($input.feud_id|to_text)
+        max_requests  : 10
+        window_seconds: 60
+      }
+    } as $rl
+
     function.run "feud/submit_attempt" {
       input = {
         feud_id: $input.feud_id

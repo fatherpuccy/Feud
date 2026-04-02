@@ -1,7 +1,7 @@
 // Get platform_revenue record
 query "platform_revenue/{platform_revenue_id}" verb=GET {
   api_group = "Feud Gaming Platform"
-
+  auth = "feud_admin"
   input {
     int platform_revenue_id? filters=min:1
   }

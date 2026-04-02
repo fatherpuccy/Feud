@@ -19,6 +19,14 @@ query "open-dispute" verb=POST {
 
   stack {
     // 1) Load order by confirmation token only
+    function.run "utils/rate_limit_check" {
+      input = {
+        key           : "rl:dispute_tok:" + ($input.token|first_notnull:"")
+        max_requests  : 1
+        window_seconds: 60
+      }
+    } as $rl
+
     db.query feud_order {
       where = $db.feud_order.confirm_token == $input.token
       return = {type: "single"}
@@ -60,6 +68,8 @@ query "open-dispute" verb=POST {
       value = $now_ms|to_timestamp
     }
   
+    db.transaction {
+    stack {
     db.edit feud_order {
       field_name = "id"
       field_value = $order.id
@@ -86,6 +96,8 @@ query "open-dispute" verb=POST {
         status               : "open"
       }
     } as $dispute
+    }
+    }
   
     // 6) Response (camelCase keys)
     var $out {
@@ -101,6 +113,17 @@ query "open-dispute" verb=POST {
         error  : null
       }
     }
+
+    function.run "utils/log_audit_event" {
+      input = {
+        endpoint   : "open-dispute"
+        feud_id    : $order.feud_id
+        dispute_id : $dispute.id
+        action     : "dispute_opened"
+        before_state: {order_status: $order.status}
+        after_state : {order_status: "disputed", dispute_nature: $input.dispute_nature}
+      }
+    } as $__
   }
 
   response = $out

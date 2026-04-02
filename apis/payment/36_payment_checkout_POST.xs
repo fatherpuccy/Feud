@@ -15,6 +15,14 @@ query payment_checkout verb=POST {
   }
 
   stack {
+    function.run "utils/rate_limit_check" {
+      input = {
+        key           : "rl:checkout:" + ($auth.id|to_text) + ":" + ($input.feud_id|to_text)
+        max_requests  : 3
+        window_seconds: 60
+      }
+    } as $rl
+
     db.get feud {
       field_name = "id"
       field_value = $input.feud_id

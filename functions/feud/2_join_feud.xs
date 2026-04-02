@@ -52,16 +52,31 @@ function "feud/join_feud" {
       error = "Feud has ended"
     }
   
+    // Fast early exit before acquiring any lock.
     db.query feud_entry {
       where = $db.feud_entry.feud_id == $input.feud_id && $db.feud_entry.feud_player_id == $input.feud_player_id
       return = {type: "list"}
     } as $entries
-  
+
     precondition (($entries|count) == 0) {
       error_type = "inputerror"
       error = "User already joined this feud"
     }
-  
+
+    // Re-check + insert inside a transaction to serialize concurrent join attempts
+    // per (feud_id, feud_player_id). The DB unique constraint is the final safety net.
+    db.transaction {
+    stack {
+    db.query feud_entry {
+      where = $db.feud_entry.feud_id == $input.feud_id && $db.feud_entry.feud_player_id == $input.feud_player_id
+      return = {type: "list"}
+    } as $entries_locked
+
+    precondition (($entries_locked|count) == 0) {
+      error_type = "inputerror"
+      error = "User already joined this feud"
+    }
+
     db.add feud_entry {
       data = {
         feud_id       : $input.feud_id
@@ -69,6 +84,8 @@ function "feud/join_feud" {
         status        : "pending_payment"
       }
     } as $entry
+    }
+    }
   }
 
   response = $entry

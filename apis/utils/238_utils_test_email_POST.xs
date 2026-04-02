@@ -8,6 +8,12 @@ query "utils/test_email" verb=POST {
   }
 
   stack {
+    // Block this debug endpoint in production
+    precondition ($env.ENVIRONMENT != "production") {
+      error_type = "accessdenied"
+      error = "This endpoint is not available in production."
+    }
+
     // Validate input (assert valid case)
     precondition ($input.to_email != null && $input.to_email != "") {
       error_type = "inputerror"

@@ -8,6 +8,12 @@ query debug_send_shipping_notification verb=POST {
   }
 
   stack {
+    // Block this debug endpoint in production
+    precondition ($env.ENVIRONMENT != "production") {
+      error_type = "accessdenied"
+      error = "This endpoint is not available in production."
+    }
+
     db.get feud_order {
       field_name = "id"
       field_value = $input.feud_order_id

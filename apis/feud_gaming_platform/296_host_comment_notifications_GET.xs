@@ -10,47 +10,37 @@ query "host/comment_notifications" verb=GET {
   }
 
   stack {
-    // Step 1: Get all feuds owned by the authenticated user
-    db.query feud {
+    // Single JOIN query replaces the previous N+1 pattern (1 feud list query + N comment queries).
+    // Fetches all comments for feuds owned by the authenticated user in one round-trip.
+    db.query feud_comment {
+      join = {
+        feud: {table: "feud", where: $db.feud_comment.feud_id == $db.feud.id}
+      }
       where = $db.feud.user_id == $auth.id
-      return = {type: "list"}
-    } as $my_feuds
-  
-    // Step 2: Collect all comments for those feuds
-    var $all_items {
-      value = []
-    }
-  
-    var $unaddressed_count {
-      value = 0
-    }
-  
-    foreach ($my_feuds.items ?? []) {
-      each as $my_feud {
-        db.query feud_comment {
-          where = $db.feud_comment.feud_id == $my_feud.id
-          sort = {feud_comment.created_at: "desc"}
-          return = {type: "list"}
-        } as $feud_comments
-      
-        foreach ($feud_comments.items ?? []) {
-          each as $c {
-            array.push $all_items {
-              value = $c
-            }
-          
-            conditional {
-              if ($c.status == "open") {
-                var.update $unaddressed_count {
-                  value = $unaddressed_count + 1
-                }
-              }
-            }
-          }
+      sort  = {feud_comment.created_at: "desc"}
+      return = {
+        type  : "list"
+        paging: {
+          page    : $input.page
+          per_page: $input.per_page
+          totals  : true
         }
       }
-    }
+    } as $comments
+
+    // Count unaddressed (open) comments — separate single-row aggregate query
+    db.query feud_comment {
+      join = {
+        feud: {table: "feud", where: $db.feud_comment.feud_id == $db.feud.id}
+      }
+      where = $db.feud.user_id == $auth.id && $db.feud_comment.status == "open"
+      return = {type: "count"}
+    } as $unaddressed_count
   }
 
-  response = {items: $all_items, unaddressed_count: $unaddressed_count}
+  response = {
+    items            : $comments.items
+    total            : $comments.total
+    unaddressed_count: $unaddressed_count
+  }
 }

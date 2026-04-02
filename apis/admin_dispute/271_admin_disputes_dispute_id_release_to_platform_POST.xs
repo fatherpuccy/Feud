@@ -51,7 +51,9 @@ query "admin/disputes/{dispute_id}/release_to_platform" verb=POST {
     function.run "payment/release_feud_payout_to_platform" {
       input = {feud_id: $feud.id}
     } as $payout_result
-  
+
+    db.transaction {
+    stack {
     db.edit feud_dispute {
       field_name = "id"
       field_value = $dispute.id
@@ -99,6 +101,8 @@ query "admin/disputes/{dispute_id}/release_to_platform" verb=POST {
         } as $order_updated
       }
     }
+    }
+    }
   
     var $out {
       value = {
@@ -108,6 +112,18 @@ query "admin/disputes/{dispute_id}/release_to_platform" verb=POST {
         seller       : $seller_updated
       }
     }
+
+    function.run "utils/log_audit_event" {
+      input = {
+        user_id    : $auth.id
+        endpoint   : "admin/disputes/{dispute_id}/release_to_platform"
+        feud_id    : $feud.id
+        dispute_id : $dispute.id
+        action     : "release_to_platform"
+        before_state: {status: $dispute.status}
+        after_state : {status: "platform_takeover_pending", seller_closed: true}
+      }
+    } as $__
   }
 
   response = $out

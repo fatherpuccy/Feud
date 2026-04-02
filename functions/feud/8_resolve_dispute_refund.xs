@@ -37,7 +37,15 @@ function "feud/resolve_dispute_refund" {
       error_type = "inputerror"
       error = "Dispute not found"
     }
-  
+
+    // Idempotency: block if dispute is already resolved
+    precondition ($dispute.status == "open" || $dispute.status == "under_review") {
+      error_type = "inputerror"
+      error = "Dispute has already been resolved"
+    }
+
+    db.transaction {
+    stack {
     function.run "payment/refund_feud_payments" {
       input = {feud_id: $feud.id}
     } as $refund_result
@@ -56,6 +64,8 @@ function "feud/resolve_dispute_refund" {
       field_value = $feud.id
       data = {status: "refunded"}
     } as $feud
+    }
+    }
   }
 
   response = {feud: $feud, dispute: $dispute, refund: $refund_result}

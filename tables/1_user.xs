@@ -38,12 +38,15 @@ table user {
   
     // Moderation status for sellers
     enum moderation_status?=active {
-      values = ["active", "flagged", "closed"]
+      values = ["active", "flagged", "pending_closure", "closed"]
     }
   
     int flag_count? filters=min:0
     timestamp last_flagged_at?
     timestamp closed_at?
+    int pending_closure_requested_by_admin_id?
+    timestamp pending_closure_requested_at?
+    text pending_closure_reason? filters=trim
   
     // Text field for the user to share information about themselves.
     text about_me? filters=trim

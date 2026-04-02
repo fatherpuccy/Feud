@@ -269,4 +269,15 @@ query "feuds/marketplace/sections" verb=GET {
   }
 
   response = $sections_response
+
+  cache = {
+    ttl        : 60
+    input      : true
+    auth       : false
+    datasource : false
+    ip         : false
+    headers    : []
+    env        : []
+  }
+  tags = ["marketplace"]
 }

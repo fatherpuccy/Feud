@@ -28,6 +28,8 @@ query "admin/disputes/{dispute_id}/resolve_platform" verb=POST {
       value = "now"|to_timestamp
     }
   
+    db.transaction {
+    stack {
     db.edit feud_dispute {
       field_name = "id"
       field_value = $dispute.id
@@ -64,10 +66,24 @@ query "admin/disputes/{dispute_id}/resolve_platform" verb=POST {
         } as $order_updated
       }
     }
+    }
+    }
   
     var $out {
       value = {ok: true, dispute: $updated}
     }
+
+    function.run "utils/log_audit_event" {
+      input = {
+        user_id    : $auth.id
+        endpoint   : "admin/disputes/{dispute_id}/resolve_platform"
+        feud_id    : $dispute.feud_id
+        dispute_id : $dispute.id
+        action     : "resolve_platform_fulfillment"
+        before_state: {status: $dispute.status}
+        after_state : {status: "resolved_platform_takeover"}
+      }
+    } as $__
   }
 
   response = $out

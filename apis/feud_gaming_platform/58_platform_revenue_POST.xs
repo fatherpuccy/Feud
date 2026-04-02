@@ -1,6 +1,7 @@
 // Add platform_revenue record
 query platform_revenue verb=POST {
   api_group = "Feud Gaming Platform"
+  auth = "feud_admin"
 
   input {
     dblink {

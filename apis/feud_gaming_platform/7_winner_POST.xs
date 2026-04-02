@@ -1,6 +1,7 @@
 // Add winner record
 query winner verb=POST {
   api_group = "Feud Gaming Platform"
+  auth = "feud_admin"
 
   input {
     dblink {

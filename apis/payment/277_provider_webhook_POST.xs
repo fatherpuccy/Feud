@@ -10,7 +10,23 @@ query provider_webhook verb=POST {
       encoding = "json"
       exclude_middleware = false
     } as $raw_input
-  
+
+    // Authenticate the webhook request using a shared secret token.
+    // The payment provider must send the secret in the X-Webhook-Token header.
+    // Set PAYMENT_PROVIDER_WEBHOOK_SECRET in Xano environment variables.
+    var $expected_secret {
+      value = ($env.PAYMENT_PROVIDER_WEBHOOK_SECRET|first_notnull:"")|trim
+    }
+
+    var $received_token {
+      value = ($raw_input.headers["x-webhook-token"]|first_notnull:"")|trim
+    }
+
+    precondition ($expected_secret != "" && $received_token == $expected_secret) {
+      error_type = "unauthorized"
+      error = "Webhook authentication failed"
+    }
+
     var $payment {
       value = $raw_input.payment
     }
@@ -134,6 +150,8 @@ query provider_webhook verb=POST {
       
         conditional {
           if ($already_processed != true) {
+            db.transaction {
+            stack {
             // Find the pending payment row created at checkout time
             var $payment_record {
               value = null
@@ -220,11 +238,17 @@ query provider_webhook verb=POST {
           
             conditional {
               if ($player != null) {
-                db.edit feud_player {
+                // Re-read player inside transaction to get latest committed attempts_available
+                db.get feud_player {
                   field_name = "id"
                   field_value = $player.id
+                } as $player_fresh
+              
+                db.edit feud_player {
+                  field_name = "id"
+                  field_value = $player_fresh.id
                   data = {
-                    attempts_available: ($player.attempts_available|first_notnull:0) + 1
+                    attempts_available: ($player_fresh.attempts_available|first_notnull:0) + 1
                   }
                 } as $player
               
@@ -246,11 +270,17 @@ query provider_webhook verb=POST {
                   
                     conditional {
                       if ($referrer_player != null) {
-                        db.edit feud_player {
+                        // Re-read referrer inside transaction for latest committed value
+                        db.get feud_player {
                           field_name = "id"
                           field_value = $referrer_player.id
+                        } as $referrer_player_fresh
+                      
+                        db.edit feud_player {
+                          field_name = "id"
+                          field_value = $referrer_player_fresh.id
                           data = {
-                            attempts_available: ($referrer_player.attempts_available|first_notnull:0) + 1
+                            attempts_available: ($referrer_player_fresh.attempts_available|first_notnull:0) + 1
                           }
                         } as $referrer_player
                       }
@@ -311,36 +341,21 @@ query provider_webhook verb=POST {
             }
           
             // --- Update feud revenue and player counts ---
+            // Re-read feud inside the transaction so revenue_amount is the latest committed value.
+            // Add only this webhook's payment_amount as a delta instead of re-scanning all payments.
+            // This eliminates the full-table scan and narrows the concurrent-write race window.
             db.get feud {
               field_name = "id"
               field_value = $feud_id
             } as $feud_record
-          
-            db.query feud_entry {
-              where = $db.feud_entry.feud_id == $feud_id && $db.feud_entry.status == "paid"
-              return = {type: "count"}
-            } as $paid_player_count
           
             db.query feud_player {
               where = $db.feud_player.feud_id == $feud_id
               return = {type: "count"}
             } as $registered_player_count
           
-            db.query feud_payment {
-              where = $db.feud_payment.feud_id == $feud_id && ($db.feud_payment.status == "held" || $db.feud_payment.status == "released")
-              return = {type: "list", paging: {page: 1, per_page: 1000}}
-            } as $all_payments
-          
             var $total_feud_revenue {
-              value = 0
-            }
-          
-            foreach ($all_payments.items ?? $all_payments ?? []) {
-              each as $pmt {
-                var.update $total_feud_revenue {
-                  value = $total_feud_revenue + ($pmt.amount|first_notnull:0)
-                }
-              }
+              value = ($feud_record.revenue_amount|first_notnull:0) + $payment_amount
             }
           
             db.edit feud {
@@ -352,6 +367,8 @@ query provider_webhook verb=POST {
                 revenue_currency: $feud_record.entry_fee_currency|first_notnull:$currency_info.currency
               }
             } as $updated_feud
+            }
+            }
           }
         }
       }

@@ -42,7 +42,9 @@ function "feud/open_dispute" {
       error_type = "inputerror"
       error = "Dispute already exists"
     }
-  
+
+    db.transaction {
+    stack {
     db.add feud_dispute {
       data = {
         feud_id              : $input.feud_id
@@ -57,6 +59,8 @@ function "feud/open_dispute" {
       field_value = $feud.id
       data = {status: "disputed"}
     } as $feud
+    }
+    }
   }
 
   response = $dispute

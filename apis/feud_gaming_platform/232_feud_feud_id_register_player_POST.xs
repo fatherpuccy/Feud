@@ -14,6 +14,14 @@ query "feud/{feud_id}/register_player" verb=POST {
   }
 
   stack {
+    function.run "utils/rate_limit_check" {
+      input = {
+        key           : "rl:reg:" + ($input.feud_id|to_text) + ":" + $input.email
+        max_requests  : 3
+        window_seconds: 60
+      }
+    } as $rl
+
     db.get feud {
       field_name = "id"
       field_value = $input.feud_id
@@ -23,7 +31,33 @@ query "feud/{feud_id}/register_player" verb=POST {
       error_type = "notfound"
       error = "Feud not found"
     }
-  
+
+    // Fast early exit — gives a clear error before hitting the unique constraint.
+    db.query feud_player {
+      where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.email == $input.email
+      return = {type: "single"}
+    } as $existing_player
+
+    precondition ($existing_player == null) {
+      error_type = "inputerror"
+      error = "You are already registered for this feud."
+    }
+
+    // Fast early exit — username must also be unique within this feud.
+    db.query feud_player {
+      where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.username == $input.username
+      return = {type: "single"}
+    } as $existing_username
+
+    precondition ($existing_username == null) {
+      error_type = "inputerror"
+      error = "That username is already taken in this feud."
+    }
+
+    // Wrap insert + count update in a transaction to prevent concurrent registrations
+    // from producing a stale players_count on the feud.
+    db.transaction {
+    stack {
     db.add feud_player {
       data = {
         feud_id           : $input.feud_id
@@ -41,7 +75,7 @@ query "feud/{feud_id}/register_player" verb=POST {
       }
     } as $player
   
-    // Keep feud.players_count in sync with total registered players.
+    // Count is done inside the transaction so it reflects exactly the committed state.
     db.query feud_player {
       where = $db.feud_player.feud_id == $input.feud_id
       return = {type: "count"}
@@ -52,6 +86,8 @@ query "feud/{feud_id}/register_player" verb=POST {
       field_value = $input.feud_id
       data = {players_count: $registered_player_count}
     } as $updated_feud
+    }
+    }
   
     // Find referrer if a referral code was provided
     db.query feud_player {
@@ -74,11 +110,23 @@ query "feud/{feud_id}/register_player" verb=POST {
         } as $referral_record
       }
     }
+
+    // Generate a session token and persist it so the player can authenticate attempt submissions
+    var $session_token {
+      value = (($player.id|to_text) ~ "-" ~ ("now"|to_ms|to_text))|sha256
+    }
+
+    db.edit feud_player {
+      field_name  = "id"
+      field_value = $player.id
+      data        = {session_token: $session_token}
+    } as $__
   }
 
   response = {
     success: true
     id     : $player.id
+    session_token: $session_token
     player : ```
       {
         id                : $player.id
@@ -93,6 +141,7 @@ query "feud/{feud_id}/register_player" verb=POST {
         status            : $player.status
         attempts_available: $player.attempts_available|first_notnull:0
         created_at        : $player.created_at
+        session_token     : $session_token
       }
       ```
     error  : null
