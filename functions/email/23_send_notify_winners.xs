@@ -13,25 +13,25 @@ function "email/send_notify_winners" {
       field_name = "id"
       field_value = $input.feud_id
     } as $feud
-
+  
     db.query winner {
       where = $db.winner.feud_id == $input.feud_id
       return = {type: "list"}
     } as $winners
-
+  
     var $winners_total {
       value = $winners|count
     }
-
+  
     // Phase 1: build the BCC list — pure data, zero HTTP calls.
     var $bcc_list {
       value = []
     }
-
+  
     var $skipped {
       value = []
     }
-
+  
     foreach ($winners) {
       each as $current {
         conditional {
@@ -40,7 +40,7 @@ function "email/send_notify_winners" {
               value = {winner_id: $current.id, reason: "Missing email"}
             }
           }
-
+        
           else {
             array.push $bcc_list {
               value = {
@@ -54,76 +54,77 @@ function "email/send_notify_winners" {
         }
       }
     }
-
+  
     // Phase 2: flush bcc_list in batches of 49.
     // One "to" address is required by ZeptoMail (counts against the 50-recipient limit),
     // so 49 BCC slots remain per call. BCC hides winner addresses from each other.
     var $sent_count {
       value = 0
     }
-
+  
     var $batch_errors {
       value = []
     }
-
+  
     var $batches_sent {
       value = 0
     }
-
+  
     var $current_batch {
       value = []
     }
-
+  
     var $batch_size_counter {
       value = 0
     }
-
+  
     var $htmlbody {
       value = "<p>Congratulations! You are a winner in <strong>" ~ $feud.title ~ "</strong>.</p>"
     }
-
+  
     var $textbody {
       value = "Congratulations! You are a winner in " ~ $feud.title ~ "."
     }
-
+  
     foreach ($bcc_list) {
       each as $r {
         array.push $current_batch {
           value = $r
         }
-
+      
         var.update $batch_size_counter {
           value = $batch_size_counter + 1
         }
-
+      
         conditional {
           if ($batch_size_counter >= 49) {
             try_catch {
               try {
                 api.request {
-                  url    = "https://api.zeptomail.ca/v1.1/email"
+                  url = "https://api.zeptomail.ca/v1.1/email"
                   method = "POST"
                   params = {
-                    from   : {address: $env.ZEPTO_FROM_EMAIL, name: $env.ZEPTO_FROM_NAME}
-                    to     : [{email_address: {address: $env.ZEPTO_FROM_EMAIL, name: "FEUD Winners"}}]
-                    bcc    : $current_batch
-                    subject: "You Won! " ~ $feud.title
+                    from    : {address: $env.ZEPTO_FROM_EMAIL, name: $env.ZEPTO_FROM_NAME}
+                    to      : [{email_address: {address: $env.ZEPTO_FROM_EMAIL, name: "FEUD Winners"}}]
+                    bcc     : $current_batch
+                    subject : "You Won! " ~ $feud.title
                     htmlbody: $htmlbody
                     textbody: $textbody
                   }
+                
                   headers = []
                     |push:"Authorization: " ~ $env.ZEPTO_API_KEY
                     |push:"Content-Type: application/json"
                     |push:"Accept: application/json"
                 } as $batch_resp
-
+              
                 conditional {
                   if ($batch_resp.response.status >= 200 && $batch_resp.response.status < 300) {
                     var.update $sent_count {
                       value = $sent_count + $batch_size_counter
                     }
                   }
-
+                
                   else {
                     array.push $batch_errors {
                       value = {
@@ -135,25 +136,28 @@ function "email/send_notify_winners" {
                   }
                 }
               }
+            
               catch {
                 array.push $batch_errors {
-                  value = {
-                    batch : $batches_sent + 1
-                    status: 0
-                    body  : ($error.message|first_notnull:"connection error")
-                  }
+                  value = ```
+                    {
+                      batch : $batches_sent + 1
+                      status: 0
+                      body  : ($error.message|first_notnull:"connection error")
+                    }
+                    ```
                 }
               }
             }
-
+          
             var.update $batches_sent {
               value = $batches_sent + 1
             }
-
+          
             var.update $current_batch {
               value = []
             }
-
+          
             var.update $batch_size_counter {
               value = 0
             }
@@ -161,36 +165,37 @@ function "email/send_notify_winners" {
         }
       }
     }
-
+  
     // Flush the final (possibly partial) batch.
     conditional {
       if ($batch_size_counter > 0) {
         try_catch {
           try {
             api.request {
-              url    = "https://api.zeptomail.ca/v1.1/email"
+              url = "https://api.zeptomail.ca/v1.1/email"
               method = "POST"
               params = {
-                from   : {address: $env.ZEPTO_FROM_EMAIL, name: $env.ZEPTO_FROM_NAME}
-                to     : [{email_address: {address: $env.ZEPTO_FROM_EMAIL, name: "FEUD Winners"}}]
-                bcc    : $current_batch
-                subject: "You Won! " ~ $feud.title
+                from    : {address: $env.ZEPTO_FROM_EMAIL, name: $env.ZEPTO_FROM_NAME}
+                to      : [{email_address: {address: $env.ZEPTO_FROM_EMAIL, name: "FEUD Winners"}}]
+                bcc     : $current_batch
+                subject : "You Won! " ~ $feud.title
                 htmlbody: $htmlbody
                 textbody: $textbody
               }
+            
               headers = []
                 |push:"Authorization: " ~ $env.ZEPTO_API_KEY
                 |push:"Content-Type: application/json"
                 |push:"Accept: application/json"
             } as $final_resp
-
+          
             conditional {
               if ($final_resp.response.status >= 200 && $final_resp.response.status < 300) {
                 var.update $sent_count {
                   value = $sent_count + $batch_size_counter
                 }
               }
-
+            
               else {
                 array.push $batch_errors {
                   value = {
@@ -202,17 +207,20 @@ function "email/send_notify_winners" {
               }
             }
           }
+        
           catch {
             array.push $batch_errors {
-              value = {
-                batch : $batches_sent + 1
-                status: 0
-                body  : ($error.message|first_notnull:"connection error")
-              }
+              value = ```
+                {
+                  batch : $batches_sent + 1
+                  status: 0
+                  body  : ($error.message|first_notnull:"connection error")
+                }
+                ```
             }
           }
         }
-
+      
         var.update $batches_sent {
           value = $batches_sent + 1
         }

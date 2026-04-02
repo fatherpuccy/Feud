@@ -134,7 +134,7 @@ query "orders/create_from_feud_end" verb=POST {
         error  : null
       }
     }
-
+  
     function.run "utils/log_audit_event" {
       input = {
         user_id    : $auth.id
@@ -142,10 +142,10 @@ query "orders/create_from_feud_end" verb=POST {
         feud_id    : $feud.id
         action     : "order_created"
         after_state: {
-          order_id              : $order.id
-          winner_feud_player_id : $order.winner_feud_player_id
-          payout_status         : $order.payout_status
-        }
+        order_id             : $order.id
+        winner_feud_player_id: $order.winner_feud_player_id
+        payout_status        : $order.payout_status
+      }
       }
     } as $__
   }

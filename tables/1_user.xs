@@ -21,6 +21,23 @@ table user {
     text postal_code filters=trim
     json profile_picture?
     text stripe_account_id? filters=trim
+    int total_feuds? filters=min:0
+    int total_players? filters=min:0
+  
+    // Moderation status for sellers
+    enum moderation_status?=active {
+      values = ["active", "flagged", "pending_closure", "closed"]
+    }
+  
+    int flag_count? filters=min:0
+    timestamp last_flagged_at?
+    timestamp closed_at?
+  
+    // Text field for the user to share information about themselves.
+    text about_me? filters=trim
+  
+    json total_revenue_by_currency?
+    text google_sub? filters=trim
     text provider_consumer_id? filters=trim
     text provider_payout_destination_id? filters=trim
     enum provider_payout_method? {
@@ -33,26 +50,9 @@ table user {
   
     timestamp provider_payout_ready_at?
     text provider_last_error? filters=trim
-    int total_feuds? filters=min:0
-    int total_players? filters=min:0
-  
-    // Moderation status for sellers
-    enum moderation_status?=active {
-      values = ["active", "flagged", "pending_closure", "closed"]
-    }
-  
-    int flag_count? filters=min:0
-    timestamp last_flagged_at?
-    timestamp closed_at?
     int pending_closure_requested_by_admin_id?
     timestamp pending_closure_requested_at?
     text pending_closure_reason? filters=trim
-  
-    // Text field for the user to share information about themselves.
-    text about_me? filters=trim
-  
-    json total_revenue_by_currency?
-    text google_sub? filters=trim
   }
 
   index = [

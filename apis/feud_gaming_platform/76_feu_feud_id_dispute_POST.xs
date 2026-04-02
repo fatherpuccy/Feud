@@ -19,7 +19,7 @@ query "feu/{feud_id}/dispute" verb=POST {
         window_seconds: 60
       }
     } as $rl
-
+  
     function.run "feud/open_dispute" {
       input = {
         feud_id              : $input.feud_id

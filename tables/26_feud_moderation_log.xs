@@ -17,7 +17,12 @@ table feud_moderation_log {
     }
   
     enum action {
-      values = ["approve", "remove_and_flag", "confirm_closure", "reject_closure"]
+      values = [
+        "approve"
+        "remove_and_flag"
+        "confirm_closure"
+        "reject_closure"
+      ]
     }
   
     text note? filters=trim

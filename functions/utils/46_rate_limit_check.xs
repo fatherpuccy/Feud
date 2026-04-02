@@ -13,29 +13,27 @@ function "utils/rate_limit_check" {
     var $now_ms {
       value = "now"|to_ms
     }
-
+  
     var $cutoff_ms {
       value = $now_ms - ($input.window_seconds * 1000)
     }
-
+  
     var $cutoff_ts {
       value = $cutoff_ms|to_timestamp
     }
-
-    db.query rate_limit_log {
+  
+    db.query "" {
       where = $db.rate_limit_log.rl_key == $input.key && $db.rate_limit_log.created_at >= $cutoff_ts
       return = {type: "count"}
     } as $rl_count
-
+  
     precondition ($rl_count < $input.max_requests) {
       error_type = "toomanyrequests"
       error = "Rate limit exceeded. Please try again later."
     }
-
-    db.add rate_limit_log {
-      data = {
-        rl_key: $input.key
-      }
+  
+    db.add "" {
+      data = {rl_key: $input.key}
     } as $rl_entry
   }
 

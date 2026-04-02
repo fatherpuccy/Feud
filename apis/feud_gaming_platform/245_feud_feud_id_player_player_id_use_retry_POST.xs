@@ -44,25 +44,25 @@ query "feud/{feud_id}/player/{player_id}/use_retry" verb=POST {
     // The fresh db.get sees the latest committed value; the db.edit row-lock
     // serialises concurrent decrements on the same player.
     db.transaction {
-    stack {
-    db.get feud_player {
-      field_name = "id"
-      field_value = $player.id
-    } as $player_fresh
-  
-    precondition (($player_fresh.attempts_available|first_notnull:0) > 0) {
-      error_type = "inputerror"
-      error = "No attempts available"
-    }
-  
-    db.edit feud_player {
-      field_name = "id"
-      field_value = $player_fresh.id
-      data = {
-        attempts_available: ($player_fresh.attempts_available|first_notnull:0) - 1
+      stack {
+        db.get feud_player {
+          field_name = "id"
+          field_value = $player.id
+        } as $player_fresh
+      
+        precondition (($player_fresh.attempts_available|first_notnull:0) > 0) {
+          error_type = "inputerror"
+          error = "No attempts available"
+        }
+      
+        db.edit feud_player {
+          field_name = "id"
+          field_value = $player_fresh.id
+          data = {
+            attempts_available: ($player_fresh.attempts_available|first_notnull:0) - 1
+          }
+        } as $updated_player
       }
-    } as $updated_player
-    }
     }
   
     // Mark any pending referral as used (for auditing)

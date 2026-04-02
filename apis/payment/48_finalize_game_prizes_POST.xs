@@ -99,99 +99,133 @@ query finalize_game_prizes verb=POST {
     }
   
     db.transaction {
-    stack {
-    // Re-check inside the transaction lock to close the TOCTOU race window.
-    // Two simultaneous callers will both pass the early exit above, but only
-    // one can hold the row lock here; the second will see the committed row.
-    db.query platform_revenue {
-      where = $db.platform_revenue.feud_id == $feud.id && $db.platform_revenue.source == "feud_platform_fee"
-      return = {type: "list"}
-    } as $existing_revenue_locked
-
-    precondition (($existing_revenue_locked|count) == 0) {
-      error_type = "inputerror"
-      error = "Platform revenue already recorded for this feud."
-    }
-
-    // Initialise record to null so the response field is safe when platform_cut == 0
-    var $platform_revenue_record {
-      value = null
-    }
-
-    // Only insert a revenue record when there is actually revenue to record.
-    // Avoids polluting the audit log with $0 entries for free or fully-refunded feuds.
-    conditional {
-      if ($platform_cut > 0) {
-        db.add platform_revenue {
-          data = {
-            created_at: now
-            feud_id   : $feud.id
-            amount    : $platform_cut
-            currency  : $currency_info.currency
-            source    : "feud_platform_fee"
+      stack {
+        // Re-check inside the transaction lock to close the TOCTOU race window.
+        // Two simultaneous callers will both pass the early exit above, but only
+        // one can hold the row lock here; the second will see the committed row.
+        db.query platform_revenue {
+          where = $db.platform_revenue.feud_id == $feud.id && $db.platform_revenue.source == "feud_platform_fee"
+          return = {type: "list"}
+        } as $existing_revenue_locked
+      
+        precondition (($existing_revenue_locked|count) == 0) {
+          error_type = "inputerror"
+          error = "Platform revenue already recorded for this feud."
+        }
+      
+        // Initialise record to null so the response field is safe when platform_cut == 0
+        var $platform_revenue_record {
+          value = null
+        }
+      
+        // Only insert a revenue record when there is actually revenue to record.
+        // Avoids polluting the audit log with $0 entries for free or fully-refunded feuds.
+        conditional {
+          if ($platform_cut > 0) {
+            db.add platform_revenue {
+              data = {
+                created_at: now
+                feud_id   : $feud.id
+                amount    : $platform_cut
+                currency  : $currency_info.currency
+                source    : "feud_platform_fee"
+              }
+            } as $inserted_revenue
+          
+            var.update $platform_revenue_record {
+              value = $inserted_revenue
+            }
           }
-        } as $inserted_revenue
-
-        var.update $platform_revenue_record {
-          value = $inserted_revenue
         }
       }
     }
-    }
-    }
-
+  
     // Update seller's precomputed revenue totals — keeps get_logged_in_user to a single DB read.
     var $seller_net {
       value = $total_collected - $platform_cut
     }
-
+  
     db.get user {
-      field_name  = "id"
+      field_name = "id"
       field_value = $feud.user_id
     } as $seller
-
+  
     var $rev_map {
       value = $seller.total_revenue_by_currency|first_notnull:{}
     }
-
-    var $usd_rev { value = $rev_map.usd|first_notnull:0 }
-    var $eur_rev { value = $rev_map.eur|first_notnull:0 }
-    var $gbp_rev { value = $rev_map.gbp|first_notnull:0 }
-    var $cad_rev { value = $rev_map.cad|first_notnull:0 }
-    var $aud_rev { value = $rev_map.aud|first_notnull:0 }
-    var $jpy_rev { value = $rev_map.jpy|first_notnull:0 }
-    var $cny_rev { value = $rev_map.cny|first_notnull:0 }
-
+  
+    var $usd_rev {
+      value = $rev_map.usd|first_notnull:0
+    }
+  
+    var $eur_rev {
+      value = $rev_map.eur|first_notnull:0
+    }
+  
+    var $gbp_rev {
+      value = $rev_map.gbp|first_notnull:0
+    }
+  
+    var $cad_rev {
+      value = $rev_map.cad|first_notnull:0
+    }
+  
+    var $aud_rev {
+      value = $rev_map.aud|first_notnull:0
+    }
+  
+    var $jpy_rev {
+      value = $rev_map.jpy|first_notnull:0
+    }
+  
+    var $cny_rev {
+      value = $rev_map.cny|first_notnull:0
+    }
+  
     conditional {
       if ($currency_info.currency == "eur") {
-        var.update $eur_rev { value = $eur_rev + $seller_net }
+        var.update $eur_rev {
+          value = $eur_rev + $seller_net
+        }
       }
-
+    
       elseif ($currency_info.currency == "gbp") {
-        var.update $gbp_rev { value = $gbp_rev + $seller_net }
+        var.update $gbp_rev {
+          value = $gbp_rev + $seller_net
+        }
       }
-
+    
       elseif ($currency_info.currency == "cad") {
-        var.update $cad_rev { value = $cad_rev + $seller_net }
+        var.update $cad_rev {
+          value = $cad_rev + $seller_net
+        }
       }
-
+    
       elseif ($currency_info.currency == "aud") {
-        var.update $aud_rev { value = $aud_rev + $seller_net }
+        var.update $aud_rev {
+          value = $aud_rev + $seller_net
+        }
       }
-
+    
       elseif ($currency_info.currency == "jpy") {
-        var.update $jpy_rev { value = $jpy_rev + $seller_net }
+        var.update $jpy_rev {
+          value = $jpy_rev + $seller_net
+        }
       }
-
+    
       elseif ($currency_info.currency == "cny") {
-        var.update $cny_rev { value = $cny_rev + $seller_net }
+        var.update $cny_rev {
+          value = $cny_rev + $seller_net
+        }
       }
-
+    
       else {
-        var.update $usd_rev { value = $usd_rev + $seller_net }
+        var.update $usd_rev {
+          value = $usd_rev + $seller_net
+        }
       }
     }
-
+  
     var $new_rev_map {
       value = {
         usd: $usd_rev
@@ -203,21 +237,21 @@ query finalize_game_prizes verb=POST {
         cny: $cny_rev
       }
     }
-
+  
     db.query feud {
       where = $db.feud.user_id == $feud.user_id
       return = {type: "count"}
     } as $seller_feud_count
-
+  
     db.edit user {
-      field_name  = "id"
+      field_name = "id"
       field_value = $feud.user_id
       data = {
         total_revenue_by_currency: $new_rev_map
         total_feuds              : $seller_feud_count
       }
     } as $__
-
+  
     function.run "utils/log_audit_event" {
       input = {
         user_id    : $auth.id
@@ -225,11 +259,11 @@ query finalize_game_prizes verb=POST {
         feud_id    : $feud.id
         action     : "finalize_game_prizes"
         after_state: {
-          platform_cut    : $platform_cut
-          seller_net      : $seller_net
-          currency        : $currency_info.currency
-          total_collected : $total_collected
-        }
+        platform_cut   : $platform_cut
+        seller_net     : $seller_net
+        currency       : $currency_info.currency
+        total_collected: $total_collected
+      }
       }
     } as $__
   }

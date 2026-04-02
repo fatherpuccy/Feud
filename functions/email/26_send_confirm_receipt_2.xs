@@ -126,13 +126,13 @@ function "email/send_confirm_receipt_2" {
           name   : $env.ZEPTO_FROM_NAME
         }
         to      : [
-            {
-              email_address: {
-                address: ($order.winner_email|trim)
-                name   : ($order.confirmed_full_name|trim)|first_notempty:($order.winner_email|trim)
+              {
+                email_address: {
+                  address: ($order.winner_email|trim)
+                  name   : ($order.confirmed_full_name|trim)|first_notempty:($order.winner_email|trim)
+                }
               }
-            }
-          ]
+            ]
         subject : $subject
         htmlbody: $htmlbody
         textbody: $textbody
@@ -151,24 +151,25 @@ function "email/send_confirm_receipt_2" {
             |push:"Content-Type: application/json"
             |push:"Accept: application/json"
         } as $api_response
-
+      
         // Success check
         conditional {
           if ($api_response.response.status >= 200 && $api_response.response.status <= 299) {
             // success
           }
-
+        
           else {
             throw {
-              name  = "ZeptoMailError"
+              name = "ZeptoMailError"
               value = "ZeptoMail HTTP " ~ ($api_response.response.status|to_text) ~ ": " ~ ($api_response.response.result|json_encode)
             }
           }
         }
       }
+    
       catch {
         throw {
-          name  = "ZeptoMailUnavailable"
+          name = "ZeptoMailUnavailable"
           value = "Email service unavailable: " ~ ($error.message|first_notnull:"connection error")
         }
       }

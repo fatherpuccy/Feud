@@ -17,7 +17,13 @@ table webhook_event {
     {type: "primary", field: [{name: "id"}]}
     {type: "btree|unique", field: [{name: "event_id"}]}
     {type: "btree", field: [{name: "created_at", op: "desc"}]}
-    {type: "btree", field: [{name: "entity_type", op: "asc"}, {name: "created_at", op: "desc"}]}
+    {
+      type : "btree"
+      field: [
+        {name: "entity_type", op: "asc"}
+        {name: "created_at", op: "desc"}
+      ]
+    }
   ]
 
   tags = ["payment", "webhook"]

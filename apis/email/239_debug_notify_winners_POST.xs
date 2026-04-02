@@ -16,7 +16,7 @@ query debug_notify_winners verb=POST {
       error_type = "accessdenied"
       error = "This endpoint is not available in production."
     }
-
+  
     db.get feud {
       field_name = "id"
       field_value = $input.feud_id
@@ -30,7 +30,7 @@ query debug_notify_winners verb=POST {
     function.run require_seller_auth {
       input = {seller_user_id: $feud.user_id}
     } as $seller_auth
-
+  
     // Enqueue a single async job — the processor calls email/send_notify_winners
     // which handles the per-winner loop internally. Returns immediately.
     db.add email_job {

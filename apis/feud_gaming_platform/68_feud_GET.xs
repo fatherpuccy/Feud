@@ -30,11 +30,12 @@ query feud verb=GET {
       join = {
         user      : {table: "user", where: $db.feud.user_id == $db.user.id}
         feud_order: {
-          type : "left"
           table: "feud_order"
+          type : "left"
           where: $db.feud.id == $db.feud_order.feud_id
         }
       }
+    
       where = $db.feud.status ==? $input.status && $db.feud.user_id ==? $input.user_id && $db.feud.game_id ==? $input.game_id && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
       sort = {feud.start_time: "asc"}
       return = {
@@ -46,16 +47,16 @@ query feud verb=GET {
         }
       }
     } as $feuds
-
+  
     // Map joined fields to flat response shape — zero per-row DB queries
     var $source_items {
       value = $feuds.items ?? $feuds ?? []
     }
-
+  
     var $items {
       value = []
     }
-
+  
     foreach ($source_items) {
       each as $f {
         // Start with null order fields; use denormalized players_count from feud row
@@ -65,11 +66,11 @@ query feud verb=GET {
             |set:"order_status":null
             |set:"tracking_number":null
             |set:"carrier":null
-            |set:"players_count":($f.players_count ?? 0)
+            |set:"players_count":$f.players_count ?? 0
             |set:"seller_name":$f.user.username
             |set:"seller_profile_picture":$f.user.profile_picture
         }
-
+      
         // Merge order fields when an order exists
         conditional {
           if ($f.feud_order != null) {
@@ -82,18 +83,18 @@ query feud verb=GET {
             }
           }
         }
-
+      
         array.push $items {
           value = $f_with_order
         }
       }
     }
-
+  
     // Restore paging envelope when present; return flat array otherwise
     var $result {
       value = $items
     }
-
+  
     conditional {
       if ($feuds.items != null) {
         var.update $result {

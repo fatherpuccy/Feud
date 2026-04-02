@@ -19,13 +19,11 @@ query "feud/{feud_ref}/attempt" verb=POST {
         window_seconds: 60
       }
     } as $rl
-
+  
     function.run "feud/get_by_ref" {
-      input = {
-        ref: $input.feud_ref
-      }
+      input = {ref: $input.feud_ref}
     } as $feud
-
+  
     function.run "feud/submit_attempt" {
       input = {
         feud_id: $feud.id

@@ -21,7 +21,7 @@ function "feud/resolve_winner" {
       error_type = "inputerror"
       error = "Feud is not eligible for resolution"
     }
-
+  
     // Block re-resolution if a winner is already assigned (idempotency hard stop)
     precondition ($feud.winner_feud_player_id == null) {
       error_type = "inputerror"

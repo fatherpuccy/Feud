@@ -142,7 +142,7 @@ query "orders/{order_id}/submit_tracking" verb=POST {
         status : "pending"
       }
     } as $ship_email_job
-
+  
     // Set response object directly (no response_status here)
     var $out {
       value = {
@@ -152,19 +152,19 @@ query "orders/{order_id}/submit_tracking" verb=POST {
         error            : null
       }
     }
-
+  
     function.run "utils/log_audit_event" {
       input = {
-        user_id    : $auth.id
-        endpoint   : "orders/{order_id}/submit_tracking"
-        feud_id    : $order.feud_id
-        action     : "tracking_submitted"
+        user_id     : $auth.id
+        endpoint    : "orders/{order_id}/submit_tracking"
+        feud_id     : $order.feud_id
+        action      : "tracking_submitted"
         before_state: {order_status: $order.status}
         after_state : {
-          order_status    : "awaiting_confirmation"
-          tracking_number : $input.tracking_number
-          carrier         : $input.carrier
-        }
+        order_status   : "awaiting_confirmation"
+        tracking_number: $input.tracking_number
+        carrier        : $input.carrier
+      }
       }
     } as $__
   }

@@ -42,24 +42,24 @@ function "feud/open_dispute" {
       error_type = "inputerror"
       error = "Dispute already exists"
     }
-
-    db.transaction {
-    stack {
-    db.add feud_dispute {
-      data = {
-        feud_id              : $input.feud_id
-        winner_feud_player_id: $input.winner_feud_player_id
-        reason               : $input.reason
-        status               : "open"
-      }
-    } as $dispute
   
-    db.edit feud {
-      field_name = "id"
-      field_value = $feud.id
-      data = {status: "disputed"}
-    } as $feud
-    }
+    db.transaction {
+      stack {
+        db.add feud_dispute {
+          data = {
+            feud_id              : $input.feud_id
+            winner_feud_player_id: $input.winner_feud_player_id
+            reason               : $input.reason
+            status               : "open"
+          }
+        } as $dispute
+      
+        db.edit feud {
+          field_name = "id"
+          field_value = $feud.id
+          data = {status: "disputed"}
+        } as $feud
+      }
     }
   }
 

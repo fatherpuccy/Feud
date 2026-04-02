@@ -1,5 +1,5 @@
 // List public Ask the Host comments for a feud.
-query "feud/{feud_ref}/comments" verb=GET {
+query "feu/{feud_ref}/comments" verb=GET {
   api_group = "Feud Gaming Platform"
 
   input {

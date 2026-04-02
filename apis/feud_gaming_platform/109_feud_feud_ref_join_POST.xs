@@ -16,11 +16,11 @@ query "feud/{feud_ref}/join" verb=POST {
         window_seconds: 60
       }
     } as $rl
-
+  
     function.run "feud/get_by_ref" {
       input = {ref: $input.feud_ref}
     } as $feud
-
+  
     function.run "feud/join_feud" {
       input = {feud_id: $feud.id, user_id: $auth.id}
     } as $entry

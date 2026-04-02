@@ -23,7 +23,10 @@ table platform_revenue {
   index = [
     {type: "primary", field: [{name: "id"}]}
     {type: "btree", field: [{name: "created_at", op: "desc"}]}
-    {type: "btree|unique", field: [{name: "feud_id", op: "asc"}, {name: "source", op: "asc"}]}
+    {
+      type : "btree|unique"
+      field: [{name: "feud_id", op: "asc"}, {name: "source", op: "asc"}]
+    }
   ]
 
   tags = ["payment"]

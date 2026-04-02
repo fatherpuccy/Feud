@@ -14,10 +14,14 @@ query "host/comment_notifications" verb=GET {
     // Fetches all comments for feuds owned by the authenticated user in one round-trip.
     db.query feud_comment {
       join = {
-        feud: {table: "feud", where: $db.feud_comment.feud_id == $db.feud.id}
+        feud: {
+          table: "feud"
+          where: $db.feud_comment.feud_id == $db.feud.id
+        }
       }
+    
       where = $db.feud.user_id == $auth.id
-      sort  = {feud_comment.created_at: "desc"}
+      sort = {feud_comment.created_at: "desc"}
       return = {
         type  : "list"
         paging: {
@@ -27,12 +31,16 @@ query "host/comment_notifications" verb=GET {
         }
       }
     } as $comments
-
+  
     // Count unaddressed (open) comments — separate single-row aggregate query
     db.query feud_comment {
       join = {
-        feud: {table: "feud", where: $db.feud_comment.feud_id == $db.feud.id}
+        feud: {
+          table: "feud"
+          where: $db.feud_comment.feud_id == $db.feud.id
+        }
       }
+    
       where = $db.feud.user_id == $auth.id && $db.feud_comment.status == "open"
       return = {type: "count"}
     } as $unaddressed_count

@@ -2,6 +2,7 @@
 query retry_grants verb=GET {
   api_group = "Feud Gaming Platform"
   auth = "feud_admin"
+
   input {
     int page?=1 filters=min:1
     int per_page?=50 filters=min:1|max:100

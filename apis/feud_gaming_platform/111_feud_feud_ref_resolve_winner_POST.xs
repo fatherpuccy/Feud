@@ -16,7 +16,7 @@ query "feud/{feud_ref}/resolve_winner" verb=POST {
         window_seconds: 60
       }
     } as $rl
-
+  
     // 1) Resolve feud by ref
     function.run "feud/get_by_ref" {
       input = {ref: $input.feud_ref}
@@ -51,7 +51,7 @@ query "feud/{feud_ref}/resolve_winner" verb=POST {
         status : "pending"
       }
     } as $seller_email_job
-
+  
     // 4) Queue winner notification email
     db.add email_job {
       data = {
@@ -60,15 +60,15 @@ query "feud/{feud_ref}/resolve_winner" verb=POST {
         status : "pending"
       }
     } as $winner_email_job
-
+  
     // 5) Final response
     var $out {
       value = {
-        ok                   : true
-        feud_id              : $feud.id
-        resolve_result       : $resolve_result
-        seller_email_job_id  : $seller_email_job.id
-        winner_email_job_id  : $winner_email_job.id
+        ok                 : true
+        feud_id            : $feud.id
+        resolve_result     : $resolve_result
+        seller_email_job_id: $seller_email_job.id
+        winner_email_job_id: $winner_email_job.id
       }
     }
   }

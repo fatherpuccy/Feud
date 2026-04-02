@@ -14,7 +14,7 @@ query "auth/forgot_password" verb=POST {
         window_seconds: 60
       }
     } as $rl
-
+  
     db.get user {
       field_name = "email"
       field_value = $input.email
@@ -131,23 +131,24 @@ query "auth/forgot_password" verb=POST {
             |push:"Content-Type: application/json"
             |push:"Accept: application/json"
         } as $api_response
-
+      
         conditional {
           if ($api_response.response.status >= 200 && $api_response.response.status <= 299) {
             // success
           }
-
+        
           else {
             throw {
-              name  = "ZeptoMailError"
+              name = "ZeptoMailError"
               value = "ZeptoMail HTTP " ~ ($api_response.response.status|to_text) ~ ": " ~ ($api_response.response.result|json_encode)
             }
           }
         }
       }
+    
       catch {
         throw {
-          name  = "ZeptoMailUnavailable"
+          name = "ZeptoMailUnavailable"
           value = "Email service temporarily unavailable. Please try again later."
         }
       }

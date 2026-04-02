@@ -184,23 +184,24 @@ function "email/send_seller_dispute_opened" {
             |push:"Content-Type: application/json"
             |push:"Accept: application/json"
         } as $api_response
-
+      
         conditional {
           if ($api_response.response.status >= 200 && $api_response.response.status <= 299) {
             // success
           }
-
+        
           else {
             throw {
-              name  = "ZeptoMailError"
+              name = "ZeptoMailError"
               value = "ZeptoMail HTTP " ~ ($api_response.response.status|to_text) ~ ": " ~ ($api_response.response.result|json_encode)
             }
           }
         }
       }
+    
       catch {
         throw {
-          name  = "ZeptoMailUnavailable"
+          name = "ZeptoMailUnavailable"
           value = "Email service unavailable: " ~ ($error.message|first_notnull:"connection error")
         }
       }

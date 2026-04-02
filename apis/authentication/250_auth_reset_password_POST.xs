@@ -15,7 +15,7 @@ query "auth/reset_password" verb=POST {
         window_seconds: 60
       }
     } as $rl
-
+  
     var $token_hash {
       value = ($input.token|trim)|sha256
     }

@@ -6,6 +6,7 @@ query "feud/{feud_id}/player/{player_id}/comments" verb=POST {
     int feud_id filters=min:1
     int player_id filters=min:1
     text message filters=trim|min:1
+  
     // Honeypot: hidden field — must be empty. Bots that fill it are silently rejected.
     text website? filters=trim
   }
@@ -16,7 +17,7 @@ query "feud/{feud_id}/player/{player_id}/comments" verb=POST {
       error_type = "inputerror"
       error = "Invalid submission."
     }
-
+  
     // Rate limit: 2 comments per player per feud per minute
     function.run "utils/rate_limit_check" {
       input = {
@@ -25,6 +26,7 @@ query "feud/{feud_id}/player/{player_id}/comments" verb=POST {
         window_seconds: 60
       }
     } as $__
+  
     db.get feud {
       field_name = "id"
       field_value = $input.feud_id

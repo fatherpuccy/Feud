@@ -22,7 +22,7 @@ query payment_checkout verb=POST {
         window_seconds: 60
       }
     } as $rl
-
+  
     db.get feud {
       field_name = "id"
       field_value = $input.feud_id

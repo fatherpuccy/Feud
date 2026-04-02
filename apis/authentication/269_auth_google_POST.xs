@@ -15,15 +15,16 @@ query "auth/google" verb=POST {
           headers = []|push:"Accept: application/json"
           timeout = 20
         } as $google_response
-
+      
         precondition ($google_response.response.status >= 200 && $google_response.response.status < 300) {
           error_type = "accessdenied"
           error = "Invalid Google credential."
         }
       }
+    
       catch {
         throw {
-          name  = "ServiceUnavailable"
+          name = "ServiceUnavailable"
           value = "Google authentication is temporarily unavailable. Please try again later."
         }
       }

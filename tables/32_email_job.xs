@@ -10,14 +10,18 @@ table email_job {
     enum status {
       values = ["pending", "processing", "sent", "failed"]
     }
+  
     timestamp processed_at?
     text error?
-    int attempts?=0
+    int attempts?
   }
 
   index = [
     {type: "primary", field: [{name: "id"}]}
-    {type: "btree", field: [{name: "status", op: "asc"}, {name: "created_at", op: "asc"}]}
+    {
+      type : "btree"
+      field: [{name: "status", op: "asc"}, {name: "created_at", op: "asc"}]
+    }
   ]
 
   tags = ["email", "queue"]

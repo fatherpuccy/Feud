@@ -26,7 +26,7 @@ query "open-dispute" verb=POST {
         window_seconds: 60
       }
     } as $rl
-
+  
     db.query feud_order {
       where = $db.feud_order.confirm_token == $input.token
       return = {type: "single"}
@@ -69,34 +69,34 @@ query "open-dispute" verb=POST {
     }
   
     db.transaction {
-    stack {
-    db.edit feud_order {
-      field_name = "id"
-      field_value = $order.id
-      data = {
-        dispute_opened_at   : $now_ts
-        dispute_nature      : $input.dispute_nature
-        dispute_reason      : $input.dispute_nature|first_notnull:"unspecified"
-        dispute_message     : $input.description
-        dispute_item_picture: $input.item_picture
-        status              : "disputed"
-        payout_status       : "held"
-        updated_at          : $now_ts
+      stack {
+        db.edit feud_order {
+          field_name = "id"
+          field_value = $order.id
+          data = {
+            dispute_opened_at   : $now_ts
+            dispute_nature      : $input.dispute_nature
+            dispute_reason      : $input.dispute_nature|first_notnull:"unspecified"
+            dispute_message     : $input.description
+            dispute_item_picture: $input.item_picture
+            status              : "disputed"
+            payout_status       : "held"
+            updated_at          : $now_ts
+          }
+        } as $updated
+      
+        // 5b) Create feud_dispute record
+        db.add feud_dispute {
+          data = {
+            feud_id              : $order.feud_id
+            winner_feud_player_id: $order.winner_feud_player_id
+            description          : $input.description
+            dispute_nature       : $input.dispute_nature
+            item_picture         : $input.item_picture
+            status               : "open"
+          }
+        } as $dispute
       }
-    } as $updated
-  
-    // 5b) Create feud_dispute record
-    db.add feud_dispute {
-      data = {
-        feud_id              : $order.feud_id
-        winner_feud_player_id: $order.winner_feud_player_id
-        description          : $input.description
-        dispute_nature       : $input.dispute_nature
-        item_picture         : $input.item_picture
-        status               : "open"
-      }
-    } as $dispute
-    }
     }
   
     // 6) Response (camelCase keys)
@@ -113,15 +113,18 @@ query "open-dispute" verb=POST {
         error  : null
       }
     }
-
+  
     function.run "utils/log_audit_event" {
       input = {
-        endpoint   : "open-dispute"
-        feud_id    : $order.feud_id
-        dispute_id : $dispute.id
-        action     : "dispute_opened"
+        endpoint    : "open-dispute"
+        feud_id     : $order.feud_id
+        dispute_id  : $dispute.id
+        action      : "dispute_opened"
         before_state: {order_status: $order.status}
-        after_state : {order_status: "disputed", dispute_nature: $input.dispute_nature}
+        after_state : {
+        order_status  : "disputed"
+        dispute_nature: $input.dispute_nature
+      }
       }
     } as $__
   }

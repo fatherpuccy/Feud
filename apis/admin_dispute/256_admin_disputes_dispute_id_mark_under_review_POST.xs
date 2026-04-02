@@ -42,13 +42,13 @@ query "admin/disputes/{dispute_id}/mark_under_review" verb=POST {
     var $out {
       value = {ok: true, dispute: $updated}
     }
-
+  
     function.run "utils/log_audit_event" {
       input = {
-        user_id    : $auth.id
-        endpoint   : "admin/disputes/{dispute_id}/mark_under_review"
-        dispute_id : $dispute.id
-        action     : "mark_under_review"
+        user_id     : $auth.id
+        endpoint    : "admin/disputes/{dispute_id}/mark_under_review"
+        dispute_id  : $dispute.id
+        action      : "mark_under_review"
         before_state: {status: $dispute.status}
         after_state : {status: "under_review"}
       }

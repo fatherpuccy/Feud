@@ -19,7 +19,7 @@ query "feud/{feud_ref}/dispute/refund" verb=POST {
         window_seconds: 60
       }
     } as $rl
-
+  
     function.run "feud/get_by_ref" {
       input = {ref: $input.feud_ref}
     } as $feud

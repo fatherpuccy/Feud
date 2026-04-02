@@ -1,4 +1,6 @@
 // Retrieves the profile of the currently logged-in user.
+// Revenue and player totals are precomputed on the user record and updated by finalize_game_prizes.
+// This endpoint now makes exactly 2 DB calls instead of 2+2N (N = number of feuds).
 query get_logged_in_user verb=GET {
   api_group = "Feud Gaming Platform"
   auth = "user"
@@ -19,9 +21,6 @@ query get_logged_in_user verb=GET {
       return = {type: "count"}
     } as $total_feuds
   }
-
-  // Revenue and player totals are precomputed on the user record and updated by finalize_game_prizes.
-  // This endpoint now makes exactly 2 DB calls instead of 2+2N (N = number of feuds).
 
   response = $user_profile
     |set:"total_feuds":$total_feuds

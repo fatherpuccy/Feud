@@ -95,13 +95,13 @@ query "feud/{feud_id}/player/login" verb=POST {
             var $session_token {
               value = (($player.id|to_text) ~ "-" ~ ("now"|to_ms|to_text))|sha256
             }
-
+          
             db.edit feud_player {
-              field_name  = "id"
+              field_name = "id"
               field_value = $player.id
-              data        = {session_token: $session_token}
+              data = {session_token: $session_token}
             } as $__
-
+          
             var $resp {
               value = {
                 success: true

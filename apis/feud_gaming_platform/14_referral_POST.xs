@@ -14,12 +14,12 @@ query referral verb=POST {
       field_name = "id"
       field_value = $input.feud_id
     } as $feud
-
+  
     precondition ($feud != null && $feud.status == "active") {
       error_type = "inputerror"
       error = "Invalid or inactive feud."
     }
-
+  
     db.add referral {
       data = {created_at: "now"}
     } as $referral

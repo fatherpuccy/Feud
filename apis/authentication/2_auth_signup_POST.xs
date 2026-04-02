@@ -26,7 +26,7 @@ query "auth/signup" verb=POST {
         window_seconds: 60
       }
     } as $rl
-
+  
     db.get user {
       field_name = "email"
       field_value = $input.email

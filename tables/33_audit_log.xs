@@ -18,9 +18,27 @@ table audit_log {
   index = [
     {type: "primary", field: [{name: "id"}]}
     {type: "btree", field: [{name: "created_at", op: "desc"}]}
-    {type: "btree", field: [{name: "user_id", op: "asc"}, {name: "created_at", op: "desc"}]}
-    {type: "btree", field: [{name: "feud_id", op: "asc"}, {name: "created_at", op: "desc"}]}
-    {type: "btree", field: [{name: "dispute_id", op: "asc"}, {name: "created_at", op: "desc"}]}
+    {
+      type : "btree"
+      field: [
+        {name: "user_id", op: "asc"}
+        {name: "created_at", op: "desc"}
+      ]
+    }
+    {
+      type : "btree"
+      field: [
+        {name: "feud_id", op: "asc"}
+        {name: "created_at", op: "desc"}
+      ]
+    }
+    {
+      type : "btree"
+      field: [
+        {name: "dispute_id", op: "asc"}
+        {name: "created_at", op: "desc"}
+      ]
+    }
   ]
 
   tags = ["audit", "finance"]
