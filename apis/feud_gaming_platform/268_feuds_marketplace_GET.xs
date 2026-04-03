@@ -34,7 +34,7 @@ query "feuds/marketplace" verb=GET {
     conditional {
       if ($input.sort == "newest") {
         db.query feud {
-          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
+          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled" || $db.feud.status == "ended" || $db.feud.status == "disputed" || $db.feud.status == "refunded") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
           sort = {feud.created_at: "desc"}
           return = {
             type  : "list"
@@ -47,7 +47,7 @@ query "feuds/marketplace" verb=GET {
     conditional {
       if ($rows == null && $input.sort == "lowest_price") {
         db.query feud {
-          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
+          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled" || $db.feud.status == "ended" || $db.feud.status == "disputed" || $db.feud.status == "refunded") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
           sort = {feud.entry_fee_amount: "asc"}
           return = {
             type  : "list"
@@ -60,7 +60,7 @@ query "feuds/marketplace" verb=GET {
     conditional {
       if ($rows == null && $input.sort == "highest_value") {
         db.query feud {
-          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
+          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled" || $db.feud.status == "ended" || $db.feud.status == "disputed" || $db.feud.status == "refunded") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
           sort = {feud.entry_fee_amount: "desc"}
           return = {
             type  : "list"
@@ -73,7 +73,7 @@ query "feuds/marketplace" verb=GET {
     conditional {
       if ($rows == null && ($input.sort == "most_players" || $input.sort == "trending")) {
         db.query feud {
-          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
+          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled" || $db.feud.status == "ended" || $db.feud.status == "disputed" || $db.feud.status == "refunded") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
           sort = {feud.players_count: "desc"}
           return = {
             type  : "list"
@@ -86,7 +86,7 @@ query "feuds/marketplace" verb=GET {
     conditional {
       if ($rows == null) {
         db.query feud {
-          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.end_time != null
+          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled" || $db.feud.status == "ended" || $db.feud.status == "disputed" || $db.feud.status == "refunded") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.end_time != null
           sort = {feud.end_time: "asc"}
           return = {
             type  : "list"
@@ -106,22 +106,54 @@ query "feuds/marketplace" verb=GET {
   
     foreach ($rows.items ?? []) {
       each as $f {
-        db.get user {
-          field_name = "id"
-          field_value = $f.user_id
-          output = [
-            "id"
-            "username"
-            "profile_picture"
-            "moderation_status"
-            "country_of_residence"
-          ]
-        } as $seller
+        var $seller {
+          value = null
+        }
       
-        db.get game_library {
-          field_name = "id"
-          field_value = $f.game_id
-        } as $game
+        conditional {
+          if ($f.user_id != null && $f.user_id != "" && $f.user_id != 0) {
+            try_catch {
+              try {
+                db.get user {
+                  field_name = "id"
+                  field_value = $f.user_id
+                  output = [
+                    "id"
+                    "username"
+                    "profile_picture"
+                    "moderation_status"
+                    "country_of_residence"
+                  ]
+                } as $seller
+              }
+            
+              catch {
+                // User may have been deleted
+              }
+            }
+          }
+        }
+      
+        var $game {
+          value = null
+        }
+      
+        conditional {
+          if ($f.game_id != null && $f.game_id != "" && $f.game_id != 0) {
+            try_catch {
+              try {
+                db.get game_library {
+                  field_name = "id"
+                  field_value = $f.game_id
+                } as $game
+              }
+            
+              catch {
+                // Game may have been deleted
+              }
+            }
+          }
+        }
       
         // Use denormalized counters stored on the feud row — avoids 2 per-feud queries
         var $players_count {
@@ -264,8 +296,32 @@ query "feuds/marketplace" verb=GET {
               value = $input.q|to_lower
             }
           
+            var $seller_uname {
+              value = ""
+            }
+          
+            conditional {
+              if ($seller != null) {
+                var.update $seller_uname {
+                  value = $seller.username|first_notnull:""
+                }
+              }
+            }
+          
+            var $game_title {
+              value = ""
+            }
+          
+            conditional {
+              if ($game != null) {
+                var.update $game_title {
+                  value = $game.title|first_notnull:""
+                }
+              }
+            }
+          
             var $matches {
-              value = (($f.title|first_notnull:"")|to_lower|contains:$q_lower) || (($f.description|first_notnull:"")|to_lower|contains:$q_lower) || (($game.title|first_notnull:"")|to_lower|contains:$q_lower) || (($category|first_notnull:"")|to_lower|contains:$q_lower) || (($specs_text|first_notnull:"")|to_lower|contains:$q_lower) || (($seller.username|first_notnull:"")|to_lower|contains:$q_lower)
+              value = (($f.title|first_notnull:"")|to_lower|contains:$q_lower) || (($f.description|first_notnull:"")|to_lower|contains:$q_lower) || ($game_title|to_lower|contains:$q_lower) || (($category|first_notnull:"")|to_lower|contains:$q_lower) || (($specs_text|first_notnull:"")|to_lower|contains:$q_lower) || ($seller_uname|to_lower|contains:$q_lower)
             }
           
             conditional {
@@ -336,21 +392,65 @@ query "feuds/marketplace" verb=GET {
       
         conditional {
           if ($include) {
+            // Build safe seller fields
+            var $s_name {
+              value = ""
+            }
+          
+            var $s_pic {
+              value = null
+            }
+          
+            var $s_verified {
+              value = true
+            }
+          
+            conditional {
+              if ($seller != null) {
+                var.update $s_name {
+                  value = $seller.username|first_notnull:""
+                }
+              
+                var.update $s_pic {
+                  value = $seller.profile_picture
+                }
+              
+                var.update $s_verified {
+                  value = ($seller.moderation_status == null || $seller.moderation_status == "active")
+                }
+              }
+            }
+          
+            // Build safe game fields
+            var $g_title {
+              value = ""
+            }
+          
+            conditional {
+              if ($game != null) {
+                var.update $g_title {
+                  value = $game.title|first_notnull:""
+                }
+              }
+            }
+          
             array.push $items {
               value = {
                 id                    : $f.id
                 title                 : $f.title
                 slug                  : $f.slug
+                description           : $f.description
+                item_specifics        : $f.item_specifics
                 primary_image         : $primary_image
-                game_type             : $game.title
+                game_type             : $g_title
                 buy_attempt_price     : $f.entry_fee_amount
                 buy_attempt_currency  : $f.entry_fee_currency
                 end_time              : $f.end_time
                 best_completion_time  : $best_completion_time
                 players_count         : $players_count
-                seller_name           : $seller.username
-                seller_profile_picture: $seller.profile_picture
-                seller_verified       : ($seller.moderation_status == null || $seller.moderation_status == "active")
+                seller_name           : $s_name
+                seller_profile_picture: $s_pic
+                seller_verified       : $s_verified
                 ships_from_country    : $ships_from_country
                 status                : $status
                 condition             : $condition

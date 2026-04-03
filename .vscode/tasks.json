@@ -26,6 +26,17 @@
 			],
 			"isBackground": false,
 			"group": "build"
+		},
+		{
+			"label": "build check",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"run",
+				"build"
+			],
+			"isBackground": false,
+			"group": "build"
 		}
 	]
 }

@@ -24,18 +24,7 @@ query feud verb=GET {
   }
 
   stack {
-    // Single query: joins seller user (inner) and feud_order (left).
-    // players_count is already denormalized on the feud row — no per-row queries needed.
     db.query feud {
-      join = {
-        user      : {table: "user", where: $db.feud.user_id == $db.user.id}
-        feud_order: {
-          table: "feud_order"
-          type : "left"
-          where: $db.feud.id == $db.feud_order.feud_id
-        }
-      }
-    
       where = $db.feud.status ==? $input.status && $db.feud.user_id ==? $input.user_id && $db.feud.game_id ==? $input.game_id && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
       sort = {feud.start_time: "asc"}
       return = {
@@ -48,7 +37,6 @@ query feud verb=GET {
       }
     } as $feuds
   
-    // Map joined fields to flat response shape — zero per-row DB queries
     var $source_items {
       value = $feuds.items ?? $feuds ?? []
     }
@@ -59,29 +47,100 @@ query feud verb=GET {
   
     foreach ($source_items) {
       each as $f {
-        // Start with null order fields; use denormalized players_count from feud row
-        var $f_with_order {
-          value = $f
-            |set:"order_id":null
-            |set:"order_status":null
-            |set:"tracking_number":null
-            |set:"carrier":null
-            |set:"players_count":$f.players_count ?? 0
-            |set:"seller_name":$f.user.username
-            |set:"seller_profile_picture":$f.user.profile_picture
+        // Look up the seller user for this feud
+        var $seller_name {
+          value = ""
         }
       
-        // Merge order fields when an order exists
-        conditional {
-          if ($f.feud_order != null) {
-            var.update $f_with_order {
-              value = $f_with_order
-                |set:"order_id":$f.feud_order.id
-                |set:"order_status":$f.feud_order.status
-                |set:"tracking_number":$f.feud_order.tracking_number
-                |set:"carrier":$f.feud_order.carrier
+        var $seller_pic {
+          value = null
+        }
+      
+        try_catch {
+          try {
+            db.get user {
+              field_name = "id"
+              field_value = $f.user_id
+              output = ["id", "username", "profile_picture"]
+            } as $seller_user
+          
+            conditional {
+              if ($seller_user != null) {
+                var.update $seller_name {
+                  value = $seller_user.username|first_notnull:""
+                }
+              
+                var.update $seller_pic {
+                  value = $seller_user.profile_picture
+                }
+              }
             }
           }
+        
+          catch {
+            // Seller user may have been deleted — continue with defaults
+          }
+        }
+      
+        // Look up the order for this feud
+        var $order_id {
+          value = null
+        }
+      
+        var $order_status {
+          value = null
+        }
+      
+        var $tracking_number {
+          value = null
+        }
+      
+        var $carrier {
+          value = null
+        }
+      
+        try_catch {
+          try {
+            db.query feud_order {
+              where = $db.feud_order.feud_id == $f.id
+              return = {type: "single"}
+            } as $order
+          
+            conditional {
+              if ($order != null) {
+                var.update $order_id {
+                  value = $order.id
+                }
+              
+                var.update $order_status {
+                  value = $order.status
+                }
+              
+                var.update $tracking_number {
+                  value = $order.tracking_number
+                }
+              
+                var.update $carrier {
+                  value = $order.carrier
+                }
+              }
+            }
+          }
+        
+          catch {
+            // No order found — continue with null defaults
+          }
+        }
+      
+        var $f_with_order {
+          value = $f
+            |set:"order_id":$order_id
+            |set:"order_status":$order_status
+            |set:"tracking_number":$tracking_number
+            |set:"carrier":$carrier
+            |set:"players_count":$f.players_count ?? 0
+            |set:"seller_name":$seller_name
+            |set:"seller_profile_picture":$seller_pic
         }
       
         array.push $items {
@@ -90,7 +149,6 @@ query feud verb=GET {
       }
     }
   
-    // Restore paging envelope when present; return flat array otherwise
     var $result {
       value = $items
     }

@@ -71,13 +71,12 @@ const SearchBar = ({
   useEffect(() => {
     const query = String(value || "").trim().toLowerCase();
     if (!query) {
-      setFilteredSuggestions([]);
+      // When no query, show all suggestions (static hints) if available
+      setFilteredSuggestions(normalizedSuggestions.slice(0, 8));
       return;
     }
 
-    const nextSuggestions = normalizedSuggestions
-      .filter((suggestion) => suggestion.label.toLowerCase().includes(query))
-      .slice(0, 8);
+    const nextSuggestions = normalizedSuggestions.slice(0, 8);
 
     setFilteredSuggestions(nextSuggestions);
   }, [normalizedSuggestions, value]);

@@ -1064,7 +1064,8 @@ const EMPTY_SECTIONS = {
   ships_from_user_country: [],
   by_category: [],
 };
-const SEARCH_POOL_STATUSES = ["active", "live", "ended", "completed", "cancelled", "closed", "deleted", "expired", "finished"];
+// Only the statuses that actually exist in the DB enum — avoids wasted/failing API calls
+const SEARCH_POOL_STATUSES = ["active", "completed", "cancelled"];
 
 const num = (v, d = 0) => {
   const n = Number(v);
@@ -2026,28 +2027,46 @@ export default function FeudMarketplace() {
     navigate("/marketplace/referral-info");
   }, [navigate]);
 
-  const loadPool = useCallback(async () => {
+  const loadPool = useCallback(async (onProgress) => {
     const perPage = 100;
     const map = new Map();
     const addBatch = (batch) => {
+      let added = 0;
       for (const raw of (batch || [])) {
         const item = toItem(raw);
-        if (item?.id && !map.has(item.id)) map.set(item.id, item);
+        if (item?.id && !map.has(item.id)) { map.set(item.id, item); added++; }
       }
+      return added;
     };
+
+    const snapshot = () => Array.from(map.values());
 
     const fetchPaged = async (baseParams = {}) => {
       let currentPage = 1;
       while (true) {
         const res = await feudGetList({ ...baseParams, page: currentPage, per_page: perPage });
         const batch = Array.isArray(res) ? res : res?.items ?? [];
-        addBatch(batch);
+        const newItems = addBatch(batch);
+        // Report progress after first page so caller can seed pool immediately
+        if (currentPage === 1 && newItems > 0 && onProgress) onProgress(snapshot());
         if (batch.length < perPage) break;
         currentPage += 1;
       }
     };
 
-    const fetchMarketplacePaged = async () => {
+    // A single feudGetList({}) call with no status filter returns ALL feuds across
+    // every status — this is the fastest path to a complete pool.
+    try {
+      await fetchPaged({});
+    } catch (_) {
+      // If the unfiltered call fails, fall back to fetching each valid status individually.
+      for (const status of SEARCH_POOL_STATUSES) {
+        try { await fetchPaged({ status }); } catch (_e) { /* continue */ }
+      }
+    }
+
+    // Also pull from the marketplace endpoint if it returns items not in the pool
+    try {
       let currentPage = 1;
       while (true) {
         const res = await feudMarketplaceGet({ page: currentPage, page_size: perPage });
@@ -2056,23 +2075,7 @@ export default function FeudMarketplace() {
         if (batch.length < perPage) break;
         currentPage += 1;
       }
-    };
-
-    // Start with the marketplace endpoint because it exposes normalized category/condition fields.
-    try {
-      await fetchMarketplacePaged();
     } catch (_) { /* no-op */ }
-
-    // Then merge the broader feud listing variants for search coverage across statuses.
-    try {
-      await fetchPaged({});
-    } catch (_) { /* no-op */ }
-
-    for (const status of SEARCH_POOL_STATUSES) {
-      try {
-        await fetchPaged({ status });
-      } catch (_) { /* continue with other statuses */ }
-    }
 
     return Array.from(map.values());
   }, []);
@@ -2091,12 +2094,16 @@ export default function FeudMarketplace() {
     return Array.from(map.values());
   }, [sections]);
 
-  // Eagerly pre-load the full pool on mount so search is instantly available
+  // Eagerly pre-load the full pool on mount so search and suggestions are instantly available.
   useEffect(() => {
     let stop = false;
     (async () => {
       try {
-        const source = await loadPool();
+        const source = await loadPool((earlyPool) => {
+          // Seed the pool as soon as the first API page returns so suggestions
+          // and search work immediately rather than waiting for all pages.
+          if (!stop) setPool(earlyPool);
+        });
         if (!stop && source.length) setPool(source);
       } catch (_) { /* silent — fallback handled below */ }
     })();
@@ -2171,7 +2178,12 @@ export default function FeudMarketplace() {
     max_players: normalizedFilters.max_players === "" ? undefined : normalizedFilters.max_players,
     country: normalizedFilters.country || undefined,
     condition: normalizedFilters.condition || undefined,
-    status: normalizedFilters.status || undefined,
+    // When a search query is active and the user hasn't explicitly changed the status
+    // filter from its default ("active"), suppress the status filter so that feuds of
+    // ALL statuses (ended, completed, cancelled, etc.) can appear in search results.
+    status: (!debouncedSearch || normalizedFilters.status !== DEFAULT_FILTERS.status)
+      ? (normalizedFilters.status || undefined)
+      : undefined,
     sort,
     page,
     page_size: PAGE_SIZE,
@@ -2215,19 +2227,53 @@ export default function FeudMarketplace() {
 
       setLoading(true); setError(null);
       try {
-        const res = await feudMarketplaceGet(apiParams);
-        const apiRows = (res?.items ?? []).map(toItem).filter(Boolean);
+        // --- Gather all available item sources ---
+        // 1) Pool (richest data — has description + item_specifics from feudGetList)
+        let poolSource = pool.length ? pool : null;
 
-        if (params.q || params.status) {
-          let poolSource = pool.length ? pool : null;
-          if (!poolSource || poolSource.length === 0) {
-            try { poolSource = await loadPool(); } catch (_) { /* silent */ }
-          }
-          const sectionRows = collectSectionItems();
+        // 2) Marketplace API (may lack description/item_specifics but has category/condition)
+        let apiRows = [];
+        try {
+          const res = await feudMarketplaceGet(apiParams);
+          apiRows = (res?.items ?? []).map(toItem).filter(Boolean);
+        } catch (_) { /* marketplace API failed — continue with pool */ }
+
+        // 3) If pool is empty (not yet loaded), try loading it now
+        if ((!poolSource || poolSource.length === 0) && (params.q || apiRows.length === 0)) {
+          try { poolSource = await loadPool(); } catch (_) { /* silent */ }
+        }
+
+        // 4) Section items as additional fallback
+        const sectionRows = collectSectionItems();
+
+        // --- When there's a search query, merge all sources and filter locally ---
+        if (params.q) {
           const merged = new Map();
           const add = (arr) => { for (const item of (arr || [])) if (item?.id && !merged.has(item.id)) merged.set(item.id, item); };
-          add(apiRows);
+          // Pool first — its descriptions are complete for text search
           add(poolSource);
+          add(apiRows);
+          add(sectionRows);
+          const source = Array.from(merged.values());
+
+          if (!stop && poolSource && poolSource.length > 0 && !pool.length) {
+            setPool(poolSource);
+          }
+
+          const local = applyLocal(source, params);
+          if (!stop) {
+            setItems(local.items);
+            setPagination(local.pagination);
+          }
+          return;
+        }
+
+        // --- Non-query mode: use API rows directly, fallback to local filter ---
+        if (params.status) {
+          const merged = new Map();
+          const add = (arr) => { for (const item of (arr || [])) if (item?.id && !merged.has(item.id)) merged.set(item.id, item); };
+          add(poolSource);
+          add(apiRows);
           add(sectionRows);
           const source = Array.from(merged.values());
 
@@ -2237,46 +2283,29 @@ export default function FeudMarketplace() {
 
           if (source.length > 0) {
             const local = applyLocal(source, params);
-            // Use local results whenever available for query mode (it searches tags/item_specifics).
-            if (!stop && (local.pagination.total > 0 || apiRows.length === 0)) {
+            if (!stop) {
               setItems(local.items);
               setPagination(local.pagination);
-              return;
             }
+            return;
           }
         }
 
+        // Default: just show API rows
         if (!stop) {
           setItems(apiRows);
-          setPagination({ page: Math.max(1, num(res?.pagination?.page, page)), page_size: Math.max(1, num(res?.pagination?.page_size, PAGE_SIZE)), total: Math.max(0, num(res?.pagination?.total, apiRows.length)), has_more: Boolean(res?.pagination?.has_more) });
+          setPagination({
+            page: Math.max(1, num(apiRows.length ? page : 1, page)),
+            page_size: PAGE_SIZE,
+            total: Math.max(0, apiRows.length),
+            has_more: false,
+          });
         }
       } catch (e) {
-        // If no search query, don't show anything — let the sections browsing UI take over.
-        if (!params.q && !params.status) {
-          if (!stop) { setItems([]); setPagination({ page, page_size: PAGE_SIZE, total: 0, has_more: false }); setError(null); }
-        } else {
-          try {
-            let poolSource = pool.length ? pool : null;
-            if (!poolSource) {
-              try { poolSource = await loadPool(); } catch (_) { /* loadPool failed */ }
-            }
-            const sectionSource = collectSectionItems();
-            const merged = new Map();
-            const add = (arr) => { for (const item of (arr || [])) if (item?.id && !merged.has(item.id)) merged.set(item.id, item); };
-            add(poolSource);
-            add(sectionSource);
-            const source = Array.from(merged.values());
-
-            const local = applyLocal(source, params);
-            if (!stop) {
-              if (!pool.length && poolSource && poolSource.length) setPool(poolSource);
-              setItems(local.items);
-              setPagination(local.pagination);
-              setError(null);
-            }
-          } catch (_) {
-            if (!stop) { setItems([]); setError(e); setPagination({ page, page_size: PAGE_SIZE, total: 0, has_more: false }); }
-          }
+        if (!stop) {
+          setItems([]);
+          setError(params.q ? null : e);
+          setPagination({ page, page_size: PAGE_SIZE, total: 0, has_more: false });
         }
       } finally { if (!stop) setLoading(false); }
     })();
@@ -2489,7 +2518,7 @@ export default function FeudMarketplace() {
 
     return matches.length > 0
       ? matches
-      : SEARCH_SUGGESTIONS.filter((suggestion) => suggestion.label.toLowerCase().includes(query)).slice(0, SEARCH_SUGGESTION_LIMIT);
+      : SEARCH_SUGGESTIONS.slice(0, SEARCH_SUGGESTION_LIMIT);
   }, [items, pool, sections, search, t]);
   const headerAvatar = useMemo(() => resolveImageUrl(user?.profile_picture) || "", [user?.profile_picture]);
   const handleLogout = useCallback(() => {
