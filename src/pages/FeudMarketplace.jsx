@@ -2178,12 +2178,7 @@ export default function FeudMarketplace() {
     max_players: normalizedFilters.max_players === "" ? undefined : normalizedFilters.max_players,
     country: normalizedFilters.country || undefined,
     condition: normalizedFilters.condition || undefined,
-    // When a search query is active and the user hasn't explicitly changed the status
-    // filter from its default ("active"), suppress the status filter so that feuds of
-    // ALL statuses (ended, completed, cancelled, etc.) can appear in search results.
-    status: (!debouncedSearch || normalizedFilters.status !== DEFAULT_FILTERS.status)
-      ? (normalizedFilters.status || undefined)
-      : undefined,
+    status: normalizedFilters.status || undefined,
     sort,
     page,
     page_size: PAGE_SIZE,

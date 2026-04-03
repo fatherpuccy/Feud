@@ -8,14 +8,6 @@ query "auth/reset_password" verb=POST {
   }
 
   stack {
-    function.run "utils/rate_limit_check" {
-      input = {
-        key           : "rl:reset:" + ($input.token|first_notnull:"")
-        max_requests  : 3
-        window_seconds: 60
-      }
-    } as $rl
-  
     var $token_hash {
       value = ($input.token|trim)|sha256
     }

@@ -18,15 +18,6 @@ query "feud/{feud_id}/player/{player_id}/comments" verb=POST {
       error = "Invalid submission."
     }
   
-    // Rate limit: 2 comments per player per feud per minute
-    function.run "utils/rate_limit_check" {
-      input = {
-        key           : "rl:comment:" ~ ($input.feud_id|to_text) ~ ":" ~ ($input.player_id|to_text)
-        max_requests  : 2
-        window_seconds: 60
-      }
-    } as $__
-  
     db.get feud {
       field_name = "id"
       field_value = $input.feud_id

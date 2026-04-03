@@ -14,14 +14,6 @@ query "feud/{feud_id}/player/{player_id}/attempt" verb=POST {
   }
 
   stack {
-    function.run "utils/rate_limit_check" {
-      input = {
-        key           : "rl:attempt:p:" + ($input.player_id|to_text) + ":" + ($input.feud_id|to_text)
-        max_requests  : 10
-        window_seconds: 60
-      }
-    } as $rl
-  
     // Validate player identity via session token before accepting any score
     db.get feud_player {
       field_name = "id"

@@ -17,14 +17,6 @@ query "message/feud_host" verb=POST {
       error = "Invalid submission."
     }
   
-    function.run "utils/rate_limit_check" {
-      input = {
-        key           : "rl:msg:" + ($input.feud_id|to_text)
-        max_requests  : 2
-        window_seconds: 60
-      }
-    } as $rl
-  
     // Validate inputs
     precondition (($input.message|trim|strlen) != 0) {
       error_type = "inputerror"

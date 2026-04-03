@@ -12,14 +12,6 @@ query "feud/{feud_ref}/attempt" verb=POST {
   }
 
   stack {
-    function.run "utils/rate_limit_check" {
-      input = {
-        key           : "rl:attempt:" + ($auth.id|to_text) + ":" + $input.feud_ref
-        max_requests  : 10
-        window_seconds: 60
-      }
-    } as $rl
-  
     function.run "feud/get_by_ref" {
       input = {ref: $input.feud_ref}
     } as $feud

@@ -10,19 +10,15 @@ function "utils/rate_limit_check" {
   }
 
   stack {
-    var $now_ms {
-      value = "now"|to_ms
-    }
-  
-    var $cutoff_ms {
-      value = $now_ms - ($input.window_seconds * 1000)
+    var $neg_window {
+      value = 0 - $input.window_seconds
     }
   
     var $cutoff_ts {
-      value = $cutoff_ms|to_timestamp
+      value = "now"|to_timestamp|add_secs_to_timestamp:$neg_window
     }
   
-    db.query "" {
+    db.query rate_limit_log {
       where = $db.rate_limit_log.rl_key == $input.key && $db.rate_limit_log.created_at >= $cutoff_ts
       return = {type: "count"}
     } as $rl_count
@@ -32,7 +28,7 @@ function "utils/rate_limit_check" {
       error = "Rate limit exceeded. Please try again later."
     }
   
-    db.add "" {
+    db.add rate_limit_log {
       data = {rl_key: $input.key}
     } as $rl_entry
   }

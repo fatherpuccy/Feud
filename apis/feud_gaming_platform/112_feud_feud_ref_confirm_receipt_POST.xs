@@ -9,14 +9,6 @@ query "feud/{feud_ref}/confirm_receipt" verb=POST {
   }
 
   stack {
-    function.run "utils/rate_limit_check" {
-      input = {
-        key           : "rl:confirm:" + ($auth.id|to_text)
-        max_requests  : 1
-        window_seconds: 60
-      }
-    } as $rl
-  
     function.run "feud/get_by_ref" {
       input = {ref: $input.feud_ref}
     } as $feud

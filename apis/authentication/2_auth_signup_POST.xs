@@ -19,14 +19,6 @@ query "auth/signup" verb=POST {
   }
 
   stack {
-    function.run "utils/rate_limit_check" {
-      input = {
-        key           : "rl:signup:" + $input.email
-        max_requests  : 5
-        window_seconds: 60
-      }
-    } as $rl
-  
     db.get user {
       field_name = "email"
       field_value = $input.email

@@ -9,14 +9,6 @@ query "confirm-receipt" verb=POST {
 
   stack {
     // 1) Find order by token
-    function.run "utils/rate_limit_check" {
-      input = {
-        key           : "rl:confirm_tok:" + ($input.token|first_notnull:"")
-        max_requests  : 1
-        window_seconds: 60
-      }
-    } as $rl
-  
     db.query feud_order {
       where = $db.feud_order.confirm_token == $input.token
       return = {type: "single"}

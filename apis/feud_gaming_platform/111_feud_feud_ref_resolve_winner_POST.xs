@@ -9,14 +9,6 @@ query "feud/{feud_ref}/resolve_winner" verb=POST {
   }
 
   stack {
-    function.run "utils/rate_limit_check" {
-      input = {
-        key           : "rl:resolve_winner:" + ($auth.id|to_text)
-        max_requests  : 1
-        window_seconds: 60
-      }
-    } as $rl
-  
     // 1) Resolve feud by ref
     function.run "feud/get_by_ref" {
       input = {ref: $input.feud_ref}

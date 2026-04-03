@@ -19,14 +19,6 @@ query "open-dispute" verb=POST {
 
   stack {
     // 1) Load order by confirmation token only
-    function.run "utils/rate_limit_check" {
-      input = {
-        key           : "rl:dispute_tok:" + ($input.token|first_notnull:"")
-        max_requests  : 1
-        window_seconds: 60
-      }
-    } as $rl
-  
     db.query feud_order {
       where = $db.feud_order.confirm_token == $input.token
       return = {type: "single"}

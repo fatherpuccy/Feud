@@ -12,7 +12,7 @@ function "utils/log_audit_event" {
   }
 
   stack {
-    db.add "" {
+    db.add audit_log {
       data = {
         user_id     : $input.user_id
         endpoint    : $input.endpoint

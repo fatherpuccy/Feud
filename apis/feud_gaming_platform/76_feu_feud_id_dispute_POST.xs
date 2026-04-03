@@ -12,14 +12,6 @@ query "feu/{feud_id}/dispute" verb=POST {
   }
 
   stack {
-    function.run "utils/rate_limit_check" {
-      input = {
-        key           : "rl:dispute:" + ($auth.id|to_text)
-        max_requests  : 1
-        window_seconds: 60
-      }
-    } as $rl
-  
     function.run "feud/open_dispute" {
       input = {
         feud_id              : $input.feud_id

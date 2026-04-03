@@ -7,14 +7,6 @@ query "auth/forgot_password" verb=POST {
   }
 
   stack {
-    function.run "utils/rate_limit_check" {
-      input = {
-        key           : "rl:forgot:" + $input.email
-        max_requests  : 2
-        window_seconds: 60
-      }
-    } as $rl
-  
     db.get user {
       field_name = "email"
       field_value = $input.email

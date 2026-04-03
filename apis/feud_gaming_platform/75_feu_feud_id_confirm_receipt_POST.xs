@@ -9,14 +9,6 @@ query "feu/{feud_id}/confirm_receipt" verb=POST {
   }
 
   stack {
-    function.run "utils/rate_limit_check" {
-      input = {
-        key           : "rl:confirm:" + ($auth.id|to_text)
-        max_requests  : 1
-        window_seconds: 60
-      }
-    } as $rl
-  
     // Idempotency: verify feud is in a confirmable state before entering the function
     db.get feud {
       field_name = "id"

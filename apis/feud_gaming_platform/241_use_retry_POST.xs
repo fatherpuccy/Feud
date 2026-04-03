@@ -34,14 +34,10 @@ query use_retry verb=POST {
       }
     } as $updated
   
-    // Optionally create a retry_grants/uses record for auditing
-    db.add "" {
-      data = {
-        user_id: $me.id
-        feud_id: $input.feud_id
-        used_at: "now"
-      }
-    } as $grant
+    // retry_grants table not yet created — skip audit insert
+    var $grant {
+      value = null
+    }
   
     var $resp {
       value = {

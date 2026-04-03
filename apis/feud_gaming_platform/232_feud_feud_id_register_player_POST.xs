@@ -14,14 +14,6 @@ query "feud/{feud_id}/register_player" verb=POST {
   }
 
   stack {
-    function.run "utils/rate_limit_check" {
-      input = {
-        key           : "rl:reg:" + ($input.feud_id|to_text) + ":" + $input.email
-        max_requests  : 3
-        window_seconds: 60
-      }
-    } as $rl
-  
     db.get feud {
       field_name = "id"
       field_value = $input.feud_id
