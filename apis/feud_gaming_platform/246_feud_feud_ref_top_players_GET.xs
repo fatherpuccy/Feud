@@ -38,5 +38,5 @@ query "feud/{feud_ref}/top_players" verb=GET {
     }
   }
 
-  response = $response[""]
+  response = $response
 }

@@ -2098,9 +2098,13 @@ export default function FeudPublic() {
   }, [leaderboardMeta.total, leaderboard.length, feud?.players_count, feud?.participants_count]);
 
   const bestEntry = leaderboard.length
-    ? leaderboard[0]
+    ? {
+        ...leaderboard[0],
+        username: leaderboard[0].username || leaderboard[0].full_name,
+        best_time_ms: leaderboard[0].best_time_ms ?? leaderboard[0].score_time_ms,
+      }
     : feud?.winner_summary
-      ? { username: feud.winner_summary.username, best_time_ms: feud.winner_summary.best_time_ms }
+      ? { username: feud.winner_summary.username || feud.winner_summary.full_name, best_time_ms: feud.winner_summary.best_time_ms }
       : feud?.winner_time_ms
         ? { username: null, best_time_ms: feud.winner_time_ms }
         : null;
@@ -2991,11 +2995,11 @@ export default function FeudPublic() {
                         <tbody>
                           <tr className="border-b border-black/10 transition-colors">
                             <td className="py-4 px-6 text-sm font-medium text-black">
-                              {bestEntry.username || t("anonymous")}
+                              {bestEntry.username || bestEntry.full_name || t("anonymous")}
                             </td>
                             <td className="py-4 px-6 text-right">
                               <span className="font-mono text-2xl text-emerald-600 font-semibold">
-                                {formatTimeMs(bestEntry.best_time_ms)}
+                                {formatTimeMs(bestEntry.best_time_ms ?? bestEntry.score_time_ms)}
                               </span>
                             </td>
                           </tr>
@@ -3240,18 +3244,18 @@ export default function FeudPublic() {
                         </thead>
                         <tbody>
                           {[...leaderboard]
-                            .sort((left, right) => Number(left?.best_time_ms || 0) - Number(right?.best_time_ms || 0))
+                            .sort((left, right) => Number(left?.best_time_ms ?? left?.score_time_ms ?? 0) - Number(right?.best_time_ms ?? right?.score_time_ms ?? 0))
                             .slice(0, 10)
                             .map((entry, idx) => (
                             <tr key={entry.id || idx} className="border-b border-black/10 transition-colors">
                               <td className="py-4 px-6 text-sm font-medium text-black">
-                                {entry.username || t("anonymous")}
+                                {entry.username || entry.full_name || t("anonymous")}
                               </td>
                               <td className="py-4 px-6 text-right">
                                 <span
                                   className={`font-mono ${idx === 0 ? "text-2xl text-emerald-600 font-semibold" : "text-sm text-black"}`}
                                 >
-                                  {formatTimeMs(entry.best_time_ms)}
+                                  {formatTimeMs(entry.best_time_ms ?? entry.score_time_ms)}
                                 </span>
                               </td>
                             </tr>
