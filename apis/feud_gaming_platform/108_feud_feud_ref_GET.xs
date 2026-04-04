@@ -74,9 +74,15 @@ query "feud/{feud_ref}" verb=GET {
   
     conditional {
       if ($feud.winner_feud_player_id != null) {
+        db.get feud_player {
+          field_name = "id"
+          field_value = $feud.winner_feud_player_id
+        } as $winner_player_record
+      
         var.update $winner_summary {
           value = {
-            username    : $feud._winner_feud_player.username
+            username    : $winner_player_record.username
+            full_name   : $winner_player_record.full_name
             best_time_ms: $feud.winner_time_ms
           }
         }
