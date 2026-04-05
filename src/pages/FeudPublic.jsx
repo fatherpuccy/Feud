@@ -7,6 +7,7 @@ import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import FeudCheckoutModal from "../components/FeudCheckoutModal";
 import AskTheHost from "../components/AskTheHost";
+import { ConfettiZone } from "../components/ConfettiButton";
 import {
   feudGetByRef,
   feudGetList,
@@ -2998,9 +2999,11 @@ export default function FeudPublic() {
                               {bestEntry.username || bestEntry.full_name || t("anonymous")}
                             </td>
                             <td className="py-4 px-6 text-right">
-                              <span className="font-mono text-2xl text-emerald-600 font-semibold">
-                                {formatTimeMs(bestEntry.best_time_ms ?? bestEntry.score_time_ms)}
-                              </span>
+                              <ConfettiZone>
+                                <span className="font-mono text-2xl text-emerald-600 font-semibold">
+                                  {formatTimeMs(bestEntry.best_time_ms ?? bestEntry.score_time_ms)}
+                                </span>
+                              </ConfettiZone>
                             </td>
                           </tr>
                         </tbody>
@@ -3252,11 +3255,17 @@ export default function FeudPublic() {
                                 {entry.username || entry.full_name || t("anonymous")}
                               </td>
                               <td className="py-4 px-6 text-right">
-                                <span
-                                  className={`font-mono ${idx === 0 ? "text-2xl text-emerald-600 font-semibold" : "text-sm text-black"}`}
-                                >
-                                  {formatTimeMs(entry.best_time_ms ?? entry.score_time_ms)}
-                                </span>
+                                {idx === 0 ? (
+                                  <ConfettiZone>
+                                    <span className="font-mono text-2xl text-emerald-600 font-semibold">
+                                      {formatTimeMs(entry.best_time_ms ?? entry.score_time_ms)}
+                                    </span>
+                                  </ConfettiZone>
+                                ) : (
+                                  <span className="font-mono text-sm text-black">
+                                    {formatTimeMs(entry.best_time_ms ?? entry.score_time_ms)}
+                                  </span>
+                                )}
                               </td>
                             </tr>
                           ))}

@@ -15,7 +15,9 @@ function "utils/rate_limit_check" {
     }
   
     var $cutoff_ts {
-      value = "now"|to_timestamp|add_secs_to_timestamp:$neg_window
+      value = "now"
+        |to_timestamp
+        |add_secs_to_timestamp:$neg_window
     }
   
     db.query rate_limit_log {

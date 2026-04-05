@@ -9,7 +9,6 @@ import {
   Flame,
   Globe2,
   MapPin,
-  Heart,
   Search,
   ShieldCheck,
   SlidersHorizontal,
@@ -1345,7 +1344,6 @@ function Card({ item, now, compact = false, copy }) {
 
 function SearchResultCard({ item, now, copy }) {
   const text = copy || MARKETPLACE_TEXT.en;
-  const [isWishlisted, setIsWishlisted] = useState(false);
   const sellerRating = item.rating == null ? null : Math.max(0, Math.min(5, num(item.rating, 0)));
   const ratingsCount = Math.max(0, num(item.players, 0));
   const bestTimeLabel = bestTime(item.best);
@@ -1399,20 +1397,6 @@ function SearchResultCard({ item, now, copy }) {
                 </span>
               )}
             </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="absolute right-3 top-3 h-10 w-10 rounded-full border border-white/80 bg-white/90 text-neutral-700 shadow-sm backdrop-blur hover:bg-white"
-              onClick={(event) => {
-                event.preventDefault();
-                setIsWishlisted((value) => !value);
-              }}
-              aria-pressed={isWishlisted}
-              aria-label="Toggle wishlist"
-            >
-              <Heart className={cn("h-5 w-5 transition-colors", isWishlisted && "fill-red-500 text-red-500")} />
-            </Button>
           </Link>
         </div>
 
@@ -2586,9 +2570,18 @@ export default function FeudMarketplace() {
     const q = String(valueOverride ?? search).trim();
     setDebouncedSearch(q);
     setPage(1);
-    navigate(buildSearchURL(q, filters, sort));
+    // When searching from a section page, navigate to main marketplace so results
+    // include all items, not just this section's items.
+    if (q && isSectionMode) {
+      const params = new URLSearchParams();
+      params.set("q", q);
+      if (filters.status) params.set("status", filters.status);
+      navigate(`/marketplace?${params.toString()}`);
+    } else {
+      navigate(buildSearchURL(q, filters, sort));
+    }
     setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 60);
-  }, [search, filters, sort, navigate, buildSearchURL]);
+  }, [search, filters, sort, navigate, buildSearchURL, isSectionMode]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -2619,6 +2612,7 @@ export default function FeudMarketplace() {
     setPage(1);
     setMobileHeaderMenuOpen(false);
     setMobileHeaderSearchOpen(false);
+    setAuthView(null);
     navigate("/marketplace");
   }, [navigate]);
 

@@ -73,13 +73,13 @@ query "message/feud_host" verb=POST {
           name   : $env.ZEPTO_FROM_NAME
         }
         to      : [
-                {
-                  email_address: {
-                    address: $host_user.email
-                    name   : ($host_user.username|trim|first_notempty:($host_user.first_name|trim)|first_notempty:($host_user.name|trim))
+                  {
+                    email_address: {
+                      address: $host_user.email
+                      name   : ($host_user.username|trim|first_notempty:($host_user.first_name|trim)|first_notempty:($host_user.name|trim))
+                    }
                   }
-                }
-              ]
+                ]
         subject : $subject_line
         htmlbody: $htmlbody
         textbody: $textbody

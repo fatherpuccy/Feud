@@ -316,6 +316,19 @@ const completedFeudsDisplay = useMemo(() => {
     const file = event.target.files?.[0];
     if (!file) return;
     setAvatarError(null);
+
+    const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
+    const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      setAvatarError("Unsupported file type. Please use JPEG, PNG, GIF, or WebP.");
+      return;
+    }
+    if (file.size > MAX_FILE_SIZE) {
+      setAvatarError("File too large. Maximum allowed size is 10 MB.");
+      return;
+    }
+
     setUploadingAvatar(true);
 
     try {

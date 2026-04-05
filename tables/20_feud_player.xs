@@ -27,21 +27,15 @@ table feud_player {
   
     // Attempts granted by successful payments or referral bonuses
     int attempts_available? filters=min:0
-
-    // Session token issued on login/registration to authenticate attempt submissions
-    text session_token? filters=trim
   }
 
   index = [
     {type: "primary", field: [{name: "id"}]}
     {type: "btree", field: [{name: "feud_id", op: "asc"}]}
+    {type: "btree", field: [{name: "id", op: "asc"}]}
     {
       type : "btree|unique"
-      field: [{name: "feud_id", op: "asc"}, {name: "email", op: "asc"}]
-    }
-    {
-      type : "btree|unique"
-      field: [{name: "feud_id", op: "asc"}, {name: "username", op: "asc"}]
+      field: [{name: "feud_id", op: "asc"}, {name: "id", op: "asc"}]
     }
   ]
 }
