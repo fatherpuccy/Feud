@@ -56,7 +56,7 @@ query "admin/auth/login" verb=POST {
         }
       
         precondition ($admin_password_salt != "") {
-          error_type = "servererror"
+          error_type = "inputerror"
           error = "Admin password salt is not configured."
         }
       

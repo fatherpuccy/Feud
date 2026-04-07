@@ -67,7 +67,7 @@ function "email/send_confirm_receipt_2" {
   
     var $base_url {
       value = $env.FRONTEND_BASE_URL
-        |first_notnull:"https://feudgames.com"
+        |first_notnull:"https://feuds.ca"
     }
   
     // UPDATED: use /feud/<slug>/confirm?token=...

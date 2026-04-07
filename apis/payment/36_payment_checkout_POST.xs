@@ -137,7 +137,7 @@ query payment_checkout verb=POST {
     }
   
     var $app_base_url {
-      value = ($env.APP_BASE_URL|first_notnull:"https://feudgames.com")|trim
+      value = ($env.APP_BASE_URL|first_notnull:"https://feuds.ca")|trim
     }
   
     var $webhook_base_url {

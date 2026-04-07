@@ -17,7 +17,7 @@ const terms = [
   },
   {
     title: "Free Entry Route",
-    body: "Participants may submit one free entry per Feud by emailing support@feudgames.com with their full name, account email, and the Feud ID. Free entries must be received at least 24 hours before the scheduled end time and will be processed within 72 hours. Free entries are treated equally and have the same chance of winning as paid entries. No purchase is necessary to enter.",
+    body: "Participants may submit one free entry per Feud by emailing support@feuds.ca with their full name, account email, and the Feud ID. Free entries must be received at least 24 hours before the scheduled end time and will be processed within 72 hours. Free entries are treated equally and have the same chance of winning as paid entries. No purchase is necessary to enter.",
   },
   {
     title: "Entry Limits & Ticket Counter",
@@ -65,7 +65,7 @@ const terms = [
   },
   {
     title: "Operator / Contact",
-    body: "Operated by Feud (Ontario, Canada) (entity pending registration). Contact: support@feudgames.com",
+    body: "Operated by Feud (Ontario, Canada) (entity pending registration). Contact: support@feuds.ca",
   },
 ];
 

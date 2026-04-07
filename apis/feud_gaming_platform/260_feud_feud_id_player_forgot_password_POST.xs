@@ -78,7 +78,7 @@ query "feud/{feud_id}/player/forgot_password" verb=POST {
   
     var $base_url {
       value = $env.FRONTEND_BASE_URL
-        |first_notnull:"https://feudgames.com"
+        |first_notnull:"https://feuds.ca"
     }
   
     var $reset_link {
