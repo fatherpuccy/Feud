@@ -6,7 +6,7 @@ I've implemented comprehensive responsive design for your Feud platform's landin
 ## What Was Added
 
 ### 1. New Responsive CSS File (`src/responsive.css`)
-Created a comprehensive stylesheet with mobile-first responsive rules:
+Created a comprehensive stylesheet witth mobile-first responsive rules:
 
 #### Mobile Breakpoints (max-width: 640px)
 - **Hero Section**: Reduced height to 300px for better mobile viewing
