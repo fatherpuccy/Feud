@@ -13,6 +13,17 @@ query "feud/{feud_ref}/confirm_receipt" verb=POST {
       input = {ref: $input.feud_ref}
     } as $feud
   
+    // Idempotency: verify feud is in a confirmable state
+    precondition ($feud.status == "completed") {
+      error_type = "inputerror"
+      error = "Feud is not in a confirmable state"
+    }
+  
+    precondition ($feud.winner_feud_player_id == $auth.id) {
+      error_type = "accessdenied"
+      error = "Only the winner can confirm receipt"
+    }
+  
     function.run "feud/confirm_receipt" {
       input = {feud_id: $feud.id, winner_feud_player_id: $auth.id}
     } as $feud

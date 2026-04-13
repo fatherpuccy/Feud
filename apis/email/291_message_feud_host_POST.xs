@@ -5,9 +5,18 @@ query "message/feud_host" verb=POST {
   input {
     int feud_id filters=min:1
     text message filters=trim
+  
+    // Honeypot: hidden field — must be empty. Bots that fill it are silently rejected.
+    text website? filters=trim
   }
 
   stack {
+    // Honeypot check — bots that fill this hidden field are rejected
+    precondition (($input.website|first_notnull:""|strlen) == 0) {
+      error_type = "inputerror"
+      error = "Invalid submission."
+    }
+  
     // Validate inputs
     precondition (($input.message|trim|strlen) != 0) {
       error_type = "inputerror"
@@ -64,40 +73,51 @@ query "message/feud_host" verb=POST {
           name   : $env.ZEPTO_FROM_NAME
         }
         to      : [
-              {
-                email_address: {
-                  address: $host_user.email
-                  name   : ($host_user.username|trim|first_notempty:($host_user.first_name|trim)|first_notempty:($host_user.name|trim))
-                }
-              }
-            ]
+                  {
+                    email_address: {
+                      address: $host_user.email
+                      name   : ($host_user.username|trim|first_notempty:($host_user.first_name|trim)|first_notempty:($host_user.name|trim))
+                    }
+                  }
+                ]
         subject : $subject_line
         htmlbody: $htmlbody
         textbody: $textbody
       }
     }
   
-    // Send email via ZeptoMail API
-    api.request {
-      url = "https://api.zeptomail.ca/v1.1/email"
-      method = "POST"
-      params = $payload
-      headers = []
-        |push:"Authorization: " ~ $env.ZEPTO_API_KEY
-        |push:"Content-Type: application/json"
-        |push:"Accept: application/json"
-    } as $api_response
-  
-    // Check for success (2xx status code)
-    conditional {
-      if ($api_response.response.status >= 200 && $api_response.response.status < 300) {
-        // success - do nothing
+    // Send email via ZeptoMail API — circuit-broken against service outages
+    try_catch {
+      try {
+        api.request {
+          url = "https://api.zeptomail.ca/v1.1/email"
+          method = "POST"
+          params = $payload
+          headers = []
+            |push:"Authorization: " ~ $env.ZEPTO_API_KEY
+            |push:"Content-Type: application/json"
+            |push:"Accept: application/json"
+        } as $api_response
+      
+        // Check for success (2xx status code)
+        conditional {
+          if ($api_response.response.status >= 200 && $api_response.response.status < 300) {
+            // success
+          }
+        
+          else {
+            throw {
+              name = "ZeptoMailError"
+              value = "ZeptoMail HTTP " ~ ($api_response.response.status|to_text) ~ ": " ~ ($api_response.response.result|json_encode)
+            }
+          }
+        }
       }
     
-      else {
+      catch {
         throw {
-          name = "servererror"
-          value = "ZeptoMail send failed: " ~ ($api_response.response.result|json_encode)
+          name = "ZeptoMailUnavailable"
+          value = "Email service temporarily unavailable. Please try again later."
         }
       }
     }

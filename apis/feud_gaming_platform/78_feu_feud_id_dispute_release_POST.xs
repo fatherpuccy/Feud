@@ -1,10 +1,10 @@
-// Resolve a dispute with refunds
-query "feud/{feud_id}/dispute/refund" verb=POST {
+// Resolve a dispute by releasing payout
+query "feu/{feud_id}/dispute/release" verb=POST {
   api_group = "Feud Gaming Platform"
   auth = "user"
 
   input {
-    // Feud id to refund
+    // Feud id to release
     int feud_id? filters=min:1
   
     // Optional resolution notes
@@ -12,7 +12,7 @@ query "feud/{feud_id}/dispute/refund" verb=POST {
   }
 
   stack {
-    function.run "feud/resolve_dispute_refund" {
+    function.run "feud/resolve_dispute_release" {
       input = {
         feud_id         : $input.feud_id
         resolution_notes: $input.resolution_notes

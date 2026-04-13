@@ -16,10 +16,16 @@ function "feud/resolve_winner" {
       error = "Feud not found"
     }
   
-    // Allow resolution if feud is still marked active, or already auto-completed but no winner recorded
+    // Allow resolution if feud is still marked active, or already auto-completed but no winner recorded yet
     precondition (($feud.status == "active") || ($feud.status == "completed" && $feud.winner_feud_player_id == null)) {
       error_type = "inputerror"
       error = "Feud is not eligible for resolution"
+    }
+  
+    // Block re-resolution if a winner is already assigned (idempotency hard stop)
+    precondition ($feud.winner_feud_player_id == null) {
+      error_type = "inputerror"
+      error = "Winner has already been resolved for this feud"
     }
   
     var $now_ms {

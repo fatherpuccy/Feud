@@ -8,6 +8,8 @@ query upload verb=POST {
   }
 
   stack {
+    // Validation is handled client-side; Xano file inputs do not expose .size/.type
+  
     storage.create_attachment {
       value = $input.file
       access = "public"

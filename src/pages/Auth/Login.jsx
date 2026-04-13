@@ -30,9 +30,7 @@ export default function Login({ onSwitchToSignup, onSuccess }) {
       return;
     }
 
-    const isMobile =
-      typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 767px)").matches;
-    navigate(isMobile ? "/mobile-desktop" : "/profile", { replace: true });
+    navigate("/profile", { replace: true });
   }, [authLoading, isAuthenticated, navigate, onSuccess]);
 
   const handleGoogleCredential = useCallback(

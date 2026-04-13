@@ -67,7 +67,7 @@ function "email/send_confirm_receipt_3" {
   
     var $base_url {
       value = $env.FRONTEND_BASE_URL
-        |first_notnull:"https://feudgames.com"
+        |first_notnull:"https://feuds.ca"
     }
   
     // UPDATED: use /feud/<slug>/confirm?token=...
@@ -126,40 +126,51 @@ function "email/send_confirm_receipt_3" {
           name   : $env.ZEPTO_FROM_NAME
         }
         to      : [
-            {
-              email_address: {
-                address: ($order.winner_email|trim)
-                name   : ($order.confirmed_full_name|trim)|first_notempty:($order.winner_email|trim)
+              {
+                email_address: {
+                  address: ($order.winner_email|trim)
+                  name   : ($order.confirmed_full_name|trim)|first_notempty:($order.winner_email|trim)
+                }
               }
-            }
-          ]
+            ]
         subject : $subject
         htmlbody: $htmlbody
         textbody: $textbody
       }
     }
   
-    // Send via ZeptoMail
-    api.request {
-      url = "https://api.zeptomail.ca/v1.1/email"
-      method = "POST"
-      params = $payload
-      headers = []
-        |push:"Authorization: " ~ $env.ZEPTO_API_KEY
-        |push:"Content-Type: application/json"
-        |push:"Accept: application/json"
-    } as $api_response
-  
-    // Success check (use the working response path)
-    conditional {
-      if ($api_response.response.status >= 200 && $api_response.response.status <= 299) {
-        // success
+    // Send via ZeptoMail — circuit-broken against service outages
+    try_catch {
+      try {
+        api.request {
+          url = "https://api.zeptomail.ca/v1.1/email"
+          method = "POST"
+          params = $payload
+          headers = []
+            |push:"Authorization: " ~ $env.ZEPTO_API_KEY
+            |push:"Content-Type: application/json"
+            |push:"Accept: application/json"
+        } as $api_response
+      
+        // Success check
+        conditional {
+          if ($api_response.response.status >= 200 && $api_response.response.status <= 299) {
+            // success
+          }
+        
+          else {
+            throw {
+              name = "ZeptoMailError"
+              value = "ZeptoMail HTTP " ~ ($api_response.response.status|to_text) ~ ": " ~ ($api_response.response.result|json_encode)
+            }
+          }
+        }
       }
     
-      else {
+      catch {
         throw {
-          name = "inputerror"
-          value = "ZeptoMail send failed: " ~ ($api_response.response.result|json_encode)
+          name = "ZeptoMailUnavailable"
+          value = "Email service unavailable: " ~ ($error.message|first_notnull:"connection error")
         }
       }
     }

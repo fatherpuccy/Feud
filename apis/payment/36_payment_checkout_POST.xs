@@ -1,4 +1,4 @@
-// Initiates a Centrobill hosted payment page for a feud entry and returns the redirect URL.
+// Initiates a payment provider hosted payment page for a feud entry and returns the redirect URL.
 query payment_checkout verb=POST {
   api_group = "Payment"
   auth = "user"
@@ -112,10 +112,10 @@ query payment_checkout verb=POST {
       error = "Player registration not found for this feud. Please register first."
     }
   
-    // --- Centrobill payment page generation ---
+    // --- Payment provider checkout generation ---
   
     var $api_key {
-      value = ($env.CENTROBILL_API_KEY|first_notnull:"")|trim
+      value = ($env.PAYMENT_PROVIDER_API_KEY|first_notnull:"")|trim
     }
   
     precondition ($api_key != "") {
@@ -124,11 +124,11 @@ query payment_checkout verb=POST {
     }
   
     var $base_url {
-      value = ($env.CENTROBILL_API_BASE_URL|first_notnull:"https://stage.api.centrobill.com")|trim
+      value = ($env.PAYMENT_PROVIDER_API_BASE_URL|first_notnull:"https://stage.api.centrobill.com")|trim
     }
   
     var $site_id {
-      value = ($env.CENTROBILL_SITE_ID|first_notnull:"")|trim
+      value = ($env.PAYMENT_PROVIDER_SITE_ID|first_notnull:"")|trim
     }
   
     precondition ($site_id != "") {
@@ -137,27 +137,27 @@ query payment_checkout verb=POST {
     }
   
     var $app_base_url {
-      value = ($env.APP_BASE_URL|first_notnull:"https://feudgames.com")|trim
+      value = ($env.APP_BASE_URL|first_notnull:"https://feuds.ca")|trim
     }
   
-    var $ipn_base_url {
+    var $webhook_base_url {
       value = ($env.XANO_API_BASE_URL|first_notnull:"")|trim
     }
   
-    precondition ($ipn_base_url != "") {
+    precondition ($webhook_base_url != "") {
       error_type = "inputerror"
-      error = "IPN callback URL is not configured."
+      error = "Webhook URL is not configured."
     }
   
-    var $ipn_url {
-      value = $ipn_base_url ~ "/api:EJJ0vu-B/centrobill_ipn"
+    var $webhook_url {
+      value = $webhook_base_url ~ "/api:EJJ0vu-B/provider_webhook"
     }
   
     var $redirect_url {
       value = $app_base_url ~ "/feud/" ~ $feud.slug ~ "?payment_status=success&feud_id=" ~ ($feud.id|to_text) ~ "&player_id=" ~ ($player_record.id|to_text)
     }
   
-    // Amount in major units (decimal) as Centrobill expects
+    // Amount in major units (decimal) as the payment provider expects
     var $amount_decimal {
       value = $entry_fee_amount
     }
@@ -198,7 +198,7 @@ query payment_checkout verb=POST {
           repeat  : false
         }]
         url   : {
-          ipnUrl     : $ipn_url
+          ipnUrl     : $webhook_url
           redirectUrl: $redirect_url
         }
       }

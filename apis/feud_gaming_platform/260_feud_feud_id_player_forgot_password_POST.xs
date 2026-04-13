@@ -78,7 +78,7 @@ query "feud/{feud_id}/player/forgot_password" verb=POST {
   
     var $base_url {
       value = $env.FRONTEND_BASE_URL
-        |first_notnull:"https://feudgames.com"
+        |first_notnull:"https://feuds.ca"
     }
   
     var $reset_link {
@@ -129,14 +129,38 @@ query "feud/{feud_id}/player/forgot_password" verb=POST {
       }
     }
   
-    api.request {
-      url = "https://api.zeptomail.com/v1.1/email"
-      method = "POST"
-      params = $payload
-      headers = []
-        |push:"Authorization: Zoho-enczapikey " ~ $env.ZEPTO_API_KEY
-        |push:"Content-Type: application/json"
-    } as $email_resp
+    try_catch {
+      try {
+        api.request {
+          url = "https://api.zeptomail.com/v1.1/email"
+          method = "POST"
+          params = $payload
+          headers = []
+            |push:"Authorization: Zoho-enczapikey " ~ $env.ZEPTO_API_KEY
+            |push:"Content-Type: application/json"
+        } as $email_resp
+      
+        conditional {
+          if ($email_resp.response.status >= 200 && $email_resp.response.status < 300) {
+            // success
+          }
+        
+          else {
+            throw {
+              name = "ZeptoMailError"
+              value = "ZeptoMail HTTP " ~ ($email_resp.response.status|to_text) ~ ": " ~ ($email_resp.response.result|json_encode)
+            }
+          }
+        }
+      }
+    
+      catch {
+        throw {
+          name = "ZeptoMailUnavailable"
+          value = "Email service temporarily unavailable. Please try again later."
+        }
+      }
+    }
   
     var $out {
       value = {ok: true}

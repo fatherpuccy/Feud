@@ -1,4 +1,4 @@
-// Release held funds to the seller via Centrobill payout (90/10 split)
+// Release held funds to the seller via payment provider payout (90/10 split)
 function "payment/release_feud_payout" {
   input {
     int feud_id
@@ -25,17 +25,17 @@ function "payment/release_feud_payout" {
       error = "Seller not found"
     }
   
-    precondition ($seller.centrobill_consumer_id != null && $seller.centrobill_consumer_id != "") {
+    precondition ($seller.provider_consumer_id != null && $seller.provider_consumer_id != "") {
       error_type = "inputerror"
-      error = "Seller does not have a Centrobill consumer ID"
+      error = "Seller does not have a provider consumer ID"
     }
   
-    precondition ($seller.centrobill_payment_account_id != null && $seller.centrobill_payment_account_id != "") {
+    precondition ($seller.provider_payout_destination_id != null && $seller.provider_payout_destination_id != "") {
       error_type = "inputerror"
-      error = "Seller does not have a Centrobill payment account"
+      error = "Seller does not have a provider payout destination"
     }
   
-    precondition ($seller.centrobill_payout_status == "ready") {
+    precondition ($seller.provider_payout_status == "ready") {
       error_type = "inputerror"
       error = "Seller payout setup is not ready"
     }
@@ -135,28 +135,28 @@ function "payment/release_feud_payout" {
       }
     }
   
-    // Build Centrobill payout request
+    // Build provider payout request
     var $api_key {
-      value = ($env.CENTROBILL_API_KEY|first_notnull:"")|trim
+      value = ($env.PAYMENT_PROVIDER_API_KEY|first_notnull:"")|trim
     }
   
     precondition ($api_key != "") {
       error_type = "inputerror"
-      error = "CENTROBILL_API_KEY is not configured"
+      error = "PAYMENT_PROVIDER_API_KEY is not configured"
     }
   
     var $base_url {
-      value = ($env.CENTROBILL_API_BASE_URL|first_notnull:"https://stage.api.centrobill.com")|trim
+      value = ($env.PAYMENT_PROVIDER_API_BASE_URL|first_notnull:"https://stage.api.centrobill.com")|trim
     }
   
     var $site_id {
-      value = ($env.CENTROBILL_SITE_ID|first_notnull:"")|trim
+      value = ($env.PAYMENT_PROVIDER_SITE_ID|first_notnull:"")|trim
     }
   
     var $cb_payload {
       value = {
-        consumerId      : $seller.centrobill_consumer_id
-        paymentAccountId: $seller.centrobill_payment_account_id
+        consumerId      : $seller.provider_consumer_id
+        paymentAccountId: $seller.provider_payout_destination_id
         amount          : $seller_amount
         currency        : $currency_info.currency|to_upper
         metadata        : {
@@ -290,7 +290,7 @@ function "payment/release_feud_payout" {
           
             throw {
               name = "PayoutDeclined"
-              value = "Payout was declined by the payment provider (code: " ~ $payment_code ~ ")"
+              value = ("Payout was declined by the payment provider (code: " ~ $payment_code ~ ")")
             }
           }
         }

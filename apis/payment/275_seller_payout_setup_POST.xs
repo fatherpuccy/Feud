@@ -195,7 +195,7 @@ query seller_payout_setup verb=POST {
   
     conditional {
       if ($method == "payment_account_id" && $has_errors != true) {
-        function.run "payment/centrobill_upsert_consumer" {
+        function.run "payment/provider_upsert_consumer" {
           input = {user_id: $auth.id, consumer_id_override: $consumer_id}
         } as $consumer_sync
       
@@ -210,7 +210,7 @@ query seller_payout_setup verb=POST {
             var.update $errors {
               value = $errors
                 |set:"consumer_id":(($consumer_sync.message|first_notnull:"")|to_text)
-                |first_notempty:"Unable to create or reuse Centrobill consumer."
+                |first_notempty:"Unable to create or reuse payment provider consumer."
             }
           
             var.update $has_errors {
@@ -223,7 +223,7 @@ query seller_payout_setup verb=POST {
   
     conditional {
       if ($method == "payment_account_id" && $has_errors != true) {
-        function.run "payment/centrobill_validate_payment_account" {
+        function.run "payment/provider_validate_payout_destination" {
           input = {
             user_id           : $auth.id
             consumer_id       : $effective_consumer_id
@@ -242,7 +242,7 @@ query seller_payout_setup verb=POST {
             var.update $errors {
               value = $errors
                 |set:"payment_account_id":(($payment_account_sync.message|first_notnull:"")|to_text)
-                |first_notempty:"Unable to verify Centrobill payment account."
+                |first_notempty:"Unable to verify payment provider payout destination."
             }
           
             var.update $has_errors {
@@ -267,12 +267,12 @@ query seller_payout_setup verb=POST {
               field_name = "id"
               field_value = $auth.id
               data = {
-                centrobill_payout_method     : "payment_account_id"
-                centrobill_consumer_id       : $effective_consumer_id
-                centrobill_payment_account_id: $effective_payment_account_id
-                centrobill_payout_status     : "ready"
-                centrobill_payout_ready_at   : "now"
-                centrobill_last_error        : ""
+                provider_payout_method        : "payment_account_id"
+                provider_consumer_id          : $effective_consumer_id
+                provider_payout_destination_id: $effective_payment_account_id
+                provider_payout_status        : "ready"
+                provider_payout_ready_at      : "now"
+                provider_last_error           : ""
               }
             } as $user
           }
@@ -282,12 +282,12 @@ query seller_payout_setup verb=POST {
               field_name = "id"
               field_value = $auth.id
               data = {
-                centrobill_payout_method     : "sepa"
-                centrobill_consumer_id       : ""
-                centrobill_payment_account_id: ""
-                centrobill_payout_status     : "pending"
-                centrobill_payout_ready_at   : null
-                centrobill_last_error        : ""
+                provider_payout_method        : "sepa"
+                provider_consumer_id          : ""
+                provider_payout_destination_id: ""
+                provider_payout_status        : "pending"
+                provider_payout_ready_at      : null
+                provider_last_error           : ""
               }
             } as $user
           }
@@ -300,15 +300,15 @@ query seller_payout_setup verb=POST {
     }
   
     var $final_consumer_id {
-      value = ($user.centrobill_consumer_id|first_notnull:"")|trim
+      value = ($user.provider_consumer_id|first_notnull:"")|trim
     }
   
     var $final_payment_account_id {
-      value = ($user.centrobill_payment_account_id|first_notnull:"")|trim
+      value = ($user.provider_payout_destination_id|first_notnull:"")|trim
     }
   
     var $resolved_status {
-      value = (($user.centrobill_payout_status|first_notnull:"not_set")|to_text)|trim
+      value = (($user.provider_payout_status|first_notnull:"not_set")|to_text)|trim
     }
   
     conditional {
@@ -358,11 +358,11 @@ query seller_payout_setup verb=POST {
     errors            : $errors
     status            : $resolved_status
     ready             : $is_ready
-    payout_method     : $user.centrobill_payout_method
+    payout_method     : $user.provider_payout_method
     consumer_id       : $final_consumer_id
     payment_account_id: $final_payment_account_id
-    ready_at          : $user.centrobill_payout_ready_at
-    last_error        : $user.centrobill_last_error
+    ready_at          : $user.provider_payout_ready_at
+    last_error        : $user.provider_last_error
     missing_fields    : $missing_fields
   }
 }

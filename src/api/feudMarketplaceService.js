@@ -94,6 +94,15 @@ export async function feudGetWinnerList() {
   return res.data;
 }
 
+export async function feudGetPlayer(feudId, playerId) {
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: `/feud/${encodeURIComponent(feudId)}/player/${encodeURIComponent(playerId)}`,
+    method: "GET",
+  });
+  return res.data;
+}
+
 export async function feudSendMessage(feudRef, data) {
   throw new Error("feudSendMessage is not available: backend route /feud/{feud_ref}/message does not exist.");
 }

@@ -43,20 +43,24 @@ function "feud/open_dispute" {
       error = "Dispute already exists"
     }
   
-    db.add feud_dispute {
-      data = {
-        feud_id              : $input.feud_id
-        winner_feud_player_id: $input.winner_feud_player_id
-        reason               : $input.reason
-        status               : "open"
+    db.transaction {
+      stack {
+        db.add feud_dispute {
+          data = {
+            feud_id              : $input.feud_id
+            winner_feud_player_id: $input.winner_feud_player_id
+            reason               : $input.reason
+            status               : "open"
+          }
+        } as $dispute
+      
+        db.edit feud {
+          field_name = "id"
+          field_value = $feud.id
+          data = {status: "disputed"}
+        } as $feud
       }
-    } as $dispute
-  
-    db.edit feud {
-      field_name = "id"
-      field_value = $feud.id
-      data = {status: "disputed"}
-    } as $feud
+    }
   }
 
   response = $dispute

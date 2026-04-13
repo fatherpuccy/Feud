@@ -1,6 +1,7 @@
 // Delete referral record.
 query "referral/{referral_id}" verb=DELETE {
   api_group = "Feud Gaming Platform"
+  auth = "feud_admin"
 
   input {
     int referral_id? filters=min:1

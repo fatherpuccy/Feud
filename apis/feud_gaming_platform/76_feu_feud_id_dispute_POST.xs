@@ -1,5 +1,5 @@
 // Open a dispute for a feud
-query "feud/{feud_id}/dispute" verb=POST {
+query "feu/{feud_id}/dispute" verb=POST {
   api_group = "Feud Gaming Platform"
   auth = "user"
 

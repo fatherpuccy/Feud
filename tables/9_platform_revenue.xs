@@ -1,4 +1,4 @@
-// stores the 25 % revenue cut from each game after prizes are distributed
+// stores the 10 % revenue cut from each game after prizes are distributed
 table platform_revenue {
   auth = false
 
@@ -23,6 +23,10 @@ table platform_revenue {
   index = [
     {type: "primary", field: [{name: "id"}]}
     {type: "btree", field: [{name: "created_at", op: "desc"}]}
+    {
+      type : "btree|unique"
+      field: [{name: "feud_id", op: "asc"}, {name: "source", op: "asc"}]
+    }
   ]
 
   tags = ["payment"]

@@ -8,9 +8,23 @@ query "feud/{feud_id}/player/{player_id}/attempt" verb=POST {
   
     // Completion time in milliseconds
     int time_ms filters=min:1
+  
+    // Session token issued at login/registration — required to prevent arbitrary score injection
+    text player_token filters=trim|min:1
   }
 
   stack {
+    // Validate player identity via session token before accepting any score
+    db.get feud_player {
+      field_name = "id"
+      field_value = $input.player_id
+    } as $player
+  
+    precondition ($player != null && $player.feud_id == $input.feud_id && ($player.session_token|first_notnull:"") != "" && $player.session_token == $input.player_token) {
+      error_type = "unauthorized"
+      error = "Invalid or missing player session token"
+    }
+  
     function.run "feud/submit_attempt" {
       input = {
         feud_id       : $input.feud_id

@@ -13,11 +13,16 @@ query "feud/{feud_ref}" verb=GET {
   
     db.query feud {
       join = {
-        game_library: {
+        game_library      : {
           table: "game_library"
           where: $db.feud.game_id == $db.game_library.id
         }
-        user        : {table: "user", where: $db.feud.user_id == $db.user.id}
+        user              : {table: "user", where: $db.feud.user_id == $db.user.id}
+        winner_feud_player: {
+          table: "feud_player"
+          type : "left"
+          where: $db.feud.winner_feud_player_id == $db.winner_feud_player.id
+        }
       }
     
       where = $db.feud.id == $feud_base.id
@@ -61,9 +66,32 @@ query "feud/{feud_ref}" verb=GET {
         // Keep join-based fallback payload.
       }
     }
+  
+    // Build winner summary when a winner is recorded
+    var $winner_summary {
+      value = null
+    }
+  
+    conditional {
+      if ($feud.winner_feud_player_id != null) {
+        db.get feud_player {
+          field_name = "id"
+          field_value = $feud.winner_feud_player_id
+        } as $winner_player_record
+      
+        var.update $winner_summary {
+          value = {
+            username    : $winner_player_record.username
+            full_name   : $winner_player_record.full_name
+            best_time_ms: $feud.winner_time_ms
+          }
+        }
+      }
+    }
   }
 
   response = $feud
     |set:"players_count":$registered_player_count
     |set:"seller_public":$seller_public
+    |set:"winner_summary":$winner_summary
 }

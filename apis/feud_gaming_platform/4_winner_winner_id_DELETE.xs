@@ -1,6 +1,7 @@
 // Delete winner record.
 query "winner/{winner_id}" verb=DELETE {
   api_group = "Feud Gaming Platform"
+  auth = "feud_admin"
 
   input {
     int winner_id? filters=min:1

@@ -91,6 +91,17 @@ query "feud/{feud_id}/player/login" verb=POST {
           }
         
           else {
+            // Generate a fresh session token on every successful login
+            var $session_token {
+              value = (($player.id|to_text) ~ "-" ~ ("now"|to_ms|to_text))|sha256
+            }
+          
+            db.edit feud_player {
+              field_name = "id"
+              field_value = $player.id
+              data = {session_token: $session_token}
+            } as $__
+          
             var $resp {
               value = {
                 success: true
@@ -108,6 +119,7 @@ query "feud/{feud_id}/player/login" verb=POST {
                   score_time_ms     : $player.score_time_ms
                   status            : $player.status
                   created_at        : $player.created_at
+                  session_token     : $session_token
                 }
               }
             }

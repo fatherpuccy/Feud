@@ -14,33 +14,63 @@ function "feud/build_marketplace_item" {
       error = "feud is required"
     }
   
-    db.get user {
-      field_name = "id"
-      field_value = $f.user_id
-      output = [
-        "id"
-        "username"
-        "profile_picture"
-        "moderation_status"
-        "country_of_residence"
-      ]
-    } as $seller
+    var $seller {
+      value = null
+    }
   
-    db.get game_library {
-      field_name = "id"
-      field_value = $f.game_id
-    } as $game
+    conditional {
+      if ($f.user_id != null && $f.user_id != "" && $f.user_id != 0) {
+        try_catch {
+          try {
+            db.get user {
+              field_name = "id"
+              field_value = $f.user_id
+              output = [
+                "id"
+                "username"
+                "profile_picture"
+                "moderation_status"
+                "country_of_residence"
+              ]
+            } as $seller
+          }
+        
+          catch {
+            // User may have been deleted
+          }
+        }
+      }
+    }
   
-    db.query feud_player {
-      where = $db.feud_player.feud_id == $f.id
-      return = {type: "count"}
-    } as $players_count
+    var $game {
+      value = null
+    }
   
-    db.query feud_player {
-      where = $db.feud_player.feud_id == $f.id && $db.feud_player.score_time_ms != null
-      sort = {feud_player.score_time_ms: "asc"}
-      return = {type: "single"}
-    } as $best_entry
+    conditional {
+      if ($f.game_id != null && $f.game_id != "" && $f.game_id != 0) {
+        try_catch {
+          try {
+            db.get game_library {
+              field_name = "id"
+              field_value = $f.game_id
+            } as $game
+          }
+        
+          catch {
+            // Game may have been deleted
+          }
+        }
+      }
+    }
+  
+    // Use denormalized counters already stored on the feud row — avoids 2 per-feud queries
+    var $players_count {
+      value = $f.players_count|first_notnull:0
+    }
+  
+    var $best_completion_time {
+      value = $f.winner_time_ms
+    }
   
     var $primary_image {
       value = null
@@ -160,21 +190,63 @@ function "feud/build_marketplace_item" {
       }
     }
   
+    // Build safe seller fields
+    var $s_name {
+      value = ""
+    }
+  
+    var $s_pic {
+      value = null
+    }
+  
+    var $s_verified {
+      value = true
+    }
+  
+    conditional {
+      if ($seller != null) {
+        var.update $s_name {
+          value = $seller.username|first_notnull:""
+        }
+      
+        var.update $s_pic {
+          value = $seller.profile_picture
+        }
+      
+        var.update $s_verified {
+          value = ($seller.moderation_status == null || $seller.moderation_status == "active")
+        }
+      }
+    }
+  
+    // Build safe game fields
+    var $g_title {
+      value = ""
+    }
+  
+    conditional {
+      if ($game != null) {
+        var.update $g_title {
+          value = $game.title|first_notnull:""
+        }
+      }
+    }
+  
     var $marketplace_item_response {
       value = {
         id                    : $f.id
         title                 : $f.title
         slug                  : $f.slug
         primary_image         : $primary_image
-        game_type             : $game.title
+        game_type             : $g_title
         buy_attempt_price     : $f.entry_fee_amount
         buy_attempt_currency  : $f.entry_fee_currency
         end_time              : $f.end_time
-        best_completion_time  : $best_entry.score_time_ms
+        best_completion_time  : $best_completion_time
         players_count         : $players_count
-        seller_name           : $seller.username
-        seller_profile_picture: $seller.profile_picture
-        seller_verified       : ($seller.moderation_status == null || $seller.moderation_status == "active")
+        seller_name           : $s_name
+        seller_profile_picture: $s_pic
+        seller_verified       : $s_verified
         ships_from_country    : $ships_from_country
         status                : $status
         condition             : $condition

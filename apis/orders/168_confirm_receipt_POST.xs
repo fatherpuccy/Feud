@@ -9,6 +9,14 @@ query "confirm-receipt" verb=POST {
 
   stack {
     // 1) Find order by token
+    function.run "utils/rate_limit_check" {
+      input = {
+        key           : "rl:confirm_tok:" + ($input.token|first_notnull:"")
+        max_requests  : 1
+        window_seconds: 60
+      }
+    } as $rl
+  
     db.query feud_order {
       where = $db.feud_order.confirm_token == $input.token
       return = {type: "single"}
@@ -55,37 +63,42 @@ query "confirm-receipt" verb=POST {
     }
   
     // 5) Confirm feud completion (validates winner by feud_player id)
-    function.run "feud/confirm_receipt" {
-      input = {
-        feud_id              : $order.feud_id
-        winner_feud_player_id: $order.winner_feud_player_id
+    // Wrapped in a transaction: the function's idempotency check + payout + order update are atomic
+    db.transaction {
+      stack {
+        function.run "feud/confirm_receipt" {
+          input = {
+            feud_id              : $order.feud_id
+            winner_feud_player_id: $order.winner_feud_player_id
+          }
+        } as $feud_confirmation
+      
+        // 6) Extract payout provider details for order tracking
+        var $payout_order_id {
+          value = $feud_confirmation.payout.provider_order_id|first_notnull:""
+        }
+      
+        var $payout_transaction_id {
+          value = $feud_confirmation.payout.provider_transaction_id|first_notnull:""
+        }
+      
+        // 7) Update order (confirmation + payout tracking)
+        db.edit feud_order {
+          field_name = "id"
+          field_value = $order.id
+          data = {
+            confirmed_at           : $now_ms|to_timestamp
+            confirmed_full_name    : $input.full_name
+            confirmation_ip        : $ip_clean
+            status                 : "released"
+            payout_status          : "released"
+            provider_order_id      : $payout_order_id
+            provider_transaction_id: $payout_transaction_id
+            updated_at             : $now_ms|to_timestamp
+          }
+        } as $updated
       }
-    } as $feud_confirmation
-  
-    // 6) Extract payout provider details for order tracking
-    var $payout_order_id {
-      value = $feud_confirmation.payout.provider_order_id|first_notnull:""
     }
-  
-    var $payout_transaction_id {
-      value = $feud_confirmation.payout.provider_transaction_id|first_notnull:""
-    }
-  
-    // 7) Update order (confirmation + payout tracking)
-    db.edit feud_order {
-      field_name = "id"
-      field_value = $order.id
-      data = {
-        confirmed_at           : $now_ms|to_timestamp
-        confirmed_full_name    : $input.full_name
-        confirmation_ip        : $ip_clean
-        status                 : "released"
-        payout_status          : "released"
-        provider_order_id      : $payout_order_id
-        provider_transaction_id: $payout_transaction_id
-        updated_at             : $now_ms|to_timestamp
-      }
-    } as $updated
   
     // 8) Response (camelCase keys only)
     var $out {
@@ -103,6 +116,16 @@ query "confirm-receipt" verb=POST {
         error  : null
       }
     }
+  
+    function.run "utils/log_audit_event" {
+      input = {
+        endpoint    : "confirm-receipt"
+        feud_id     : $order.feud_id
+        action      : "receipt_confirmed"
+        before_state: {order_status: $order.status}
+        after_state : {order_status: "released", payout_status: "released"}
+      }
+    } as $__
   }
 
   response = $out

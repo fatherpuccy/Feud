@@ -26,7 +26,18 @@ function "feud/confirm_receipt" {
       error = "Only the winner can confirm receipt"
     }
   
-    // Release payout to seller (90/10 split via Centrobill)
+    // Idempotency: if the order for this feud is already confirmed, return success without re-firing payout
+    db.query feud_order {
+      where = $db.feud_order.feud_id == $input.feud_id && $db.feud_order.confirmed_at != null
+      return = {type: "single"}
+    } as $already_confirmed_order
+  
+    precondition ($already_confirmed_order == null) {
+      error_type = "inputerror"
+      error = "Receipt has already been confirmed for this feud"
+    }
+  
+    // Release payout to seller (90/10 split via payment provider)
     var $payout {
       value = null
     }

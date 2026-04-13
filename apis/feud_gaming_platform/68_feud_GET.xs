@@ -37,144 +37,130 @@ query feud verb=GET {
       }
     } as $feuds
   
-    // Base response holder
-    var $rows {
-      value = $feuds
+    var $source_items {
+      value = $feuds.items ?? $feuds ?? []
     }
   
-    // PAGED CASE: $rows is an object with .items (array)
-    conditional {
-      if ($rows.items != null) {
-        var $items {
-          value = []
+    var $items {
+      value = []
+    }
+  
+    foreach ($source_items) {
+      each as $f {
+        // Look up the seller user for this feud
+        var $seller_name {
+          value = ""
         }
       
-        foreach ($rows.items ?? []) {
-          each as $f {
-            db.query feud_order {
-              where = $db.feud_order.feud_id == $f.id
-              return = {type: "single"}
-            } as $order
-          
-            // Use live registered-player count for analytics and list cards.
-            db.query feud_player {
-              where = $db.feud_player.feud_id == $f.id
-              return = {type: "count"}
-            } as $registered_player_count
-          
-            // Lookup seller for profile display
+        var $seller_pic {
+          value = null
+        }
+      
+        try_catch {
+          try {
             db.get user {
               field_name = "id"
               field_value = $f.user_id
               output = ["id", "username", "profile_picture"]
             } as $seller_user
           
-            // Start with null order fields
-            var $f_with_order {
-              value = $f
-                |set:"order_id":null
-                |set:"order_status":null
-                |set:"tracking_number":null
-                |set:"carrier":null
-                |set:"players_count":$registered_player_count
-                |set:"seller_name":$seller_user.username
-                |set:"seller_profile_picture":$seller_user.profile_picture
-            }
-          
-            // Overwrite if order exists
             conditional {
-              if ($order != null) {
-                var.update $f_with_order {
-                  value = $f_with_order
-                    |set:"order_id":$order.id
-                    |set:"order_status":$order.status
-                    |set:"tracking_number":$order.tracking_number
-                    |set:"carrier":$order.carrier
+              if ($seller_user != null) {
+                var.update $seller_name {
+                  value = $seller_user.username|first_notnull:""
+                }
+              
+                var.update $seller_pic {
+                  value = $seller_user.profile_picture
                 }
               }
             }
-          
-            array.push $items {
-              value = $f_with_order
-            }
+          }
+        
+          catch {
+            // Seller user may have been deleted — continue with defaults
           }
         }
       
-        // Keep original paging object, only replace items
-        var.update $rows {
-          value = $rows|set:"items":$items
+        // Look up the order for this feud
+        var $order_id {
+          value = null
+        }
+      
+        var $order_status {
+          value = null
+        }
+      
+        var $tracking_number {
+          value = null
+        }
+      
+        var $carrier {
+          value = null
+        }
+      
+        try_catch {
+          try {
+            db.query feud_order {
+              where = $db.feud_order.feud_id == $f.id
+              return = {type: "single"}
+            } as $order
+          
+            conditional {
+              if ($order != null) {
+                var.update $order_id {
+                  value = $order.id
+                }
+              
+                var.update $order_status {
+                  value = $order.status
+                }
+              
+                var.update $tracking_number {
+                  value = $order.tracking_number
+                }
+              
+                var.update $carrier {
+                  value = $order.carrier
+                }
+              }
+            }
+          }
+        
+          catch {
+            // No order found — continue with null defaults
+          }
+        }
+      
+        var $f_with_order {
+          value = $f
+            |set:"order_id":$order_id
+            |set:"order_status":$order_status
+            |set:"tracking_number":$tracking_number
+            |set:"carrier":$carrier
+            |set:"players_count":$f.players_count ?? 0
+            |set:"seller_name":$seller_name
+            |set:"seller_profile_picture":$seller_pic
+        }
+      
+        array.push $items {
+          value = $f_with_order
         }
       }
     }
   
-    // NON-PAGED SAFETY CASE: if $feuds is already a list
+    var $result {
+      value = $items
+    }
+  
     conditional {
-      if ($rows.items == null && $feuds != null) {
-        var $items_no_page {
-          value = []
-        }
-      
-        // $feuds may be a paged result object {items:[...]} or a raw array.
-        // Use .items if present, otherwise fall back to $feuds itself (raw array), then [].
-        var $feuds_items {
-          value = $feuds.items ?? $feuds ?? []
-        }
-      
-        foreach ($feuds_items) {
-          each as $f {
-            db.query feud_order {
-              where = $db.feud_order.feud_id == $f.id
-              return = {type: "single"}
-            } as $order
-          
-            // Use live registered-player count for analytics and list cards.
-            db.query feud_player {
-              where = $db.feud_player.feud_id == $f.id
-              return = {type: "count"}
-            } as $registered_player_count
-          
-            // Lookup seller for profile display
-            db.get user {
-              field_name = "id"
-              field_value = $f.user_id
-              output = ["id", "username", "profile_picture"]
-            } as $seller_user
-          
-            var $f_with_order {
-              value = $f
-                |set:"order_id":null
-                |set:"order_status":null
-                |set:"tracking_number":null
-                |set:"carrier":null
-                |set:"players_count":$registered_player_count
-                |set:"seller_name":$seller_user.username
-                |set:"seller_profile_picture":$seller_user.profile_picture
-            }
-          
-            conditional {
-              if ($order != null) {
-                var.update $f_with_order {
-                  value = $f_with_order
-                    |set:"order_id":$order.id
-                    |set:"order_status":$order.status
-                    |set:"tracking_number":$order.tracking_number
-                    |set:"carrier":$order.carrier
-                }
-              }
-            }
-          
-            array.push $items_no_page {
-              value = $f_with_order
-            }
-          }
-        }
-      
-        var.update $rows {
-          value = $items_no_page
+      if ($feuds.items != null) {
+        var.update $result {
+          value = $feuds|set:"items":$items
         }
       }
     }
   }
 
-  response = $rows
+  response = $result
 }

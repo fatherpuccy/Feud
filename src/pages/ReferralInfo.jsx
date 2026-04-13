@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ChevronDown, ChevronRight, Globe2, MapPin, User } from "lucide-react";
 import { SearchBar } from "../components/SearchBar";

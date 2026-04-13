@@ -10,6 +10,12 @@ query "email/debug_seller_winner_selected" verb=POST {
   }
 
   stack {
+    // Block this debug endpoint in production
+    precondition ($env.ENVIRONMENT != "production") {
+      error_type = "accessdenied"
+      error = "This endpoint is not available in production."
+    }
+  
     // 1) Load feud
     db.get feud {
       field_name = "id"

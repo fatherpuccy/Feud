@@ -38,24 +38,34 @@ function "feud/resolve_dispute_release" {
       error = "Dispute not found"
     }
   
-    function.run "payment/release_feud_payout" {
-      input = {feud_id: $feud.id}
-    } as $payout
+    // Idempotency: block if dispute is already resolved
+    precondition ($dispute.status == "open" || $dispute.status == "under_review") {
+      error_type = "inputerror"
+      error = "Dispute has already been resolved"
+    }
   
-    db.edit feud_dispute {
-      field_name = "id"
-      field_value = $dispute.id
-      data = {
-        status          : "resolved_release"
-        resolution_notes: $input.resolution_notes
+    db.transaction {
+      stack {
+        function.run "payment/release_feud_payout" {
+          input = {feud_id: $feud.id}
+        } as $payout
+      
+        db.edit feud_dispute {
+          field_name = "id"
+          field_value = $dispute.id
+          data = {
+            status          : "resolved_release"
+            resolution_notes: $input.resolution_notes
+          }
+        } as $dispute
+      
+        db.edit feud {
+          field_name = "id"
+          field_value = $feud.id
+          data = {status: "completed"}
+        } as $feud
       }
-    } as $dispute
-  
-    db.edit feud {
-      field_name = "id"
-      field_value = $feud.id
-      data = {status: "completed"}
-    } as $feud
+    }
   }
 
   response = {feud: $feud, dispute: $dispute, payout: $payout}

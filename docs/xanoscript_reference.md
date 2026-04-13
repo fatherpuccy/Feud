@@ -691,3 +691,174 @@ task reengage_users {
   tags = ["user actions", "retention"]
 }
 ```
+
+## 5) Timestamp Filters Documentation
+
+Source: https://docs.xano.com/the-function-stack/filters/timestamp
+
+### Key Concept
+
+Xano stores timestamps as **Unix epoch in milliseconds** (not seconds). For example, `1604959474000` represents `11/09/2020 @ 10:04pm (UTC)`.
+
+The expression `"now"|to_timestamp` returns the current time as epoch milliseconds. Relative time strings like `"now"`, `"yesterday"`, `"+7 days"` follow [PHP relative time formats](https://www.php.net/manual/en/datetime.formats.php#datetime.formats.relative).
+
+### Available Timestamp Filters
+
+#### `to_timestamp`
+
+Converts text expressions (e.g., `"now"`, `"yesterday"`, `"+7 days"`) into a Unix timestamp in milliseconds.
+
+```xs
+var $now {
+  value = "now"|to_timestamp
+}
+```
+
+#### `add_secs_to_timestamp`
+
+Add seconds to a timestamp. Negative values are OK for subtraction.
+
+- **Primary value**: The original timestamp (epoch in milliseconds)
+- **seconds**: The number of seconds to add (can be negative)
+
+| Input | Seconds | Output |
+|---|---|---|
+| 1698710400000 | 30 | 1698710430000 |
+| 1698710400000 | -60 | 1698710340000 |
+| 1698710400000 | 3600 | 1698714000000 |
+
+```xs
+// Subtract 60 seconds from current time
+var $cutoff {
+  value = "now"|to_timestamp|add_secs_to_timestamp:-60
+}
+
+// Using a variable for dynamic subtraction
+var $neg_window {
+  value = 0 - $input.window_seconds
+}
+
+var $cutoff {
+  value = "now"|to_timestamp|add_secs_to_timestamp:$neg_window
+}
+```
+
+#### `add_ms_to_timestamp`
+
+Add milliseconds to a timestamp. Negative values are OK.
+
+- **Primary value**: The original timestamp (epoch in milliseconds)
+- **milliseconds**: The number of milliseconds to add (can be negative)
+
+| Input | Milliseconds | Output |
+|---|---|---|
+| 1698710400000 | 500 | 1698710400500 |
+| 1698710400000 | -250 | 1698710399750 |
+| 1698710400000 | 1500 | 1698710401500 |
+
+```xs
+var $adjusted {
+  value = $my_timestamp|add_ms_to_timestamp:500
+}
+```
+
+#### `transform_timestamp`
+
+Applies a relative transformation to a timestamp using human-readable expressions like `"-7 days"`, `"last Monday"`, `"first day of this month"`.
+
+- **Primary value**: The reference timestamp (epoch in milliseconds)
+- **format**: A string describing the relative transformation
+- **timezone**: The timezone for the result
+
+| Input | Format | Output |
+|---|---|---|
+| 1698710400000 | "-7 days" | 1698105600000 |
+
+```xs
+var $one_week_ago {
+  value = "now"|to_timestamp|transform_timestamp:"-7 days"
+}
+```
+
+#### `format_timestamp`
+
+Converts a timestamp into a human-readable formatted date string. Uses [PHP DateTime::format syntax](https://www.php.net/manual/en/datetime.format.php).
+
+- **Primary value**: The timestamp (epoch in milliseconds)
+- **format**: PHP DateTime format string (e.g., `"Y-m-d H:i:s"`)
+- **timezone**: Target timezone (e.g., `"America/New_York"`)
+
+| Input | Format | Output |
+|---|---|---|
+| 1698710400000 | "Y-m-d" | "2023-10-31" |
+| 1698710400000 | "M j, Y h:i A" | "Oct 31, 2023 12:00 AM" |
+| 1698710400000 | "l, F j, Y" | "Tuesday, October 31, 2023" |
+
+```xs
+var $formatted {
+  value = $my_timestamp|format_timestamp:"Y-m-d H:i:s":"America/New_York"
+}
+```
+
+#### `parse_timestamp`
+
+Parses a date/time string into an epoch millisecond timestamp (UTC).
+
+- **Primary value**: The date/time string to parse (e.g., `"2023-10-31 14:30:00"`)
+- **format**: PHP DateTime::createFromFormat string
+- **timezone**: The timezone to interpret the input string in
+
+| Input | Format | Output |
+|---|---|---|
+| "10/31/2023" | m/d/Y | 1698777018000 |
+| "October 31, 2023 2:30 PM" | F j, Y g:i A | 1698762600000 |
+| "2023-10-31 14:30:15" | Y-m-d H:i:s | 1698762615000 |
+
+```xs
+var $parsed {
+  value = "2023-10-31 14:30:15"|parse_timestamp:"Y-m-d H:i:s":"UTC"
+}
+```
+
+### Additional Timestamp Component Filters
+
+- `timestamp_week` — Extracts the week number
+- `timestamp_year` — Extracts the year
+- `timestamp_day_of_year` — Gets the day of the year
+- `timestamp_day_of_week` — Gets the day of the week
+- `timestamp_epoch_day` — Returns the number of days since Unix Epoch
+- `timestamp_epoch_hour` — Returns the total hours since Unix Epoch
+
+### Common Patterns
+
+```xs
+// Get current time in milliseconds
+var $now {
+  value = "now"|to_timestamp
+}
+
+// Subtract N seconds (e.g., for rate limiting window)
+var $cutoff {
+  value = "now"|to_timestamp|add_secs_to_timestamp:(0 - $seconds)
+}
+
+// Compare timestamps in db.query
+db.query my_table {
+  where = $db.my_table.created_at >= $cutoff
+  return = {type: "count"}
+} as $count
+
+// Format for display
+var $display {
+  value = $record.created_at|format_timestamp:"M j, Y h:i A":"UTC"
+}
+```
+
+### Important Notes
+
+- **All timestamps in Xano are epoch milliseconds**, not seconds
+- `to_timestamp` converts relative strings (`"now"`, `"+7 days"`) to epoch ms
+- `add_secs_to_timestamp` takes **seconds** (not ms) as the adjustment value
+- `add_ms_to_timestamp` takes **milliseconds** as the adjustment value
+- Use negative values for subtraction with both `add_secs_to_timestamp` and `add_ms_to_timestamp`
+- **Invalid filter names** (do NOT use): `add_seconds_to_timestamp`, `timestamp_subtract`, `from_ms`

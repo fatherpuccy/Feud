@@ -7,6 +7,7 @@ import {
   feudGetList,
   feudGetMyCompletedWinners,
   feudGetWinnerList,
+  feudGetPlayer,
   feudUpdate,
   feudDelete,
   orderCreateFromFeudEnd,
@@ -433,6 +434,50 @@ export default function Winners() {
           console.warn("Could not fetch winner list:", winnerFetchErr);
         }
 
+        // Fallback: for feuds with a winner_feud_player_id but no actual contact details,
+        // fetch the feud_player record directly via GET /feud/{id}/player/{pid}
+        const hasContactDetails = (w) => {
+          if (!w || typeof w !== "object") return false;
+          const fields = [w.full_name, w.username, w.email, w.phone, w.address];
+          return fields.some((v) => String(v ?? "").trim() !== "");
+        };
+        const feudsMissingWinner = sorted.filter((feud) => {
+          const feudId = Number(feud.id);
+          const pid = Number(feud.winner_feud_player_id);
+          if (!Number.isFinite(pid) || pid <= 0) return false;
+          const existing = winnersLookup[`${feudId}:${pid}`] ?? winnersLookup[`feud:${feudId}`];
+          return !existing || !hasContactDetails(existing);
+        });
+
+        if (feudsMissingWinner.length) {
+          const playerResults = await Promise.allSettled(
+            feudsMissingWinner.map((feud) =>
+              feudGetPlayer(feud.id, feud.winner_feud_player_id)
+            )
+          );
+          playerResults.forEach((result, index) => {
+            if (result.status !== "fulfilled" || !result.value) return;
+            const feud = feudsMissingWinner[index];
+            const player = result.value?.data ?? result.value;
+            if (!player || typeof player !== "object") return;
+            const feudId = Number(feud.id);
+            const pid = Number(feud.winner_feud_player_id);
+            const enriched = {
+              feud_player_id: pid,
+              full_name: player.full_name ?? null,
+              username: player.username ?? null,
+              email: player.email ?? null,
+              phone: player.phone ?? null,
+              address: player.address ?? null,
+              best_time_ms: player.score_time_ms ?? player.best_time_ms ?? null,
+            };
+            winnersLookup[`feud:${feudId}`] = enriched;
+            if (Number.isFinite(pid) && pid > 0) {
+              winnersLookup[`${feudId}:${pid}`] = enriched;
+            }
+          });
+        }
+
         const nextOrdersMap = {};
 
         sorted.forEach((feud) => {
@@ -599,7 +644,7 @@ export default function Winners() {
   return (
     <>
     <div className="w-full px-4 sm:px-6 lg:px-10 py-10">
-      <div className="mb-6">
+      <div className="mb-6 text-center lg:text-left">
         <h1 className="text-2xl font-bold text-gray-900">Winners</h1>
         <p className="text-sm text-gray-600">Find your winner&apos;s information below and send order.</p>
       </div>

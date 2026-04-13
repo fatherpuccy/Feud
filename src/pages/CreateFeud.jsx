@@ -723,8 +723,48 @@ export default function CreateFeud() {
         </div>
       )}
       <div className='max-w-7xl mx-0 px-4 sm:px-6 lg:px-8 py-10'>
+
+        {/* Horizontal stepper — mobile only */}
+        <div className='lg:hidden mb-6 -mx-4 sm:-mx-6 px-4 sm:px-6 pt-4 pb-3 bg-white border-b border-gray-100 sticky top-0 z-10'>
+          <Stepper
+            orientation='horizontal'
+            value={step + 1}
+            onValueChange={(value) => setStep(Math.max(0, value - 1))}
+          >
+            <StepperNav className='gap-0'>
+              {steps.map((item, index) => {
+                const stepNumber = index + 1;
+                const isCompleted = stepNumber < step + 1;
+                const isDisabled = stepNumber > maxStepAllowed;
+
+                return (
+                  <StepperItem
+                    key={item.id}
+                    step={stepNumber}
+                    completed={isCompleted}
+                    disabled={isDisabled}
+                  >
+                    <StepperTrigger className='flex-col items-center gap-1.5 px-2 py-1'>
+                      <StepperIndicator className='bg-gray-100 text-gray-500 data-[state=active]:bg-neutral-900 data-[state=active]:text-white data-[state=completed]:bg-emerald-500 data-[state=completed]:text-white'>
+                        {isCompleted ? <Check className='h-4 w-4' /> : stepNumber}
+                      </StepperIndicator>
+                      <StepperTitle className='text-[11px] font-medium text-center leading-tight text-gray-900 data-[state=inactive]:text-gray-400 data-[state=completed]:text-gray-900'>
+                        {item.label}
+                      </StepperTitle>
+                    </StepperTrigger>
+                    {index < steps.length - 1 && (
+                      <StepperSeparator className='data-[state=active]:bg-emerald-500 data-[state=completed]:bg-emerald-500 data-[state=inactive]:bg-gray-200' />
+                    )}
+                  </StepperItem>
+                );
+              })}
+            </StepperNav>
+          </Stepper>
+        </div>
+
       <div className='mt-8 grid gap-10 lg:grid-cols-[260px_minmax(0,1fr)]'>
-        <div>
+        {/* Vertical stepper — desktop only */}
+        <div className='hidden lg:block'>
           <Stepper
             orientation='vertical'
             value={step + 1}

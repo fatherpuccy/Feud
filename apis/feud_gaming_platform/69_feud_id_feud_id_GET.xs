@@ -29,7 +29,7 @@ query "feud/id/{feud_id}" verb=GET {
       where = $db.feud_player.feud_id == $feud.id
       return = {type: "count"}
     } as $registered_player_count
-
+  
     db.query feud_attempt {
       where = $db.feud_attempt.feud_id == $feud.id
       return = {type: "count"}

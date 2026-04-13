@@ -1,5 +1,5 @@
-// Validate a seller payment account against Centrobill consumer payment accounts and persist it.
-function "payment/centrobill_validate_payment_account" {
+// Validate a seller payout destination against provider payment accounts and persist it.
+function "payment/povider_validate_payout_destination" {
   input {
     int user_id filters=min:1 {
       table = "user"
@@ -21,16 +21,16 @@ function "payment/centrobill_validate_payment_account" {
     }
   
     var $api_key {
-      value = ($env.CENTROBILL_API_KEY|first_notnull:"")|trim
+      value = ($env.PAYMENT_PROVIDER_API_KEY|first_notnull:"")|trim
     }
   
     precondition ($api_key != "") {
       error_type = "inputerror"
-      error = "Centrobill API key is not configured."
+      error = "Payment provider API key is not configured."
     }
   
     var $base_url {
-      value = ($env.CENTROBILL_API_BASE_URL|first_notnull:"https://stage.api.centrobill.com")|trim
+      value = ($env.PAYMENT_PROVIDER_API_BASE_URL|first_notnull:"https://stage.api.centrobill.com")|trim
     }
   
     var $consumer_id {
@@ -150,8 +150,8 @@ function "payment/centrobill_validate_payment_account" {
               field_name = "id"
               field_value = $user.id
               data = {
-                centrobill_payment_account_id: $matched_account_id
-                centrobill_last_error        : ""
+                provider_payout_destination_id: $matched_account_id
+                provider_last_error           : ""
               }
             } as $user
           
@@ -162,7 +162,7 @@ function "payment/centrobill_validate_payment_account" {
                 consumer_id       : $consumer_id
                 payment_account_id: $matched_account_id
                 method            : $matched_method
-                message           : "Centrobill payment account validated."
+                message           : "Provider payout destination validated."
               }
             }
           }
@@ -175,7 +175,7 @@ function "payment/centrobill_validate_payment_account" {
                 consumer_id       : $consumer_id
                 payment_account_id: ""
                 method            : $matched_method
-                message           : "Centrobill payment account is disabled."
+                message           : "Provider payout destination is disabled."
               }
             }
           }
@@ -203,7 +203,7 @@ function "payment/centrobill_validate_payment_account" {
         conditional {
           if ($provider_error_message == "") {
             var.update $provider_error_message {
-              value = "Unable to verify Centrobill payment account."
+              value = "Unable to verify provider payout destination."
             }
           }
         }
@@ -227,8 +227,8 @@ function "payment/centrobill_validate_payment_account" {
           field_name = "id"
           field_value = $user.id
           data = {
-            centrobill_last_error   : $result.message
-            centrobill_payout_status: "error"
+            provider_last_error   : $result.message
+            provider_payout_status: "error"
           }
         } as $user
       }

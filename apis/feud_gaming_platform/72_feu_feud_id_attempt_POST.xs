@@ -1,5 +1,5 @@
 // Submit a feud attempt time
-query "feud/{feud_id}/attempt" verb=POST {
+query "feu/{feud_id}/attempt" verb=POST {
   api_group = "Feud Gaming Platform"
   auth = "user"
 
