@@ -53,7 +53,7 @@ function "feud/update_feud" {
     }
   
     var $max_end_ms {
-      value = $start_ms + 2592000000
+      value = $start_ms + 5184000000
     }
   
     var $next_title {
@@ -245,7 +245,7 @@ function "feud/update_feud" {
       if ($input.end_time != null) {
         precondition ($end_ms != null && $end_ms <= $max_end_ms) {
           error_type = "inputerror"
-          error = "End time cannot exceed 30 days from start time"
+          error = "End time cannot exceed 60 days from start time"
         }
       }
     }

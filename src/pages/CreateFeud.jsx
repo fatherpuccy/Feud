@@ -8,7 +8,7 @@ import { feudCreate, feudGetById, feudUpdate, gameLibraryList, uploadFile } from
 import { useAuth } from '../hooks/useAuth';
 import resolveImageUrl from '../lib/resolveImageUrl';
 import { CURRENCY_OPTIONS, DEFAULT_CURRENCY, currencyHasMinorUnits, formatMoney, normalizeCurrency } from '../lib/money';
-import { isSellerPayoutReady } from '../lib/payoutSetup';
+// import { isSellerPayoutReady } from '../lib/payoutSetup'; // TEMP: disabled for testing
 import { SHIPS_FROM_COUNTRIES } from '../constants/shipsFromCountries';
 import { ITEM_CONDITIONS } from '../constants/itemConditions';
 import { ITEM_CATEGORIES } from '../constants/itemCategories';
@@ -230,7 +230,7 @@ export default function CreateFeud() {
   const navigate = useNavigate();
   const location = useLocation();
   const cloneFrom = location.state?.cloneFrom || null;
-  const payoutReady = isSellerPayoutReady(user);
+  // const payoutReady = isSellerPayoutReady(user); // TEMP: disabled for testing
   const imageInputRef = useRef(null);
   const videoInputRef = useRef(null);
   const itemSpecificIdRef = useRef(REQUIRED_ITEM_SPECIFICS.length);

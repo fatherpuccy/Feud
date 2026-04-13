@@ -1,4 +1,4 @@
-// Create a feud listing with a max 30 day duration and default fees
+// Create a feud listing with a max 60 day duration and default fees
 function "feud/create_feud" {
   input {
     int user_id
@@ -72,11 +72,11 @@ function "feud/create_feud" {
       error = "Seller account is closed"
     }
   
-    // Backend payout gate: block feud publishing when seller Centrobill payout destination is not ready.
-    precondition ($seller.centrobill_payout_status == "ready" && (($seller.centrobill_consumer_id|first_notnull:"")|trim) != "" && (($seller.centrobill_payment_account_id|first_notnull:"")|trim) != "") {
-      error_type = "accessdenied"
-      error = "Payout setup is required before publishing a feud."
-    }
+    // TEMP: Centrobill payout gate disabled for testing - provider migration in progress
+    // precondition ($seller.centrobill_payout_status == "ready" && (($seller.centrobill_consumer_id|first_notnull:"")|trim) != "" && (($seller.centrobill_payment_account_id|first_notnull:"")|trim) != "") {
+    //   error_type = "accessdenied"
+    //   error = "Payout setup is required before publishing a feud."
+    // }
   
     db.get game_library {
       field_name = "id"
@@ -102,7 +102,7 @@ function "feud/create_feud" {
     }
   
     var $max_end_ms {
-      value = $now_ms + 2592000000
+      value = $now_ms + 5184000000
     }
   
     var $end_ms {
@@ -116,7 +116,7 @@ function "feud/create_feud" {
   
     precondition ($end_ms != null && $end_ms <= $max_end_ms) {
       error_type = "inputerror"
-      error = "End time cannot exceed 30 days from start time"
+      error = "End time cannot exceed 60 days from start time"
     }
   
     function.run "feud/generate_slug" as $slug
