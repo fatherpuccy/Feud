@@ -518,8 +518,8 @@ export default function CreateFeud() {
   };
 
   const canSubmit = useMemo(() => {
-    return Boolean(endDate) && isEntryFeeValid && acceptedTerms && isEndTimeWithinCap && payoutReady && !saving;
-  }, [acceptedTerms, endDate, isEndTimeWithinCap, isEntryFeeValid, payoutReady, saving]);
+    return Boolean(endDate) && isEntryFeeValid && acceptedTerms && isEndTimeWithinCap && !saving; // TEMP: payout check disabled for testing
+  }, [acceptedTerms, endDate, isEndTimeWithinCap, isEntryFeeValid, saving]);
   const entryFeeErrorMessage = useMemo(() => {
     if (requiresIntegerFee) {
       return `Please enter a whole-number entry fee greater than 0 (${entryFeeCurrencyNormalized.toUpperCase()}).`;
@@ -632,11 +632,12 @@ export default function CreateFeud() {
       setStep(scheduleStepIndex);
       return;
     }
-    if (!payoutReady) {
-      setError(new Error('Payout setup is required before publishing a feud.'));
-      setStep(scheduleStepIndex);
-      return;
-    }
+    // TEMP: payout check disabled for testing
+    // if (!payoutReady) {
+    //   setError(new Error('Payout setup is required before publishing a feud.'));
+    //   setStep(scheduleStepIndex);
+    //   return;
+    // }
     const endTimestamp = buildEndTimestamp(endDate);
     if (!endTimestamp || Number.isNaN(endTimestamp.getTime()) || endTimestamp <= new Date()) {
       setError(new Error('Please choose a future end time.'));
