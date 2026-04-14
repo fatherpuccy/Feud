@@ -27,6 +27,9 @@ table feud_player {
   
     // Attempts granted by successful payments or referral bonuses
     int attempts_available? filters=min:0
+  
+    // Session token for player authentication during gameplay
+    text session_token?
   }
 
   index = [

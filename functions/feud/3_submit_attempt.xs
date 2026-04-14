@@ -77,8 +77,12 @@ function "feud/submit_attempt" {
       }
     } as $attempt
   
+    var $current_best {
+      value = $entry.best_time_ms|first_notnull:0
+    }
+  
     var $should_update_best {
-      value = $entry.best_time_ms == null || $input.time_ms < $entry.best_time_ms
+      value = $current_best < 1 || $input.time_ms < $current_best
     }
   
     conditional {
