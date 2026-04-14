@@ -49,15 +49,24 @@ function "feud/submit_attempt" {
       value = $entries|first
     }
   
-    precondition ($entry != null) {
-      error_type = "inputerror"
-      error = "Entry not found"
+    // TEMP: auto-create a paid entry if none exists (testing without payment flow)
+    conditional {
+      if ($entry == null) {
+        db.add feud_entry {
+          data = {
+            feud_id       : $input.feud_id
+            feud_player_id: $input.feud_player_id
+            status        : "paid"
+          }
+        } as $entry
+      }
     }
   
-    precondition ($entry.status == "paid") {
-      error_type = "inputerror"
-      error = "Entry is not paid"
-    }
+    // TEMP: skip paid status check for testing
+    // precondition ($entry.status == "paid") {
+    //   error_type = "inputerror"
+    //   error = "Entry is not paid"
+    // }
   
     db.add feud_attempt {
       data = {

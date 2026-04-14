@@ -66,8 +66,7 @@ function "email/send_confirm_receipt_1" {
     }
   
     var $base_url {
-      value = $env.FRONTEND_BASE_URL
-        |first_notnull:"https://feuds.ca"
+      value = $env.FRONTEND_BASE_URL|first_notnull:"https://feuds.ca"
     }
   
     // UPDATED: use your real frontend route /feud/<slug>/confirm?token=...
@@ -126,13 +125,13 @@ function "email/send_confirm_receipt_1" {
           name   : $env.ZEPTO_FROM_NAME
         }
         to      : [
-              {
-                email_address: {
-                  address: ($order.winner_email|trim)
-                  name   : ($order.confirmed_full_name|trim)|first_notempty:($order.winner_email|trim)
+                {
+                  email_address: {
+                    address: ($order.winner_email|trim)
+                    name   : ($order.confirmed_full_name|trim)|first_notempty:($order.winner_email|trim)
+                  }
                 }
-              }
-            ]
+              ]
         subject : $subject
         htmlbody: $htmlbody
         textbody: $textbody

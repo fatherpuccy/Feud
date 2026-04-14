@@ -60,8 +60,7 @@ query "auth/forgot_password" verb=POST {
     } as $reset_record
   
     var $base_url {
-      value = $env.FRONTEND_BASE_URL
-        |first_notnull:"https://feuds.ca"
+      value = $env.FRONTEND_BASE_URL|first_notnull:"https://feuds.ca"
     }
   
     var $reset_link {
