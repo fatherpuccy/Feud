@@ -3256,11 +3256,9 @@ export default function FeudPublic() {
                               </td>
                               <td className="py-4 px-6 text-right">
                                 {idx === 0 ? (
-                                  <ConfettiZone>
                                     <span className="font-mono text-2xl text-emerald-600 font-semibold">
                                       {formatTimeMs(entry.best_time_ms ?? entry.score_time_ms)}
                                     </span>
-                                  </ConfettiZone>
                                 ) : (
                                   <span className="font-mono text-sm text-black">
                                     {formatTimeMs(entry.best_time_ms ?? entry.score_time_ms)}
