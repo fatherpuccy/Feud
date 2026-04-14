@@ -1,4 +1,5 @@
 import axios from "axios";
+import axiosRetry from "axios-retry";
 
 function env(name) {
   return typeof process !== "undefined" && process.env ? process.env[name] : undefined;
@@ -108,6 +109,19 @@ function attachInterceptors(client) {
 
 // Attach to all clients
 [apiClient, authApi, appApi, ordersApi, paymentsApi].forEach(attachInterceptors);
+
+// --- Retry logic: retry transient failures with exponential backoff ---
+[apiClient, authApi, appApi, ordersApi, paymentsApi].forEach((client) => {
+  axiosRetry(client, {
+    retries: 3,
+    retryDelay: axiosRetry.exponentialDelay,
+    retryCondition: (error) => {
+      // Retry on network errors and 5xx server errors, but NOT on 4xx client errors
+      return axiosRetry.isNetworkOrIdempotentRequestError(error) ||
+        (error.response && error.response.status >= 500);
+    },
+  });
+});
 
 export default apiClient;
 
