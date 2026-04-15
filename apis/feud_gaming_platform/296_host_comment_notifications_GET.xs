@@ -46,9 +46,6 @@ query "host/comment_notifications" verb=GET {
     } as $unaddressed_count
   }
 
-  response = {
-    items            : $comments.items
-    total            : $comments.total
-    unaddressed_count: $unaddressed_count
-  }
+  response = $comments
+    |set:"unaddressed_count":$unaddressed_count
 }

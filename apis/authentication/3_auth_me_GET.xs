@@ -34,7 +34,13 @@ query "auth/me" verb=GET {
         "total_revenue_by_currency"
       ]
     } as $user
+  
+    // Always compute live feud count so the Profile page never short-circuits
+    db.query feud {
+      where = $db.feud.user_id == $auth.id
+      return = {type: "count"}
+    } as $total_feuds
   }
 
-  response = $user
+  response = $user|set:"total_feuds":$total_feuds
 }
