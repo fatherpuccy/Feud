@@ -160,8 +160,48 @@ query "feuds/marketplace" verb=GET {
           value = $f.players_count|first_notnull:0
         }
       
+        // Best completion time: prefer winner_time_ms (set after resolve_winner),
+        // otherwise query the fastest feud_entry for this feud (covers active feuds).
         var $best_completion_time {
           value = $f.winner_time_ms
+        }
+      
+        conditional {
+          if ($best_completion_time == null || $best_completion_time == 0) {
+            try_catch {
+              try {
+                db.query feud_entry {
+                  where = ($db.feud_entry.feud_id == $f.id) && ($db.feud_entry.best_time_ms != null) && ($db.feud_entry.best_time_ms > 0)
+                  sort = {feud_entry.best_time_ms: "asc"}
+                  return = {type: "list", paging: {page: 1, per_page: 1}}
+                } as $best_entries
+              
+                var $best_list {
+                  value = $best_entries.items|first_notnull:$best_entries|first_notnull:[]
+                }
+              
+                var $best_count {
+                  value = $best_list|count
+                }
+              
+                conditional {
+                  if ($best_count > 0) {
+                    var $top_entry {
+                      value = $best_list|first
+                    }
+                  
+                    var.update $best_completion_time {
+                      value = $top_entry.best_time_ms
+                    }
+                  }
+                }
+              }
+            
+              catch {
+                // Entry lookup failed — leave best_completion_time as null
+              }
+            }
+          }
         }
       
         var $primary_image {

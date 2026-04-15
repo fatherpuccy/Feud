@@ -132,6 +132,49 @@ query feud verb=GET {
           }
         }
       
+        // Look up best completion time from feud_entry when winner_time_ms is not set
+        var $best_time {
+          value = $f.winner_time_ms
+        }
+      
+        conditional {
+          if ($best_time == null || $best_time == 0) {
+            try_catch {
+              try {
+                db.query feud_entry {
+                  where = ($db.feud_entry.feud_id == $f.id) && ($db.feud_entry.best_time_ms != null) && ($db.feud_entry.best_time_ms > 0)
+                  sort = {feud_entry.best_time_ms: "asc"}
+                  return = {type: "list", paging: {page: 1, per_page: 1}}
+                } as $best_entries
+              
+                var $best_list {
+                  value = $best_entries.items|first_notnull:$best_entries|first_notnull:[]
+                }
+              
+                var $best_count {
+                  value = $best_list|count
+                }
+              
+                conditional {
+                  if ($best_count > 0) {
+                    var $top_entry {
+                      value = $best_list|first
+                    }
+                  
+                    var.update $best_time {
+                      value = $top_entry.best_time_ms
+                    }
+                  }
+                }
+              }
+            
+              catch {
+                // Entry lookup failed — continue with null
+              }
+            }
+          }
+        }
+      
         var $f_with_order {
           value = $f
             |set:"order_id":$order_id
@@ -141,6 +184,7 @@ query feud verb=GET {
             |set:"players_count":$f.players_count ?? 0
             |set:"seller_name":$seller_name
             |set:"seller_profile_picture":$seller_pic
+            |set:"best_completion_time":$best_time
         }
       
         array.push $items {
