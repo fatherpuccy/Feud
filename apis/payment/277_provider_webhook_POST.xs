@@ -352,7 +352,7 @@ query provider_webhook verb=POST {
                       }
                     }
                   
-                    // --- Mark entry as paid on first successful payment ---
+                    // --- Ensure feud_entry exists and is marked paid on first successful payment ---
                     var $entry_to_update {
                       value = null
                     }
@@ -383,13 +383,38 @@ query provider_webhook verb=POST {
                       }
                     }
                   
+                    // Create feud_entry if none exists (first purchase for this player)
                     conditional {
-                      if ($player != null && $paid_count == 1 && $entry_to_update != null && $entry_to_update.status != "paid") {
+                      if ($entry_to_update == null && $feud_id != null && $feud_player_id != null) {
+                        db.add feud_entry {
+                          data = {
+                            feud_id       : $feud_id
+                            feud_player_id: $feud_player_id
+                            status        : "paid"
+                          }
+                        } as $entry_to_update
+                      
+                        // Link the new entry to the payment record
+                        conditional {
+                          if ($payment_record != null) {
+                            db.edit feud_payment {
+                              field_name = "id"
+                              field_value = $payment_record.id
+                              data = {entry_id: $entry_to_update.id}
+                            } as $payment_record
+                          }
+                        }
+                      }
+                    }
+                  
+                    // Mark existing entry as paid if not already
+                    conditional {
+                      if ($entry_to_update != null && $entry_to_update.status != "paid") {
                         db.edit feud_entry {
                           field_name = "id"
                           field_value = $entry_to_update.id
                           data = {status: "paid"}
-                        } as $entry_updated
+                        } as $entry_to_update
                       }
                     }
                   
