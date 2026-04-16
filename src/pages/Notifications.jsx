@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MessageSquare, ArrowRight, CheckCheck, Clock, Inbox } from "lucide-react";
+import { ArrowRight, CheckCheck, Clock, Inbox } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { feudGamingPlatformHostCommentNotificationsGET } from "../api/feudgamingplatformService";
