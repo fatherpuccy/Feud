@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, MessageSquare, ChevronRight } from "lucide-react";
+import { MessageSquare, ArrowRight, CheckCheck, Clock, Inbox } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { feudGamingPlatformHostCommentNotificationsGET } from "../api/feudgamingplatformService";
@@ -9,8 +9,25 @@ import { useAuth } from "../hooks/useAuth";
 const truncate = (value, length = 120) => {
   const text = String(value || "").trim();
   if (text.length <= length) return text;
-  return `${text.slice(0, Math.max(0, length - 1)).trim()}...`;
+  return `${text.slice(0, Math.max(0, length - 1)).trim()}…`;
 };
+
+const TABS = [
+  { id: "all", label: "All" },
+  { id: "open", label: "Needs reply" },
+  { id: "replied", label: "Replied" },
+];
+
+function timeAgo(timestamp) {
+  if (!timestamp) return "";
+  const ms = typeof timestamp === "number" && timestamp > 1e12 ? timestamp : Number(timestamp) * 1000;
+  const diff = Date.now() - ms;
+  if (diff < 60_000) return "just now";
+  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`;
+  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`;
+  if (diff < 2_592_000_000) return `${Math.floor(diff / 86_400_000)}d ago`;
+  return new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
 
 export default function Notifications() {
   const navigate = useNavigate();
@@ -19,6 +36,7 @@ export default function Notifications() {
   const [error, setError] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [unaddressedCount, setUnaddressedCount] = useState(0);
+  const [activeTab, setActiveTab] = useState("all");
 
   const loadNotifications = useCallback(async () => {
     if (!user?.id) {
@@ -33,8 +51,6 @@ export default function Notifications() {
 
     try {
       const response = await feudGamingPlatformHostCommentNotificationsGET({ query: { page: 1, per_page: 100 } });
-      console.log("[Notifications] API response:", JSON.stringify(response, null, 2));
-
       setNotifications(Array.isArray(response?.items) ? response.items : []);
       setUnaddressedCount(Math.max(0, Number(response?.unaddressed_count || 0)));
     } catch (err) {
@@ -53,89 +69,172 @@ export default function Notifications() {
     return () => clearInterval(intervalId);
   }, [loadNotifications]);
 
+  const filtered = useMemo(() => {
+    if (activeTab === "all") return notifications;
+    return notifications.filter((n) => {
+      const status = String(n?.status || "").toLowerCase();
+      return activeTab === "open" ? status !== "replied" : status === "replied";
+    });
+  }, [notifications, activeTab]);
+
+  const repliedCount = useMemo(
+    () => notifications.filter((n) => String(n?.status || "").toLowerCase() === "replied").length,
+    [notifications]
+  );
+
   if (loading) {
     return <Loading />;
   }
 
   return (
-    <div className="min-h-screen bg-neutral-50 px-4 py-8 sm:px-6 lg:px-10">
-      <div className="mx-auto max-w-5xl space-y-8">
-        <div className="flex flex-col gap-4 rounded-2xl border border-black/10 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-orange-600">
-              <Bell className="h-6 w-6" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-semibold text-neutral-900">Notifications</h1>
-              <p className="mt-1 text-sm text-neutral-500">
-                Ask the Host activity across your active Feuds.
-              </p>
-            </div>
-          </div>
+    <div className="min-h-screen bg-neutral-50/80 px-4 py-6 sm:px-6 lg:px-10">
+      <div className="mx-auto max-w-4xl space-y-5">
 
-          <div className="inline-flex items-center gap-2 rounded-full bg-red-50 px-4 py-2 text-sm font-semibold text-red-600">
-            <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-red-600 px-2 text-xs text-white">
-              {unaddressedCount}
-            </span>
-            Unaddressed
+        {/* Header */}
+        <div className="flex items-end justify-between pb-1">
+          <div>
+            <h1 className="text-[1.65rem] font-bold tracking-tight text-neutral-900">
+              Notifications
+            </h1>
+            <p className="mt-0.5 text-[13px] text-neutral-400">
+              Player questions across your active Feuds
+            </p>
           </div>
+          {unaddressedCount > 0 && (
+            <span className="mb-0.5 inline-flex items-center gap-1.5 rounded-md bg-orange-500 px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-60" />
+                <span className="inline-flex h-1.5 w-1.5 rounded-full bg-white" />
+              </span>
+              {unaddressedCount} awaiting reply
+            </span>
+          )}
+        </div>
+
+        {/* Tabs */}
+        <div className="flex gap-1 rounded-lg bg-neutral-100 p-1">
+          {TABS.map((tab) => {
+            const isActive = activeTab === tab.id;
+            const count =
+              tab.id === "all" ? notifications.length :
+              tab.id === "open" ? unaddressedCount :
+              repliedCount;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex-1 rounded-md px-3 py-2 text-[13px] font-medium transition-all ${
+                  isActive
+                    ? "bg-white text-neutral-900 shadow-sm"
+                    : "text-neutral-500 hover:text-neutral-700"
+                }`}
+              >
+                {tab.label}
+                <span className={`ml-1.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1 py-px text-[10px] font-bold leading-none ${
+                  isActive ? "bg-neutral-900 text-white" : "bg-neutral-200/80 text-neutral-500"
+                }`}>
+                  {count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {error && <ErrorAlert message={error} onRetry={loadNotifications} />}
 
-        <div className="rounded-2xl border border-black/10 bg-white shadow-sm">
-          {notifications.length === 0 ? (
-            <div className="px-6 py-16 text-center text-sm text-neutral-500">
-              No Ask the Host notifications for your active Feuds right now.
+        {/* List */}
+        <div className="space-y-2">
+          {filtered.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-neutral-200 bg-white py-20 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100">
+                <Inbox className="h-5 w-5 text-neutral-400" />
+              </div>
+              <p className="mt-4 text-sm font-medium text-neutral-500">
+                {activeTab === "open"
+                  ? "All caught up — no questions waiting for a reply."
+                  : activeTab === "replied"
+                  ? "No replied questions yet."
+                  : "No player questions on your active Feuds yet."}
+              </p>
             </div>
           ) : (
-            <div className="divide-y divide-black/10">
-              {notifications.map((item) => {
-                const commentId = item?.id;
-                const feudId = item?.feud_id;
-                const feudSlug = item?.feud?.slug || item?.feud_slug_snapshot;
-                const feudTitle = item?.feud?.title || item?.feud_title_snapshot || `Feud ${feudId}`;
-                const isAddressed = String(item?.status || "").toLowerCase() === "replied";
+            filtered.map((item) => {
+              const commentId = item?.id;
+              const feudId = item?.feud_id;
+              const feudSlug = item?.feud?.slug || item?.feud_slug_snapshot;
+              const feudTitle = item?.feud?.title || item?.feud_title_snapshot || `Feud ${feudId}`;
+              const isAddressed = String(item?.status || "").toLowerCase() === "replied";
+              const player = item?.player_username_snapshot || "Player";
+              const initial = (player[0] || "?").toUpperCase();
 
-                return (
-                  <button
-                    key={commentId || `${feudId}-${item?.created_at}`}
-                    type="button"
-                    onClick={() => navigate(`/feud/${encodeURIComponent(feudSlug || feudId)}?commentId=${encodeURIComponent(commentId)}#ask-host`)}
-                    className="flex w-full flex-col gap-4 px-6 py-5 text-left transition-colors hover:bg-neutral-50 sm:flex-row sm:items-center sm:justify-between"
+              return (
+                <button
+                  key={commentId || `${feudId}-${item?.created_at}`}
+                  type="button"
+                  onClick={() =>
+                    navigate(
+                      `/feud/${encodeURIComponent(feudSlug || feudId)}?commentId=${encodeURIComponent(commentId)}#ask-host`
+                    )
+                  }
+                  className={`group flex w-full items-start gap-3.5 rounded-xl border bg-white px-4 py-4 text-left transition-all hover:shadow-md sm:px-5 ${
+                    isAddressed
+                      ? "border-neutral-200/80"
+                      : "border-orange-200 ring-1 ring-orange-100"
+                  }`}
+                >
+                  {/* Avatar */}
+                  <div
+                    className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[13px] font-bold ${
+                      isAddressed
+                        ? "bg-neutral-100 text-neutral-500"
+                        : "bg-orange-50 text-orange-600"
+                    }`}
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-neutral-900">{feudTitle}</span>
-                        <span className="text-xs uppercase tracking-widest text-neutral-400">Feud ID {feudId}</span>
-                        <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest ${isAddressed ? "bg-emerald-50 text-emerald-600" : "bg-red-50 text-red-600"}`}>
-                          {isAddressed ? "Addressed" : "Needs reply"}
-                        </span>
-                      </div>
+                    {initial}
+                  </div>
 
-                      <div className="mt-3 flex items-start gap-3">
-                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
-                          <MessageSquare className="h-4 w-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-sm font-medium text-neutral-800">
-                            {item?.player_username_snapshot || "Player"}
-                          </div>
-                          <p className="mt-1 text-sm leading-relaxed text-neutral-500">
-                            {truncate(item?.message, 160)}
-                          </p>
-                        </div>
-                      </div>
+                  {/* Content */}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[13px] font-semibold text-neutral-900">
+                        {player}
+                      </span>
+                      <span className="text-[11px] text-neutral-400">
+                        {timeAgo(item?.created_at)}
+                      </span>
+                      <span className="ml-auto flex shrink-0 items-center gap-1 pl-2">
+                        {isAddressed ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-600">
+                            <CheckCheck className="h-3 w-3" />
+                            Replied
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-600">
+                            <Clock className="h-3 w-3" />
+                            Awaiting
+                          </span>
+                        )}
+                      </span>
                     </div>
 
-                    <div className="flex items-center gap-2 text-sm font-medium text-neutral-500">
-                      Open
-                      <ChevronRight className="h-4 w-4" />
+                    <p className="mt-1 text-sm leading-snug text-neutral-600">
+                      {truncate(item?.message, 160)}
+                    </p>
+
+                    <div className="mt-2.5 flex items-center justify-between">
+                      <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-500">
+                        {truncate(feudTitle, 50)}
+                      </span>
+                      <span className="flex items-center gap-1 text-[12px] font-medium text-neutral-400 opacity-0 transition-opacity group-hover:opacity-100">
+                        View
+                        <ArrowRight className="h-3 w-3" />
+                      </span>
                     </div>
-                  </button>
-                );
-              })}
-            </div>
+                  </div>
+                </button>
+              );
+            })
           )}
         </div>
       </div>
