@@ -2017,9 +2017,8 @@ export default function FeudPublic() {
             isNewBest = roundedTime === nextBest && (priorBest === null || roundedTime < priorBest);
 
             fetchLeaderboard(feud?.slug).catch(() => {});
-          } catch (_) {
-            // Don't block the result modal if submission fails.
-            // Keep previous best and mark this run as not recorded.
+          } catch (submitErr) {
+            console.error("Attempt submission failed:", submitErr);
           }
         }
       }
@@ -2254,7 +2253,7 @@ export default function FeudPublic() {
     try {
       const desiredUsername = String(registration.username || "").trim();
       if (desiredUsername) {
-        const res = await feudGamingPlatformCheckUsernamePOST({ data: { username: desiredUsername } });
+        const res = await feudGamingPlatformCheckUsernamePOST({ data: { username: desiredUsername, feud_id: feud?.id } });
         if (res && res.available === false) {
           setRegistrationError(new Error(t("errorUsernameTaken")));
           return;
@@ -2275,7 +2274,7 @@ export default function FeudPublic() {
           phone: registration.phone,
           username: registration.username,
           password: registration.password,
-          referral_code: referralCode || null,
+          referrer_code_used: referralCode || null,
         },
       });
       

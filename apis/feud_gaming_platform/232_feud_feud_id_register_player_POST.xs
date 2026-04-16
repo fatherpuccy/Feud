@@ -10,7 +10,7 @@ query "feud/{feud_id}/register_player" verb=POST {
     text phone filters=min:1
     text username filters=trim|min:1
     password password filters=min:8|minAlpha:1|minDigit:1
-    text referral_code?
+    text referrer_code_used?
   }
 
   stack {
@@ -61,7 +61,7 @@ query "feud/{feud_id}/register_player" verb=POST {
             password          : $input.password
             password_hash     : null
             referral_code     : $input.username
-            referrer_code_used: $input.referral_code
+            referrer_code_used: $input.referrer_code_used
             status            : "registered"
             attempts_available: 0
           }
@@ -83,7 +83,7 @@ query "feud/{feud_id}/register_player" verb=POST {
   
     // Find referrer if a referral code was provided
     db.query feud_player {
-      where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.username == $input.referral_code && $db.feud_player.id != $player.id
+      where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.username == $input.referrer_code_used && $db.feud_player.id != $player.id
       return = {type: "single"}
     } as $referrer
   
