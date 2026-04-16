@@ -1993,15 +1993,18 @@ export default function FeudPublic() {
       let isNewBest = false;
       let scoreRecorded = false;
       let resolvedBestTime = bestTimeMs;
+      let submitErrorMsg = null;
 
       if (!isTestPlay) {
         // Submit attempt to backend (which keeps best time automatically)
         const playerId = registrationSummary?.player_id;
         if (playerId && feud?.id) {
+          const token = registrationSummary?.session_token;
+          console.log("[Attempt] Submitting:", { feud_id: feud.id, player_id: playerId, time_ms: roundedTime, hasToken: !!token, tokenPreview: token ? token.slice(0, 8) + "..." : "NULL" });
           try {
             const submitRes = await feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptPOST({
               pathParams: { feud_id: feud.id, player_id: playerId },
-              data: { time_ms: roundedTime, player_token: registrationSummary?.session_token },
+              data: { time_ms: roundedTime, player_token: token },
             });
             scoreRecorded = true;
 
@@ -2019,7 +2022,11 @@ export default function FeudPublic() {
             fetchLeaderboard(feud?.slug).catch(() => {});
           } catch (submitErr) {
             console.error("Attempt submission failed:", submitErr);
+            submitErrorMsg = submitErr?.message || "Unknown error";
           }
+        } else {
+          console.warn("[Attempt] Skipped — missing playerId or feudId:", { playerId, feudId: feud?.id });
+          submitErrorMsg = "Missing player or feud ID";
         }
       }
 
@@ -2037,6 +2044,7 @@ export default function FeudPublic() {
         isRecorded: scoreRecorded,
         rank: playerRank > 0 ? playerRank : null,
         username: registrationSummary?.username,
+        errorDetail: submitErrorMsg,
       });
       setShowGameResult(true);
     };
@@ -3961,6 +3969,11 @@ export default function FeudPublic() {
               ) : gameResult.isRecorded === false ? (
                 <div className="text-xs uppercase tracking-widest text-white/40 mb-4">
                   {t("runNotRecorded")}
+                  {gameResult.errorDetail && (
+                    <div className="mt-1 text-[10px] text-red-400/70 normal-case tracking-normal font-mono">
+                      Error: {gameResult.errorDetail}
+                    </div>
+                  )}
                 </div>
               ) : gameResult.isNewBest ? (
                 <div className="inline-block px-4 py-1 bg-emerald-500/20 border border-emerald-500/30 rounded-full text-xs uppercase tracking-widest text-emerald-400 mb-4">
