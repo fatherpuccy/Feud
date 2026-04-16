@@ -22,7 +22,7 @@ import { Footer } from "../components/Footer";
 import { SearchBar } from "../components/SearchBar";
 import TextType from "../components/TextType";
 import Login from "./Auth/Login";
-import Signup from "./Auth/Signup";
+import ComingSoon from "./Auth/ComingSoon";
 import {
   feudGetList,
   feudMarketplaceGet,
@@ -3015,10 +3015,7 @@ export default function FeudMarketplace() {
           {authView ? (
             <div className="flex-1">
               {authView === "signup" ? (
-                <Signup
-                  onSwitchToLogin={() => setAuthView("login")}
-                  onSuccess={handleAuthSuccess}
-                />
+                <ComingSoon />
               ) : (
                 <Login
                   onSwitchToSignup={() => setAuthView("signup")}

@@ -1,3 +1,11 @@
 # https://www.robotstxt.org/robotstxt.html
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /create
+Disallow: /profile
+Disallow: /settings
+Disallow: /design
+Disallow: /winners
+Disallow: /notifications
+
+Sitemap: https://feuds.ca/sitemap.xml
