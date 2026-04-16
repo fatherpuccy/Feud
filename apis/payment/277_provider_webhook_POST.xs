@@ -1,4 +1,4 @@
-// Handles payment provider webhook notifications for feud payments and referral attempts.
+// Handles Stripe webhook events for feud payments and referral attempts.
 query provider_webhook verb=POST {
   api_group = "Payment"
 
@@ -11,362 +11,414 @@ query provider_webhook verb=POST {
       exclude_middleware = false
     } as $raw_input
   
-    // Authenticate the webhook request using a shared secret token.
-    // The payment provider must send the secret in the X-Webhook-Token header.
-    // Set PAYMENT_PROVIDER_WEBHOOK_SECRET in Xano environment variables.
-    var $expected_secret {
-      value = ($env.PAYMENT_PROVIDER_WEBHOOK_SECRET|first_notnull:"")|trim
+    // Extract Stripe event fields from the webhook payload
+    var $event_id {
+      value = ($raw_input.id|first_notnull:"")|to_text|trim
     }
   
-    var $received_token {
-      value = ($raw_input.headers["x-webhook-token"]|first_notnull:"")|trim
+    var $event_type {
+      value = ($raw_input.type|first_notnull:"")|to_text|trim
     }
   
-    precondition ($expected_secret != "" && $received_token == $expected_secret) {
+    precondition ($event_id != "" && $event_type != "") {
+      error_type = "inputerror"
+      error = "Invalid webhook payload"
+    }
+  
+    // Verify the event is real by retrieving it from Stripe API.
+    // This is the officially supported alternative to HMAC signature verification.
+    var $secret_key {
+      value = ($env.PAYMENT_PROVIDER_API_KEY|first_notnull:"")|trim
+    }
+  
+    precondition ($secret_key != "") {
+      error_type = "inputerror"
+      error = "Payment provider not configured"
+    }
+  
+    var $verify_response {
+      value = {}
+    }
+  
+    api.request {
+      url = "https://api.stripe.com/v1/events/" ~ $event_id
+      method = "GET"
+      params = {}
+      headers = []
+        |push:"Authorization: Bearer " ~ $secret_key
+    } as $verify_response
+  
+    precondition ($verify_response.response.status == 200) {
       error_type = "unauthorized"
-      error = "Webhook authentication failed"
+      error = "Webhook verification failed — event not found in Stripe"
     }
   
-    var $payment {
-      value = $raw_input.payment
+    // Use the verified event data (from Stripe API, not raw webhook body)
+    var $verified_event {
+      value = $verify_response.response.result
     }
   
-    var $consumer {
-      value = $raw_input.consumer
+    var $event_data_wrapper {
+      value = $verified_event.data
     }
   
-    var $metadata {
-      value = $raw_input.metadata
+    var $event_object {
+      value = $event_data_wrapper.object
     }
   
-    var $order_id {
-      value = ($payment.orderId|first_notnull:"")|to_text|trim
+    precondition ($event_object != null) {
+      error_type = "inputerror"
+      error = "Missing event data object"
     }
   
-    var $transaction_id {
-      value = ($payment.transactionId|first_notnull:"")|to_text|trim
-    }
-  
-    var $payment_code {
-      value = ($payment.code|first_notnull:"")|to_text|trim
-    }
-  
-    var $payment_status {
-      value = ($payment.status|first_notnull:"")|to_text|trim
-    }
-  
-    var $payment_description {
-      value = ($payment.description|first_notnull:"")|to_text|trim
-    }
-  
-    var $payment_amount {
-      value = $payment.amount|first_notnull:0
-    }
-  
-    var $payment_currency_raw {
-      value = ($payment.currency|first_notnull:"USD")|to_text|trim
-    }
-  
-    var $meta_feud_id {
-      value = ($metadata.feud_id|first_notnull:"")|to_text|trim
-    }
-  
-    var $meta_feud_player_id {
-      value = ($metadata.feud_player_id|first_notnull:"")|to_text|trim
-    }
-  
-    var $meta_entry_id {
-      value = ($metadata.entry_id|first_notnull:"")|to_text|trim
-    }
-  
-    var $meta_username {
-      value = ($metadata.username|first_notnull:"")|to_text|trim
-    }
-  
-    var $meta_referrer_code_used {
-      value = ($metadata.referrer_code_used|first_notnull:"")|to_text|trim
-    }
-  
-    var $feud_id {
-      value = $meta_feud_id|to_int
-    }
-  
-    var $feud_player_id {
-      value = $meta_feud_player_id|to_int
-    }
-  
-    var $entry_id {
-      value = null
-    }
-  
+    // ===== CHECKOUT.SESSION.COMPLETED =====
     conditional {
-      if ($meta_entry_id != "" && $meta_entry_id != "null") {
-        var.update $entry_id {
-          value = $meta_entry_id|to_int
-        }
-      }
-    }
-  
-    function.run "payment/normalize_currency" {
-      input = {currency: $payment_currency_raw|to_lower}
-    } as $currency_info
-  
-    var $is_success {
-      value = $payment_code == "0" || $payment_status == "success"
-    }
-  
-    var $is_fail {
-      value = $payment_status == "fail"
-    }
-  
-    // ===== SUCCESS PATH =====
-    conditional {
-      if ($is_success) {
-        // Idempotency: check if already processed
-        var $already_processed {
-          value = false
+      if ($event_type == "checkout.session.completed") {
+        var $cs_payment_status {
+          value = ($event_object.payment_status|first_notnull:"")|to_text|trim
         }
       
+        // Only process if payment is actually collected
         conditional {
-          if ($transaction_id != "") {
-            db.query feud_payment {
-              where = $db.feud_payment.provider_transaction_id == $transaction_id && $db.feud_payment.provider == "centrobill"
-              return = {type: "list"}
-            } as $tx_matches
+          if ($cs_payment_status == "paid") {
+            var $session_id {
+              value = ($event_object.id|first_notnull:"")|to_text|trim
+            }
           
-            var $existing_payment {
-              value = $tx_matches|first
+            var $cs_payment_intent_id {
+              value = ($event_object.payment_intent|first_notnull:"")|to_text|trim
+            }
+          
+            var $cs_metadata {
+              value = $event_object.metadata
+            }
+          
+            var $meta_feud_id {
+              value = ($cs_metadata.feud_id|first_notnull:"")|to_text|trim
+            }
+          
+            var $meta_feud_player_id {
+              value = ($cs_metadata.feud_player_id|first_notnull:"")|to_text|trim
+            }
+          
+            var $meta_entry_id {
+              value = ($cs_metadata.entry_id|first_notnull:"")|to_text|trim
+            }
+          
+            var $meta_username {
+              value = ($cs_metadata.username|first_notnull:"")|to_text|trim
+            }
+          
+            var $meta_referrer_code_used {
+              value = ($cs_metadata.referrer_code_used|first_notnull:"")|to_text|trim
+            }
+          
+            var $feud_id {
+              value = $meta_feud_id|to_int
+            }
+          
+            var $feud_player_id {
+              value = $meta_feud_player_id|to_int
+            }
+          
+            var $entry_id {
+              value = null
             }
           
             conditional {
-              if ($existing_payment != null && ($existing_payment.status == "held" || $existing_payment.status == "released")) {
-                var.update $already_processed {
-                  value = true
+              if ($meta_entry_id != "" && $meta_entry_id != "null") {
+                var.update $entry_id {
+                  value = $meta_entry_id|to_int
                 }
               }
             }
-          }
-        }
-      
-        conditional {
-          if ($already_processed != true) {
-            db.transaction {
-              stack {
-                // Find the pending payment row created at checkout time
-                var $payment_record {
-                  value = null
+          
+            // Convert amount from smallest units (cents) to major units (dollars)
+            var $stripe_amount_total {
+              value = $event_object.amount_total|first_notnull:0
+            }
+          
+            var $stripe_currency {
+              value = ($event_object.currency|first_notnull:"usd")|to_text|trim
+            }
+          
+            function.run "payment/normalize_currency" {
+              input = {currency: $stripe_currency}
+            } as $currency_info
+          
+            var $payment_amount {
+              value = $stripe_amount_total
+            }
+          
+            conditional {
+              if ($currency_info.exponent == 2) {
+                var.update $payment_amount {
+                  value = ($stripe_amount_total / 100)|round:2
                 }
-              
-                conditional {
-                  if ($order_id != "") {
-                    db.query feud_payment {
-                      where = $db.feud_payment.provider_order_id == $order_id && $db.feud_payment.provider == "centrobill"
-                      return = {type: "list"}
-                    } as $order_matches
-                  
-                    var.update $payment_record {
-                      value = $order_matches|first
-                    }
-                  }
-                }
-              
-                // Fallback: match by feud + player + authorized status
-                conditional {
-                  if ($payment_record == null && $feud_id != null && $feud_player_id != null) {
-                    db.query feud_payment {
-                      where = $db.feud_payment.feud_id == $feud_id && $db.feud_payment.feud_player_id == $feud_player_id && $db.feud_payment.status == "authorized" && $db.feud_payment.provider == "centrobill"
-                      return = {type: "list"}
-                    } as $pending_matches
-                  
-                    var.update $payment_record {
-                      value = $pending_matches|first
-                    }
-                  }
-                }
-              
-                conditional {
-                  if ($payment_record != null) {
-                    db.edit feud_payment {
-                      field_name = "id"
-                      field_value = $payment_record.id
-                      data = {
-                        status                 : "held"
-                        amount                 : $payment_amount
-                        currency               : $currency_info.currency
-                        provider_order_id      : $order_id
-                        provider_transaction_id: $transaction_id
-                        provider_status_code   : $payment_code
-                        provider_status_text   : $payment_description
-                        provider_payload_raw   : $raw_input
-                      }
-                    } as $payment_record
-                  }
-                
-                  else {
-                    db.add feud_payment {
-                      data = {
-                        feud_id                : $feud_id
-                        entry_id               : $entry_id
-                        feud_player_id         : $feud_player_id
-                        amount                 : $payment_amount
-                        currency               : $currency_info.currency
-                        status                 : "held"
-                        provider               : "centrobill"
-                        provider_ref           : $order_id
-                        provider_order_id      : $order_id
-                        provider_transaction_id: $transaction_id
-                        provider_status_code   : $payment_code
-                        provider_status_text   : $payment_description
-                        provider_payload_raw   : $raw_input
-                        username               : $meta_username
-                        referral_code          : $meta_username
-                        referrer_code_used     : $meta_referrer_code_used
-                      }
-                    } as $payment_record
-                  }
-                }
-              
-                // --- Grant attempt to paying player ---
-                db.query feud_player {
-                  where = $db.feud_player.feud_id == $feud_id && $db.feud_player.id == $feud_player_id
+              }
+            }
+          
+            // Idempotency: check if this session was already processed
+            var $already_processed {
+              value = false
+            }
+          
+            conditional {
+              if ($session_id != "") {
+                db.query feud_payment {
+                  where = $db.feud_payment.provider_ref == $session_id && $db.feud_payment.provider == "stripe"
                   return = {type: "list"}
-                } as $players
+                } as $session_matches
               
-                var $player {
-                  value = $players|first
+                var $existing_pay {
+                  value = $session_matches|first
                 }
               
                 conditional {
-                  if ($player != null) {
-                    // Re-read player inside transaction to get latest committed attempts_available
-                    db.get feud_player {
-                      field_name = "id"
-                      field_value = $player.id
-                    } as $player_fresh
+                  if ($existing_pay != null && ($existing_pay.status == "held" || $existing_pay.status == "released")) {
+                    var.update $already_processed {
+                      value = true
+                    }
+                  }
+                }
+              }
+            }
+          
+            conditional {
+              if ($already_processed != true) {
+                db.transaction {
+                  stack {
+                    // Find the pending payment record created at checkout time
+                    var $payment_record {
+                      value = null
+                    }
                   
-                    db.edit feud_player {
-                      field_name = "id"
-                      field_value = $player_fresh.id
-                      data = {
-                        attempts_available: ($player_fresh.attempts_available|first_notnull:0) + 1
+                    // Match by session ID (provider_ref)
+                    conditional {
+                      if ($session_id != "") {
+                        db.query feud_payment {
+                          where = $db.feud_payment.provider_ref == $session_id && $db.feud_payment.provider == "stripe" && $db.feud_payment.status == "authorized"
+                          return = {type: "list"}
+                        } as $ref_matches
+                      
+                        var.update $payment_record {
+                          value = $ref_matches|first
+                        }
                       }
-                    } as $player
+                    }
                   
-                    // --- Referral bonus: grant attempt to the referrer ---
-                    var $referrer_code_used {
-                      value = ($player.referrer_code_used|first_notnull:"")|trim
+                    // Fallback: match by payment intent ID
+                    conditional {
+                      if ($payment_record == null && $cs_payment_intent_id != "") {
+                        db.query feud_payment {
+                          where = $db.feud_payment.provider_order_id == $cs_payment_intent_id && $db.feud_payment.provider == "stripe" && $db.feud_payment.status == "authorized"
+                          return = {type: "list"}
+                        } as $pi_matches
+                      
+                        var.update $payment_record {
+                          value = $pi_matches|first
+                        }
+                      }
+                    }
+                  
+                    // Fallback: match by feud + player + authorized status
+                    conditional {
+                      if ($payment_record == null && $feud_id != null && $feud_player_id != null) {
+                        db.query feud_payment {
+                          where = $db.feud_payment.feud_id == $feud_id && $db.feud_payment.feud_player_id == $feud_player_id && $db.feud_payment.status == "authorized" && $db.feud_payment.provider == "stripe"
+                          return = {type: "list"}
+                        } as $pending_matches
+                      
+                        var.update $payment_record {
+                          value = $pending_matches|first
+                        }
+                      }
                     }
                   
                     conditional {
-                      if ($referrer_code_used != "") {
-                        db.query feud_player {
-                          where = $db.feud_player.feud_id == $feud_id && ($db.feud_player.referral_code == $referrer_code_used || $db.feud_player.username == $referrer_code_used) && $db.feud_player.id != $player.id
-                          return = {type: "list"}
-                        } as $referrer_players
+                      if ($payment_record != null) {
+                        db.edit feud_payment {
+                          field_name = "id"
+                          field_value = $payment_record.id
+                          data = {
+                            status                 : "held"
+                            amount                 : $payment_amount
+                            currency               : $currency_info.currency
+                            provider_order_id      : $cs_payment_intent_id
+                            provider_transaction_id: $event_id
+                            provider_status_code   : "paid"
+                            provider_status_text   : "checkout.session.completed"
+                            provider_payload_raw   : $raw_input
+                          }
+                        } as $payment_record
+                      }
+                    
+                      else {
+                        // No pending record found — create one (edge case)
+                        db.add feud_payment {
+                          data = {
+                            feud_id                : $feud_id
+                            entry_id               : $entry_id
+                            feud_player_id         : $feud_player_id
+                            amount                 : $payment_amount
+                            currency               : $currency_info.currency
+                            status                 : "held"
+                            provider               : "stripe"
+                            provider_ref           : $session_id
+                            provider_order_id      : $cs_payment_intent_id
+                            provider_transaction_id: $event_id
+                            provider_status_code   : "paid"
+                            provider_status_text   : "checkout.session.completed"
+                            provider_payload_raw   : $raw_input
+                            username               : $meta_username
+                            referral_code          : $meta_username
+                            referrer_code_used     : $meta_referrer_code_used
+                          }
+                        } as $payment_record
+                      }
+                    }
+                  
+                    // --- Grant attempt to paying player ---
+                    db.query feud_player {
+                      where = $db.feud_player.feud_id == $feud_id && $db.feud_player.id == $feud_player_id
+                      return = {type: "list"}
+                    } as $players
+                  
+                    var $player {
+                      value = $players|first
+                    }
+                  
+                    conditional {
+                      if ($player != null) {
+                        // Re-read player inside transaction to get latest committed attempts_available
+                        db.get feud_player {
+                          field_name = "id"
+                          field_value = $player.id
+                        } as $player_fresh
                       
-                        var $referrer_player {
-                          value = $referrer_players|first
+                        db.edit feud_player {
+                          field_name = "id"
+                          field_value = $player_fresh.id
+                          data = {
+                            attempts_available: ($player_fresh.attempts_available|first_notnull:0) + 1
+                          }
+                        } as $player
+                      
+                        // --- Check if this is the buyer's first successful payment ---
+                        db.query feud_payment {
+                          where = $db.feud_payment.feud_player_id == $feud_player_id && ($db.feud_payment.status == "held" || $db.feud_payment.status == "released")
+                          return = {type: "list"}
+                        } as $paid_history
+                      
+                        var $paid_count {
+                          value = $paid_history|count
+                        }
+                      
+                        // --- Referral bonus: grant attempt to the referrer ONLY on first purchase ---
+                        var $referrer_code_used {
+                          value = ($player.referrer_code_used|first_notnull:"")|trim
                         }
                       
                         conditional {
-                          if ($referrer_player != null) {
-                            // Re-read referrer inside transaction for latest committed value
-                            db.get feud_player {
-                              field_name = "id"
-                              field_value = $referrer_player.id
-                            } as $referrer_player_fresh
+                          if ($referrer_code_used != "" && $paid_count == 1) {
+                            db.query feud_player {
+                              where = $db.feud_player.feud_id == $feud_id && ($db.feud_player.referral_code == $referrer_code_used || $db.feud_player.username == $referrer_code_used) && $db.feud_player.id != $player.id
+                              return = {type: "list"}
+                            } as $referrer_players
                           
-                            db.edit feud_player {
-                              field_name = "id"
-                              field_value = $referrer_player_fresh.id
-                              data = {
-                                attempts_available: ($referrer_player_fresh.attempts_available|first_notnull:0) + 1
+                            var $referrer_player {
+                              value = $referrer_players|first
+                            }
+                          
+                            conditional {
+                              if ($referrer_player != null) {
+                                // Re-read referrer inside transaction for latest committed value
+                                db.get feud_player {
+                                  field_name = "id"
+                                  field_value = $referrer_player.id
+                                } as $referrer_player_fresh
+                              
+                                db.edit feud_player {
+                                  field_name = "id"
+                                  field_value = $referrer_player_fresh.id
+                                  data = {
+                                    attempts_available: ($referrer_player_fresh.attempts_available|first_notnull:0) + 1
+                                  }
+                                } as $referrer_player
                               }
-                            } as $referrer_player
+                            }
                           }
                         }
                       }
                     }
-                  }
-                }
-              
-                // --- Mark entry as paid on first successful payment ---
-                db.query feud_payment {
-                  where = $db.feud_payment.feud_player_id == $feud_player_id && ($db.feud_payment.status == "held" || $db.feud_payment.status == "released")
-                  return = {type: "list"}
-                } as $paid_history
-              
-                var $paid_count {
-                  value = $paid_history|count
-                }
-              
-                var $entry_to_update {
-                  value = null
-                }
-              
-                conditional {
-                  if ($entry_id != null) {
-                    db.get feud_entry {
-                      field_name = "id"
-                      field_value = $entry_id
-                    } as $entry_lookup
                   
-                    var.update $entry_to_update {
-                      value = $entry_lookup
+                    // --- Mark entry as paid on first successful payment ---
+                    var $entry_to_update {
+                      value = null
                     }
-                  }
-                }
-              
-                conditional {
-                  if ($entry_to_update == null && $feud_id != null && $feud_player_id != null) {
-                    db.query feud_entry {
-                      where = $db.feud_entry.feud_id == $feud_id && $db.feud_entry.feud_player_id == $feud_player_id
-                      return = {type: "list"}
-                    } as $entries_for_player
                   
-                    var.update $entry_to_update {
-                      value = $entries_for_player|first
+                    conditional {
+                      if ($entry_id != null) {
+                        db.get feud_entry {
+                          field_name = "id"
+                          field_value = $entry_id
+                        } as $entry_lookup
+                      
+                        var.update $entry_to_update {
+                          value = $entry_lookup
+                        }
+                      }
                     }
-                  }
-                }
-              
-                conditional {
-                  if ($player != null && $paid_count == 1 && $entry_to_update != null && $entry_to_update.status != "paid") {
-                    db.edit feud_entry {
+                  
+                    conditional {
+                      if ($entry_to_update == null && $feud_id != null && $feud_player_id != null) {
+                        db.query feud_entry {
+                          where = $db.feud_entry.feud_id == $feud_id && $db.feud_entry.feud_player_id == $feud_player_id
+                          return = {type: "list"}
+                        } as $entries_for_player
+                      
+                        var.update $entry_to_update {
+                          value = $entries_for_player|first
+                        }
+                      }
+                    }
+                  
+                    conditional {
+                      if ($player != null && $paid_count == 1 && $entry_to_update != null && $entry_to_update.status != "paid") {
+                        db.edit feud_entry {
+                          field_name = "id"
+                          field_value = $entry_to_update.id
+                          data = {status: "paid"}
+                        } as $entry_updated
+                      }
+                    }
+                  
+                    // --- Update feud revenue and player counts ---
+                    db.get feud {
                       field_name = "id"
-                      field_value = $entry_to_update.id
-                      data = {status: "paid"}
-                    } as $entry_updated
+                      field_value = $feud_id
+                    } as $feud_record
+                  
+                    db.query feud_player {
+                      where = $db.feud_player.feud_id == $feud_id
+                      return = {type: "count"}
+                    } as $registered_player_count
+                  
+                    var $total_feud_revenue {
+                      value = ($feud_record.revenue_amount|first_notnull:0) + $payment_amount
+                    }
+                  
+                    db.edit feud {
+                      field_name = "id"
+                      field_value = $feud_id
+                      data = {
+                        players_count   : $registered_player_count
+                        revenue_amount  : $total_feud_revenue
+                        revenue_currency: $feud_record.entry_fee_currency|first_notnull:$currency_info.currency
+                      }
+                    } as $updated_feud
                   }
                 }
-              
-                // --- Update feud revenue and player counts ---
-                // Re-read feud inside the transaction so revenue_amount is the latest committed value.
-                // Add only this webhook's payment_amount as a delta instead of re-scanning all payments.
-                // This eliminates the full-table scan and narrows the concurrent-write race window.
-                db.get feud {
-                  field_name = "id"
-                  field_value = $feud_id
-                } as $feud_record
-              
-                db.query feud_player {
-                  where = $db.feud_player.feud_id == $feud_id
-                  return = {type: "count"}
-                } as $registered_player_count
-              
-                var $total_feud_revenue {
-                  value = ($feud_record.revenue_amount|first_notnull:0) + $payment_amount
-                }
-              
-                db.edit feud {
-                  field_name = "id"
-                  field_value = $feud_id
-                  data = {
-                    players_count   : $registered_player_count
-                    revenue_amount  : $total_feud_revenue
-                    revenue_currency: $feud_record.entry_fee_currency|first_notnull:$currency_info.currency
-                  }
-                } as $updated_feud
               }
             }
           }
@@ -374,89 +426,164 @@ query provider_webhook verb=POST {
       }
     }
   
-    // ===== FAILURE PATH =====
+    // ===== CHECKOUT.SESSION.EXPIRED =====
     conditional {
-      if ($is_fail) {
-        var $failed_payment_record {
-          value = null
+      if ($event_type == "checkout.session.expired") {
+        var $expired_session_id {
+          value = ($event_object.id|first_notnull:"")|to_text|trim
         }
       
+        var $expired_metadata {
+          value = $event_object.metadata
+        }
+      
+        var $expired_entry_id_raw {
+          value = ($expired_metadata.entry_id|first_notnull:"")|to_text|trim
+        }
+      
+        // Mark the authorized payment as failed
         conditional {
-          if ($transaction_id != "") {
+          if ($expired_session_id != "") {
             db.query feud_payment {
-              where = $db.feud_payment.provider_transaction_id == $transaction_id && $db.feud_payment.provider == "centrobill"
+              where = $db.feud_payment.provider_ref == $expired_session_id && $db.feud_payment.provider == "stripe" && $db.feud_payment.status == "authorized"
               return = {type: "list"}
-            } as $fail_tx_matches
+            } as $expired_matches
           
-            var.update $failed_payment_record {
-              value = $fail_tx_matches|first
+            var $expired_payment {
+              value = $expired_matches|first
             }
-          }
-        }
-      
-        conditional {
-          if ($failed_payment_record == null && $order_id != "") {
-            db.query feud_payment {
-              where = $db.feud_payment.provider_order_id == $order_id && $db.feud_payment.provider == "centrobill"
-              return = {type: "list"}
-            } as $fail_order_matches
-          
-            var.update $failed_payment_record {
-              value = $fail_order_matches|first
-            }
-          }
-        }
-      
-        conditional {
-          if ($failed_payment_record == null && $feud_id != null && $feud_player_id != null) {
-            db.query feud_payment {
-              where = $db.feud_payment.feud_id == $feud_id && $db.feud_payment.feud_player_id == $feud_player_id && $db.feud_payment.status == "authorized" && $db.feud_payment.provider == "centrobill"
-              return = {type: "list"}
-            } as $fail_pending_matches
-          
-            var.update $failed_payment_record {
-              value = $fail_pending_matches|first
-            }
-          }
-        }
-      
-        conditional {
-          if ($failed_payment_record != null) {
-            db.edit feud_payment {
-              field_name = "id"
-              field_value = $failed_payment_record.id
-              data = {
-                status                 : "failed"
-                provider_order_id      : $order_id
-                provider_transaction_id: $transaction_id
-                provider_status_code   : $payment_code
-                provider_status_text   : $payment_description
-                provider_payload_raw   : $raw_input
-              }
-            } as $failed_payment_record
-          }
-        }
-      
-        conditional {
-          if ($entry_id != null) {
-            db.get feud_entry {
-              field_name = "id"
-              field_value = $entry_id
-            } as $fail_entry
           
             conditional {
-              if ($fail_entry != null && $fail_entry.status != "paid") {
+              if ($expired_payment != null) {
+                db.edit feud_payment {
+                  field_name = "id"
+                  field_value = $expired_payment.id
+                  data = {
+                    status              : "failed"
+                    provider_status_code: "expired"
+                    provider_status_text: "checkout.session.expired"
+                    provider_payload_raw: $raw_input
+                  }
+                } as $expired_payment
+              }
+            }
+          }
+        }
+      
+        // Mark entry as cancelled if not already paid
+        conditional {
+          if ($expired_entry_id_raw != "" && $expired_entry_id_raw != "null") {
+            var $expired_entry_id_int {
+              value = $expired_entry_id_raw|to_int
+            }
+          
+            db.get feud_entry {
+              field_name = "id"
+              field_value = $expired_entry_id_int
+            } as $expired_entry
+          
+            conditional {
+              if ($expired_entry != null && $expired_entry.status != "paid") {
                 db.edit feud_entry {
                   field_name = "id"
-                  field_value = $entry_id
+                  field_value = $expired_entry_id_int
                   data = {status: "cancelled"}
-                } as $fail_entry
+                } as $expired_entry
               }
             }
           }
         }
       }
     }
+  
+    // ===== PAYMENT_INTENT.PAYMENT_FAILED =====
+    // A failed attempt does NOT mean the checkout is dead — the customer can retry
+    // on the Stripe hosted page. Only checkout.session.expired is terminal.
+    // We log the error but keep the payment status as "authorized".
+    conditional {
+      if ($event_type == "payment_intent.payment_failed") {
+        var $failed_pi_id {
+          value = ($event_object.id|first_notnull:"")|to_text|trim
+        }
+      
+        var $failed_error_msg {
+          value = ($event_object.last_payment_error.message|first_notnull:"Payment attempt failed")|to_text
+        }
+      
+        conditional {
+          if ($failed_pi_id != "") {
+            db.query feud_payment {
+              where = $db.feud_payment.provider_order_id == $failed_pi_id && $db.feud_payment.provider == "stripe" && $db.feud_payment.status == "authorized"
+              return = {type: "list"}
+            } as $failed_pi_matches
+          
+            var $failed_payment {
+              value = $failed_pi_matches|first
+            }
+          
+            conditional {
+              if ($failed_payment != null) {
+                db.edit feud_payment {
+                  field_name = "id"
+                  field_value = $failed_payment.id
+                  data = {
+                    provider_status_code: "payment_failed"
+                    provider_status_text: $failed_error_msg
+                    provider_payload_raw: $raw_input
+                  }
+                } as $failed_payment
+              }
+            }
+          }
+        }
+      }
+    }
+  
+    // ===== PAYMENT_INTENT.SUCCEEDED =====
+    // Acknowledged — primary success logic handled by checkout.session.completed
+  
+    // ===== CHARGE.REFUNDED =====
+    conditional {
+      if ($event_type == "charge.refunded") {
+        var $refund_pi_id {
+          value = ($event_object.payment_intent|first_notnull:"")|to_text|trim
+        }
+      
+        conditional {
+          if ($refund_pi_id != "") {
+            db.query feud_payment {
+              where = $db.feud_payment.provider_order_id == $refund_pi_id && $db.feud_payment.provider == "stripe" && ($db.feud_payment.status == "held" || $db.feud_payment.status == "released")
+              return = {type: "list"}
+            } as $refund_matches
+          
+            var $refund_payment {
+              value = $refund_matches|first
+            }
+          
+            conditional {
+              if ($refund_payment != null) {
+                db.edit feud_payment {
+                  field_name = "id"
+                  field_value = $refund_payment.id
+                  data = {
+                    status              : "refunded"
+                    provider_status_code: "refunded"
+                    provider_status_text: "charge.refunded"
+                    provider_payload_raw: $raw_input
+                  }
+                } as $refund_payment
+              }
+            }
+          }
+        }
+      }
+    }
+  
+    // ===== CHARGE.DISPUTE.CREATED =====
+    // Acknowledged — dispute handling to be extended in future phases
+  
+    // ===== CHARGE.DISPUTE.CLOSED =====
+    // Acknowledged — dispute resolution to be extended in future phases
   }
 
   response = {status: "ok"}

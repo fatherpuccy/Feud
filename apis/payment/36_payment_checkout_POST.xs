@@ -1,7 +1,6 @@
-// Initiates a payment provider hosted payment page for a feud entry and returns the redirect URL.
+// Initiates a Stripe Checkout Session for a feud entry and returns the redirect URL.
 query payment_checkout verb=POST {
   api_group = "Payment"
-  auth = "user"
 
   input {
     int feud_id filters=min:1
@@ -112,138 +111,98 @@ query payment_checkout verb=POST {
       error = "Player registration not found for this feud. Please register first."
     }
   
-    // --- Payment provider checkout generation ---
+    // --- Stripe Checkout Session creation ---
   
-    var $api_key {
+    var $secret_key {
       value = ($env.PAYMENT_PROVIDER_API_KEY|first_notnull:"")|trim
     }
   
-    precondition ($api_key != "") {
+    precondition ($secret_key != "") {
       error_type = "inputerror"
       error = "Payment provider is not configured."
-    }
-  
-    var $base_url {
-      value = ($env.PAYMENT_PROVIDER_API_BASE_URL|first_notnull:"https://stage.api.centrobill.com")|trim
-    }
-  
-    var $site_id {
-      value = ($env.PAYMENT_PROVIDER_SITE_ID|first_notnull:"")|trim
-    }
-  
-    precondition ($site_id != "") {
-      error_type = "inputerror"
-      error = "Payment site is not configured."
     }
   
     var $app_base_url {
       value = ($env.APP_BASE_URL|first_notnull:"https://feuds.ca")|trim
     }
   
-    var $webhook_base_url {
-      value = ($env.XANO_API_BASE_URL|first_notnull:"")|trim
-    }
-  
-    precondition ($webhook_base_url != "") {
-      error_type = "inputerror"
-      error = "Webhook URL is not configured."
-    }
-  
-    var $webhook_url {
-      value = $webhook_base_url ~ "/api:EJJ0vu-B/provider_webhook"
-    }
-  
-    var $redirect_url {
-      value = $app_base_url ~ "/feud/" ~ $feud.slug ~ "?payment_status=success&feud_id=" ~ ($feud.id|to_text) ~ "&player_id=" ~ ($player_record.id|to_text)
-    }
-  
-    // Amount in major units (decimal) as the payment provider expects
-    var $amount_decimal {
+    // Convert amount to smallest currency unit (cents for USD/CAD/EUR, units for JPY)
+    var $unit_amount {
       value = $entry_fee_amount
     }
   
-    var $currency_upper {
-      value = $entry_fee_currency|to_upper
+    conditional {
+      if ($currency_info.exponent == 2) {
+        var.update $unit_amount {
+          value = ($entry_fee_amount * 100)|round:0
+        }
+      }
+    }
+  
+    conditional {
+      if ($currency_info.exponent == 0) {
+        var.update $unit_amount {
+          value = $entry_fee_amount|round:0
+        }
+      }
+    }
+  
+    var $currency_lower {
+      value = $entry_fee_currency|to_lower
     }
   
     var $product_title {
       value = "Feud Entry - " ~ ($feud.title|slice:0:100)
     }
   
+    var $success_url {
+      value = $app_base_url ~ "/feud/" ~ $feud.slug ~ "?payment_status=success&feud_id=" ~ ($feud.id|to_text) ~ "&player_id=" ~ ($player_record.id|to_text)
+    }
+  
+    var $cancel_url {
+      value = $app_base_url ~ "/feud/" ~ $feud.slug ~ "?payment_status=cancelled"
+    }
+  
+    // Build Stripe Checkout Session params using bracket notation for form encoding
+    var $stripe_params {
+      value = {}
+        |set:"mode":"payment"
+        |set:"success_url":$success_url
+        |set:"cancel_url":$cancel_url
+        |set:"line_items[0][price_data][currency]":$currency_lower
+        |set:"line_items[0][price_data][unit_amount]":$unit_amount
+        |set:"line_items[0][price_data][product_data][name]":$product_title
+        |set:"line_items[0][quantity]":"1"
+        |set:"metadata[feud_id]":($feud.id|to_text)
+        |set:"metadata[feud_player_id]":($player_record.id|to_text)
+        |set:"metadata[entry_id]":($entry_id != null ? ($entry_id|to_text) : "")
+        |set:"metadata[username]":($input.username|first_notnull:"")
+        |set:"metadata[referrer_code_used]":($input.referral_code|first_notnull:"")
+    }
+  
+    // Prefill customer email if available
     var $consumer_email {
       value = ($input.email|first_notnull:"")|trim
     }
   
-    var $consumer_first_name {
-      value = ($input.full_name|first_notnull:"")|trim
-    }
-  
-    var $metadata {
-      value = {}
-        |set:"feud_id":($feud.id|to_text)
-        |set:"feud_player_id":($player_record.id|to_text)
-        |set:"entry_id":($entry_id != null ? ($entry_id|to_text) : "")
-        |set:"username":($input.username|first_notnull:"")
-        |set:"referrer_code_used":($input.referral_code|first_notnull:"")
-    }
-  
-    var $sku_item {
-      value = {
-        siteId: $site_id
-        title : $product_title
-        price : [{
-          offset  : "0d"
-          amount  : $amount_decimal
-          currency: $currency_upper
-          repeat  : false
-        }]
-        url   : {
-          ipnUrl     : $webhook_url
-          redirectUrl: $redirect_url
-        }
-      }
-    }
-  
-    var $cb_payload {
-      value = {sku: [$sku_item], metadata: $metadata, ttl: 1800}
-    }
-  
-    // Add consumer info if available
-    var $consumer_obj {
-      value = {}
-    }
-  
-    var $external_id {
-      value = "feud_player_" ~ ($player_record.id|to_text)
-    }
-  
-    var.update $consumer_obj {
-      value = $consumer_obj|set:"externalId":$external_id
-    }
-  
     conditional {
       if ($consumer_email != "") {
-        var.update $consumer_obj {
-          value = $consumer_obj|set:"email":$consumer_email
+        var.update $stripe_params {
+          value = $stripe_params|set:"customer_email":$consumer_email
         }
       }
     }
   
-    conditional {
-      if ($consumer_first_name != "") {
-        var.update $consumer_obj {
-          value = $consumer_obj
-            |set:"firstName":$consumer_first_name
-        }
-      }
-    }
-  
-    var.update $cb_payload {
-      value = $cb_payload|set:"consumer":$consumer_obj
-    }
-  
-    var $cb_response {
+    var $stripe_response {
       value = {}
+    }
+  
+    var $checkout_url {
+      value = ""
+    }
+  
+    var $stripe_session_id {
+      value = ""
     }
   
     var $payment_record {
@@ -253,35 +212,42 @@ query payment_checkout verb=POST {
     try_catch {
       try {
         api.request {
-          url = $base_url ~ "/paymentPage"
+          url = "https://api.stripe.com/v1/checkout/sessions"
           method = "POST"
-          params = $cb_payload
+          params = $stripe_params
           headers = []
-            |push:"Authorization: " ~ $api_key
-            |push:"Content-Type: application/json"
-            |push:"Accept: application/json"
-        } as $cb_response
+            |push:"Authorization: Bearer " ~ $secret_key
+            |push:"Content-Type: application/x-www-form-urlencoded"
+        } as $stripe_response
       
         conditional {
-          if ($cb_response.status_code >= 400) {
-            var $cb_error_message {
-              value = ($cb_response.body.message|first_notnull:"Payment provider returned an error.")|to_text
+          if ($stripe_response.response.status >= 400) {
+            var $stripe_error_msg {
+              value = ($stripe_response.response.result.error.message|first_notnull:"Stripe returned an error.")|to_text
             }
           
             throw {
               name = "PaymentProviderError"
-              value = $cb_error_message
+              value = $stripe_error_msg
             }
           }
         }
       
-        var $payment_page_url {
-          value = ($cb_response.body.url|first_notnull:"")|trim
+        var.update $checkout_url {
+          value = ($stripe_response.response.result.url|first_notnull:"")|trim
         }
       
-        precondition ($payment_page_url != "") {
+        precondition ($checkout_url != "") {
           error_type = "inputerror"
           error = "Payment provider did not return a checkout URL."
+        }
+      
+        var.update $stripe_session_id {
+          value = ($stripe_response.response.result.id|first_notnull:"")|to_text
+        }
+      
+        var $stripe_payment_intent {
+          value = ($stripe_response.response.result.payment_intent|first_notnull:"")|to_text
         }
       
         db.add feud_payment {
@@ -292,9 +258,10 @@ query payment_checkout verb=POST {
             amount              : $entry_fee_amount
             currency            : $entry_fee_currency
             status              : "authorized"
-            provider            : "centrobill"
-            provider_ref        : $payment_page_url
-            provider_payload_raw: $cb_payload
+            provider            : "stripe"
+            provider_ref        : $stripe_session_id
+            provider_order_id   : $stripe_payment_intent
+            provider_payload_raw: $stripe_params
             full_name           : $input.full_name
             email               : $input.email
             address             : $input.address
@@ -323,7 +290,7 @@ query payment_checkout verb=POST {
   }
 
   response = {
-    redirect_url  : $payment_page_url
+    redirect_url  : $checkout_url
     payment_id    : $payment_record.id
     entry_id      : $entry_id
     feud_player_id: $player_record.id
