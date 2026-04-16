@@ -316,7 +316,7 @@ query provider_webhook verb=POST {
                       
                         // --- Referral bonus: grant attempt to the referrer ONLY on first purchase ---
                         var $referrer_code_used {
-                          value = ($player.referrer_code_used|first_notnull:"")|trim
+                          value = ($meta_referrer_code_used|first_notnull:"")|trim
                         }
                       
                         conditional {
