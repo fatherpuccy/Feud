@@ -1,6 +1,6 @@
 // Subscribe an email to the waitlist for user sign-up notifications
-query "utils/waitlist" verb=POST {
-  api_group = "Utils"
+query "email/waitlist" verb=POST {
+  api_group = "Email"
 
   input {
     email email filters=trim|lower
