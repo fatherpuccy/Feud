@@ -173,8 +173,10 @@ export default function Notifications() {
                   key={commentId || `${feudId}-${item?.created_at}`}
                   type="button"
                   onClick={() =>
-                    navigate(
-                      `/feud/${encodeURIComponent(feudSlug || feudId)}?commentId=${encodeURIComponent(commentId)}#ask-host`
+                    window.open(
+                      `/feud/${encodeURIComponent(feudSlug || feudId)}?commentId=${encodeURIComponent(commentId)}#ask-host`,
+                      "_blank",
+                      "noopener,noreferrer"
                     )
                   }
                   className={`group flex w-full items-start gap-3.5 rounded-xl border bg-white px-4 py-4 text-left transition-all hover:shadow-md sm:px-5 ${

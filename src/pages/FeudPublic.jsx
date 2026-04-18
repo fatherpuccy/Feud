@@ -2032,6 +2032,7 @@ export default function FeudPublic() {
       let scoreRecorded = false;
       let resolvedBestTime = bestTimeMs;
       let submitErrorMsg = null;
+      let freshLeaderboard = null;
 
       if (!isTestPlay) {
         // Submit attempt to backend (which keeps best time automatically)
@@ -2069,7 +2070,16 @@ export default function FeudPublic() {
             }
             isNewBest = roundedTime === nextBest && (priorBest === null || roundedTime < priorBest);
 
-            fetchLeaderboard(feud?.slug).catch(() => {});
+            // Fetch fresh leaderboard and compute rank from the updated data
+            try {
+              const feudRef = feud?.slug;
+              if (feudRef) {
+                const freshRes = await feudGetTopPlayers(feudRef, { limit: 10 });
+                freshLeaderboard = Array.isArray(freshRes) ? freshRes : [];
+                setLeaderboard(freshLeaderboard);
+                setLeaderboardMeta({ total: freshLeaderboard.length });
+              }
+            } catch (_) {}
           } catch (submitErr) {
             console.error("Attempt submission failed:", submitErr);
             submitErrorMsg = submitErr?.message || "Unknown error";
@@ -2080,7 +2090,8 @@ export default function FeudPublic() {
         }
       }
 
-      const playerRank = leaderboard.findIndex((p) => p.id === registrationSummary?.player_id) + 1;
+      const rankSource = freshLeaderboard || leaderboard;
+      const playerRank = rankSource.findIndex((p) => p.id === registrationSummary?.player_id) + 1;
 
       // Always close the game overlay once a run is completed.
       setShowExitConfirm(false);

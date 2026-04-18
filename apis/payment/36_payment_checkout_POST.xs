@@ -188,7 +188,8 @@ query payment_checkout verb=POST {
     conditional {
       if ($consumer_email != "") {
         var.update $stripe_params {
-          value = $stripe_params|set:"customer_email":$consumer_email
+          value = $stripe_params
+            |set:"customer_email":$consumer_email
         }
       }
     }

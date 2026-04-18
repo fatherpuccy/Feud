@@ -43,7 +43,6 @@ query provider_webhook verb=POST {
     api.request {
       url = "https://api.stripe.com/v1/events/" ~ $event_id
       method = "GET"
-      params = {}
       headers = []
         |push:"Authorization: Bearer " ~ $secret_key
     } as $verify_response

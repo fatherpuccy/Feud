@@ -148,7 +148,9 @@ query feud verb=GET {
                 } as $best_entries
               
                 var $best_list {
-                  value = $best_entries.items|first_notnull:$best_entries|first_notnull:[]
+                  value = $best_entries.items
+                    |first_notnull:$best_entries
+                    |first_notnull:[]
                 }
               
                 var $best_count {
