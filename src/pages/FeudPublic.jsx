@@ -1874,29 +1874,47 @@ export default function FeudPublic() {
   }, []);
 
   useEffect(() => {
-    if (!highlightedCommentIdFromSearch || commentsLoading) return;
+    if (!highlightedCommentIdFromSearch || commentsLoading || comments.length === 0) return;
 
     const targetId = String(highlightedCommentIdFromSearch);
-    const targetElement = commentItemRefs.current[targetId];
 
-    if (!targetElement) {
-      if (comments.length > 0) {
-        commentSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-      return;
-    }
-
-    commentSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    targetElement.scrollIntoView({ behavior: "smooth", block: "center" });
+    // Set highlighted state immediately so AskTheHost can auto-expand paginated comments
     setHighlightedCommentId(targetId);
 
-    if (commentHighlightTimerRef.current) {
-      clearTimeout(commentHighlightTimerRef.current);
-    }
+    // Retry until the DOM element is available (AskTheHost may need a render cycle to expand)
+    let attempts = 0;
+    const maxAttempts = 15;
+    let retryTimer = null;
 
-    commentHighlightTimerRef.current = setTimeout(() => {
-      setHighlightedCommentId(null);
-    }, 2600);
+    const tryScroll = () => {
+      const targetElement = commentItemRefs.current[targetId];
+      if (targetElement) {
+        targetElement.scrollIntoView({ behavior: "smooth", block: "center" });
+
+        if (commentHighlightTimerRef.current) {
+          clearTimeout(commentHighlightTimerRef.current);
+        }
+        commentHighlightTimerRef.current = setTimeout(() => {
+          setHighlightedCommentId(null);
+        }, 2600);
+        return;
+      }
+
+      attempts++;
+      if (attempts < maxAttempts) {
+        retryTimer = setTimeout(tryScroll, 200);
+      } else {
+        // Final fallback: scroll to the comment section itself
+        commentSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    };
+
+    // Initial delay to let the page layout settle on fresh loads
+    retryTimer = setTimeout(tryScroll, 300);
+
+    return () => {
+      if (retryTimer) clearTimeout(retryTimer);
+    };
   }, [comments, commentsLoading, highlightedCommentIdFromSearch]);
 
   useEffect(() => {
