@@ -177,7 +177,7 @@ export default function ComingSoon() {
           </div>
         </section>
 
-        {/* Bottom CTA */}
+        {/* Botttom CTA */}
         <section className={`pb-16 sm:pb-20 text-center px-6 transition-all duration-1000 delay-500 ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"}`}>
           <div className="max-w-md mx-auto">
             <div className="p-6 sm:p-8 rounded-2xl bg-white/70 backdrop-blur border border-black/[0.06] shadow-sm">
