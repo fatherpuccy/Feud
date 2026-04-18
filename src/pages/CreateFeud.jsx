@@ -1231,7 +1231,8 @@ export default function CreateFeud() {
                 <select
                   value={entryFeeCurrencyNormalized}
                   onChange={(event) => setEntryFeeCurrency(event.target.value)}
-                  className='w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400'
+                  disabled={lockGameSelection}
+                  className={`w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400${lockGameSelection ? ' opacity-60 cursor-not-allowed' : ''}`}
                 >
                   {CURRENCY_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
