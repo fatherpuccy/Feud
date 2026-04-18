@@ -1564,6 +1564,10 @@ export default function FeudPublic() {
     try {
       if (registrationSummary) {
         localStorage.setItem(storageKey, JSON.stringify(registrationSummary));
+        // Persist session_token in a dedicated key so it survives state loss
+        if (registrationSummary.session_token && registrationSummary.player_id) {
+          localStorage.setItem(`feud_st_${registrationSummary.player_id}`, registrationSummary.session_token);
+        }
       } else {
         localStorage.removeItem(storageKey);
       }
@@ -1588,6 +1592,17 @@ export default function FeudPublic() {
         });
         if (cancelled) return;
         if (res) {
+          // Recover session_token from localStorage if prev state lost it
+          let recoveredToken = null;
+          try {
+            recoveredToken = localStorage.getItem(`feud_st_${returnedPlayerId}`) || null;
+          } catch (_) {}
+          if (!recoveredToken) {
+            try {
+              const raw = localStorage.getItem(storageKey);
+              recoveredToken = raw ? JSON.parse(raw)?.session_token : null;
+            } catch (_) {}
+          }
           setRegistrationSummary((prev) => ({
             ...(prev || {}),
             player_id: Number(returnedPlayerId),
@@ -1595,22 +1610,45 @@ export default function FeudPublic() {
             email: res.email ?? prev?.email ?? "",
             username: res.username ?? prev?.username ?? "",
             attempts_available: res.attempts_available ?? ((prev?.attempts_available ?? 0) + 1),
+            session_token: prev?.session_token || recoveredToken,
           }));
         } else {
+          let recoveredToken = null;
+          try {
+            recoveredToken = localStorage.getItem(`feud_st_${returnedPlayerId}`) || null;
+          } catch (_) {}
+          if (!recoveredToken) {
+            try {
+              const raw = localStorage.getItem(storageKey);
+              recoveredToken = raw ? JSON.parse(raw)?.session_token : null;
+            } catch (_) {}
+          }
           setRegistrationSummary((prev) => ({
             ...(prev || {}),
             player_id: Number(returnedPlayerId),
             attempts_available: (prev?.attempts_available ?? 0) + 1,
+            session_token: prev?.session_token || recoveredToken,
           }));
         }
         setCheckoutOpen(false);
         setPlayNotice(t("noticeAttemptPurchased"));
       } catch (_) {
         if (!cancelled) {
+          let recoveredTokenErr = null;
+          try {
+            recoveredTokenErr = localStorage.getItem(`feud_st_${returnedPlayerId}`) || null;
+          } catch (_) {}
+          if (!recoveredTokenErr) {
+            try {
+              const raw = localStorage.getItem(storageKey);
+              recoveredTokenErr = raw ? JSON.parse(raw)?.session_token : null;
+            } catch (_) {}
+          }
           setRegistrationSummary((prev) => ({
             ...(prev || {}),
             player_id: Number(returnedPlayerId),
             attempts_available: (prev?.attempts_available ?? 0) + 1,
+            session_token: prev?.session_token || recoveredTokenErr,
           }));
           setCheckoutOpen(false);
           setPlayNotice(t("noticeAttemptPurchased"));
@@ -1999,7 +2037,19 @@ export default function FeudPublic() {
         // Submit attempt to backend (which keeps best time automatically)
         const playerId = registrationSummary?.player_id;
         if (playerId && feud?.id) {
-          const token = registrationSummary?.session_token;
+          let token = registrationSummary?.session_token;
+          // Fallback: recover session_token from dedicated localStorage key
+          if (!token) {
+            try {
+              token = localStorage.getItem(`feud_st_${playerId}`) || null;
+            } catch (_) {}
+          }
+          if (!token) {
+            try {
+              const raw = localStorage.getItem(storageKey);
+              token = raw ? JSON.parse(raw)?.session_token : null;
+            } catch (_) {}
+          }
           console.log("[Attempt] Submitting:", { feud_id: feud.id, player_id: playerId, time_ms: roundedTime, hasToken: !!token, tokenPreview: token ? token.slice(0, 8) + "..." : "NULL" });
           try {
             const submitRes = await feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptPOST({
@@ -2361,6 +2411,11 @@ export default function FeudPublic() {
         localStorage.removeItem(storageKey);
       } catch (_) {}
     }
+    // Clean up dedicated session_token key
+    try {
+      const pid = registrationSummary?.player_id;
+      if (pid) localStorage.removeItem(`feud_st_${pid}`);
+    } catch (_) {}
     setRegistrationSummary(null);
     setPlayVisible(false);
     setPlayNotice("");
