@@ -136,6 +136,18 @@ export async function feudGamingPlatformFeudFeudIdPlayerPlayerIdCommentsPOST(opt
   }
 }
 
+export async function feudGamingPlatformFeudFeudIdPlayerPlayerIdVerifySessionPOST(options = {}) {
+  const { pathParams = {}, data, headers } = options;
+  let url = "/feud/{feud_id}/player/{player_id}/verify_session";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
 export async function feudGamingPlatformFeudFeudIdCommentsCommentIdReplyPOST(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
   let url = "/feud/{feud_id}/comments/{comment_id}/reply";

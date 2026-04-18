@@ -24,6 +24,7 @@ import {
   feudGamingPlatformFeudFeudIdPlayerPlayerIdGET,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdUseRetryPOST,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptPOST,
+  feudGamingPlatformFeudFeudIdPlayerPlayerIdVerifySessionPOST,
   feudGamingPlatformFeudFeudRefCommentsGET,
 } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
@@ -180,6 +181,8 @@ const FEUD_PUBLIC_TEXT = {
     errorEnterPassword: "Please enter your password.",
     errorAccessFailed: "Access failed",
     errorResetFailed: "Failed to send reset email. Please try again.",
+    sessionExpired: "Session expired. Please log out and log back in to continue playing.",
+    sessionExpiredShort: "Session expired",
   },
   fr: {
     ended: "TerminÃ©",
@@ -315,6 +318,8 @@ const FEUD_PUBLIC_TEXT = {
     errorEnterPassword: "Veuillez entrer votre mot de passe.",
     errorAccessFailed: "AccÃ¨s refusÃ©",
     errorResetFailed: "Impossible d'envoyer l'e-mail de rÃ©initialisation. Veuillez rÃ©essayer.",
+    sessionExpired: "Session expirÃ©e. Veuillez vous dÃ©connecter et vous reconnecter pour continuer Ã\xa0 jouer.",
+    sessionExpiredShort: "Session expirÃ©e",
   },
   es: {
     ended: "Finalizado",
@@ -450,6 +455,8 @@ const FEUD_PUBLIC_TEXT = {
     errorEnterPassword: "Introduce tu contraseÃ±a.",
     errorAccessFailed: "Acceso fallido",
     errorResetFailed: "No se pudo enviar el correo de restablecimiento. IntÃ©ntalo de nuevo.",
+    sessionExpired: "SesiÃ³n expirada. Cierra sesiÃ³n y vuelve a iniciar sesiÃ³n para seguir jugando.",
+    sessionExpiredShort: "SesiÃ³n expirada",
   },
   pt: {
     ended: "Encerrado",
@@ -585,6 +592,8 @@ const FEUD_PUBLIC_TEXT = {
     errorEnterPassword: "Digite sua senha.",
     errorAccessFailed: "Falha no acesso",
     errorResetFailed: "Falha ao enviar o e-mail de redefiniÃ§Ã£o. Tente novamente.",
+    sessionExpired: "SessÃ£o expirada. Saia e entre novamente para continuar jogando.",
+    sessionExpiredShort: "SessÃ£o expirada",
   },
   de: {
     ended: "Beendet",
@@ -720,6 +729,8 @@ const FEUD_PUBLIC_TEXT = {
     errorEnterPassword: "Bitte gib dein Passwort ein.",
     errorAccessFailed: "Zugriff fehlgeschlagen",
     errorResetFailed: "E-Mail zum ZurÃ¼cksetzen konnte nicht gesendet werden. Bitte versuche es erneut.",
+    sessionExpired: "Sitzung abgelaufen. Bitte abmelden und erneut anmelden, um weiterzuspielen.",
+    sessionExpiredShort: "Sitzung abgelaufen",
   },
   it: {
     ended: "Terminato",
@@ -855,6 +866,8 @@ const FEUD_PUBLIC_TEXT = {
     errorEnterPassword: "Inserisci la tua password.",
     errorAccessFailed: "Accesso non riuscito",
     errorResetFailed: "Invio email di reset non riuscito. Riprova.",
+    sessionExpired: "Sessione scaduta. Effettua il logout e accedi di nuovo per continuare a giocare.",
+    sessionExpiredShort: "Sessione scaduta",
   },
   zh: {
     ended: "å·²ç»“æŸ",
@@ -990,6 +1003,8 @@ const FEUD_PUBLIC_TEXT = {
     errorEnterPassword: "è¯·è¾“å…¥ä½ çš„å¯†ç ã€‚",
     errorAccessFailed: "è®¿é—®å¤±è´¥",
     errorResetFailed: "å‘é€é‡ç½®é‚®ä»¶å¤±è´¥ï¼Œè¯·é‡è¯•ã€‚",
+    sessionExpired: "会话已过期。请退出并重新登录以继续游戏。",
+    sessionExpiredShort: "会话已过期",
   },
   ja: {
     ended: "çµ‚äº†",
@@ -1125,6 +1140,8 @@ const FEUD_PUBLIC_TEXT = {
     errorEnterPassword: "ãƒ‘ã‚¹ãƒ¯ãƒ¼ãƒ‰ã‚’å…¥åŠ›ã—ã¦ãã ã•ã„ã€‚",
     errorAccessFailed: "ã‚¢ã‚¯ã‚»ã‚¹ã«å¤±æ•—ã—ã¾ã—ãŸ",
     errorResetFailed: "ãƒªã‚»ãƒƒãƒˆãƒ¡ãƒ¼ãƒ«ã‚’é€ä¿¡ã§ãã¾ã›ã‚“ã§ã—ãŸã€‚ã‚‚ã†ä¸€åº¦ãŠè©¦ã—ãã ã•ã„ã€‚",
+    sessionExpired: "セッションが期限切れです。ログアウトして再度ログインしてください。",
+    sessionExpiredShort: "セッション期限切れ",
   },
 };
 
@@ -1398,6 +1415,7 @@ export default function FeudPublic() {
   const [showSpamNotice, setShowSpamNotice] = useState(false);
   const [showLandingNotice, setShowLandingNotice] = useState(false);
   const [bestTimeMs, setBestTimeMs] = useState(null);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [similarFeuds, setSimilarFeuds] = useState([]);
   const [similarFeudsLoading, setSimilarFeudsLoading] = useState(false);
   const [comments, setComments] = useState([]);
@@ -2100,7 +2118,12 @@ export default function FeudPublic() {
             } catch (_) {}
           } catch (submitErr) {
             console.error("Attempt submission failed:", submitErr);
-            submitErrorMsg = submitErr?.message || "Unknown error";
+            const errMsg = submitErr?.message || "Unknown error";
+            // Detect session token mismatch and flag it
+            if (/session.?token/i.test(errMsg)) {
+              setSessionExpired(true);
+            }
+            submitErrorMsg = errMsg;
           }
         } else {
           console.warn("[Attempt] Skipped — missing playerId or feudId:", { playerId, feudId: feud?.id });
@@ -2283,6 +2306,40 @@ export default function FeudPublic() {
       setConsumingAttempt(true);
       try {
         setPlayNotice("");
+
+        // Verify session token is still valid BEFORE consuming the attempt
+        const playerId = registrationSummary?.player_id;
+        if (playerId && feud?.id) {
+          let token = registrationSummary?.session_token;
+          if (!token) {
+            try { token = localStorage.getItem(`feud_st_${playerId}`) || null; } catch (_) {}
+          }
+          if (!token) {
+            try { const raw = localStorage.getItem(storageKey); token = raw ? JSON.parse(raw)?.session_token : null; } catch (_) {}
+          }
+
+          if (!token) {
+            setSessionExpired(true);
+            throw new Error(t("sessionExpired"));
+          }
+
+          try {
+            const verifyRes = await feudGamingPlatformFeudFeudIdPlayerPlayerIdVerifySessionPOST({
+              pathParams: { feud_id: feud.id, player_id: playerId },
+              data: { player_token: token },
+            });
+            if (!verifyRes?.valid) {
+              setSessionExpired(true);
+              throw new Error(t("sessionExpired"));
+            }
+          } catch (verifyErr) {
+            // If it's already our session expired error, re-throw
+            if (verifyErr?.message === t("sessionExpired")) throw verifyErr;
+            // Network errors should not block the player — only flag on definitive rejection
+            console.warn("[Session verify] Network error, proceeding anyway:", verifyErr?.message);
+          }
+        }
+
         await consumeAttempt();
         setIsTestPlay(false);
         setShowGameWarning(false);
@@ -2379,6 +2436,7 @@ export default function FeudPublic() {
         password: undefined,
       };
       loggedOutRef.current = false;
+      setSessionExpired(false);
       setRegistrationSummary(summary);
       setRegistrationError(null);
       
@@ -2446,6 +2504,7 @@ export default function FeudPublic() {
       if (pid) localStorage.removeItem(`feud_st_${pid}`);
     } catch (_) {}
     setRegistrationSummary(null);
+    setSessionExpired(false);
     setPlayVisible(false);
     setPlayNotice("");
     setPendingPlayType(null);
@@ -2480,6 +2539,7 @@ export default function FeudPublic() {
       const payload = res?.player || res?.result || res;
       if (!payload?.id) throw new Error(res?.message || payload?.message || t("errorAccessFailed"));
       loggedOutRef.current = false;
+      setSessionExpired(false);
       setRegistrationSummary({
         player_id: payload.id,
         username: payload.username,
@@ -3589,12 +3649,17 @@ export default function FeudPublic() {
                         </div>
                       )}
                       <p className="text-neutral-500 text-xs">{t("attemptsAvailable", { count: attemptsAvailable })}</p>
+                      {sessionExpired && (
+                        <div className="mx-auto w-full max-w-xs px-3 py-2 bg-amber-100 border border-amber-300 text-amber-800 text-[11px] mb-2">
+                          {t("sessionExpired")}
+                        </div>
+                      )}
                       <button
                         onClick={handlePlayNowClick}
-                        disabled={attemptsAvailable <= 0 || consumingAttempt}
+                        disabled={attemptsAvailable <= 0 || consumingAttempt || sessionExpired}
                         className="w-full max-w-xs mx-auto px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-orange-500 hover:bg-orange-400 hover:shadow-[0_0_24px_6px_rgba(249,115,22,0.5)] hover:scale-[1.02] active:scale-100"
                       >
-                        {consumingAttempt ? t("preparing") : t("startAttempt")}
+                        {sessionExpired ? t("sessionExpiredShort") : consumingAttempt ? t("preparing") : t("startAttempt")}
                       </button>
                       {playNotice && (
                         <div className="mx-auto w-full max-w-xs px-3 py-2 bg-amber-100 border border-amber-300 text-amber-800 text-[11px]">
@@ -4052,11 +4117,19 @@ export default function FeudPublic() {
                 </div>
               ) : gameResult.isRecorded === false ? (
                 <div className="text-xs uppercase tracking-widest text-white/40 mb-4">
-                  {t("runNotRecorded")}
-                  {gameResult.errorDetail && (
-                    <div className="mt-1 text-[10px] text-red-400/70 normal-case tracking-normal font-mono">
-                      Error: {gameResult.errorDetail}
+                  {sessionExpired ? (
+                    <div className="mt-1 text-[11px] text-amber-400 normal-case tracking-normal">
+                      {t("sessionExpired")}
                     </div>
+                  ) : (
+                    <>
+                      {t("runNotRecorded")}
+                      {gameResult.errorDetail && (
+                        <div className="mt-1 text-[10px] text-red-400/70 normal-case tracking-normal font-mono">
+                          Error: {gameResult.errorDetail}
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               ) : gameResult.isNewBest ? (
