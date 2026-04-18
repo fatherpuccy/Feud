@@ -1656,7 +1656,7 @@ export default function FeudPublic() {
       }
     })();
     return () => { cancelled = true; };
-  }, [feud?.id, t]);
+  }, [feud?.id, t, storageKey]);
 
   useEffect(() => {
     if (!registrationSummary) return undefined;
@@ -2101,7 +2101,7 @@ export default function FeudPublic() {
 
     window.addEventListener("message", handleGameMessage);
     return () => window.removeEventListener("message", handleGameMessage);
-  }, [leaderboard, registrationSummary, feud?.id, feud?.slug, bestTimeMs, isTestPlay, fetchLeaderboard]);
+  }, [leaderboard, registrationSummary, feud?.id, feud?.slug, bestTimeMs, isTestPlay, fetchLeaderboard, storageKey]);
 
   const mediaItems = useMemo(() => {
     const items = feud?.item_media;
