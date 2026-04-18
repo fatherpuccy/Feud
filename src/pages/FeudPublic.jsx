@@ -2111,7 +2111,7 @@ export default function FeudPublic() {
       const rankSource = freshLeaderboard || leaderboard;
       const playerRank = rankSource.findIndex((p) => p.id === registrationSummary?.player_id) + 1;
 
-      // Always close the game overlay once a run is completed.
+      // Always close the games overlay once a run is completed.
       setShowExitConfirm(false);
       setPlayVisible(false);
 

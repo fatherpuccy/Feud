@@ -167,6 +167,13 @@ export default function ComingSoon() {
                 {waitlistMessage}
               </p>
             )}
+
+            <p className="mt-5 text-xs text-neutral-500">
+              Any question?{" "}
+              <a href="mailto:lamine.diouf@feuds.ca" className="text-orange-500 hover:underline">
+                lamine.diouf@feuds.ca
+              </a>
+            </p>
           </div>
         </section>
 
