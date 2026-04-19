@@ -1257,7 +1257,7 @@ function Card({ item, now, compact = false, copy }) {
   const s = stateOf(item.status, item.endTime, now);
   const endingSoon = s === "live" && left(item.endTime, item.status, now) <= 3600000 && left(item.endTime, item.status, now) > 0;
   return (
-    <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} className="group block focus:outline-none">
+    <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} target="_blank" rel="noopener noreferrer" className="group block focus:outline-none">
       <motion.article
         initial={{ opacity: 0, scale: 0.98 }}
         whileInView={{ opacity: 1, scale: 1 }}
@@ -1370,7 +1370,7 @@ function SearchResultCard({ item, now, copy }) {
     >
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(190px,0.9fr)_minmax(0,1.7fr)_minmax(220px,0.9fr)] md:items-start">
         <div className="flex flex-col items-center">
-          <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} className="group relative block aspect-square w-full max-w-[220px] overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-black/5">
+          <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} target="_blank" rel="noopener noreferrer" className="group relative block aspect-square w-full max-w-[220px] overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-black/5">
             {item.image ? (
               <img
                 src={item.image}
@@ -1401,7 +1401,7 @@ function SearchResultCard({ item, now, copy }) {
         </div>
 
         <div className="flex min-w-0 flex-col gap-3 pt-1">
-          <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} className="min-w-0">
+          <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} target="_blank" rel="noopener noreferrer" className="min-w-0">
             <h2 className="text-xl font-semibold leading-tight text-neutral-950 transition hover:text-orange-600 md:text-2xl">
               {item.title || text.untitledItem}
             </h2>
@@ -1454,7 +1454,7 @@ function SearchResultCard({ item, now, copy }) {
 
           <div className="mt-2 flex flex-col gap-2">
             <Button asChild className="w-full rounded-full text-sm font-bold uppercase tracking-[0.18em]">
-              <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`}>{text.browseFeuds || "Enter Feud"}</Link>
+              <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} target="_blank" rel="noopener noreferrer">{text.browseFeuds || "Enter Feud"}</Link>
             </Button>
           </div>
         </div>
@@ -1576,7 +1576,7 @@ function SectionRow({ id, title, items, now, copy, href, showWhenEmpty = false, 
       <div className="flex items-center justify-between">
         <h2 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900">
           {href ? (
-            <Link to={href} className="inline-flex items-center gap-1.5 transition-colors hover:text-orange-500">
+            <Link to={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 transition-colors hover:text-orange-500">
               <span>{title}</span>
               <ChevronRight className="h-4 w-4" />
             </Link>
@@ -1640,7 +1640,7 @@ function TrendingMiniCard({ item, rank, now, copy }) {
   };
 
   return (
-    <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} className="group block focus:outline-none">
+    <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} target="_blank" rel="noopener noreferrer" className="group block focus:outline-none">
       <motion.article
         initial={{ opacity: 0, scale: 0.98 }}
         whileInView={{ opacity: 1, scale: 1 }}
@@ -2843,6 +2843,8 @@ export default function FeudMarketplace() {
                         <>
                           <Link
                             to="/profile"
+                            target="_blank"
+                            rel="noopener noreferrer"
                             onClick={() => setMobileHeaderMenuOpen(false)}
                             aria-label={t("openDashboard")}
                             className="inline-flex h-9 w-full items-center gap-2 rounded-full bg-neutral-100 px-2 text-neutral-700 shadow-sm transition hover:bg-neutral-200 hover:text-orange-500"
@@ -2945,6 +2947,8 @@ export default function FeudMarketplace() {
                         >
                           <Link
                             to="/profile"
+                            target="_blank"
+                            rel="noopener noreferrer"
                             onClick={() => setProfileMenuOpen(false)}
                             className="block rounded-xl px-3 py-2 transition-all text-sm font-medium text-neutral-800 hover:bg-orange-600/5"
                             role="menuitem"

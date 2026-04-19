@@ -80,7 +80,8 @@ const fetchAllUserFeudsByStatuses = async (userId, statuses = []) => {
 };
 
 function RequireAuth({ children }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
+  if (loading) return null;
   if (!isAuthenticated) return <Navigate to="/" replace />;
   return children;
 }

@@ -863,16 +863,8 @@ export default function CreateFeud() {
             </div>
 
             <div>
-              <div className='flex items-center justify-between'>
+              <div>
                 <label className='block text-sm font-medium text-gray-700'>Item specifics</label>
-                <button
-                  type='button'
-                  onClick={addItemSpecific}
-                  className='inline-flex h-10 w-10 items-center justify-center rounded-full text-orange-700 hover:bg-orange-50'
-                  aria-label='Add another item specific'
-                >
-                  <PlusCircle className='h-5 w-5' />
-                </button>
               </div>
               <p className='mt-2 text-xs text-gray-500'>
                 Required specifics: Category, Ships-from country, and Condition.
@@ -931,6 +923,14 @@ export default function CreateFeud() {
                   </div>
                 ))}
               </div>
+              <button
+                type='button'
+                onClick={addItemSpecific}
+                className='mt-3 inline-flex h-10 w-10 items-center justify-center rounded-full text-orange-700 hover:bg-orange-50'
+                aria-label='Add another item specific'
+              >
+                <PlusCircle className='h-5 w-5' />
+              </button>
             </div>
 
             <div>
