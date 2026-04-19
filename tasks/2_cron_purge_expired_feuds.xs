@@ -89,6 +89,96 @@ task "cron/purge_expired_feuds" {
               }
             }
           
+            // Delete associated feud_comment records
+            db.query feud_comment {
+              where = $db.feud_comment.feud_id == $feud.id
+              return = {type: "list"}
+            } as $comments
+          
+            foreach ($comments) {
+              each as $comment {
+                db.del feud_comment {
+                  field_name = "id"
+                  field_value = $comment.id
+                }
+              }
+            }
+          
+            // Delete associated referral records
+            db.query referral {
+              where = $db.referral.feud_id == $feud.id
+              return = {type: "list"}
+            } as $referrals
+          
+            foreach ($referrals) {
+              each as $referral {
+                db.del referral {
+                  field_name = "id"
+                  field_value = $referral.id
+                }
+              }
+            }
+          
+            // Delete associated feud_dispute records
+            db.query feud_dispute {
+              where = $db.feud_dispute.feud_id == $feud.id
+              return = {type: "list"}
+            } as $disputes
+          
+            foreach ($disputes) {
+              each as $dispute {
+                db.del feud_dispute {
+                  field_name = "id"
+                  field_value = $dispute.id
+                }
+              }
+            }
+          
+            // Delete associated feud_order records
+            db.query feud_order {
+              where = $db.feud_order.feud_id == $feud.id
+              return = {type: "list"}
+            } as $orders
+          
+            foreach ($orders) {
+              each as $order {
+                db.del feud_order {
+                  field_name = "id"
+                  field_value = $order.id
+                }
+              }
+            }
+          
+            // Delete associated feud_payout records
+            db.query feud_payout {
+              where = $db.feud_payout.feud_id == $feud.id
+              return = {type: "list"}
+            } as $payouts
+          
+            foreach ($payouts) {
+              each as $payout {
+                db.del feud_payout {
+                  field_name = "id"
+                  field_value = $payout.id
+                }
+              }
+            }
+          
+            // Delete associated winner records
+            db.query winner {
+              where = $db.winner.feud_id == $feud.id
+              return = {type: "list"}
+            } as $winners
+          
+            foreach ($winners) {
+              each as $winner {
+                db.del winner {
+                  field_name = "id"
+                  field_value = $winner.id
+                }
+              }
+            }
+          
             // Delete the feud itself
             db.del feud {
               field_name = "id"
