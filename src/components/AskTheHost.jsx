@@ -16,7 +16,7 @@ const NAME_COLORS = [
   "text-cyan-600",
 ];
 
-function getTimeAgo(timestamp) {
+function getTimeAgo(timestamp, copy) {
   if (!timestamp) return "";
 
   const date = new Date(timestamp);
@@ -30,12 +30,14 @@ function getTimeAgo(timestamp) {
   const months = Math.floor(days / 30);
   const years = Math.floor(months / 12);
 
-  if (seconds < 60) return "Just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  if (hours < 24) return `${hours} hr ago`;
-  if (days < 30) return `${days} day${days === 1 ? "" : "s"} ago`;
-  if (months < 12) return `${months} mo ago`;
-  return `${years} yr ago`;
+  if (seconds < 60) return copy?.askHostJustNow || "Just now";
+  if (minutes < 60) return (copy?.askHostMinAgo || "{n} min ago").replace("{n}", minutes);
+  if (hours < 24) return (copy?.askHostHrAgo || "{n} hr ago").replace("{n}", hours);
+  if (days < 30) return days === 1
+    ? (copy?.askHostDayAgo || "{n} day ago").replace("{n}", days)
+    : (copy?.askHostDaysAgo || "{n} days ago").replace("{n}", days);
+  if (months < 12) return (copy?.askHostMoAgo || "{n} mo ago").replace("{n}", months);
+  return (copy?.askHostYrAgo || "{n} yr ago").replace("{n}", years);
 }
 
 function useNameColor() {
@@ -55,7 +57,7 @@ function useNameColor() {
   };
 }
 
-function normalizeComment(comment, hostUser) {
+function normalizeComment(comment, hostUser, copy) {
   const hostReply = String(comment?.host_reply_message || "").trim();
 
   return {
@@ -64,7 +66,7 @@ function normalizeComment(comment, hostUser) {
     createdAt: comment?.created_at || comment?.createdAt || null,
     user: {
       id: String(comment?.feud_player_id ?? comment?.user?.id ?? comment?.player_id ?? comment?.id ?? "anonymous"),
-      name: comment?.player_username_snapshot || comment?.user?.name || comment?.username || "Player",
+      name: comment?.player_username_snapshot || comment?.user?.name || comment?.username || (copy?.askHostPlayer || "Player"),
     },
     replies: hostReply
       ? [
@@ -82,7 +84,7 @@ function normalizeComment(comment, hostUser) {
   };
 }
 
-function CardLayout({ data, className, colorForName, children }) {
+function CardLayout({ data, className, colorForName, copy, children }) {
   const { user, createdAt } = data;
 
   return (
@@ -90,9 +92,9 @@ function CardLayout({ data, className, colorForName, children }) {
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-sm">
-            <p className={cn("font-medium", colorForName(user?.name))}>{user?.name || "Anonymous"}</p>
+            <p className={cn("font-medium", colorForName(user?.name))}>{user?.name || (copy?.askHostAnonymous || "Anonymous")}</p>
             <div className="h-1 w-1 rounded-full bg-neutral-300" />
-            <p className="text-neutral-500">{getTimeAgo(createdAt)}</p>
+            <p className="text-neutral-500">{getTimeAgo(createdAt, copy)}</p>
           </div>
           <div className="px-1 py-3 text-sm text-neutral-700">{children}</div>
         </div>
@@ -101,11 +103,12 @@ function CardLayout({ data, className, colorForName, children }) {
   );
 }
 
-function ReplyCard({ data, colorForName }) {
+function ReplyCard({ data, colorForName, copy }) {
   return (
     <CardLayout
       data={data}
       colorForName={colorForName}
+      copy={copy}
       className="bg-neutral-50"
     >
       <p>{data.content}</p>
@@ -130,7 +133,7 @@ function SkeletonCard({ isReply }) {
   );
 }
 
-function CommentForm({ onSubmit, canComment, submitting }) {
+function CommentForm({ onSubmit, canComment, submitting, copy }) {
   const [value, setValue] = useState("");
 
   const handleSubmit = async () => {
@@ -147,7 +150,7 @@ function CommentForm({ onSubmit, canComment, submitting }) {
         className="flex min-h-[96px] w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-500 focus:outline-none"
         value={value}
         onChange={(event) => setValue(event.target.value)}
-        placeholder={canComment ? "Ask a question" : "Register to ask a public question"}
+        placeholder={canComment ? (copy?.askHostPlaceholder || "Ask a question") : (copy?.askHostPlaceholderDisabled || "Register to ask a public question")}
         disabled={!canComment || submitting}
       />
       <div className="flex justify-end">
@@ -158,21 +161,21 @@ function CommentForm({ onSubmit, canComment, submitting }) {
           disabled={!canComment || !value.trim() || submitting}
           onClick={handleSubmit}
         >
-          {submitting ? "Sending..." : "Ask Question"}
+          {submitting ? (copy?.askHostSending || "Sending...") : (copy?.askHostSubmit || "Ask Question")}
         </Button>
       </div>
     </div>
   );
 }
 
-function ReplyForm({ value, onChange, onCancel, onSubmit, submitting }) {
+function ReplyForm({ value, onChange, onCancel, onSubmit, submitting, copy }) {
   return (
     <div className="mt-3 space-y-2 rounded-md border border-neutral-200 bg-neutral-50 p-3">
       <textarea
         className="flex min-h-[88px] w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-500 focus:outline-none"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Write a public reply"
+        placeholder={copy?.askHostReplyPlaceholder || "Write a public reply"}
         disabled={submitting}
       />
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
@@ -184,7 +187,7 @@ function ReplyForm({ value, onChange, onCancel, onSubmit, submitting }) {
           onClick={onCancel}
           disabled={submitting}
         >
-          Cancel
+          {copy?.askHostCancel || "Cancel"}
         </Button>
         <Button
           type="button"
@@ -193,7 +196,7 @@ function ReplyForm({ value, onChange, onCancel, onSubmit, submitting }) {
           onClick={onSubmit}
           disabled={!value.trim() || submitting}
         >
-          {submitting ? "Replying..." : "Reply"}
+          {submitting ? (copy?.askHostReplying || "Replying...") : (copy?.askHostReply || "Reply")}
         </Button>
       </div>
     </div>
@@ -208,6 +211,7 @@ function CommentCard({
   canReply,
   onSubmitReply,
   isReplySubmitting,
+  copy,
 }) {
   const [showReplies, setShowReplies] = useState(false);
   const [replyOpen, setReplyOpen] = useState(false);
@@ -244,6 +248,7 @@ function CommentCard({
     <CardLayout
       data={data}
       colorForName={colorForName}
+      copy={copy}
       className={highlighted ? "ring-2 ring-orange-400 bg-orange-50/40 transition-all duration-500" : ""}
     >
       <p>{data.content}</p>
@@ -254,7 +259,7 @@ function CommentCard({
           className="my-2 flex items-center gap-1 text-xs text-neutral-500 transition-colors hover:text-neutral-900 [&_svg]:h-3.5 [&_svg]:w-4.5"
         >
           {showReplies ? <ChevronUpIcon /> : <ChevronDownIcon />}
-          {`${repliesCount === 1 ? "reply" : "replies"} (${repliesCount})`}
+          {`${repliesCount === 1 ? (copy?.askHostReplyCount || "reply") : (copy?.askHostRepliesCount || "replies")} (${repliesCount})`}
         </button>
       )}
 
@@ -264,7 +269,7 @@ function CommentCard({
           onClick={() => setReplyOpen(true)}
           className="my-2 text-xs font-medium text-neutral-500 transition-colors hover:text-neutral-900"
         >
-          Reply
+          {copy?.askHostReply || "Reply"}
         </button>
       )}
 
@@ -278,6 +283,7 @@ function CommentCard({
           }}
           onSubmit={handleReplySubmit}
           submitting={isReplySubmitting}
+          copy={copy}
         />
       )}
 
@@ -290,7 +296,7 @@ function CommentCard({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.25 }}
             >
-              <ReplyCard data={reply} colorForName={colorForName} />
+              <ReplyCard data={reply} colorForName={colorForName} copy={copy} />
             </motion.div>
           ))}
         </div>
@@ -304,6 +310,7 @@ const PAGE_SIZE = 5;
 
 export default function AskTheHost({
   className,
+  copy,
   hostUser,
   comments,
   loading,
@@ -320,8 +327,8 @@ export default function AskTheHost({
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const normalizedComments = useMemo(
-    () => (Array.isArray(comments) ? comments.map((comment) => normalizeComment(comment, hostUser)) : []),
-    [comments, hostUser]
+    () => (Array.isArray(comments) ? comments.map((comment) => normalizeComment(comment, hostUser, copy)) : []),
+    [comments, hostUser, copy]
   );
 
   const colorForName = useNameColor();
@@ -355,14 +362,14 @@ export default function AskTheHost({
   return (
     <div className={cn("mt-12 w-full rounded-sm border border-black/10 bg-white p-6 shadow-sm sm:p-8", className)}>
       <div className="mb-6 border-b border-black/10 pb-6">
-        <h3 className="text-3xl font-light text-neutral-900">Ask the host</h3>
+        <h3 className="text-3xl font-light text-neutral-900">{copy?.askHostTitle || "Ask the host"}</h3>
         <p className="mt-2 max-w-2xl text-sm text-neutral-500">
-          Public questions and replies are visible to everyone viewing this Feud.
+          {copy?.askHostSubtitle || "Public questions and replies are visible to everyone viewing this Feud."}
         </p>
       </div>
 
       <div className="space-y-6">
-        <CommentForm canComment={canComment} onSubmit={onSubmitComment} submitting={submitting} />
+        <CommentForm canComment={canComment} onSubmit={onSubmitComment} submitting={submitting} copy={copy} />
 
         {error && (
           <div className="rounded-sm border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -372,7 +379,7 @@ export default function AskTheHost({
 
         {!canComment && (
           <div className="rounded-sm border border-dashed border-black/15 bg-neutral-50 px-5 py-4 text-sm text-neutral-500">
-            Register as a player on this Feud to post a public question to the host.
+            {copy?.askHostRegisterNotice || "Register as a player on this Feud to post a public question to the host."}
           </div>
         )}
 
@@ -384,7 +391,7 @@ export default function AskTheHost({
             </>
           ) : normalizedComments.length === 0 ? (
             <div className="rounded-sm border border-black/10 px-6 py-12 text-center text-sm text-neutral-500">
-              No public questions yet. Be the first registered player to ask the host something.
+              {copy?.askHostEmpty || "No public questions yet. Be the first registered player to ask the host something."}
             </div>
           ) : (
             <>
@@ -398,6 +405,7 @@ export default function AskTheHost({
                   canReply={canReply}
                   onSubmitReply={onSubmitReply}
                   isReplySubmitting={String(replySubmittingCommentId) === String(comment.id)}
+                  copy={copy}
                 />
               ))}
 
@@ -408,7 +416,7 @@ export default function AskTheHost({
                   className="flex w-full items-center justify-center gap-2 rounded-md border border-black/10 py-3 text-sm font-medium text-neutral-600 transition-colors hover:bg-neutral-50 hover:text-neutral-900"
                 >
                   <ChevronDownIcon className="h-4 w-4" />
-                  Show more ({Math.min(remainingCount, PAGE_SIZE)} of {remainingCount} remaining)
+                  {(copy?.askHostShowMore || "Show more ({count} of {remaining} remaining)").replace("{count}", Math.min(remainingCount, PAGE_SIZE)).replace("{remaining}", remainingCount)}
                 </button>
               )}
             </>
