@@ -1,0 +1,114 @@
+// Updates the authenticated user's profile details including profile picture.
+query "user/update_profile" verb=PATCH {
+  api_group = "Authentication"
+  auth = "user"
+
+  input {
+    text username? filters=trim
+    email email? filters=trim|lower
+    text first_name? filters=trim
+    text last_name? filters=trim
+    text phone? filters=trim
+    text country_of_residence? filters=trim
+    text address_line1? filters=trim
+    text address_line2? filters=trim
+    text city? filters=trim
+    text state_region? filters=trim
+    text postal_code? filters=trim
+    text about_me? filters=trim
+    text bio? filters=trim
+    json profile_picture?
+    bool delete_profile_picture?
+  }
+
+  stack {
+    db.get user {
+      field_name = "id"
+      field_value = $auth.id
+    } as $existing_user
+  
+    var $next_username {
+      value = $input.username
+        |first_notempty:$existing_user.username
+    }
+  
+    var $next_email {
+      value = $input.email
+        |first_notempty:$existing_user.email
+    }
+  
+    conditional {
+      if ($next_username != $existing_user.username) {
+        db.get user {
+          field_name = "username"
+          field_value = $next_username
+        } as $username_owner
+      
+        precondition ($username_owner == null || $username_owner.id == $auth.id) {
+          error_type = "inputerror"
+          error = "This username is already in use."
+        }
+      }
+    }
+  
+    conditional {
+      if ($next_email != $existing_user.email) {
+        db.get user {
+          field_name = "email"
+          field_value = $next_email
+        } as $email_owner
+      
+        precondition ($email_owner == null || $email_owner.id == $auth.id) {
+          error_type = "inputerror"
+          error = "This email is already in use."
+        }
+      }
+    }
+  
+    // Determine the profile picture value
+    // If delete_profile_picture is true, set to null
+    // Otherwise use input or existing value
+    var $final_profile_picture {
+      value = $existing_user.profile_picture
+    }
+  
+    conditional {
+      if ($input.delete_profile_picture) {
+        var.update $final_profile_picture {
+          value = null
+        }
+      }
+    }
+  
+    conditional {
+      if ($input.delete_profile_picture != true && $input.profile_picture != null) {
+        var.update $final_profile_picture {
+          value = $input.profile_picture
+        }
+      }
+    }
+  
+    db.edit user {
+      field_name = "id"
+      field_value = $auth.id
+      data = {
+        username            : $next_username
+        email               : $next_email
+        first_name          : $input.first_name|first_notempty:$existing_user.first_name
+        last_name           : $input.last_name|first_notempty:$existing_user.last_name
+        phone               : $input.phone|first_notempty:$existing_user.phone
+        country_of_residence: $input.country_of_residence|first_notempty:$existing_user.country_of_residence
+        address_line1       : $input.address_line1|first_notempty:$existing_user.address_line1
+        address_line2       : $input.address_line2|first_notempty:$existing_user.address_line2
+        city                : $input.city|first_notempty:$existing_user.city
+        state_region        : $input.state_region|first_notempty:$existing_user.state_region
+        postal_code         : $input.postal_code|first_notempty:$existing_user.postal_code
+        about_me            : $input.about_me|first_notempty:$input.bio|first_notempty:$existing_user.about_me
+        profile_picture     : $final_profile_picture
+      }
+    } as $user
+  }
+
+  response = $user
+  guid = "NlEWQHvqx1IwGeuKxiulu9QTTRI"
+}

@@ -1,0 +1,72 @@
+table feud {
+  auth = false
+
+  schema {
+    int id
+    timestamp created_at?=now
+    int user_id {
+      table = "user"
+    }
+  
+    text title filters=trim
+    text description filters=trim
+  
+    // Make slug non-empty so it can safely be indexed as unique
+    text slug filters=trim|min:1
+  
+    // Item specifics captured at listing time (label/value pairs).
+    json item_specifics?
+  
+    attachment[] item_media?
+    int game_id {
+      table = "game_library"
+    }
+  
+    timestamp start_time
+    timestamp end_time
+    decimal platform_fee_percent?=10 filters=min:0
+    int players_count? filters=min:0
+    enum status {
+      values = ["active", "completed", "cancelled"]
+    }
+  
+    // Moderation fields
+    enum moderation_status?="pending_review" {
+      values = ["pending_review", "approved", "removed"]
+    }
+  
+    timestamp reviewed_at?
+    int reviewed_by_admin_id? {
+      table = "feud_admin"
+    }
+  
+    timestamp removed_at?
+    text removal_reason? filters=trim
+  
+    // Winning player
+    int winner_feud_player_id? {
+      table = "feud_player"
+    }
+  
+    int winner_time_ms?
+    decimal entry_fee_amount? filters=min:0
+    text entry_fee_currency?=usd filters=trim
+    decimal revenue_amount? filters=min:0
+    text revenue_currency? filters=trim
+  
+    // Scheduled deletion timestamp (30 days after closure)
+    timestamp delete_at?
+  }
+
+  index = [
+    {type: "primary", field: [{name: "id"}]}
+    {type: "btree", field: [{name: "slug", op: "asc"}]}
+    {type: "btree", field: [{name: "user_id", op: "asc"}]}
+    {type: "btree", field: [{name: "status", op: "asc"}]}
+    {type: "btree", field: [{name: "start_time", op: "asc"}]}
+    {type: "btree", field: [{name: "end_time", op: "asc"}]}
+    {type: "btree", field: [{name: "delete_at", op: "asc"}]}
+  ]
+
+  guid = "IRSfBWnp2Y422gpUMCXFsjLpsgE"
+}

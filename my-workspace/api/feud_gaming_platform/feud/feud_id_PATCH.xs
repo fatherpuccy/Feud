@@ -1,0 +1,74 @@
+// Update feud listing
+query "feud/{feud_id}" verb=PATCH {
+  api_group = "Feud Gaming Platform"
+  auth = "user"
+
+  input {
+    // Feud id to update
+    int feud_id? filters=min:1
+  
+    // Item title for the feud listing
+    text title? filters=trim
+  
+    // Item description for the feud listing
+    text description? filters=trim
+  
+    // Optional list of item media attachments
+    attachment[] item_media?
+  
+    // Optional item specifics as JSON (label/value pairs)
+    json item_specifics?
+  
+    // Game id from the game library
+    int game_id?
+  
+    // Feud end time
+    timestamp end_time?
+  
+    // Entry fee amount (in selected currency)
+    decimal entry_fee_amount? filters=min:0
+  
+    // Entry fee currency (ISO 4217, lowercase)
+    text entry_fee_currency? filters=trim
+  
+    // Optional status override
+    enum status? {
+      values = [
+        "draft"
+        "active"
+        "ended"
+        "pending_confirmation"
+        "completed"
+        "cancelled"
+        "disputed"
+        "refunded"
+      ]
+    
+    }
+  
+    // Scheduled deletion timestamp
+    timestamp delete_at?
+  }
+
+  stack {
+    function.run "feud/update_feud" {
+      input = {
+        feud_id           : $input.feud_id
+        user_id           : $auth.id
+        title             : $input.title
+        description       : $input.description
+        item_specifics    : $input.item_specifics
+        item_media        : $input.item_media
+        game_id           : $input.game_id
+        end_time          : $input.end_time
+        entry_fee_amount  : $input.entry_fee_amount
+        entry_fee_currency: $input.entry_fee_currency
+        status            : $input.status
+        delete_at         : $input.delete_at
+      }
+    } as $feud
+  }
+
+  response = $feud
+  guid = "bsLSl_kD1n2zA_eWXGHjeIo6ktg"
+}
