@@ -46,6 +46,7 @@ query stripe_connect_onboarding verb=POST {
           method = "POST"
           params = {}
             |set:"type":"express"
+            |set:"business_type":"individual"
             |set:"email":(($user.email|first_notnull:"")|trim)
             |set:"metadata[user_id]":($user.id|to_text)
             |set:"capabilities[card_payments][requested]":"true"

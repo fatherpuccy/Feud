@@ -30,12 +30,21 @@ function StripeLogo({ className = "" }) {
   );
 }
 
-function StatusIcon({ ready }) {
+function StatusIcon({ ready, pending }) {
   if (ready) {
     return (
       <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100">
         <svg className="h-5 w-5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+      </span>
+    );
+  }
+  if (pending) {
+    return (
+      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100">
+        <svg className="h-5 w-5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
       </span>
     );
@@ -58,6 +67,8 @@ export default function PayoutSetup() {
 
   const payoutReady = isSellerPayoutReady(user);
   const payoutStatusDetails = getSellerPayoutStatusDetails(user);
+  // True when a Stripe account exists but onboarding may not be complete yet
+  const payoutConnected = payoutReady || String(user?.provider_payout_status || "").trim().toLowerCase() === "pending" || Boolean(String(user?.stripe_account_id || "").trim());
 
   const stripeReturn = searchParams.get("stripe_return") === "1";
   const stripeRefresh = searchParams.get("stripe_refresh") === "1";
@@ -200,14 +211,20 @@ export default function PayoutSetup() {
           {/* Card header */}
           <div className="border-b border-gray-100 px-6 py-5">
             <div className="flex items-center gap-3">
-              <StatusIcon ready={payoutReady} />
+              <StatusIcon ready={payoutReady} pending={payoutConnected && !payoutReady} />
               <div>
                 <p className="text-sm font-semibold text-gray-900">
-                  {payoutReady ? "Stripe account connected" : "Stripe account not connected"}
+                  {payoutReady
+                    ? "Stripe account connected"
+                    : payoutConnected
+                    ? "Stripe account pending approval"
+                    : "Stripe account not connected"}
                 </p>
                 <p className="text-xs text-gray-500">
                   {payoutReady
                     ? "You are ready to receive payouts from your feuds."
+                    : payoutConnected
+                    ? "Your Stripe account is connected. Finish onboarding to activate payouts."
                     : "You must connect Stripe before you can publish feuds."}
                 </p>
               </div>
@@ -266,7 +283,7 @@ export default function PayoutSetup() {
               ) : (
                 <>
                   <StripeLogo className="h-4 w-auto text-white" />
-                  {payoutReady ? "Update Stripe account" : "Connect with Stripe"}
+                  {payoutReady ? "Update Stripe account" : payoutConnected ? "Continue Stripe onboarding" : "Connect with Stripe"}
                 </>
               )}
             </button>
