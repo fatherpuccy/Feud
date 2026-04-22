@@ -2,7 +2,10 @@ import apiClient from "./apiClient";
 
 import { handleApiError } from "./errors";
 
-export const SERVICE_BASE_URL = (process.env.REACT_APP_FEUD_API_BASE_URL || "").replace(/\/$/, "") + "/api:EJJ0vu-B";
+export const SERVICE_BASE_URL = (
+  process.env.REACT_APP_XANO_PAYMENTS_BASE_URL ||
+  ((process.env.REACT_APP_FEUD_API_BASE_URL || "").replace(/\/$/, "") + "/api:EJJ0vu-B")
+).replace(/\/$/, "");
 
 export async function paymentFinalizeGamePrizesPOST(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
@@ -88,6 +91,30 @@ export async function paymentSellerPayoutMethodsGET(options = {}) {
   }
 }
 
+export async function paymentStripeConnectOnboardingPOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/stripe_connect_onboarding";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+export async function paymentStripeConnectStatusGET(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/stripe_connect_status";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
 const paymentService = {
   paymentFinalizeGamePrizesPOST,
   paymentPaymentCheckoutPOST,
@@ -95,7 +122,9 @@ const paymentService = {
   paymentPayoutSetupValidatePOST,
   paymentSellerPayoutStatusGET,
   paymentSellerPayoutSetupPOST,
-  paymentSellerPayoutMethodsGET
+  paymentSellerPayoutMethodsGET,
+  paymentStripeConnectOnboardingPOST,
+  paymentStripeConnectStatusGET,
 };
 
 export default paymentService;
