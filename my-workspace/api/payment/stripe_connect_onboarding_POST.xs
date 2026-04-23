@@ -48,6 +48,9 @@ query stripe_connect_onboarding verb=POST {
             |set:"metadata[user_id]":($user.id|to_text)
             |set:"capabilities[card_payments][requested]":"true"
             |set:"capabilities[transfers][requested]":"true"
+            |set:"business_profile[url]":"https://feuds.ca"
+            |set:"business_profile[mcc]":"7999"
+            |set:"business_profile[product_description]":"Online competitive gaming and shopping platform"
           headers = []
             |push:"Authorization: Bearer " ~ $secret_key
             |push:"Content-Type: application/x-www-form-urlencoded"

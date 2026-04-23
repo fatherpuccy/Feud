@@ -11,7 +11,8 @@ import Profile from './pages/Profile';
 import Winners from './pages/Winners';
 import Notifications from './pages/Notifications';
 import Login from './pages/Auth/Login';
-import ComingSoon from './pages/Auth/ComingSoon';
+import ComingSoon from './pages/Auth/ComingSoon'; // kept for future use
+import Signup from './pages/Auth/Signup';
 import ResetPassword from './pages/Auth/ResetPassword';
 import AdminLogin from './pages/Admin/AdminLogin';
 import AdminDashboard from './pages/Admin/AdminDashboard';
@@ -401,7 +402,7 @@ function AppShell() {
         )}
       />
       <Route path="/login" element={<Login />} />
-      <Route path="/signup" element={<ComingSoon />} />
+      <Route path="/signup" element={<Signup />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/admin/login" element={<AdminLogin />} />
       <Route
