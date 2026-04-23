@@ -11,7 +11,7 @@ import Profile from './pages/Profile';
 import Winners from './pages/Winners';
 import Notifications from './pages/Notifications';
 import Login from './pages/Auth/Login';
-import ComingSoon from './pages/Auth/ComingSoon'; // kept for future use
+// import ComingSoon from './pages/Auth/ComingSoon'; // kept for future use
 import Signup from './pages/Auth/Signup';
 import ResetPassword from './pages/Auth/ResetPassword';
 import AdminLogin from './pages/Admin/AdminLogin';
