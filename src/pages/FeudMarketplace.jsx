@@ -1823,8 +1823,10 @@ export default function FeudMarketplace() {
   const [page, setPage] = useState(() => readMarketplacePage(location.search));
   const [items, setItems] = useState([]);
   const [pool, setPool] = useState([]);
+  const poolRef = useRef([]);
   const [pagination, setPagination] = useState({ page: 1, page_size: PAGE_SIZE, total: 0, has_more: false });
   const [sections, setSections] = useState(EMPTY_SECTIONS);
+  const sectionsRef = useRef(EMPTY_SECTIONS);
   const [loading, setLoading] = useState(true);
   const [sectionsLoading, setSectionsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -2005,6 +2007,8 @@ export default function FeudMarketplace() {
       document.removeEventListener("keydown", onEscape);
     };
   }, [mobileHeaderSearchOpen]);
+  useEffect(() => { poolRef.current = pool; }, [pool]);
+  useEffect(() => { sectionsRef.current = sections; }, [sections]);
   useEffect(() => { if (!activity) return; const id = setTimeout(() => setActivity(""), 4200); return () => clearTimeout(id); }, [activity]);
 
   const handleReferralLearnMore = useCallback(() => {
@@ -2068,30 +2072,34 @@ export default function FeudMarketplace() {
   const collectSectionItems = useCallback(() => {
     const map = new Map();
     const add = (arr) => { for (const it of arr) if (it?.id && !map.has(it.id)) map.set(it.id, it); };
-    add(sections.ending_soon);
-    add(sections.newly_created);
-    add(sections.most_competitive);
-    add(sections.high_value);
-    add(sections.low_buy_attempt_cost);
-    for (const g of sections.by_game_type) add(g.items || []);
-    add(sections.ships_from_user_country);
+    const s = sectionsRef.current;
+    add(s.ending_soon);
+    add(s.newly_created);
+    add(s.most_competitive);
+    add(s.high_value);
+    add(s.low_buy_attempt_cost);
+    for (const g of s.by_game_type) add(g.items || []);
+    add(s.ships_from_user_country);
     return Array.from(map.values());
-  }, [sections]);
+  }, []); // stable — reads sectionsRef.current at call time, not reactive
 
-  // Eagerly pre-load the full pool on mount so search and suggestions are instantly available.
+  // Pre-load the full pool after initial content has rendered (deferred so it doesn't
+  // compete with the sections/items API calls during the critical first-paint path).
   useEffect(() => {
     let stop = false;
-    (async () => {
-      try {
-        const source = await loadPool((earlyPool) => {
-          // Seed the pool as soon as the first API page returns so suggestions
-          // and search work immediately rather than waiting for all pages.
-          if (!stop) setPool(earlyPool);
-        });
-        if (!stop && source.length) setPool(source);
-      } catch (_) { /* silent — fallback handled below */ }
-    })();
-    return () => { stop = true; };
+    // Delay start so the sections and items fetches get network priority first.
+    const delay = setTimeout(() => {
+      if (stop) return;
+      (async () => {
+        try {
+          const source = await loadPool((earlyPool) => {
+            if (!stop) setPool(earlyPool);
+          });
+          if (!stop && source.length) setPool(source);
+        } catch (_) { /* silent */ }
+      })();
+    }, 2000);
+    return () => { stop = true; clearTimeout(delay); };
   }, [loadPool]);
 
   // Fallback: if pool is still empty after sections loaded, seed it from sections data
@@ -2182,72 +2190,62 @@ export default function FeudMarketplace() {
     page_size: params.page_size,
   }), [params]);
 
+  // Section-mode items: waits for sections to finish loading, then applies local filter.
   useEffect(() => {
+    if (!isSectionMode) return;
+    if (sectionsLoading) {
+      setLoading(true);
+      setError(null);
+      return;
+    }
+    const local = applyLocal(selectedSectionMeta?.items || [], params);
+    setItems(local.items);
+    setPagination(local.pagination);
+    setError(null);
+    setLoading(false);
+  }, [isSectionMode, sectionsLoading, selectedSectionMeta, params]);
+
+  // Non-section-mode items: fetches marketplace API and applies local filters.
+  // Does NOT depend on sectionsLoading or sections state — no double-load.
+  useEffect(() => {
+    if (isSectionMode) return;
     let stop = false;
     (async () => {
-      if (isSectionMode) {
-        if (sectionsLoading) {
-          if (!stop) {
-            setLoading(true);
-            setError(null);
-          }
-          return;
-        }
-
-        const local = applyLocal(selectedSectionMeta?.items || [], params);
-        if (!stop) {
-          setItems(local.items);
-          setPagination(local.pagination);
-          setError(null);
-          setLoading(false);
-        }
-        return;
-      }
-
       setLoading(true); setError(null);
       try {
-        // --- Gather all available item sources ---
         // 1) Pool (richest data — has description + item_specifics from feudGetList)
-        let poolSource = pool.length ? pool : null;
+        let poolSource = poolRef.current.length ? poolRef.current : null;
 
-        // 2) Marketplace API (may lack description/item_specifics but has category/condition)
+        // 2) Marketplace API
         let apiRows = [];
         try {
           const res = await feudMarketplaceGet(apiParams);
           apiRows = (res?.items ?? []).map(toItem).filter(Boolean);
         } catch (_) { /* marketplace API failed — continue with pool */ }
 
-        // 3) If pool is empty (not yet loaded), try loading it now
+        // 3) If pool is empty and we need it (search or no API results), load it now
         if ((!poolSource || poolSource.length === 0) && (params.q || apiRows.length === 0)) {
           try { poolSource = await loadPool(); } catch (_) { /* silent */ }
         }
 
-        // 4) Section items as additional fallback
+        // 4) Section items as supplemental source (reads ref — no reactive dep)
         const sectionRows = collectSectionItems();
 
-        // --- When there's a search query, merge all sources and filter locally ---
+        // --- Search query: merge all sources and filter locally ---
         if (params.q) {
           const merged = new Map();
           const add = (arr) => { for (const item of (arr || [])) if (item?.id && !merged.has(item.id)) merged.set(item.id, item); };
-          // Pool first — its descriptions are complete for text search
           add(poolSource);
           add(apiRows);
           add(sectionRows);
           const source = Array.from(merged.values());
-
-          if (!stop && poolSource && poolSource.length > 0 && !pool.length) {
-            setPool(poolSource);
-          }
-
+          if (!stop && poolSource && poolSource.length > 0 && !poolRef.current.length) setPool(poolSource);
           const local = applyLocal(source, params);
-          if (!stop) {
-            setItems(local.items);
-            setPagination(local.pagination);
-          }
+          if (!stop) { setItems(local.items); setPagination(local.pagination); }
           return;
         }
 
-        // --- Non-query mode: use API rows directly, fallback to local filter ---
+        // --- Status filter: merge sources ---
         if (params.status) {
           const merged = new Map();
           const add = (arr) => { for (const item of (arr || [])) if (item?.id && !merged.has(item.id)) merged.set(item.id, item); };
@@ -2255,22 +2253,15 @@ export default function FeudMarketplace() {
           add(apiRows);
           add(sectionRows);
           const source = Array.from(merged.values());
-
-          if (!stop && poolSource && poolSource.length > 0 && !pool.length) {
-            setPool(poolSource);
-          }
-
+          if (!stop && poolSource && poolSource.length > 0 && !poolRef.current.length) setPool(poolSource);
           if (source.length > 0) {
             const local = applyLocal(source, params);
-            if (!stop) {
-              setItems(local.items);
-              setPagination(local.pagination);
-            }
+            if (!stop) { setItems(local.items); setPagination(local.pagination); }
             return;
           }
         }
 
-        // Default: just show API rows
+        // Default: show API rows directly
         if (!stop) {
           setItems(apiRows);
           setPagination({
@@ -2289,7 +2280,7 @@ export default function FeudMarketplace() {
       } finally { if (!stop) setLoading(false); }
     })();
     return () => { stop = true; };
-  }, [apiParams, collectSectionItems, isSectionMode, loadPool, page, params, pool, sectionsLoading, selectedSectionMeta]);
+  }, [apiParams, collectSectionItems, isSectionMode, loadPool, page, params]);
 
   useEffect(() => {
     let stop = false;
@@ -2306,25 +2297,22 @@ export default function FeudMarketplace() {
         const highValue = (res?.high_value || []).map(toItem).filter(Boolean);
         const lowBuyAttemptCost = (res?.low_buy_attempt_cost || []).map(toItem).filter(Boolean);
         const shipsFromUserCountry = (res?.ships_from_user_country || []).map(toItem).filter(Boolean);
-        const fullSource = pool.length ? pool : await loadPool().catch(() => []);
+        // Build category groups immediately from section items — no pool needed.
+        // This lets sections render as soon as the single API call returns.
         const categorySourceMap = new Map();
-
-        [fullSource, endingSoon, newlyCreated, mostCompetitive, highValue, lowBuyAttemptCost, shipsFromUserCountry].forEach((group) => {
+        [endingSoon, newlyCreated, mostCompetitive, highValue, lowBuyAttemptCost, shipsFromUserCountry].forEach((group) => {
           (group || []).forEach((item) => {
             if (item?.id && !categorySourceMap.has(item.id)) categorySourceMap.set(item.id, item);
           });
         });
-
         byGame.forEach((group) => {
           (group.items || []).forEach((item) => {
             if (item?.id && !categorySourceMap.has(item.id)) categorySourceMap.set(item.id, item);
           });
         });
-
         const categorySource = Array.from(categorySourceMap.values()).filter((item) => stateOf(item.status, item.endTime, Date.now()) === "live");
 
         if (!stop) {
-          if (!pool.length && fullSource.length) setPool(fullSource);
           setSections({
             ending_soon: endingSoon,
             newly_created: newlyCreated,
@@ -2336,13 +2324,30 @@ export default function FeudMarketplace() {
             by_category: buildCategoryGroups(categorySource),
           });
         }
+
+        // Load pool in the background to enrich search/filter data — don't block rendering
+        if (!poolRef.current.length) {
+          loadPool().then((source) => {
+            if (!stop && source.length) setPool(source);
+          }).catch(() => {});
+        }
       } catch (_) {
-        const source = pool.length ? pool : await loadPool().catch(() => []);
-        if (!stop) { if (!pool.length && source.length) setPool(source); setSections(sectionData(source, user?.country_of_residence)); }
+        // On section API failure, show whatever we have from the pool
+        const cached = poolRef.current;
+        if (!stop) {
+          if (cached.length) {
+            setSections(sectionData(cached, user?.country_of_residence));
+          } else {
+            // Load pool in background as last-resort fallback
+            loadPool().then((source) => {
+              if (!stop && source.length) { setPool(source); setSections(sectionData(source, user?.country_of_residence)); }
+            }).catch(() => {});
+          }
+        }
       } finally { if (!stop) setSectionsLoading(false); }
     })();
     return () => { stop = true; };
-  }, [loadPool, pool, t, user?.country_of_residence]);
+  }, [loadPool, t, user?.country_of_residence]);
 
   useEffect(() => {
     const prev = { ...bestRef.current };
