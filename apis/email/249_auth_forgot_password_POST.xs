@@ -1,4 +1,4 @@
-// Request a password reset email (unauthenticated)
+// Request a password reset email (unauthenticated) — sent via Resend
 query "auth/forgot_password" verb=POST {
   api_group = "Email"
 
@@ -91,34 +91,28 @@ query "auth/forgot_password" verb=POST {
       value = "Hi " ~ $to_name ~ ",\n\nWe received a request to reset your FEUD password.\n\nReset your password here (link expires in 1 hour):\n" ~ $reset_link ~ "\n\nIf you didn't request this, you can ignore this email.\n\n-- FEUD"
     }
   
+    var $from_address {
+      value = $env.ZEPTO_FROM_NAME ~ " <" ~ $env.ZEPTO_FROM_EMAIL ~ ">"
+    }
+
     var $payload {
       value = {
-        from    : {
-          address: $env.ZEPTO_FROM_EMAIL
-          name   : $env.ZEPTO_FROM_NAME
-        }
-        to      : [
-          {
-            email_address: {
-              address: $to_email
-              name   : $to_name
-            }
-          }
-        ]
-        subject : $subject
-        htmlbody: $htmlbody
-        textbody: $textbody
+        from   : $from_address
+        to     : [$to_email]
+        subject: $subject
+        html   : $htmlbody
+        text   : $textbody
       }
     }
   
     try_catch {
       try {
         api.request {
-          url = "https://api.zeptomail.ca/v1.1/email"
+          url = "https://api.resend.com/emails"
           method = "POST"
           params = $payload
           headers = []
-            |push:"Authorization: " ~ $env.ZEPTO_API_KEY
+            |push:"Authorization: Bearer " ~ $env.RESEND_API_KEY
             |push:"Content-Type: application/json"
             |push:"Accept: application/json"
         } as $api_response
@@ -130,8 +124,8 @@ query "auth/forgot_password" verb=POST {
         
           else {
             throw {
-              name = "ZeptoMailError"
-              value = "ZeptoMail HTTP " ~ ($api_response.response.status|to_text) ~ ": " ~ ($api_response.response.result|json_encode)
+              name = "ResendError"
+              value = "Resend HTTP " ~ ($api_response.response.status|to_text) ~ ": " ~ ($api_response.response.result|json_encode)
             }
           }
         }
@@ -139,7 +133,7 @@ query "auth/forgot_password" verb=POST {
     
       catch {
         throw {
-          name = "ZeptoMailUnavailable"
+          name = "ResendUnavailable"
           value = "Email service temporarily unavailable. Please try again later."
         }
       }
@@ -152,4 +146,5 @@ query "auth/forgot_password" verb=POST {
 
   response = $out
   tags = ["auth", "password_reset"]
+  guid = "4lTRbVQeHxljDlEW017EBzQnCoo"
 }

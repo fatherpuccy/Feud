@@ -71,36 +71,30 @@ function "email/send_seller_winner_selected" {
       value = "Your FEUD " ~ $feud_title ~ " has ended and a winner has been selected.\n\nPlease log in to FEUD to view the winner information and ship the item.\nFor security, winner details are only visible inside your dashboard.\n\nThanks,\nThe FEUD Team"
     }
   
-    // 6) ZeptoMail payload
+    // 6) Resend payload
+    var $from_address {
+      value = $env.ZEPTO_FROM_NAME ~ " <" ~ $env.ZEPTO_FROM_EMAIL ~ ">"
+    }
+
     var $payload {
       value = {
-        from    : {
-          address: $env.ZEPTO_FROM_EMAIL
-          name: $env.ZEPTO_FROM_NAME
-        }
-        to      : [
-          {
-            email_address: {
-              address: $to_email
-              name: $to_name
-            }
-          }
-        ]
-        subject : $subject
-        htmlbody: $htmlbody
-        textbody: $textbody
+        from   : $from_address
+        to     : [$to_email]
+        subject: $subject
+        html   : $htmlbody
+        text   : $textbody
       }
     }
   
-    // 7) Send email via ZeptoMail (CA) — circuit-broken against service outages
+    // 7) Send email via Resend — circuit-broken against service outages
     try_catch {
       try {
         api.request {
-          url = "https://api.zeptomail.ca/v1.1/email"
+          url = "https://api.resend.com/emails"
           method = "POST"
           params = $payload
           headers = []
-            |push:"Authorization: " ~ $env.ZEPTO_API_KEY
+            |push:"Authorization: Bearer " ~ $env.RESEND_API_KEY
             |push:"Content-Type: application/json"
             |push:"Accept: application/json"
         } as $api_response
@@ -113,8 +107,8 @@ function "email/send_seller_winner_selected" {
         
           else {
             throw {
-              name = "ZeptoMailError"
-              value = "ZeptoMail HTTP " ~ ($api_response.response.status|to_text) ~ ": " ~ ($api_response.response.result|json_encode)
+              name = "ResendError"
+              value = "Resend HTTP " ~ ($api_response.response.status|to_text) ~ ": " ~ ($api_response.response.result|json_encode)
             }
           }
         }
@@ -122,7 +116,7 @@ function "email/send_seller_winner_selected" {
     
       catch {
         throw {
-          name = "ZeptoMailUnavailable"
+          name = "ResendUnavailable"
           value = "Email service unavailable: " ~ ($error.message|first_notnull:"connection error")
         }
       }

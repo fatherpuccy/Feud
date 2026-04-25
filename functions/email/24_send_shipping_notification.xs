@@ -58,34 +58,28 @@ function "email/send_shipping_notification" {
       value = "Hi " ~ $recipient_name ~ "\n\nGood news! Your prize for " ~ $feud_title ~ " has been shipped." ~ "\n\nCarrier: " ~ ($feud_order.carrier|trim) ~ "\nTracking Number: " ~ ($feud_order.tracking_number|trim) ~ "\n\nPlease log in to FEUD to confirm receipt once it arrives." ~ "\n\nBest,\nThe FEUD Team"
     }
   
+    var $from_address {
+      value = $env.ZEPTO_FROM_NAME ~ " <" ~ $env.ZEPTO_FROM_EMAIL ~ ">"
+    }
+
     var $payload {
       value = {
-        from    : {
-          address: $env.ZEPTO_FROM_EMAIL
-          name: $env.ZEPTO_FROM_NAME
-        }
-        to      : [
-          {
-            email_address: {
-              address: $to_email
-              name: $recipient_name
-            }
-          }
-        ]
-        subject : "📦 Your FEUD prize has been shipped!"
-        htmlbody: $htmlbody
-        textbody: $textbody
+        from   : $from_address
+        to     : [$to_email]
+        subject: "📦 Your FEUD prize has been shipped!"
+        html   : $htmlbody
+        text   : $textbody
       }
     }
   
     try_catch {
       try {
         api.request {
-          url = "https://api.zeptomail.ca/v1.1/email"
+          url = "https://api.resend.com/emails"
           method = "POST"
           params = $payload
           headers = []
-            |push:"Authorization: " ~ $env.ZEPTO_API_KEY
+            |push:"Authorization: Bearer " ~ $env.RESEND_API_KEY
             |push:"Content-Type: application/json"
             |push:"Accept: application/json"
         } as $api_response
@@ -97,8 +91,8 @@ function "email/send_shipping_notification" {
         
           else {
             throw {
-              name = "ZeptoMailError"
-              value = "ZeptoMail HTTP " ~ ($api_response.response.status|to_text) ~ ": " ~ ($api_response.response.result|json_encode)
+              name = "ResendError"
+              value = "Resend HTTP " ~ ($api_response.response.status|to_text) ~ ": " ~ ($api_response.response.result|json_encode)
             }
           }
         }
@@ -106,7 +100,7 @@ function "email/send_shipping_notification" {
     
       catch {
         throw {
-          name = "ZeptoMailUnavailable"
+          name = "ResendUnavailable"
           value = "Email service unavailable: " ~ ($error.message|first_notnull:"connection error")
         }
       }

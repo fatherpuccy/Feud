@@ -109,35 +109,30 @@ query "feud/{feud_id}/player/forgot_password" verb=POST {
       value = "Hi " ~ $to_name ~ ",\n\nWe received a request to reset your password for the feud: " ~ ($feud.title|first_notnull:"FEUD") ~ ".\n\nReset your password here (link expires in 1 hour):\n" ~ $reset_link ~ "\n\nIf you didn't request this, you can ignore this email.\n\n-- FEUD"
     }
   
+    var $from_address {
+      value = $env.ZEPTO_FROM_NAME ~ " <" ~ $env.ZEPTO_FROM_EMAIL ~ ">"
+    }
+
     var $payload {
       value = {
-        from    : {
-          address: $env.ZEPTO_FROM_EMAIL
-          name   : $env.ZEPTO_FROM_NAME
-        }
-        to      : [
-          {
-            email_address: {
-              address: $to_email
-              name   : $to_name
-            }
-          }
-        ]
-        subject : $subject
-        htmlbody: $htmlbody
-        textbody: $textbody
+        from   : $from_address
+        to     : [$to_email]
+        subject: $subject
+        html   : $htmlbody
+        text   : $textbody
       }
     }
   
     try_catch {
       try {
         api.request {
-          url = "https://api.zeptomail.com/v1.1/email"
+          url = "https://api.resend.com/emails"
           method = "POST"
           params = $payload
           headers = []
-            |push:"Authorization: Zoho-enczapikey " ~ $env.ZEPTO_API_KEY
+            |push:"Authorization: Bearer " ~ $env.RESEND_API_KEY
             |push:"Content-Type: application/json"
+            |push:"Accept: application/json"
         } as $email_resp
       
         conditional {
@@ -147,8 +142,8 @@ query "feud/{feud_id}/player/forgot_password" verb=POST {
         
           else {
             throw {
-              name = "ZeptoMailError"
-              value = "ZeptoMail HTTP " ~ ($email_resp.response.status|to_text) ~ ": " ~ ($email_resp.response.result|json_encode)
+              name = "ResendError"
+              value = "Resend HTTP " ~ ($email_resp.response.status|to_text) ~ ": " ~ ($email_resp.response.result|json_encode)
             }
           }
         }
@@ -156,7 +151,7 @@ query "feud/{feud_id}/player/forgot_password" verb=POST {
     
       catch {
         throw {
-          name = "ZeptoMailUnavailable"
+          name = "ResendUnavailable"
           value = "Email service temporarily unavailable. Please try again later."
         }
       }
