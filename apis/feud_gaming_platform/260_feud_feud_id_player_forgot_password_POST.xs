@@ -136,7 +136,7 @@ query "feud/{feud_id}/player/forgot_password" verb=POST {
           method = "POST"
           params = $payload
           headers = []
-            |push:"Authorization: Zoho-enczapikey " ~ $env.ZEPTO_API_KEY
+            |push:"Authorization: " ~ $env.ZEPTO_API_KEY
             |push:"Content-Type: application/json"
         } as $email_resp
       
@@ -169,4 +169,5 @@ query "feud/{feud_id}/player/forgot_password" verb=POST {
 
   response = $out
   tags = ["feud_player", "password_reset"]
+  guid = "qapI7byV-5CLrzCzHZK4-QSMJSY"
 }
