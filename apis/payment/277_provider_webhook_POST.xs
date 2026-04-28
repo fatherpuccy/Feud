@@ -36,6 +36,25 @@ query provider_webhook verb=POST {
       error = "Payment provider not configured"
     }
   
+    // Extract connected account ID (present on Stripe Connect webhook events)
+    var $connected_account_id {
+      value = ($raw_input.account|first_notnull:"")|to_text|trim
+    }
+
+    // Build verification headers — Connect events must be scoped to the connected account
+    var $verify_headers {
+      value = []
+        |push:"Authorization: Bearer " ~ $secret_key
+    }
+
+    conditional {
+      if ($connected_account_id != "") {
+        var.update $verify_headers {
+          value = $verify_headers|push:"Stripe-Account: " ~ $connected_account_id
+        }
+      }
+    }
+
     var $verify_response {
       value = {}
     }
@@ -43,8 +62,7 @@ query provider_webhook verb=POST {
     api.request {
       url = "https://api.stripe.com/v1/events/" ~ $event_id
       method = "GET"
-      headers = []
-        |push:"Authorization: Bearer " ~ $secret_key
+      headers = $verify_headers
     } as $verify_response
   
     precondition ($verify_response.response.status == 200) {
@@ -608,8 +626,199 @@ query provider_webhook verb=POST {
   
     // ===== CHARGE.DISPUTE.CLOSED =====
     // Acknowledged — dispute resolution to be extended in future phases
+
+    // ===== ACCOUNT.UPDATED (Connect) =====
+    // Fires when a seller's Stripe Connect account fields change.
+    // Syncs charges_enabled / payouts_enabled / details_submitted → provider_payout_status.
+    conditional {
+      if ($event_type == "account.updated") {
+        var $acct_id {
+          value = ($event_object.id|first_notnull:"")|to_text|trim
+        }
+      
+        conditional {
+          if ($acct_id != "") {
+            db.query user {
+              where = $db.user.provider_consumer_id == $acct_id
+              return = {type: "list"}
+            } as $acct_user_matches
+          
+            var $acct_user {
+              value = $acct_user_matches|first
+            }
+          
+            conditional {
+              if ($acct_user != null) {
+                var $acct_charges {
+                  value = $event_object.charges_enabled == true
+                }
+              
+                var $acct_payouts {
+                  value = $event_object.payouts_enabled == true
+                }
+              
+                var $acct_submitted {
+                  value = $event_object.details_submitted == true
+                }
+              
+                var $acct_resolved_status {
+                  value = ($acct_charges && $acct_payouts && $acct_submitted) ? "ready" : "pending"
+                }
+              
+                conditional {
+                  if ($acct_resolved_status == "ready") {
+                    db.edit user {
+                      field_name = "id"
+                      field_value = $acct_user.id
+                      data = {
+                        provider_payout_status  : "ready"
+                        provider_payout_ready_at: "now"
+                        provider_last_error     : ""
+                      }
+                    }
+                  }
+                
+                  else {
+                    db.edit user {
+                      field_name = "id"
+                      field_value = $acct_user.id
+                      data = {
+                        provider_payout_status  : "pending"
+                        provider_payout_ready_at: null
+                        provider_last_error     : ""
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // ===== ACCOUNT.APPLICATION.DEAUTHORIZED (Connect) =====
+    // Fires when a seller revokes platform access to their Stripe Connect account.
+    // Clears all payout provider fields so the seller must reconnect.
+    conditional {
+      if ($event_type == "account.application.deauthorized") {
+        conditional {
+          if ($connected_account_id != "") {
+            db.query user {
+              where = $db.user.provider_consumer_id == $connected_account_id
+              return = {type: "list"}
+            } as $deauth_user_matches
+          
+            var $deauth_user {
+              value = $deauth_user_matches|first
+            }
+          
+            conditional {
+              if ($deauth_user != null) {
+                db.edit user {
+                  field_name = "id"
+                  field_value = $deauth_user.id
+                  data = {
+                    provider_consumer_id          : ""
+                    provider_payout_destination_id: ""
+                    provider_payout_status        : "not_set"
+                    provider_payout_ready_at      : null
+                    provider_last_error           : "Seller disconnected their Stripe account."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // ===== TRANSFER.UPDATED =====
+    // Fires when a Stripe Transfer to a connected account changes state.
+    // Maps Stripe states → feud_payout status: paid → released, failed/canceled → failed.
+    conditional {
+      if ($event_type == "transfer.updated") {
+        var $transfer_id {
+          value = ($event_object.id|first_notnull:"")|to_text|trim
+        }
+      
+        var $transfer_state {
+          value = ($event_object.status|first_notnull:"")|to_text|trim
+        }
+      
+        conditional {
+          if ($transfer_id != "" && ($transfer_state == "paid" || $transfer_state == "failed" || $transfer_state == "canceled")) {
+            db.query feud_payout {
+              where = ($db.feud_payout.provider_transaction_id == $transfer_id || $db.feud_payout.provider_ref == $transfer_id) && $db.feud_payout.status == "pending"
+              return = {type: "list"}
+            } as $transfer_payout_matches
+          
+            var $transfer_payout {
+              value = $transfer_payout_matches|first
+            }
+          
+            conditional {
+              if ($transfer_payout != null) {
+                var $transfer_final_status {
+                  value = $transfer_state == "paid" ? "released" : "failed"
+                }
+              
+                db.edit feud_payout {
+                  field_name = "id"
+                  field_value = $transfer_payout.id
+                  data = {
+                    status              : $transfer_final_status
+                    provider_status_code: $transfer_state
+                    provider_status_text: "transfer.updated"
+                    provider_payload_raw: $raw_input
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // ===== PAYOUT.FAILED (Connect) =====
+    // Fires when Stripe fails to disburse funds from the seller's Connect balance to their bank.
+    // Marks the seller's payout status as "error" so they are prompted to fix their bank details.
+    conditional {
+      if ($event_type == "payout.failed") {
+        var $payout_fail_reason {
+          value = ($event_object.failure_message|first_notnull:"Bank payout failed.")|to_text|trim
+        }
+      
+        conditional {
+          if ($connected_account_id != "") {
+            db.query user {
+              where = $db.user.provider_consumer_id == $connected_account_id
+              return = {type: "list"}
+            } as $payout_fail_user_matches
+          
+            var $payout_fail_user {
+              value = $payout_fail_user_matches|first
+            }
+          
+            conditional {
+              if ($payout_fail_user != null) {
+                db.edit user {
+                  field_name = "id"
+                  field_value = $payout_fail_user.id
+                  data = {
+                    provider_payout_status: "error"
+                    provider_last_error   : $payout_fail_reason
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
   }
 
   response = {status: "ok"}
   tags = ["payment"]
+  guid = "sBEtq6hoq7jCHvnWrvQHYBFLy0Y"
 }

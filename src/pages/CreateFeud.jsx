@@ -8,7 +8,7 @@ import { feudCreate, feudGetById, feudUpdate, gameLibraryList, uploadFile } from
 import { useAuth } from '../hooks/useAuth';
 import resolveImageUrl from '../lib/resolveImageUrl';
 import { CURRENCY_OPTIONS, DEFAULT_CURRENCY, currencyHasMinorUnits, formatMoney, normalizeCurrency } from '../lib/money';
-// import { isSellerPayoutReady } from '../lib/payoutSetup'; // TEMP: disabled for testing
+import { getSellerPayoutStatus } from '../lib/payoutSetup';
 import { SHIPS_FROM_COUNTRIES } from '../constants/shipsFromCountries';
 import { ITEM_CONDITIONS } from '../constants/itemConditions';
 import { ITEM_CATEGORIES } from '../constants/itemCategories';
@@ -230,7 +230,7 @@ export default function CreateFeud() {
   const navigate = useNavigate();
   const location = useLocation();
   const cloneFrom = location.state?.cloneFrom || null;
-  // const payoutReady = isSellerPayoutReady(user); // TEMP: disabled for testing
+  const payoutConnected = getSellerPayoutStatus(user) !== 'not_set';
   const imageInputRef = useRef(null);
   const videoInputRef = useRef(null);
   const itemSpecificIdRef = useRef(REQUIRED_ITEM_SPECIFICS.length);
@@ -1310,13 +1310,24 @@ export default function CreateFeud() {
                     {saving ? (isEditing ? 'Saving...' : 'Creating...') : 'Save changes'}
                   </button>
                 ) : (
-                  <button
-                    type='submit'
-                    disabled={!canSubmit}
-                    className='inline-flex items-center rounded-lg bg-orange-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-700 disabled:opacity-50'
-                  >
-                    {saving ? 'Creating...' : 'Create Feud'}
-                  </button>
+                  <div className='flex flex-col items-end gap-1'>
+                    <button
+                      type='submit'
+                      disabled={!canSubmit || !payoutConnected}
+                      className='inline-flex items-center rounded-lg bg-orange-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-700 disabled:opacity-50'
+                    >
+                      {saving ? 'Creating...' : 'Create Feud'}
+                    </button>
+                    {!payoutConnected && (
+                      <p className='text-xs text-red-600'>
+                        Connect a payout account in{' '}
+                        <a href='/settings/payout' className='underline font-medium'>
+                          Settings
+                        </a>{' '}
+                        to publish a Feud.
+                      </p>
+                    )}
+                  </div>
                 )
               )}
               </div>
