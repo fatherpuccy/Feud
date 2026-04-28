@@ -13,6 +13,7 @@ import Notifications from './pages/Notifications';
 import Login from './pages/Auth/Login';
 import Signup from './pages/Auth/Signup';
 import ResetPassword from './pages/Auth/ResetPassword';
+import FeudPlayerResetPassword from './pages/Auth/FeudPlayerResetPassword';
 import AdminLogin from './pages/Admin/AdminLogin';
 import AdminDashboard from './pages/Admin/AdminDashboard';
 import AdminAuthGuard from './components/AdminAuthGuard';
@@ -313,6 +314,7 @@ function AppShell() {
     <Routes>
       <Route path="/" element={<FeudMarketplace />} />
       <Route path="/feud/:slug/confirm" element={<FeudConfirm />} />
+      <Route path="/feud/:slug/reset-password" element={<FeudPlayerResetPassword />} />
       <Route path="/feud/:slug" element={<FeudPublic />} />
       <Route path="/feud/:slug/play" element={<FeudPlay />} />
       <Route path="/marketplace" element={<FeudMarketplace />} />
