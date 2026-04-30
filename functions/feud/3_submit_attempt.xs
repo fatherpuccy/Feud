@@ -76,8 +76,27 @@ function "feud/submit_attempt" {
       value = $current_best < 1 || $input.time_ms < $current_best
     }
   
+    // Capture the player's current rank before updating their best time
+    var $prev_rank_val {
+      value = null
+    }
+  
     conditional {
       if ($should_update_best) {
+        // Count players with a faster time to determine current rank (1-based)
+        conditional {
+          if ($entry.best_time_ms != null) {
+            db.query feud_entry {
+              where = $db.feud_entry.feud_id == $input.feud_id && $db.feud_entry.best_time_ms != null && $db.feud_entry.best_time_ms < $entry.best_time_ms
+              return = {type: "count"}
+            } as $faster_count
+          
+            var.update $prev_rank_val {
+              value = $faster_count + 1
+            }
+          }
+        }
+      
         db.edit feud_entry {
           field_name = "id"
           field_value = $entry.id
@@ -87,15 +106,19 @@ function "feud/submit_attempt" {
           }
         } as $entry
       
-        // Also update the player's score_time_ms to keep best score
+        // Also update the player's score_time_ms and persist prev_rank for cross-device rank change display
         db.edit feud_player {
           field_name = "id"
           field_value = $input.feud_player_id
-          data = {score_time_ms: $input.time_ms}
+          data = {
+            score_time_ms: $input.time_ms
+            prev_rank    : $prev_rank_val
+          }
         } as $_player
       }
     }
   }
 
   response = $entry
+  guid = "LVx0x7zh7gQX0OcXiTelOgfI3Os"
 }

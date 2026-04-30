@@ -1549,13 +1549,6 @@ export default function FeudPublic() {
   const [leaderboard, setLeaderboard] = useState([]);
   const prevLeaderboardRef = useRef([]);
   const leaderboardRef = useRef([]);
-  const [rankChangesMap, setRankChangesMap] = useState(() => {
-    try {
-      const raw = localStorage.getItem(`feud_rank_changes_${slug}`);
-      if (!raw) return {};
-      return JSON.parse(raw);
-    } catch (_) { return {}; }
-  });
   const [leaderboardMeta, setLeaderboardMeta] = useState({ total: 0 });
   const [loading, setLoading] = useState(true);
   const [leaderboardLoading, setLeaderboardLoading] = useState(true);
@@ -2338,27 +2331,8 @@ export default function FeudPublic() {
               if (feudRef) {
                 const freshRes = await feudGetTopPlayers(feudRef, { limit: 100 });
                 freshLeaderboard = Array.isArray(freshRes) ? freshRes : [];
-                const prevForDelta = leaderboardRef.current;
-                prevLeaderboardRef.current = prevForDelta;
+                prevLeaderboardRef.current = leaderboardRef.current;
                 leaderboardRef.current = freshLeaderboard;
-                // Compute and persist rank changes so they survive page reloads
-                if (prevForDelta.length > 0) {
-                  const sortFnDelta = (a, b) => Number(a?.best_time_ms ?? a?.score_time_ms ?? 0) - Number(b?.best_time_ms ?? b?.score_time_ms ?? 0);
-                  const prevSorted2 = [...prevForDelta].sort(sortFnDelta);
-                  const newChanges = {};
-                  [...freshLeaderboard].sort(sortFnDelta).forEach((entry, idx) => {
-                    const prevIdx = prevSorted2.findIndex((p) => p.id != null ? p.id === entry.id : p.username === entry.username);
-                    if (prevIdx !== -1) {
-                      const delta = prevIdx - idx;
-                      if (delta !== 0) {
-                        const key = entry.id != null ? `id_${entry.id}` : `un_${entry.username}`;
-                        newChanges[key] = delta;
-                      }
-                    }
-                  });
-                  try { localStorage.setItem(`feud_rank_changes_${slug}`, JSON.stringify(newChanges)); } catch (_) {}
-                  setRankChangesMap(newChanges);
-                }
                 setLeaderboard(freshLeaderboard);
                 setLeaderboardMeta({ total: freshLeaderboard.length });
               }
@@ -3648,23 +3622,14 @@ export default function FeudPublic() {
                         <tbody>
                           {(() => {
                             const sortFn = (a, b) => Number(a?.best_time_ms ?? a?.score_time_ms ?? 0) - Number(b?.best_time_ms ?? b?.score_time_ms ?? 0);
-                            const prevSorted = [...prevLeaderboardRef.current].sort(sortFn);
-                            const useLiveDelta = prevLeaderboardRef.current.length > 0;
                             return [...leaderboard]
                               .sort(sortFn)
                               .map((entry, idx) => {
-                                const playerKey = entry.id != null ? `id_${entry.id}` : `un_${entry.username}`;
-                                let rankDelta, rankChange;
-                                if (useLiveDelta) {
-                                  const prevIdx = prevSorted.findIndex((p) => p.id != null ? p.id === entry.id : p.username === entry.username);
-                                  const hasPrev = prevIdx !== -1;
-                                  rankDelta = hasPrev ? prevIdx - idx : 0;
-                                  rankChange = !hasPrev ? null : rankDelta > 0 ? "up" : rankDelta < 0 ? "down" : null;
-                                } else {
-                                  const storedDelta = rankChangesMap[playerKey];
-                                  rankDelta = storedDelta ?? 0;
-                                  rankChange = storedDelta == null ? null : storedDelta > 0 ? "up" : storedDelta < 0 ? "down" : null;
-                                }
+                                const currentRank = idx + 1;
+                                // prev_rank is stored server-side on feud_player, visible to everyone on any device
+                                const prevRank = entry.prev_rank ?? null;
+                                const rankDelta = prevRank != null ? prevRank - currentRank : 0;
+                                const rankChange = prevRank == null ? null : rankDelta > 0 ? "up" : rankDelta < 0 ? "down" : null;
                                 return (
                             <tr key={entry.id || idx} className="border-b border-black/10 transition-colors">
                               <td className="py-4 px-6 text-sm font-medium text-black">
@@ -3685,7 +3650,7 @@ export default function FeudPublic() {
                                     <span className="text-green-500 leading-none text-[10.5px] font-semibold whitespace-nowrap" title="Moved up">▲ +{rankDelta}</span>
                                   )}
                                   {rankChange === "down" && (
-                                    <span className="text-red-500 leading-none text-[10.5px] font-semibold whitespace-nowrap" title="Moved down">▼ {rankDelta}</span>
+                                    <span className="text-red-500 leading-none text-[10.5px] font-semibold whitespace-nowrap" title="Moved down">▼ -{Math.abs(rankDelta)}</span>
                                   )}
                                 </div>
                               </td>

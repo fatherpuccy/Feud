@@ -30,6 +30,9 @@ table feud_player {
   
     // Session token for player authentication during gameplay
     text session_token?
+  
+    // Rank snapshot before the player's most recent best-time improvement (for rank change display)
+    int prev_rank?
   }
 
   index = [
