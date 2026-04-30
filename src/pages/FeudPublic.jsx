@@ -1547,6 +1547,8 @@ export default function FeudPublic() {
   });
   const [feud, setFeud] = useState(null);
   const [leaderboard, setLeaderboard] = useState([]);
+  const prevLeaderboardRef = useRef([]);
+  const leaderboardRef = useRef([]);
   const [leaderboardMeta, setLeaderboardMeta] = useState({ total: 0 });
   const [loading, setLoading] = useState(true);
   const [leaderboardLoading, setLeaderboardLoading] = useState(true);
@@ -1940,8 +1942,9 @@ export default function FeudPublic() {
       return;
     }
     try {
-      const res = await feudGetTopPlayers(feudRef, { limit: 10 });
+      const res = await feudGetTopPlayers(feudRef, { limit: 100 });
       const list = Array.isArray(res) ? res : [];
+      leaderboardRef.current = list;
       setLeaderboard(list);
       setLeaderboardMeta({ total: list.length });
     } finally {
@@ -2326,8 +2329,10 @@ export default function FeudPublic() {
             try {
               const feudRef = feud?.slug;
               if (feudRef) {
-                const freshRes = await feudGetTopPlayers(feudRef, { limit: 10 });
+                const freshRes = await feudGetTopPlayers(feudRef, { limit: 100 });
                 freshLeaderboard = Array.isArray(freshRes) ? freshRes : [];
+                prevLeaderboardRef.current = leaderboardRef.current;
+                leaderboardRef.current = freshLeaderboard;
                 setLeaderboard(freshLeaderboard);
                 setLeaderboardMeta({ total: freshLeaderboard.length });
               }
@@ -3600,29 +3605,53 @@ export default function FeudPublic() {
                     </div>
                   </div>
 
-                  <div className="border border-black/10 rounded-sm overflow-x-auto bg-white shadow-sm">
+                  <div className="border border-black/10 rounded-sm bg-white shadow-sm overflow-hidden">
                     {leaderboardLoading ? (
                       <div className="py-20 text-center text-neutral-500 text-sm uppercase tracking-widest">{t("loadingData")}</div>
                     ) : leaderboard.length === 0 ? (
                       <div className="py-20 text-center text-neutral-500 text-sm uppercase tracking-widest">{t("noEntriesRecorded")}</div>
                     ) : (
+                      <div className="overflow-y-auto overflow-x-auto max-h-[600px]">
                       <table className="w-full text-left border-collapse">
-                        <thead>
+                        <thead className="sticky top-0 z-10">
                           <tr className="border-b border-black/10 bg-neutral-50">
                             <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium w-full">{t("playerName")}</th>
                             <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium text-right">{t("time")}</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {[...leaderboard]
-                            .sort((left, right) => Number(left?.best_time_ms ?? left?.score_time_ms ?? 0) - Number(right?.best_time_ms ?? right?.score_time_ms ?? 0))
-                            .slice(0, 10)
-                            .map((entry, idx) => (
+                          {(() => {
+                            const sortFn = (a, b) => Number(a?.best_time_ms ?? a?.score_time_ms ?? 0) - Number(b?.best_time_ms ?? b?.score_time_ms ?? 0);
+                            const prevSorted = [...prevLeaderboardRef.current].sort(sortFn);
+                            return [...leaderboard]
+                              .sort(sortFn)
+                              .map((entry, idx) => {
+                                const prevIdx = prevSorted.findIndex((p) => p.id != null ? p.id === entry.id : p.username === entry.username);
+                                const hasPrev = prevIdx !== -1 && prevLeaderboardRef.current.length > 0;
+                                const rankDelta = hasPrev ? prevIdx - idx : 0;
+                                const rankChange = !hasPrev ? null : rankDelta > 0 ? "up" : rankDelta < 0 ? "down" : null;
+                                return (
                             <tr key={entry.id || idx} className="border-b border-black/10 transition-colors">
                               <td className="py-4 px-6 text-sm font-medium text-black">
                                 <div className="flex items-center gap-2.5">
+                                  <span className={`text-[11px] font-bold w-6 text-center shrink-0 ${idx === 0 ? "text-yellow-500" : idx === 1 ? "text-neutral-400" : idx === 2 ? "text-amber-700" : "text-neutral-400"}`}>
+                                    {idx === 0 ? "1st" : idx === 1 ? "2nd" : idx === 2 ? "3rd" : `${idx + 1}th`}
+                                  </span>
                                   <BeanheadAvatar seed={entry.id || entry.username} size={28} />
-                                  <span>{entry.username || entry.full_name || t("anonymous")}</span>
+                                  <span className={
+                                    registrationSummary && (entry.username || entry.full_name) &&
+                                    (entry.username || entry.full_name) === registrationSummary.username
+                                      ? "text-orange-500 font-semibold"
+                                      : ""
+                                  }>
+                                    {entry.username || entry.full_name || t("anonymous")}
+                                  </span>
+                                  {rankChange === "up" && (
+                                    <span className="text-green-500 leading-none text-[10.5px] font-semibold whitespace-nowrap" title="Moved up">▲ +{rankDelta}</span>
+                                  )}
+                                  {rankChange === "down" && (
+                                    <span className="text-red-500 leading-none text-[10.5px] font-semibold whitespace-nowrap" title="Moved down">▼ {rankDelta}</span>
+                                  )}
                                 </div>
                               </td>
                               <td className="py-4 px-6 text-right">
@@ -3637,9 +3666,12 @@ export default function FeudPublic() {
                                 )}
                               </td>
                             </tr>
-                          ))}
+                                );
+                              });
+                          })()}
                         </tbody>
                       </table>
+                      </div>
                     )}
                   </div>
                 </div>
