@@ -3,6 +3,7 @@ import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "../lib/utils";
 import { Button } from "./ui/button";
+import { BeanheadAvatar } from "./BeanheadAvatar";
 
 const NAME_COLORS = [
   "text-red-500",
@@ -59,29 +60,73 @@ function useNameColor() {
 
 function normalizeComment(comment, hostUser, copy) {
   const hostReply = String(comment?.host_reply_message || "").trim();
+  const rawFollowups = Array.isArray(comment?.followups) ? comment.followups : [];
+
+  const hostReplyEntry = hostReply
+    ? [
+        {
+          id: `host-reply-${comment?.id}`,
+          content: hostReply,
+          createdAt: comment?.host_replied_at || comment?.updated_at || comment?.created_at || null,
+          isFollowup: false,
+          user: {
+            id: String(hostUser?.id || "host"),
+            name: String(hostUser?.username || hostUser?.name || "Host").replace(/^@/, ""),
+            isHost: true,
+            avatarUrl: hostUser?.avatar || null,
+          },
+        },
+      ]
+    : [];
+
+  const followupEntries = rawFollowups.map((fu) => ({
+    id: `followup-${fu?.id}`,
+    content: fu?.message || "",
+    createdAt: fu?.created_at || null,
+    isFollowup: true,
+    user: {
+      id: String(fu?.feud_player_id ?? "anonymous"),
+      name: fu?.player_username_snapshot || (copy?.askHostPlayer || "Player"),
+      isHost: false,
+      avatarUrl: null,
+    },
+  }));
 
   return {
     id: String(comment?.id ?? crypto.randomUUID()),
     content: comment?.message || comment?.content || "",
     createdAt: comment?.created_at || comment?.createdAt || null,
+    playerId: String(comment?.feud_player_id ?? comment?.player_id ?? "anonymous"),
+    hasHostReply: hostReply.length > 0,
+    hasFollowup: rawFollowups.length > 0,
     user: {
       id: String(comment?.feud_player_id ?? comment?.user?.id ?? comment?.player_id ?? comment?.id ?? "anonymous"),
       name: comment?.player_username_snapshot || comment?.user?.name || comment?.username || (copy?.askHostPlayer || "Player"),
+      isHost: false,
+      avatarUrl: null,
     },
-    replies: hostReply
-      ? [
-          {
-            id: `host-reply-${comment?.id}`,
-            content: hostReply,
-            createdAt: comment?.host_replied_at || comment?.updated_at || comment?.created_at || null,
-            user: {
-              id: String(hostUser?.id || "host"),
-              name: String(hostUser?.username || hostUser?.name || "Host").replace(/^@/, ""),
-            },
-          },
-        ]
-      : [],
+    replies: [...hostReplyEntry, ...followupEntries],
   };
+}
+
+// Fixed seed for host accounts that have no profile picture — always the same BeanHead.
+const HOST_FALLBACK_SEED = "__host_no_picture__";
+
+function UserIcon({ user, size = 24 }) {
+  if (user?.isHost) {
+    if (user.avatarUrl) {
+      return (
+        <img
+          src={user.avatarUrl}
+          alt=""
+          className="shrink-0 rounded-full object-cover"
+          style={{ width: size, height: size }}
+        />
+      );
+    }
+    return <BeanheadAvatar seed={HOST_FALLBACK_SEED} size={size} />;
+  }
+  return <BeanheadAvatar seed={user?.id} size={size} />;
 }
 
 function CardLayout({ data, className, colorForName, copy, children }) {
@@ -92,6 +137,7 @@ function CardLayout({ data, className, colorForName, copy, children }) {
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-sm">
+            <UserIcon user={user} size={24} />
             <p className={cn("font-medium", colorForName(user?.name))}>{user?.name || (copy?.askHostAnonymous || "Anonymous")}</p>
             <div className="h-1 w-1 rounded-full bg-neutral-300" />
             <p className="text-neutral-500">{getTimeAgo(createdAt, copy)}</p>
@@ -211,13 +257,29 @@ function CommentCard({
   canReply,
   onSubmitReply,
   isReplySubmitting,
+  currentPlayerId,
+  onSubmitFollowup,
+  isFollowupSubmitting,
   copy,
 }) {
   const [showReplies, setShowReplies] = useState(false);
   const [replyOpen, setReplyOpen] = useState(false);
   const [replyValue, setReplyValue] = useState("");
+  const [followupOpen, setFollowupOpen] = useState(false);
+  const [followupValue, setFollowupValue] = useState("");
   const replies = Array.isArray(data.replies) ? data.replies : [];
   const repliesCount = replies.length;
+
+  // This player is the original commenter
+  const isOriginalPlayer =
+    currentPlayerId != null &&
+    String(currentPlayerId) === String(data.playerId);
+
+  // Show the follow-up button only if:
+  // - current user is the original player
+  // - host has replied
+  // - no follow-up has been posted yet
+  const canFollowup = isOriginalPlayer && data.hasHostReply && !data.hasFollowup;
 
   useEffect(() => {
     if (repliesCount > 0) {
@@ -228,19 +290,21 @@ function CommentCard({
   }, [repliesCount]);
 
   const handleToggleReplies = () => {
-    if (showReplies) {
-      setShowReplies(false);
-      return;
-    }
-
-    setShowReplies(true);
+    setShowReplies((prev) => !prev);
   };
 
   const handleReplySubmit = async () => {
     const content = replyValue.trim();
     if (!content || !canReply || !onSubmitReply) return;
-
     await onSubmitReply(data.id, content);
+  };
+
+  const handleFollowupSubmit = async () => {
+    const content = followupValue.trim();
+    if (!content || !canFollowup || !onSubmitFollowup) return;
+    await onSubmitFollowup(data.id, content);
+    setFollowupOpen(false);
+    setFollowupValue("");
   };
 
   return (
@@ -299,6 +363,36 @@ function CommentCard({
               <ReplyCard data={reply} colorForName={colorForName} copy={copy} />
             </motion.div>
           ))}
+
+          {/* Follow-up form — shown after the thread, only to the original player */}
+          {canFollowup && !followupOpen && (
+            <button
+              type="button"
+              onClick={() => setFollowupOpen(true)}
+              className="mt-1 text-xs font-medium text-orange-500 transition-colors hover:text-orange-700"
+            >
+              {copy?.askHostFollowup || "Add a follow-up"}
+            </button>
+          )}
+
+          {canFollowup && followupOpen && (
+            <ReplyForm
+              value={followupValue}
+              onChange={setFollowupValue}
+              onCancel={() => {
+                setFollowupOpen(false);
+                setFollowupValue("");
+              }}
+              onSubmit={handleFollowupSubmit}
+              submitting={isFollowupSubmitting}
+              copy={{
+                ...copy,
+                askHostReplyPlaceholder: copy?.askHostFollowupPlaceholder || "Add a follow-up message for the host…",
+                askHostReplying: copy?.askHostFollowupSending || "Sending…",
+                askHostReply: copy?.askHostFollowupSubmit || "Send follow-up",
+              }}
+            />
+          )}
         </div>
       )}
     </CardLayout>
@@ -323,6 +417,9 @@ export default function AskTheHost({
   submitting,
   highlightedCommentId,
   commentRefs,
+  currentPlayerId,
+  onSubmitFollowup,
+  followupSubmittingCommentId,
 }) {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
@@ -405,6 +502,9 @@ export default function AskTheHost({
                   canReply={canReply}
                   onSubmitReply={onSubmitReply}
                   isReplySubmitting={String(replySubmittingCommentId) === String(comment.id)}
+                  currentPlayerId={currentPlayerId}
+                  onSubmitFollowup={onSubmitFollowup}
+                  isFollowupSubmitting={String(followupSubmittingCommentId) === String(comment.id)}
                   copy={copy}
                 />
               ))}

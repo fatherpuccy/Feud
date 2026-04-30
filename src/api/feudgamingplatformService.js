@@ -160,6 +160,18 @@ export async function feudGamingPlatformFeudFeudIdCommentsCommentIdReplyPOST(opt
   }
 }
 
+export async function feudGamingPlatformFeudFeudIdCommentsCommentIdFollowupPOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/feud/{feud_id}/comments/{comment_id}/followup";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
 export async function feudGamingPlatformFeudFeudRefCommentsGET(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
   let url = "/feud/{feud_ref}/comments";
@@ -550,6 +562,7 @@ const feudGamingPlatformService = {
   feudGamingPlatformFeudFeudIdAttemptPOST,
   feudGamingPlatformFeudFeudIdCancelPOST,
   feudGamingPlatformFeudFeudIdCommentsCommentIdReplyPOST,
+  feudGamingPlatformFeudFeudIdCommentsCommentIdFollowupPOST,
   feudGamingPlatformFeudFeudIdConfirmReceiptPOST,
   feudGamingPlatformFeudFeudIdDisputePOST,
   feudGamingPlatformFeudFeudIdJoinPOST,

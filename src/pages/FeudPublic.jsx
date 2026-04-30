@@ -8,6 +8,7 @@ import { Loading } from "../components/Loading";
 import FeudCheckoutModal from "../components/FeudCheckoutModal";
 import AskTheHost from "../components/AskTheHost";
 import { ConfettiZone } from "../components/ConfettiButton";
+import { BeanheadAvatar } from "../components/BeanheadAvatar";
 import {
   feudGetByRef,
   feudGetList,
@@ -18,6 +19,7 @@ import {
   feudGamingPlatformReferralPOST,
   feudGamingPlatformCheckUsernamePOST,
   feudGamingPlatformFeudFeudIdCommentsCommentIdReplyPOST,
+  feudGamingPlatformFeudFeudIdCommentsCommentIdFollowupPOST,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdCommentsPOST,
   feudGamingPlatformFeudFeudIdRegisterPlayerPOST,
   feudGamingPlatformFeudFeudIdPlayerLoginPOST,
@@ -1615,6 +1617,7 @@ export default function FeudPublic() {
   const [commentsError, setCommentsError] = useState(null);
   const [commentSubmitting, setCommentSubmitting] = useState(false);
   const [replySubmittingCommentId, setReplySubmittingCommentId] = useState(null);
+  const [followupSubmittingCommentId, setFollowupSubmittingCommentId] = useState(null);
   const [highlightedCommentId, setHighlightedCommentId] = useState(null);
   const commentSectionRef = useRef(null);
   const commentItemRefs = useRef({});
@@ -2075,6 +2078,27 @@ export default function FeudPublic() {
     user?.id,
   ]);
 
+  const handleFollowupSubmit = useCallback(async (commentId, message) => {
+    const trimmedMessage = String(message || "").trim();
+    const playerId = registrationSummary?.player_id;
+    if (!playerId || !feud?.id || !commentId || !trimmedMessage) return;
+
+    setFollowupSubmittingCommentId(String(commentId));
+    setCommentsError(null);
+
+    try {
+      await feudGamingPlatformFeudFeudIdCommentsCommentIdFollowupPOST({
+        pathParams: { feud_id: feud.id, comment_id: commentId },
+        data: { player_id: playerId, message: trimmedMessage },
+      });
+      await fetchComments();
+    } catch (err) {
+      setCommentsError(err?.message || "Unable to send your follow-up.");
+    } finally {
+      setFollowupSubmittingCommentId(null);
+    }
+  }, [feud?.id, fetchComments, registrationSummary?.player_id]);
+
   useEffect(() => {
     return () => {
       if (commentHighlightTimerRef.current) {
@@ -2437,7 +2461,8 @@ export default function FeudPublic() {
     id: sellerProfile?.id ?? null,
     username: sellerProfile?.username || sellerProfile?.name || "Host",
     name: sellerProfile?.name || sellerProfile?.username || "Host",
-  }), [sellerProfile?.id, sellerProfile?.name, sellerProfile?.username]);
+    avatar: sellerProfile?.avatar || null,
+  }), [sellerProfile?.id, sellerProfile?.name, sellerProfile?.username, sellerProfile?.avatar]);
 
   const isAuthenticatedHost = useMemo(() => {
     const authenticatedUserId = user?.id;
@@ -3595,7 +3620,10 @@ export default function FeudPublic() {
                             .map((entry, idx) => (
                             <tr key={entry.id || idx} className="border-b border-black/10 transition-colors">
                               <td className="py-4 px-6 text-sm font-medium text-black">
-                                {entry.username || entry.full_name || t("anonymous")}
+                                <div className="flex items-center gap-2.5">
+                                  <BeanheadAvatar seed={entry.id || entry.username} size={28} />
+                                  <span>{entry.username || entry.full_name || t("anonymous")}</span>
+                                </div>
                               </td>
                               <td className="py-4 px-6 text-right">
                                 {idx === 0 ? (
@@ -3816,8 +3844,8 @@ export default function FeudPublic() {
 
                   {registrationSummary && (
                     <div className="text-center py-4 sm:py-8 space-y-4">
-                      <div className="mx-auto w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400">
-                        <Trophy className="w-6 h-6" />
+                      <div className="mx-auto flex items-center justify-center">
+                        <BeanheadAvatar seed={registrationSummary.player_id || registrationSummary.username} size={72} />
                       </div>
                       <h4 className="text-neutral-900 text-lg">{t("youAreRegistered")}</h4>
                       <p className="text-neutral-600 text-sm">{t("welcomeUser", { username: registrationSummary.username })}</p>
@@ -3911,6 +3939,9 @@ export default function FeudPublic() {
                 submitting={commentSubmitting}
                 highlightedCommentId={highlightedCommentId}
                 commentRefs={commentItemRefs}
+                currentPlayerId={registrationSummary?.player_id ?? null}
+                onSubmitFollowup={handleFollowupSubmit}
+                followupSubmittingCommentId={followupSubmittingCommentId}
               />
             </div>
           </section>

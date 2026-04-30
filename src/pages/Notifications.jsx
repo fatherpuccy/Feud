@@ -15,6 +15,7 @@ const TABS = [
   { id: "all", label: "All" },
   { id: "open", label: "Needs reply" },
   { id: "replied", label: "Replied" },
+  { id: "followup", label: "Follow-ups" },
 ];
 
 function timeAgo(timestamp) {
@@ -49,7 +50,13 @@ export default function Notifications() {
 
     try {
       const response = await feudGamingPlatformHostCommentNotificationsGET({ query: { page: 1, per_page: 100 } });
-      setNotifications(Array.isArray(response?.items) ? response.items : []);
+      const commentItems = Array.isArray(response?.items) ? response.items : [];
+      const followupItems = Array.isArray(response?.followup_items) ? response.followup_items : [];
+      // Merge and sort all items newest-first
+      const allItems = [...commentItems, ...followupItems].sort(
+        (a, b) => new Date(b?.created_at || 0) - new Date(a?.created_at || 0)
+      );
+      setNotifications(allItems);
       setUnaddressedCount(Math.max(0, Number(response?.unaddressed_count || 0)));
     } catch (err) {
       console.error("[Notifications] API error:", err);
@@ -69,11 +76,19 @@ export default function Notifications() {
 
   const filtered = useMemo(() => {
     if (activeTab === "all") return notifications;
-    return notifications.filter((n) => {
+    if (activeTab === "followup") return notifications.filter((n) => String(n?.notification_type || "") === "followup");
+    if (activeTab === "open") return notifications.filter((n) => {
       const status = String(n?.status || "").toLowerCase();
-      return activeTab === "open" ? status !== "replied" : status === "replied";
+      return status !== "replied" && status !== "followup";
     });
+    // replied
+    return notifications.filter((n) => String(n?.status || "").toLowerCase() === "replied");
   }, [notifications, activeTab]);
+
+  const followupCount = useMemo(
+    () => notifications.filter((n) => String(n?.notification_type || "") === "followup").length,
+    [notifications]
+  );
 
   const repliedCount = useMemo(
     () => notifications.filter((n) => String(n?.status || "").toLowerCase() === "replied").length,
@@ -116,6 +131,7 @@ export default function Notifications() {
             const count =
               tab.id === "all" ? notifications.length :
               tab.id === "open" ? unaddressedCount :
+              tab.id === "followup" ? followupCount :
               repliedCount;
             return (
               <button
@@ -153,6 +169,8 @@ export default function Notifications() {
                   ? "All caught up — no questions waiting for a reply."
                   : activeTab === "replied"
                   ? "No replied questions yet."
+                  : activeTab === "followup"
+                  ? "No player follow-ups yet."
                   : "No player questions on your active Feuds yet."}
               </p>
             </div>
@@ -162,9 +180,12 @@ export default function Notifications() {
               const feudId = item?.feud_id;
               const feudSlug = item?.feud?.slug || item?.feud_slug_snapshot;
               const feudTitle = item?.feud?.title || item?.feud_title_snapshot || `Feud ${feudId}`;
-              const isAddressed = String(item?.status || "").toLowerCase() === "replied";
+              const isFollowup = String(item?.notification_type || "") === "followup";
+              const isAddressed = !isFollowup && String(item?.status || "").toLowerCase() === "replied";
               const player = item?.player_username_snapshot || "Player";
               const initial = (player[0] || "?").toUpperCase();
+              // For follow-ups, link to the parent comment thread
+              const linkCommentId = isFollowup ? item?.parent_comment_id : commentId;
 
               return (
                 <button
@@ -172,13 +193,15 @@ export default function Notifications() {
                   type="button"
                   onClick={() =>
                     window.open(
-                      `/feud/${encodeURIComponent(feudSlug || feudId)}?commentId=${encodeURIComponent(commentId)}#ask-host`,
+                      `/feud/${encodeURIComponent(feudSlug || feudId)}?commentId=${encodeURIComponent(linkCommentId)}#ask-host`,
                       "_blank",
                       "noopener,noreferrer"
                     )
                   }
                   className={`group flex w-full items-start gap-3.5 rounded-xl border bg-white px-4 py-4 text-left transition-all hover:shadow-md sm:px-5 ${
-                    isAddressed
+                    isFollowup
+                      ? "border-blue-200 ring-1 ring-blue-100"
+                      : isAddressed
                       ? "border-neutral-200/80"
                       : "border-orange-200 ring-1 ring-orange-100"
                   }`}
@@ -186,7 +209,9 @@ export default function Notifications() {
                   {/* Avatar */}
                   <div
                     className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[13px] font-bold ${
-                      isAddressed
+                      isFollowup
+                        ? "bg-blue-50 text-blue-600"
+                        : isAddressed
                         ? "bg-neutral-100 text-neutral-500"
                         : "bg-orange-50 text-orange-600"
                     }`}
@@ -204,7 +229,11 @@ export default function Notifications() {
                         {timeAgo(item?.created_at)}
                       </span>
                       <span className="ml-auto flex shrink-0 items-center gap-1 pl-2">
-                        {isAddressed ? (
+                        {isFollowup ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-600">
+                            Follow-up
+                          </span>
+                        ) : isAddressed ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-600">
                             <CheckCheck className="h-3 w-3" />
                             Replied
