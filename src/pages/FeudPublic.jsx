@@ -3593,7 +3593,7 @@ export default function FeudPublic() {
           </motion.section>
 
           {/* REGISTRATION & LEADERBOARD */}
-          <section className="relative z-10 w-full py-24 lg:py-32 bg-[#f7f7f4]">
+          <section className="relative z-10 w-full py-24 lg:py-32 bg-[#f7f7f4] overflow-x-hidden">
             <div className="max-w-6xl mx-auto px-6">
               <div ref={registrationSectionRef} className="grid gap-10 xl:grid-cols-2 xl:items-start">
                 <div className="order-2 xl:order-1">
@@ -3632,25 +3632,25 @@ export default function FeudPublic() {
                                 const rankChange = prevRank == null ? null : rankDelta > 0 ? "up" : rankDelta < 0 ? "down" : null;
                                 return (
                             <tr key={entry.id || idx} className="border-b border-black/10 transition-colors">
-                              <td className="py-4 px-6 text-sm font-medium text-black">
-                                <div className="flex items-center gap-2.5">
+                              <td className="py-4 px-6 text-sm font-medium text-black max-w-0">
+                                <div className="flex items-center gap-2.5 min-w-0">
                                   <span className={`text-[11px] font-bold w-6 text-center shrink-0 ${idx === 0 ? "text-yellow-500" : idx === 1 ? "text-neutral-400" : idx === 2 ? "text-amber-700" : "text-neutral-400"}`}>
                                     {idx === 0 ? "1st" : idx === 1 ? "2nd" : idx === 2 ? "3rd" : `${idx + 1}th`}
                                   </span>
-                                  <BeanheadAvatar seed={entry.id || entry.username} size={28} />
-                                  <span className={
+                                  <span className="shrink-0"><BeanheadAvatar seed={entry.id || entry.username} size={28} /></span>
+                                  <span className={`truncate min-w-0 ${
                                     registrationSummary && (entry.username || entry.full_name) &&
                                     (entry.username || entry.full_name) === registrationSummary.username
                                       ? "text-orange-500 font-semibold"
                                       : ""
-                                  }>
+                                  }`}>
                                     {entry.username || entry.full_name || t("anonymous")}
                                   </span>
                                   {rankChange === "up" && (
-                                    <span className="text-green-500 leading-none text-[10.5px] font-semibold whitespace-nowrap" title="Moved up">▲ +{rankDelta}</span>
+                                    <span className="text-green-500 leading-none text-[10.5px] font-semibold whitespace-nowrap shrink-0" title="Moved up">▲ +{rankDelta}</span>
                                   )}
                                   {rankChange === "down" && (
-                                    <span className="text-red-500 leading-none text-[10.5px] font-semibold whitespace-nowrap" title="Moved down">▼ -{Math.abs(rankDelta)}</span>
+                                    <span className="text-red-500 leading-none text-[10.5px] font-semibold whitespace-nowrap shrink-0" title="Moved down">▼ -{Math.abs(rankDelta)}</span>
                                   )}
                                 </div>
                               </td>
