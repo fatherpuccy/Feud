@@ -530,7 +530,7 @@ function restoreToLastGrassCheckpoint() {
 
   currentLane = lastGrassLane;
   currentColumn = lastGrassColumn;
-  counterDOM.innerHTML = currentLane;
+  counterDOM.innerHTML = currentLane + '/' + GOAL_STEPS;
 
   syncChickenAndCameraToCurrentPosition();
 }
@@ -618,7 +618,7 @@ function initaliseValues() {
 
   syncChickenAndCameraToCurrentPosition();
 
-  counterDOM.innerHTML = currentLane;
+  counterDOM.innerHTML = currentLane + '/' + GOAL_STEPS;
 
   // 🔥 Only start timer the very first time
   if (!hasGameStarted) {
@@ -825,7 +825,7 @@ function animate(timestamp) {
       switch (moves[0]) {
         case "forward": {
           currentLane++;
-          counterDOM.innerHTML = currentLane;
+          counterDOM.innerHTML = currentLane + '/' + GOAL_STEPS;
 
           if (currentLane >= GOAL_STEPS) {
             gameOver = true;
@@ -840,7 +840,7 @@ function animate(timestamp) {
         }
         case "backward": {
           currentLane--;
-          counterDOM.innerHTML = currentLane;
+          counterDOM.innerHTML = currentLane + '/' + GOAL_STEPS;
           break;
         }
         case "left": {

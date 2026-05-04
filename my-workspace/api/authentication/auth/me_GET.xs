@@ -1,47 +1,30 @@
-// Get the user record belonging to the authentication token
+// Get the restaurant record belonging to the authentication token
 query "auth/me" verb=GET {
   api_group = "Authentication"
-  auth = "user"
+  auth = "restaurant"
 
   input {
   }
 
   stack {
-    db.get user {
+    // Get the restaurant record based on the auth ID
+    db.get restaurant {
       field_name = "id"
       field_value = $auth.id
       output = [
         "id"
         "created_at"
-        "username"
+        "name"
         "email"
-        "first_name"
-        "last_name"
         "phone"
-        "country_of_residence"
-        "address_line1"
-        "address_line2"
-        "city"
-        "state_region"
-        "postal_code"
-        "profile_picture"
-        "provider_payout_status"
-        "provider_consumer_id"
-        "provider_payout_destination_id"
-        "total_feuds"
-        "total_players"
-        "about_me"
-        "total_revenue_by_currency"
+        "cuisine_type"
+        "description"
+        "stripe_account_id"
       ]
-    } as $user
-  
-    // Always compute live feud count so the Profile page never short-circuits
-    db.query feud {
-      where = $db.feud.user_id == $auth.id
-      return = {type: "count"}
-    } as $total_feuds
+    } as $restaurant
   }
 
-  response = $user|set:"total_feuds":$total_feuds
-  guid = "GVUHQ3ZiWbrVJBoARWtZ0cQ6qe8"
+  response = $restaurant
+  tags = ["xano:quick-start"]
+  guid = "R_7_R-8SS4-WfM3GS4ieMO0_vls"
 }

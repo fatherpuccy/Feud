@@ -145,6 +145,23 @@ body {
   transition: opacity 2s;
 }
 
+#level-counter {
+  position: fixed;
+  top: 10px;
+  left: 24px;
+  right: auto;
+  transform: none;
+  padding: 10px 16px;
+  background: rgba(33, 1, 36, 0.12);
+  color: var(--text-color);
+  font-weight: 800;
+  font-size: 1.6em;
+  letter-spacing: 0.5px;
+  border-radius: 10px;
+  pointer-events: none;
+  z-index: 10;
+}
+
 #timer {
   position: fixed;
   top: 10px;

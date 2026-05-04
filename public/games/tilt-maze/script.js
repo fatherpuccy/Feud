@@ -330,10 +330,13 @@ const resizeMaze = () => {
   mazeElement.style.height = `${(pathW + wallW) * currentRows}px`;
 };
 
+const levelCounterElement = document.getElementById('level-counter');
+
 const setLevelNote = () => {
   noteElement.innerHTML = `Level ${currentLevel} of ${maxLevels}: Click the joystick to start!
           <p>Move every ball to the center. Press space to reset this level.</p>`;
   noteElement.style.opacity = 1;
+  if (levelCounterElement) levelCounterElement.textContent = `Level ${currentLevel}/${maxLevels}`;
 };
 
 const formatTime = (ms) => {
