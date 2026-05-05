@@ -1,6 +1,4 @@
-// This group provides endpoints for user login, signup, and reset password, returning authentication tokens and user records.
 api_group Authentication {
-  canonical = "gIeO90RK"
-  tags = ["xano:quick-start"]
-  guid = "mStN7opEFrpR7by1Jd41lDokIo4"
+  canonical = "WktSvDzD"
+  guid = "VsULgafqJDb-6r3pCGQoX36zu3g"
 }

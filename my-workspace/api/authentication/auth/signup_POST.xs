@@ -3,60 +3,68 @@ query "auth/signup" verb=POST {
   api_group = "Authentication"
 
   input {
-    text name?
-    email email? filters=trim|lower
-    text password?
-    text phone? filters=trim
-    text cuisine_type? filters=trim
-    text description? filters=trim
+    text username filters=trim
+    email email filters=trim|lower
+    password password filters=min:8|minAlpha:1|minDigit:1
+    text first_name filters=trim
+    text last_name filters=trim
+    text phone filters=trim
+    text country_of_residence filters=trim
+    text address_line1 filters=trim
+    text address_line2? filters=trim
+    text city filters=trim
+    text state_region filters=trim
+    text postal_code filters=trim
+    text referral? filters=trim
   }
 
   stack {
-    // Check if a restaurant record with that email exists
-    db.get restaurant {
+    db.get user {
       field_name = "email"
       field_value = $input.email
-    } as $restaurant
+    } as $user
   
-    // Verify that the email being used to sign up is unique
-    precondition ($restaurant == null) {
+    precondition ($user == null) {
       error_type = "accessdenied"
       error = "This account is already in use."
     }
   
-    // Create a new restaurant record
-    db.add restaurant {
-      data = {
-        created_at  : "now"
-        name        : $input.name
-        email       : $input.email
-        password    : $input.password
-        phone       : $input.phone
-        cuisine_type: $input.cuisine_type
-        description : $input.description
-      }
-    } as $restaurant
+    db.get user {
+      field_name = "username"
+      field_value = $input.username
+    } as $existing_username
   
-    // Create an authentication token
+    precondition ($existing_username == null) {
+      error_type = "accessdenied"
+      error = "This username is already in use."
+    }
+  
+    db.add user {
+      data = {
+        created_at          : "now"
+        username            : $input.username
+        email               : $input.email
+        password            : $input.password
+        first_name          : $input.first_name
+        last_name           : $input.last_name
+        phone               : $input.phone
+        country_of_residence: $input.country_of_residence
+        address_line1       : $input.address_line1
+        address_line2       : $input.address_line2
+        city                : $input.city
+        state_region        : $input.state_region
+        postal_code         : $input.postal_code
+      }
+    } as $user
+  
     security.create_auth_token {
-      table = "restaurant"
+      table = "user"
       extras = {}
       expiration = 86400
-      id = $restaurant.id
+      id = $user.id
     } as $authToken
-  
-    // Create an event log for signup
-    function.run "Getting Started Template/create_event_log" {
-      input = {
-        user_id   : $restaurant.id
-        account_id: 0
-        action    : "signup"
-        metadata  : $restaurant
-      }
-    } as $event_log
   }
 
-  response = {authToken: $authToken, restaurant_id: $restaurant.id}
-  tags = ["xano:quick-start"]
-  guid = "rUG4j5xdPgFjFGPIKXqnl6q3lKo"
+  response = {authToken: $authToken}
+  guid = "MPW0AVdcK3sCNXg4oFcw1USUSFE"
 }

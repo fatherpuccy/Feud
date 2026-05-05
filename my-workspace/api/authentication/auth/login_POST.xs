@@ -1,67 +1,54 @@
-// Login and retrieve an authentication token for a restaurant owner
 query "auth/login" verb=POST {
   api_group = "Authentication"
 
   input {
-    email email? filters=trim|lower
-    text password?
+    email email filters=trim|lower
+    text password
   }
 
   stack {
-    // Get the restaurant record via email
-    db.get restaurant {
+    db.get user {
       field_name = "email"
       field_value = $input.email
-      output = [
-        "id"
-        "created_at"
-        "name"
-        "email"
-        "password"
-        "phone"
-        "cuisine_type"
-        "description"
-      ]
-    } as $restaurant
+    } as $user
   
-    // Check to make sure a restaurant with that email exists
-    precondition ($restaurant != null) {
-      error_type = "accessdenied"
-      error = "Invalid Credentials."
+    conditional {
+      if ($user == null) {
+        throw {
+          name = "accessdenied"
+          value = "Invalid Credentials."
+        }
+      }
     }
   
-    // Check that the password matches the hashed password
     security.check_password {
       text_password = $input.password
-      hash_password = $restaurant.password
-    } as $pass_result
+      hash_password = $user.password
+    } as $pass_ok
   
-    // Verify that the password check passed
-    precondition ($pass_result) {
-      error_type = "accessdenied"
-      error = "Invalid Credentials."
+    conditional {
+      if ($pass_ok == false) {
+        throw {
+          name = "accessdenied"
+          value = "Invalid Credentials."
+        }
+      }
     }
   
-    // Create an authentication token
+    // Block closed accounts
+    precondition ($user.moderation_status == null || $user.moderation_status != "closed") {
+      error_type = "accessdenied"
+      error = "Account is closed."
+    }
+  
     security.create_auth_token {
-      table = "restaurant"
+      table = "user"
       extras = {}
       expiration = 86400
-      id = $restaurant.id
-    } as $authToken
-  
-    // Create an event log for login
-    function.run "Getting Started Template/create_event_log" {
-      input = {
-        user_id   : $restaurant.id
-        account_id: 0
-        action    : "login"
-        metadata  : $restaurant
-      }
-    } as $event_log
+      id = $user.id
+    } as $auth_token
   }
 
-  response = {authToken: $authToken, restaurant_id: $restaurant.id}
-  tags = ["xano:quick-start"]
-  guid = "g6E8E2wr8FPWccUg-4Qqxu2csFg"
+  response = {authToken: $auth_token}
+  guid = "R7RD-ionsS-BDFgERkwNypIviDs"
 }
