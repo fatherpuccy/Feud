@@ -21,6 +21,7 @@
 
     var level = 1;
     var maxLevels = 10; // stop at level 10
+    var chalkPathMesh = null;
 
     // Timer variables
     var startTime, timerInterval;
@@ -112,6 +113,106 @@
       }
       var material = new THREE.MeshPhongMaterial({ map: brickTexture });
       return new THREE.Mesh(dummy, material);
+    }
+
+    function solveMaze(mazeField, dim) {
+      var sx = 1, sy = 1;
+      var ex = dim - 1, ey = dim - 2;
+      var prev = {}, queue = [[sx, sy]];
+      prev[sx + ',' + sy] = '';
+      var dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      while (queue.length > 0) {
+        var curr = queue.shift();
+        var x = curr[0], y = curr[1];
+        if (x === ex && y === ey) {
+          var path = [], k = ex + ',' + ey;
+          while (k) {
+            var p = k.split(',');
+            path.unshift([parseInt(p[0]), parseInt(p[1])]);
+            k = prev[k];
+          }
+          return path;
+        }
+        for (var d = 0; d < 4; d++) {
+          var nx = x + dirs[d][0], ny = y + dirs[d][1];
+          var nk = nx + ',' + ny;
+          if (nx >= 0 && nx < dim && ny >= 0 && ny < dim && !mazeField[nx][ny] && !(nk in prev)) {
+            prev[nk] = x + ',' + y;
+            queue.push([nx, ny]);
+          }
+        }
+      }
+      return null;
+    }
+
+    function createChalkPath() {
+      var path = solveMaze(maze, mazeDimension);
+      if (!path || path.length < 2) return;
+
+      chalkPathMesh = new THREE.Object3D();
+
+      // Draw multiple semi-transparent chalk-stroke lines directly at z=0
+      // (the actual floor plane). polygonOffset pushes them just in front of
+      // the floor so they render on the surface without z-fighting.
+      for (var pass = 0; pass < 40; pass++) {
+        var geo = new THREE.Geometry();
+        for (var i = 0; i < path.length; i++) {
+          var ox = (Math.random() - 0.5) * 0.10;
+          var oy = (Math.random() - 0.5) * 0.10;
+          geo.vertices.push(new THREE.Vector3(path[i][0] + ox, path[i][1] + oy, 0));
+        }
+        var mat = new THREE.LineBasicMaterial({
+          color: 0xffffff,
+          opacity: 0.07 + Math.random() * 0.18,
+          transparent: true,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -4
+        });
+        chalkPathMesh.add(new THREE.Line(geo, mat));
+      }
+
+      scene.add(chalkPathMesh);
+    }
+
+    var followTextWorldPos = null; // {x, y} world position of path start
+    var followTextVisible = false;
+
+    function showFollowTheLineText(startX, startY) {
+      var el = document.getElementById('follow-line-text');
+      if (!el) return;
+      followTextWorldPos = { x: startX, y: startY };
+      followTextVisible = true;
+      el.style.transition = 'none';
+      el.style.opacity = '1';
+      setTimeout(function () {
+        el.style.transition = 'opacity 2.5s ease';
+        el.style.opacity = '0';
+        setTimeout(function () { followTextVisible = false; }, 2500);
+      }, 3500);
+    }
+
+    function updateFollowTextPosition() {
+      if (!followTextVisible || !followTextWorldPos || !camera) return;
+      var el = document.getElementById('follow-line-text');
+      if (!el) return;
+      // Analytical world→screen projection.
+      // Camera is always at (camX, camY, ~5) looking along -Z, FOV=60°, no rotation.
+      var wx = followTextWorldPos.x;
+      var wy = followTextWorldPos.y;
+      var wz = 0.1;
+      var camX = camera.position.x;
+      var camY = camera.position.y;
+      var camZ = camera.position.z;
+      var dz = camZ - wz;
+      if (dz <= 0.001) return;
+      var f = 1.7320508; // 1/tan(30deg)
+      var aspect = window.innerWidth / window.innerHeight;
+      var ndcX = (f / aspect) * (wx - camX) / dz;
+      var ndcY = f * (wy - camY) / dz;
+      el.style.left = ((ndcX + 1) / 2 * window.innerWidth) + 'px';
+      el.style.top  = ((1 - ndcY) / 2 * window.innerHeight) + 'px';
     }
 
     function createRenderWorld() {
@@ -230,6 +331,11 @@
           maze[mazeDimension - 1][mazeDimension - 2] = false;
           createPhysicsWorld();
           createRenderWorld();
+          var chalkSolved = solveMaze(maze, mazeDimension);
+          createChalkPath();
+          if (level === 1 && chalkSolved && chalkSolved.length > 0) {
+            showFollowTheLineText(chalkSolved[0][0], chalkSolved[0][1]);
+          }
           physicsAccumulator = 0;
           camera.position.set(1, 1, 5);
           light.position.set(1, 1, 1.3);
@@ -255,6 +361,7 @@
         case 'fade in':
           light.intensity += 0.1 * (1.0 - light.intensity);
           renderer.render(scene, camera);
+          updateFollowTextPosition();
           if (Math.abs(light.intensity - 1.0) < 0.05) {
             light.intensity = 1.0;
             gameState = 'play';
@@ -265,6 +372,7 @@
           stepPhysicsForFrame(deltaSeconds);
           updateRenderWorld();
           renderer.render(scene, camera);
+          updateFollowTextPosition();
 
           var mazeX = Math.floor(ballMesh.position.x + 0.5);
           var mazeY = Math.floor(ballMesh.position.y + 0.5);
@@ -275,7 +383,6 @@
               const seconds = Math.floor(totalTime / 1000);
               const milliseconds = Math.floor((totalTime % 1000) / 10);
               const ms = milliseconds.toString().padStart(2, '0');
-              alert(`🎉 Congratulations! You finished all ${maxLevels} levels!\n\nTotal Time: ${seconds}.${ms} seconds`);
               postCompletionToParent(totalTime);
               window.close();
               return;
@@ -547,6 +654,22 @@
         height: 40px;
       }
     }
+    #follow-line-text {
+      position: fixed;
+      left: 0;
+      top: 0;
+      transform: translate(-50%, -50%) rotate(-5deg);
+      color: rgba(255, 255, 255, 0.92);
+      font-family: 'Segoe Print', 'Comic Sans MS', cursive;
+      font-size: 22px;
+      font-weight: bold;
+      text-shadow: 2px 2px 5px rgba(0,0,0,0.95), 0 0 10px rgba(0,0,0,0.7);
+      pointer-events: none;
+      z-index: 20;
+      opacity: 0;
+      white-space: nowrap;
+      letter-spacing: 1px;
+    }
   </style>
 </head>
 
@@ -570,6 +693,7 @@
     </div>
   </div>
 
+  <div id="follow-line-text">✏ follow the line</div>
 </body>
 </html>
 
