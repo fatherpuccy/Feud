@@ -1549,7 +1549,7 @@ export default function FeudPublic() {
   const [leaderboard, setLeaderboard] = useState([]);
   const prevLeaderboardRef = useRef([]);
   const leaderboardRef = useRef([]);
-  const [leaderboardMeta, setLeaderboardMeta] = useState({ total: 0 });
+  const [_leaderboardMeta, setLeaderboardMeta] = useState({ total: 0 }); // eslint-disable-line no-unused-vars
   const [loading, setLoading] = useState(true);
   const [leaderboardLoading, setLeaderboardLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -2421,12 +2421,7 @@ export default function FeudPublic() {
     });
   }, [itemSpecificPages.length]);
 
-  const playersCount = useMemo(() => {
-    if (leaderboardMeta.total) return leaderboardMeta.total;
-    if (typeof feud?.players_count === "number") return feud.players_count;
-    if (typeof feud?.participants_count === "number") return feud.participants_count;
-    return leaderboard.length;
-  }, [leaderboardMeta.total, leaderboard.length, feud?.players_count, feud?.participants_count]);
+
 
   const bestEntry = leaderboard.length
     ? {
@@ -3599,10 +3594,6 @@ export default function FeudPublic() {
                 <div className="order-2 xl:order-1">
                   <div className="flex items-end justify-between mb-8">
                     <h3 className="text-3xl font-light text-neutral-900">{t("leaderboard")}</h3>
-                    <div className="text-right">
-                      <div className="text-[10px] uppercase tracking-widest text-neutral-500">{t("totalEntries")}</div>
-                      <div className="text-xl font-medium text-neutral-900">{playersCount}</div>
-                    </div>
                   </div>
 
                   <div className="border border-black/10 rounded-sm bg-white shadow-sm overflow-hidden">
