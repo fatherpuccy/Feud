@@ -713,7 +713,6 @@ function main(timestamp) {
       const seconds = Math.floor(totalTime / 1000);
       const centiseconds = Math.floor((totalTime % 1000) / 10);
       const ms = centiseconds.toString().padStart(2, '0');
-      alert(`🎉 Congratulations! You finished all ${maxLevels} levels!\n\nTotal Time: ${seconds}.${ms} seconds`);
       postCompletionToParent(totalTime);
       noteElement.innerHTML = `Congrats, you did it! All ${maxLevels} levels finished in ${seconds}.${ms} seconds!`;
       noteElement.style.opacity = 1;
