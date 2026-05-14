@@ -110,15 +110,12 @@ function "feud/submit_attempt" {
         db.edit feud_player {
           field_name = "id"
           field_value = $input.feud_player_id
-          data = {
-            score_time_ms: $input.time_ms
-            prev_rank    : $prev_rank_val
-          }
+          data = {score_time_ms: $input.time_ms, prev_rank: $prev_rank_val}
         } as $_player
       }
     }
   }
 
   response = $entry
-  guid = "fJ3tr1VTaBSB4qYB_UIaqKaH7OA"
+  guid = "LVx0x7zh7gQX0OcXiTelOgfI3Os"
 }

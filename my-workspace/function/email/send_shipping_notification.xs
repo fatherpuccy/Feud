@@ -67,28 +67,25 @@ function "email/send_shipping_notification" {
         to      : [
           {
             email_address: {
-    var $from_address {
-      value = $env.ZEPTO_FROM_NAME ~ " <" ~ $env.ZEPTO_FROM_EMAIL ~ ">"
-    }
-
-    var $payload {
-      value = {
-        from   : $from_address
-        to     : [$to_email]
-        subject: "📦 Your FEUD prize has been shipped!"
-        html   : $htmlbody
-        text   : $textbody
+              address: $to_email
+              name: $recipient_name
+            }
+          }
+        ]
+        subject : "📦 Your FEUD prize has been shipped!"
+        htmlbody: $htmlbody
+        textbody: $textbody
       }
     }
   
     try_catch {
       try {
         api.request {
-          url = "https://api.resend.com/emails"
+          url = "https://api.zeptomail.ca/v1.1/email"
           method = "POST"
           params = $payload
           headers = []
-            |push:"Authorization: Bearer " ~ $env.RESEND_API_KEY
+            |push:"Authorization: " ~ $env.ZEPTO_API_KEY
             |push:"Content-Type: application/json"
             |push:"Accept: application/json"
         } as $api_response
@@ -100,8 +97,8 @@ function "email/send_shipping_notification" {
         
           else {
             throw {
-              name = "ResendError"
-              value = "Resend HTTP " ~ ($api_response.response.status|to_text) ~ ": " ~ ($api_response.response.result|json_encode)
+              name = "ZeptoMailError"
+              value = "ZeptoMail HTTP " ~ ($api_response.response.status|to_text) ~ ": " ~ ($api_response.response.result|json_encode)
             }
           }
         }
@@ -109,7 +106,7 @@ function "email/send_shipping_notification" {
     
       catch {
         throw {
-          name = "ResendUnavailable"
+          name = "ZeptoMailUnavailable"
           value = "Email service unavailable: " ~ ($error.message|first_notnull:"connection error")
         }
       }

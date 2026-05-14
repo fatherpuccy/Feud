@@ -19,12 +19,30 @@ query "user/update_profile" verb=PATCH {
     text bio? filters=trim
     json profile_picture?
     bool delete_profile_picture?
+    json cover_picture?
   }
 
   stack {
     db.get user {
       field_name = "id"
       field_value = $auth.id
+      output = [
+        "id"
+        "username"
+        "email"
+        "first_name"
+        "last_name"
+        "phone"
+        "country_of_residence"
+        "address_line1"
+        "address_line2"
+        "city"
+        "state_region"
+        "postal_code"
+        "about_me"
+        "profile_picture"
+        "cover_picture"
+      ]
     } as $existing_user
   
     var $next_username {
@@ -105,6 +123,7 @@ query "user/update_profile" verb=PATCH {
         postal_code         : $input.postal_code|first_notempty:$existing_user.postal_code
         about_me            : $input.about_me|first_notempty:$input.bio|first_notempty:$existing_user.about_me
         profile_picture     : $final_profile_picture
+        cover_picture       : $input.cover_picture|first_notnull:$existing_user.cover_picture
       }
     } as $user
   }

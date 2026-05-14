@@ -1,4 +1,4 @@
-// Build Resend email payload (no HTTP call here)
+// Build ZeptoMail email payload (no HTTP call here)
 function "utils/send_email" {
   input {
     text to_email filters=trim
@@ -17,18 +17,16 @@ function "utils/send_email" {
     var $text_body {
       value = $args.text_body|first_notnull:""
     }
-
-    var $from_address {
-      value = $env.ZEPTO_FROM_NAME ~ " <" ~ $env.ZEPTO_FROM_EMAIL ~ ">"
-    }
   
     var $email_payload {
       value = {
-        from   : $from_address
-        to     : [$args.to_email]
-        subject: $args.subject
-        html   : $args.html
-        text   : $text_body
+        from    : { address: $env.ZEPTO_FROM_EMAIL, name: $env.ZEPTO_FROM_NAME }
+        to      : [
+          { email_address: { address: $args.to_email, name: $args.to_email } }
+        ]
+        subject : $args.subject
+        htmlbody: $args.html
+        textbody: $text_body
       }
     }
   }

@@ -19,6 +19,7 @@ import AdminDashboard from './pages/Admin/AdminDashboard';
 import AdminAuthGuard from './components/AdminAuthGuard';
 import Disclaimer from './pages/Disclaimer';
 import Contact from './pages/Contact';
+import PublicHostProfile from './pages/PublicHostProfile';
 import { AuthProvider } from './hooks/useAuth';
 import { useAuth } from './hooks/useAuth';
 import { Sidebar, SidebarBody, SidebarLink, useSidebar } from './components/Sidebar';
@@ -290,7 +291,7 @@ function AppShell() {
   const isAdminRoute = location.pathname.startsWith('/admin');
   const hideNav = location.pathname === '/login' || location.pathname === '/signup' || location.pathname === '/reset-password' || isAdminRoute;
   const { isAuthenticated } = useAuth();
-  const isPublicFeud = location.pathname.startsWith('/feud');
+  const isPublicFeud = location.pathname.startsWith('/feud') || location.pathname.startsWith('/host');
   const isMarketplace = location.pathname === '/' || location.pathname.startsWith('/marketplace');
   const isDisclaimer = location.pathname === '/disclaimer';
   const showSidebar = !hideNav && !isPublicFeud && !isMarketplace && !isDisclaimer;
@@ -317,6 +318,7 @@ function AppShell() {
       <Route path="/feud/:slug/reset-password" element={<FeudPlayerResetPassword />} />
       <Route path="/feud/:slug" element={<FeudPublic />} />
       <Route path="/feud/:slug/play" element={<FeudPlay />} />
+      <Route path="/host/:userId" element={<PublicHostProfile />} />
       <Route path="/marketplace" element={<FeudMarketplace />} />
       <Route path="/marketplace/section/:sectionSlug" element={<FeudMarketplace />} />
       <Route path="/marketplace/referral-info" element={<ReferralInfo />} />

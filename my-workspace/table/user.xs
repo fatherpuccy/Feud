@@ -20,6 +20,7 @@ table user {
     text state_region filters=trim
     text postal_code filters=trim
     json profile_picture?
+    json cover_picture?
     text stripe_account_id? filters=trim
     int total_feuds? filters=min:0
     int total_players? filters=min:0
@@ -53,6 +54,7 @@ table user {
     int pending_closure_requested_by_admin_id?
     timestamp pending_closure_requested_at?
     text pending_closure_reason? filters=trim
+    json cover_picture?
   }
 
   index = [
