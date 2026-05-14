@@ -23,7 +23,7 @@ import PublicHostProfile from './pages/PublicHostProfile';
 import { AuthProvider } from './hooks/useAuth';
 import { useAuth } from './hooks/useAuth';
 import { Sidebar, SidebarBody, SidebarLink, useSidebar } from './components/Sidebar';
-import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings, FileText, Store, Wallet, Bell } from 'lucide-react';
+import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings, FileText, Store, Wallet, Bell, Globe } from 'lucide-react';
 import { motion } from 'framer-motion';
 import SettingsPage from './pages/Settings';
 import PayoutSetup from './pages/PayoutSetup';
@@ -179,6 +179,7 @@ function AppSidebarContent() {
     { label: 'Marketplace', href: '/marketplace', icon: <Store className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Create', href: '/create', icon: <PlusCircle className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Profile', href: '/profile', icon: <User className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
+    { label: 'My Public Page', href: `/host/${user?.id}`, icon: <Globe className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     {
       label: 'Settings',
       href: '/settings',

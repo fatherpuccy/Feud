@@ -1,6 +1,6 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Check, Shield, Trophy, Clock3, ArrowLeft, Camera, Pencil, X, Loader2 } from "lucide-react";
+import { Trophy, Clock3, ArrowLeft, Camera, Pencil, X, Loader2, Store } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { feudGetList, feudGetByRef } from "../api/feudMarketplaceService";
 import { feudGamingPlatformUploadPOST } from "../api/feudgamingplatformService";
@@ -184,6 +184,7 @@ export default function PublicHostProfile() {
   const { user: authUser, refresh: refreshAuth } = useAuth();
 
   const [feuds, setFeuds] = useState([]);
+  const [endedFeuds, setEndedFeuds] = useState([]);
   const [hostProfile, setHostProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -219,23 +220,38 @@ export default function PublicHostProfile() {
         return;
       }
 
-      const listRes = await feudGetList({ user_id: numericUserId, status: "active" });
-      const listRaw = Array.isArray(listRes) ? listRes : (listRes?.items ?? []);
+      const [activeRes, endedRes, completedRes] = await Promise.all([
+        feudGetList({ user_id: numericUserId, status: "active" }),
+        feudGetList({ user_id: numericUserId, status: "ended" }),
+        feudGetList({ user_id: numericUserId, status: "completed" }),
+      ]);
+      const listRaw = Array.isArray(activeRes) ? activeRes : (activeRes?.items ?? []);
+      const endedRaw = [
+        ...(Array.isArray(endedRes) ? endedRes : (endedRes?.items ?? [])),
+        ...(Array.isArray(completedRes) ? completedRes : (completedRes?.items ?? [])),
+      ];
       const activeItems = listRaw.map(toFeudItem).filter(Boolean);
+      const endedItems = endedRaw.map(toFeudItem).filter(Boolean);
       setFeuds(activeItems);
+      setEndedFeuds(endedItems);
 
-      const firstRaw = listRaw[0] ?? null;
+      // Use first available item for profile info (prefer active feuds)
+      const firstRaw = listRaw[0] ?? endedRaw[0] ?? null;
       let avatarResolved = null;
       let coverResolved = null;
+      let avatarRaw = null;
+      let coverRaw = null;
       let usernameResolved = `Host #${numericUserId}`;
       let verified = false;
 
       if (firstRaw) {
         const picRaw = firstRaw.seller_profile_picture ?? firstRaw.seller_public?.profile_picture ?? null;
         const normalizedPic = Array.isArray(picRaw) && picRaw.length > 0 ? picRaw[0] : picRaw;
+        avatarRaw = normalizedPic ?? null;
         avatarResolved = normalizedPic ? resolveImageUrl(normalizedPic) : null;
         const covRaw = firstRaw.seller_cover_picture ?? null;
         const normalizedCov = Array.isArray(covRaw) && covRaw.length > 0 ? covRaw[0] : covRaw;
+        coverRaw = normalizedCov ?? null;
         coverResolved = normalizedCov ? resolveImageUrl(normalizedCov) : null;
         usernameResolved = firstRaw.seller_name || firstRaw.seller_public?.username || `Host #${numericUserId}`;
         verified = Boolean(firstRaw.seller_verified || firstRaw.seller_public?.is_verified);
@@ -248,25 +264,28 @@ export default function PublicHostProfile() {
         try {
           const detail = await feudGetByRef(firstSlug);
           const sp = detail?.seller_public ?? detail?.user ?? {};
-          if (!avatarResolved) {
-            const picRaw2 = sp.profile_picture;
-            const norm2 = Array.isArray(picRaw2) && picRaw2.length > 0 ? picRaw2[0] : picRaw2;
-            avatarResolved = norm2 ? resolveImageUrl(norm2) : null;
+          // Feud detail has a dedicated db.get for the user — always prefer its values
+          const picRaw2 = sp.profile_picture;
+          const norm2 = Array.isArray(picRaw2) && picRaw2.length > 0 ? picRaw2[0] : picRaw2;
+          if (norm2) {
+            avatarRaw = norm2;
+            avatarResolved = resolveImageUrl(norm2);
           }
           if (usernameResolved === `Host #${numericUserId}`) {
             usernameResolved = sp.username || sp.name || usernameResolved;
           }
           about = sp.about_me || sp.bio || "";
-          if (!cover) {
-            const covRaw = sp.cover_picture;
-            const normCov = Array.isArray(covRaw) && covRaw.length > 0 ? covRaw[0] : covRaw;
-            cover = normCov ? resolveImageUrl(normCov) : null;
+          const spCovRaw = sp.cover_picture;
+          const normCov = Array.isArray(spCovRaw) && spCovRaw.length > 0 ? spCovRaw[0] : spCovRaw;
+          if (normCov) {
+            coverRaw = normCov;
+            cover = resolveImageUrl(normCov);
           }
           verified = verified || Boolean(sp.is_verified || sp.verified);
         } catch (_) {}
       }
 
-      setHostProfile({ id: numericUserId, username: usernameResolved, avatar: avatarResolved, cover, about, verified });
+      setHostProfile({ id: numericUserId, username: usernameResolved, avatar: avatarResolved, avatarRaw, cover, coverRaw, about, verified });
       setBioValue(about);
     } catch (e) {
       setError(e?.message || "Failed to load host profile.");
@@ -293,17 +312,23 @@ export default function PublicHostProfile() {
     setEditError(null);
     try {
       const uploaded = await uploadFile(file);
-      await authenticationUserUpdateProfilePATCH({ data: { profile_picture: uploaded } });
+      // Always send both fields so neither is ever accidentally cleared on the server
+      await authenticationUserUpdateProfilePATCH({
+        data: {
+          profile_picture: uploaded,
+          cover_picture: hostProfile?.coverRaw ?? null,
+        },
+      });
       await refreshAuth();
       const newUrl = resolveImageUrl(uploaded) || resolveImageUrl(uploaded?.url) || null;
       setAvatarError(false);
-      setHostProfile((prev) => prev ? { ...prev, avatar: newUrl } : prev);
+      setHostProfile((prev) => prev ? { ...prev, avatar: newUrl, avatarRaw: uploaded } : prev);
     } catch (err) {
       setEditError(err?.message || "Failed to update profile picture.");
     } finally {
       setUploadingAvatar(false);
     }
-  }, [uploadFile, refreshAuth]);
+  }, [uploadFile, refreshAuth, hostProfile]);
 
   // ── handle cover change ────────────────────────────────────────────────────
   const handleCoverChange = useCallback(async (e) => {
@@ -314,15 +339,21 @@ export default function PublicHostProfile() {
     setEditError(null);
     try {
       const uploaded = await uploadFile(file);
-      await authenticationUserUpdateProfilePATCH({ data: { cover_picture: uploaded } });
+      // Always send both fields so neither is ever accidentally cleared on the server
+      await authenticationUserUpdateProfilePATCH({
+        data: {
+          cover_picture: uploaded,
+          profile_picture: hostProfile?.avatarRaw ?? null,
+        },
+      });
       const newUrl = resolveImageUrl(uploaded) || resolveImageUrl(uploaded?.url) || null;
-      setHostProfile((prev) => prev ? { ...prev, cover: newUrl } : prev);
+      setHostProfile((prev) => prev ? { ...prev, cover: newUrl, coverRaw: uploaded } : prev);
     } catch (err) {
       setEditError(err?.message || "Failed to update cover picture.");
     } finally {
       setUploadingCover(false);
     }
-  }, [uploadFile]);
+  }, [uploadFile, hostProfile]);
 
   // ── handle bio save ────────────────────────────────────────────────────────
   const handleBioSave = useCallback(async () => {
@@ -440,9 +471,21 @@ export default function PublicHostProfile() {
           <div className="absolute top-4 left-4">
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-white backdrop-blur-md hover:bg-black/60 transition-colors"
+              className="inline-flex items-center justify-center rounded-full bg-black/40 p-2 text-white backdrop-blur-md hover:bg-black/60 transition-colors"
+              aria-label="Back"
             >
-              <ArrowLeft className="h-3.5 w-3.5" /> Back
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+          </div>
+
+          {/* Marketplace link — top right of cover */}
+          <div className="absolute top-4 right-4">
+            <Link
+              to="/marketplace"
+              aria-label="Browse Marketplace"
+              className="inline-flex items-center justify-center rounded-full bg-black/40 p-2 text-white backdrop-blur-md hover:bg-black/60 transition-colors"
+            >
+              <Store className="h-4 w-4" />
             </Link>
           </div>
 
@@ -517,15 +560,7 @@ export default function PublicHostProfile() {
             </div>
           </div>
 
-          {/* Right: Browse Marketplace */}
-          <div className="pb-2">
-            <Link
-              to="/"
-              className="hidden sm:inline-flex items-center gap-2 rounded-full bg-black/5 px-4 py-2 text-[11px] font-bold uppercase tracking-widest text-neutral-600 hover:bg-black/10 transition-colors border border-black/10"
-            >
-              Browse Marketplace
-            </Link>
-          </div>
+          <div className="pb-2" />
         </div>
 
         {/* About section */}
@@ -625,6 +660,27 @@ export default function PublicHostProfile() {
                   <FeudCard item={feud} />
                 </motion.div>
               ))}
+            </div>
+          )}
+
+          {/* Ended Feuds */}
+          {endedFeuds.length > 0 && (
+            <div className="mt-10">
+              <div className="mb-5 flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-light tracking-tight text-neutral-900 uppercase tracking-widest">Ended Feuds</h2>
+                  <p className="mt-0.5 text-[11px] text-neutral-400 uppercase tracking-widest">
+                    {endedFeuds.length} ended {endedFeuds.length === 1 ? "feud" : "feuds"}
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 opacity-80">
+                {endedFeuds.map((feud, i) => (
+                  <motion.div key={feud.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: i * 0.07 }}>
+                    <FeudCard item={feud} />
+                  </motion.div>
+                ))}
+              </div>
             </div>
           )}
         </div>

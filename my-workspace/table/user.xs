@@ -54,7 +54,6 @@ table user {
     int pending_closure_requested_by_admin_id?
     timestamp pending_closure_requested_at?
     text pending_closure_reason? filters=trim
-    json cover_picture?
   }
 
   index = [
