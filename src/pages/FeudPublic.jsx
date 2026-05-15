@@ -11,6 +11,7 @@ import { ConfettiZone } from "../components/ConfettiButton";
 import { BeanheadAvatar } from "../components/BeanheadAvatar";
 import {
   feudGetByRef,
+  feudGetById,
   feudGetList,
   feudGetTopPlayers,
   gameLibraryGetById,
@@ -1929,7 +1930,17 @@ export default function FeudPublic() {
   }, [registrationSummary]);
 
   const fetchFeud = useCallback(async () => {
-    const data = await feudGetByRef(slug);
+    let data;
+    try {
+      data = await feudGetByRef(slug);
+    } catch (err) {
+      // If the slug looks like a numeric ID, fall back to the dedicated by-ID endpoint
+      if (/^\d+$/.test(slug)) {
+        data = await feudGetById(slug);
+      } else {
+        throw err;
+      }
+    }
     setFeud(data);
     return data;
   }, [slug]);
