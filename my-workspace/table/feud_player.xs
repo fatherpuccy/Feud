@@ -45,5 +45,5 @@ table feud_player {
     }
   ]
 
-  guid = "GGnEwqKYoJ9P-60JWFIe1tDGMhI"
+  guid = "zXL_017HbObsWPviM6SXpINpf0s"
 }

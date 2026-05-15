@@ -65,30 +65,36 @@ query "message/feud_host" verb=POST {
       value = "Hi " ~ ($host_user.username|trim|first_notempty:($host_user.first_name|trim)|first_notempty:($host_user.name|trim)) ~ ",\n\nYou have received a message regarding your feud listing.\n\nFeud: " ~ ($feud.title|trim) ~ "\n\nMessage:\n" ~ ($input.message|trim) ~ "\n\n---\nThis is an automated email from FEUD. Please do not reply to this email."
     }
   
-    // Build Resend payload
-    var $from_address {
-      value = $env.ZEPTO_FROM_NAME ~ " <" ~ $env.ZEPTO_FROM_EMAIL ~ ">"
-    }
-
+    // Build ZeptoMail payload
     var $payload {
       value = {
-        from   : $from_address
-        to     : [$host_user.email|trim]
-        subject: $subject_line
-        html   : $htmlbody
-        text   : $textbody
+        from    : {
+          address: $env.ZEPTO_FROM_EMAIL
+          name   : $env.ZEPTO_FROM_NAME
+        }
+        to      : [
+                  {
+                    email_address: {
+                      address: $host_user.email
+                      name   : ($host_user.username|trim|first_notempty:($host_user.first_name|trim)|first_notempty:($host_user.name|trim))
+                    }
+                  }
+                ]
+        subject : $subject_line
+        htmlbody: $htmlbody
+        textbody: $textbody
       }
     }
   
-    // Send email via Resend API — circuit-broken against service outages
+    // Send email via ZeptoMail API — circuit-broken against service outages
     try_catch {
       try {
         api.request {
-          url = "https://api.resend.com/emails"
+          url = "https://api.zeptomail.ca/v1.1/email"
           method = "POST"
           params = $payload
           headers = []
-            |push:"Authorization: Bearer " ~ $env.RESEND_API_KEY
+            |push:"Authorization: " ~ $env.ZEPTO_API_KEY
             |push:"Content-Type: application/json"
             |push:"Accept: application/json"
         } as $api_response
@@ -101,8 +107,8 @@ query "message/feud_host" verb=POST {
         
           else {
             throw {
-              name = "ResendError"
-              value = "Resend HTTP " ~ ($api_response.response.status|to_text) ~ ": " ~ ($api_response.response.result|json_encode)
+              name = "ZeptoMailError"
+              value = "ZeptoMail HTTP " ~ ($api_response.response.status|to_text) ~ ": " ~ ($api_response.response.result|json_encode)
             }
           }
         }
@@ -110,7 +116,7 @@ query "message/feud_host" verb=POST {
     
       catch {
         throw {
-          name = "ResendUnavailable"
+          name = "ZeptoMailUnavailable"
           value = "Email service temporarily unavailable. Please try again later."
         }
       }
@@ -122,6 +128,6 @@ query "message/feud_host" verb=POST {
   }
 
   response = $out
-  tags = ["email", "message", "host", "resend"]
+  tags = ["email", "message", "host", "zeptomail"]
   guid = "uEmZ9gXkXzR3BVlLjMqN7UhZvBQ"
 }

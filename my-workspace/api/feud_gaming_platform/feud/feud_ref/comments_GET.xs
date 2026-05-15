@@ -1,4 +1,4 @@
-// List public Ask the Host comments for a feud.
+// List public Ask the Host comments for a feud, including any player follow-ups.
 query "feud/{feud_ref}/comments" verb=GET {
   api_group = "Feud Gaming Platform"
 
@@ -25,8 +25,53 @@ query "feud/{feud_ref}/comments" verb=GET {
         }
       }
     } as $comments
+  
+    // Fetch all follow-ups for this feud in one query
+    db.query feud_comment_followup {
+      where = $db.feud_comment_followup.feud_id == $feud.id
+      sort = {feud_comment_followup.created_at: "asc"}
+      return = {type: "list"}
+    } as $all_followups
+  
+    // Attach follow-ups to their parent comments
+    var $items {
+      value = []
+    }
+  
+    foreach ($comments.items) {
+      each as $comment {
+        var $comment_followups {
+          value = []
+        }
+      
+        foreach ($all_followups) {
+          each as $fu {
+            conditional {
+              if ($fu.feud_comment_id == $comment.id) {
+                array.push $comment_followups {
+                  value = $fu
+                }
+              }
+            }
+          }
+        }
+      
+        var $comment_with_followups {
+          value = $comment
+            |set:"followups":$comment_followups
+        }
+      
+        array.push $items {
+          value = $comment_with_followups
+        }
+      }
+    }
+  
+    var $result {
+      value = $comments|set:"items":$items
+    }
   }
 
-  response = $comments
-  guid = "f0xWTytiKmlgGb8tJQWU5SGqAbo"
+  response = $result
+  guid = "ThBFTOfZ10TZL_5Trt3QBEG3Hfc"
 }

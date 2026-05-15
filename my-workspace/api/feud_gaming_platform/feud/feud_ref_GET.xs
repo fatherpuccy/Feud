@@ -40,6 +40,7 @@ query "feud/{feud_ref}" verb=GET {
         id             : $feud.user_id
         username       : $feud.user.username
         profile_picture: $feud.user.profile_picture
+        cover_picture  : $feud.user.cover_picture
         about_me       : $feud.user.about_me
       }
     }
@@ -50,7 +51,7 @@ query "feud/{feud_ref}" verb=GET {
         db.get user {
           field_name = "id"
           field_value = $feud.user_id
-          output = ["id", "username", "profile_picture", "about_me"]
+          output = ["id", "username", "profile_picture", "cover_picture", "about_me"]
         } as $seller_public_row
       
         conditional {

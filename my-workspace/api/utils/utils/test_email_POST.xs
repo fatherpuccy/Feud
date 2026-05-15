@@ -20,28 +20,26 @@ query "utils/test_email" verb=POST {
       error = "Missing to_email"
     }
   
-    // Build Resend payload
-    var $from_address {
-      value = $env.ZEPTO_FROM_NAME ~ " <" ~ $env.ZEPTO_FROM_EMAIL ~ ">"
-    }
-
+    // Build ZeptoMail payload
     var $payload {
       value = {
-        from   : $from_address
-        to     : [$input.to_email]
-        subject: "FEUD Resend test ✅"
-        html   : "<p>If you received this, Resend from Xano works ✅</p>"
-        text   : "If you received this, Resend from Xano works ✅"
+        from    : { address: $env.ZEPTO_FROM_EMAIL, name: $env.ZEPTO_FROM_NAME }
+        to      : [
+          { email_address: { address: $input.to_email, name: $input.to_email } }
+        ]
+        subject : "FEUD ZeptoMail test ✅"
+        htmlbody: "<p>If you received this, ZeptoMail from Xano works ✅</p>"
+        textbody: "If you received this, ZeptoMail from Xano works ✅"
       }
     }
   
-    // Send email via Resend API
+    // Send email via ZeptoMail API
     api.request {
-      url = "https://api.resend.com/emails"
+      url = "https://api.zeptomail.ca/v1.1/email"
       method = "POST"
       params = $payload
       headers = []
-        |push:"Authorization: Bearer " ~ $env.RESEND_API_KEY
+        |push:"Authorization: " ~ $env.ZEPTO_API_KEY
         |push:"Content-Type: application/json"
         |push:"Accept: application/json"
     } as $api1
@@ -49,11 +47,11 @@ query "utils/test_email" verb=POST {
     // Assert success (2xx). Don't reference unknown body paths yet.
     precondition ($api1.response.status >= 200 && $api1.response.status < 300) {
       error_type = "inputerror"
-      error = "Resend send failed: " ~ ($api1|json_encode)
+      error = "ZeptoMail send failed: " ~ ($api1|json_encode)
     }
   }
 
   response = {ok: true, api: $api1}
-  tags = ["utils", "email", "resend"]
+  tags = ["utils", "email", "zeptomail"]
   guid = "QdefslSADqLSqn7GAdj9DNUBGOI"
 }

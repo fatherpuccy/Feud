@@ -3186,15 +3186,33 @@ export default function FeudPublic() {
                   <div className="flex items-center justify-between mb-8 pb-8 border-b border-black/10">
                       <div className="flex items-start gap-4">
                          <div className="relative">
-                          <img
-                            src={sellerProfile?.avatar || "/default-avatar.png"}
-                            alt={sellerProfile?.username || "@seller"}
-                            className="w-16 h-16 rounded-full object-cover ring-2 ring-black"
-                            onError={(event) => {
-                              event.currentTarget.onerror = null;
-                              event.currentTarget.src = "/default-avatar.png";
-                            }}
-                          />
+                          {sellerProfile?.id ? (
+                            <Link
+                              to={`/host/${sellerProfile.id}`}
+                              title={`View ${sellerProfile?.username || "host"}'s profile`}
+                              className="block rounded-full focus:outline-none focus:ring-2 focus:ring-black/30"
+                            >
+                              <img
+                                src={sellerProfile?.avatar || "/default-avatar.png"}
+                                alt={sellerProfile?.username || "@seller"}
+                                className="w-16 h-16 rounded-full object-cover ring-2 ring-black hover:ring-4 transition-all cursor-pointer"
+                                onError={(event) => {
+                                  event.currentTarget.onerror = null;
+                                  event.currentTarget.src = "/default-avatar.png";
+                                }}
+                              />
+                            </Link>
+                          ) : (
+                            <img
+                              src={sellerProfile?.avatar || "/default-avatar.png"}
+                              alt={sellerProfile?.username || "@seller"}
+                              className="w-16 h-16 rounded-full object-cover ring-2 ring-black"
+                              onError={(event) => {
+                                event.currentTarget.onerror = null;
+                                event.currentTarget.src = "/default-avatar.png";
+                              }}
+                            />
+                          )}
                            <div className="absolute -bottom-1 -right-1 flex items-center justify-center w-4 h-4 bg-emerald-500 rounded-full ring-2 ring-black text-white">
                               <Check className="w-2.5 h-2.5 stroke-[3]" />
                            </div>

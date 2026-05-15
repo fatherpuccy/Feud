@@ -56,12 +56,16 @@ query feud verb=GET {
           value = null
         }
       
+        var $seller_cover {
+          value = null
+        }
+      
         try_catch {
           try {
             db.get user {
               field_name = "id"
               field_value = $f.user_id
-              output = ["id", "username", "profile_picture"]
+              output = ["id", "username", "profile_picture", "cover_picture"]
             } as $seller_user
           
             conditional {
@@ -72,6 +76,10 @@ query feud verb=GET {
               
                 var.update $seller_pic {
                   value = $seller_user.profile_picture
+                }
+              
+                var.update $seller_cover {
+                  value = $seller_user.cover_picture
                 }
               }
             }
@@ -186,6 +194,7 @@ query feud verb=GET {
             |set:"players_count":$f.players_count ?? 0
             |set:"seller_name":$seller_name
             |set:"seller_profile_picture":$seller_pic
+            |set:"seller_cover_picture":$seller_cover
             |set:"best_completion_time":$best_time
         }
       

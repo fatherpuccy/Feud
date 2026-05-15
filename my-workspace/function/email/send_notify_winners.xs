@@ -43,7 +43,12 @@ function "email/send_notify_winners" {
         
           else {
             array.push $bcc_list {
-              value = ($current.email|trim)
+              value = {
+                email_address: {
+                  address: ($current.email|trim)
+                  name   : ($current.full_name|first_notempty:$current.email)
+                }
+              }
             }
           }
         }
@@ -51,7 +56,8 @@ function "email/send_notify_winners" {
     }
   
     // Phase 2: flush bcc_list in batches of 49.
-    // BCC hides winner addresses from each other.
+    // One "to" address is required by ZeptoMail (counts against the 50-recipient limit),
+    // so 49 BCC slots remain per call. BCC hides winner addresses from each other.
     var $sent_count {
       value = 0
     }
@@ -95,19 +101,19 @@ function "email/send_notify_winners" {
             try_catch {
               try {
                 api.request {
-                  url = "https://api.resend.com/emails"
+                  url = "https://api.zeptomail.ca/v1.1/email"
                   method = "POST"
                   params = {
-                    from   : ($env.ZEPTO_FROM_NAME ~ " <" ~ $env.ZEPTO_FROM_EMAIL ~ ">")
-                    to     : [$env.ZEPTO_FROM_EMAIL]
-                    bcc    : $current_batch
-                    subject: "You Won! " ~ $feud.title
-                    html   : $htmlbody
-                    text   : $textbody
+                    from    : {address: $env.ZEPTO_FROM_EMAIL, name: $env.ZEPTO_FROM_NAME}
+                    to      : [{email_address: {address: $env.ZEPTO_FROM_EMAIL, name: "FEUD Winners"}}]
+                    bcc     : $current_batch
+                    subject : "You Won! " ~ $feud.title
+                    htmlbody: $htmlbody
+                    textbody: $textbody
                   }
                 
                   headers = []
-                    |push:"Authorization: Bearer " ~ $env.RESEND_API_KEY
+                    |push:"Authorization: " ~ $env.ZEPTO_API_KEY
                     |push:"Content-Type: application/json"
                     |push:"Accept: application/json"
                 } as $batch_resp
@@ -166,19 +172,19 @@ function "email/send_notify_winners" {
         try_catch {
           try {
             api.request {
-              url = "https://api.resend.com/emails"
+              url = "https://api.zeptomail.ca/v1.1/email"
               method = "POST"
               params = {
-                from   : ($env.ZEPTO_FROM_NAME ~ " <" ~ $env.ZEPTO_FROM_EMAIL ~ ">")
-                to     : [$env.ZEPTO_FROM_EMAIL]
-                bcc    : $current_batch
-                subject: "You Won! " ~ $feud.title
-                html   : $htmlbody
-                text   : $textbody
+                from    : {address: $env.ZEPTO_FROM_EMAIL, name: $env.ZEPTO_FROM_NAME}
+                to      : [{email_address: {address: $env.ZEPTO_FROM_EMAIL, name: "FEUD Winners"}}]
+                bcc     : $current_batch
+                subject : "You Won! " ~ $feud.title
+                htmlbody: $htmlbody
+                textbody: $textbody
               }
             
               headers = []
-                |push:"Authorization: Bearer " ~ $env.RESEND_API_KEY
+                |push:"Authorization: " ~ $env.ZEPTO_API_KEY
                 |push:"Content-Type: application/json"
                 |push:"Accept: application/json"
             } as $final_resp

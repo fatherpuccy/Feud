@@ -112,7 +112,7 @@ query "feud/{feud_id}/player/forgot_password" verb=POST {
     var $from_address {
       value = $env.ZEPTO_FROM_NAME ~ " <" ~ $env.ZEPTO_FROM_EMAIL ~ ">"
     }
-
+  
     var $payload {
       value = {
         from   : $from_address

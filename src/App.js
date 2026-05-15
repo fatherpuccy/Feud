@@ -19,10 +19,11 @@ import AdminDashboard from './pages/Admin/AdminDashboard';
 import AdminAuthGuard from './components/AdminAuthGuard';
 import Disclaimer from './pages/Disclaimer';
 import Contact from './pages/Contact';
+import PublicHostProfile from './pages/PublicHostProfile';
 import { AuthProvider } from './hooks/useAuth';
 import { useAuth } from './hooks/useAuth';
 import { Sidebar, SidebarBody, SidebarLink, useSidebar } from './components/Sidebar';
-import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings, FileText, Store, Wallet, Bell } from 'lucide-react';
+import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings, FileText, Store, Wallet, Bell, Globe } from 'lucide-react';
 import { motion } from 'framer-motion';
 import SettingsPage from './pages/Settings';
 import PayoutSetup from './pages/PayoutSetup';
@@ -178,6 +179,7 @@ function AppSidebarContent() {
     { label: 'Marketplace', href: '/marketplace', icon: <Store className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Create', href: '/create', icon: <PlusCircle className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Profile', href: '/profile', icon: <User className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
+    { label: 'My Public Page', href: `/host/${user?.id}`, icon: <Globe className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     {
       label: 'Settings',
       href: '/settings',
@@ -290,7 +292,7 @@ function AppShell() {
   const isAdminRoute = location.pathname.startsWith('/admin');
   const hideNav = location.pathname === '/login' || location.pathname === '/signup' || location.pathname === '/reset-password' || isAdminRoute;
   const { isAuthenticated } = useAuth();
-  const isPublicFeud = location.pathname.startsWith('/feud');
+  const isPublicFeud = location.pathname.startsWith('/feud') || location.pathname.startsWith('/host');
   const isMarketplace = location.pathname === '/' || location.pathname.startsWith('/marketplace');
   const isDisclaimer = location.pathname === '/disclaimer';
   const showSidebar = !hideNav && !isPublicFeud && !isMarketplace && !isDisclaimer;
@@ -317,6 +319,7 @@ function AppShell() {
       <Route path="/feud/:slug/reset-password" element={<FeudPlayerResetPassword />} />
       <Route path="/feud/:slug" element={<FeudPublic />} />
       <Route path="/feud/:slug/play" element={<FeudPlay />} />
+      <Route path="/host/:userId" element={<PublicHostProfile />} />
       <Route path="/marketplace" element={<FeudMarketplace />} />
       <Route path="/marketplace/section/:sectionSlug" element={<FeudMarketplace />} />
       <Route path="/marketplace/referral-info" element={<ReferralInfo />} />

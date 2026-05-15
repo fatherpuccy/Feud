@@ -53,28 +53,34 @@ query "contact/feedback" verb=POST {
       value = "A new contact submission was sent from FEUD.\n\nFrom: " ~ $sender_name ~ "\nUser ID: " ~ ($user.id|to_text) ~ "\nEmail: " ~ $sender_email ~ "\nSubject: " ~ ($input.subject|trim) ~ "\n\nMessage:\n" ~ ($input.message|trim)
     }
   
-    var $from_address {
-      value = $env.ZEPTO_FROM_NAME ~ " <" ~ $env.ZEPTO_FROM_EMAIL ~ ">"
-    }
-
     var $payload {
       value = {
-        from   : $from_address
-        to     : [$to_email]
-        subject: $subject_line
-        html   : $htmlbody
-        text   : $textbody
+        from    : {
+          address: $env.ZEPTO_FROM_EMAIL
+          name   : $env.ZEPTO_FROM_NAME
+        }
+        to      : [
+          {
+            email_address: {
+              address: $to_email
+              name   : "FEUD Contact Inbox"
+            }
+          }
+        ]
+        subject : $subject_line
+        htmlbody: $htmlbody
+        textbody: $textbody
       }
     }
   
     try_catch {
       try {
         api.request {
-          url = "https://api.resend.com/emails"
+          url = "https://api.zeptomail.ca/v1.1/email"
           method = "POST"
           params = $payload
           headers = []
-            |push:"Authorization: Bearer " ~ $env.RESEND_API_KEY
+            |push:"Authorization: " ~ $env.ZEPTO_API_KEY
             |push:"Content-Type: application/json"
             |push:"Accept: application/json"
         } as $api_response
@@ -86,8 +92,8 @@ query "contact/feedback" verb=POST {
         
           else {
             throw {
-              name = "ResendError"
-              value = "Resend HTTP " ~ ($api_response.response.status|to_text) ~ ": " ~ ($api_response.response.result|json_encode)
+              name = "ZeptoMailError"
+              value = "ZeptoMail HTTP " ~ ($api_response.response.status|to_text) ~ ": " ~ ($api_response.response.result|json_encode)
             }
           }
         }
@@ -95,7 +101,7 @@ query "contact/feedback" verb=POST {
     
       catch {
         throw {
-          name = "ResendUnavailable"
+          name = "ZeptoMailUnavailable"
           value = "Email service temporarily unavailable. Please try again later."
         }
       }

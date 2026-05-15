@@ -5,38 +5,71 @@
 			"label": "npm run build",
 			"type": "shell",
 			"command": "npm",
-			"args": [
-				"run",
-				"build"
-			],
+			"args": ["run", "build"],
 			"isBackground": false,
-			"problemMatcher": [
-				"$tsc",
-				"$eslint-stylish"
-			],
-			"group": "build"
-		},
-		{
-			"label": "npm run build",
-			"type": "shell",
-			"command": "npm",
-			"args": [
-				"run",
-				"build"
-			],
-			"isBackground": false,
+			"problemMatcher": ["$tsc", "$eslint-stylish"],
 			"group": "build"
 		},
 		{
 			"label": "build check",
 			"type": "shell",
 			"command": "npm",
-			"args": [
-				"run",
-				"build"
-			],
+			"args": ["run", "build"],
 			"isBackground": false,
 			"group": "build"
+		},
+		{
+			"label": "xano: pull workspace",
+			"type": "shell",
+			"command": "xano",
+			"args": ["workspace", "pull", "-p", "Feud", "-w", "1", "-d", "./my-workspace"],
+			"options": { "cwd": "${workspaceFolder}" },
+			"isBackground": false,
+			"group": "none",
+			"presentation": { "reveal": "always", "panel": "shared", "clear": true },
+			"problemMatcher": []
+		},
+		{
+			"label": "xano: push all (force)",
+			"type": "shell",
+			"command": "xano",
+			"args": ["workspace", "push", "-p", "Feud", "-w", "1", "-d", "./my-workspace", "-e", "table/*", "--force"],
+			"options": { "cwd": "${workspaceFolder}" },
+			"isBackground": false,
+			"group": "none",
+			"presentation": { "reveal": "always", "panel": "shared", "clear": true },
+			"problemMatcher": []
+		},
+		{
+			"label": "xano: push selected files",
+			"type": "shell",
+			"command": "xano",
+			"args": [
+				"workspace", "push", "-p", "Feud", "-w", "1",
+				"-d", "./my-workspace",
+				"-i", "api/authentication/authentication.xs",
+				"-i", "api/authentication/user/update_profile_PATCH.xs",
+				"-i", "api/feud_gaming_platform/feud_gaming_platform.xs",
+				"-i", "api/feud_gaming_platform/feud_GET.xs",
+				"-i", "api/feud_gaming_platform/feud/feud_ref_GET.xs",
+				"--force"
+			],
+			"options": { "cwd": "${workspaceFolder}" },
+			"isBackground": false,
+			"group": "none",
+			"presentation": { "reveal": "always", "panel": "shared", "clear": true },
+			"problemMatcher": []
+		},
+		{
+			"label": "xano: dry run (preview changes)",
+			"type": "shell",
+			"command": "xano",
+			"args": ["workspace", "push", "-p", "Feud", "-w", "1", "-d", "./my-workspace", "-e", "table/*", "--dry-run"],
+			"options": { "cwd": "${workspaceFolder}" },
+			"isBackground": false,
+			"group": "none",
+			"presentation": { "reveal": "always", "panel": "shared", "clear": true },
+			"problemMatcher": []
 		}
 	]
 }
