@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { Trophy, Clock3, ArrowLeft, Camera, Pencil, X, Loader2, Store } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
