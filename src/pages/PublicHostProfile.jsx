@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { Trophy, Clock3, ArrowLeft, Camera, Pencil, X, Loader2, Store } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { feudGetList, feudGetByRef } from "../api/feudMarketplaceService";
@@ -181,6 +181,7 @@ function FeudCard({ item }) {
 
 export default function PublicHostProfile() {
   const { userId } = useParams();
+  const navigate = useNavigate();
   const { user: authUser, refresh: refreshAuth } = useAuth();
 
   const [feuds, setFeuds] = useState([]);
@@ -469,13 +470,14 @@ export default function PublicHostProfile() {
 
           {/* Back link */}
           <div className="absolute top-4 left-4">
-            <Link
-              to="/"
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
               className="inline-flex items-center justify-center rounded-full bg-black/40 p-2 text-white backdrop-blur-md hover:bg-black/60 transition-colors"
               aria-label="Back"
             >
               <ArrowLeft className="h-4 w-4" />
-            </Link>
+            </button>
           </div>
 
           {/* Marketplace link — top right of cover */}

@@ -53,7 +53,7 @@ function "feud/get_by_ref" {
   
     try_catch {
       try {
-        var $ref_id {
+        var.update $ref_id {
           value = $ref_text|to_int
         }
       }
