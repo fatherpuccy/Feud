@@ -49,6 +49,7 @@ table feud {
     }
   
     int winner_time_ms?
+    bool is_free?=false
     decimal entry_fee_amount? filters=min:0
     text entry_fee_currency?=usd filters=trim
     decimal revenue_amount? filters=min:0
@@ -67,4 +68,5 @@ table feud {
     {type: "btree", field: [{name: "end_time", op: "asc"}]}
     {type: "btree", field: [{name: "delete_at", op: "asc"}]}
   ]
+  guid = "jcJ0lJEzw3ZERcTmVWIwS-yIcrc"
 }

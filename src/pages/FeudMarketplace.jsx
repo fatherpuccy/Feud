@@ -1249,6 +1249,7 @@ function toItem(raw) {
     category: txt(raw.category || specVal(specs, ["category", "type"])),
     rating: raw.seller_rating == null ? null : num(raw.seller_rating, null),
     hot: Boolean(raw.is_hot) || num(raw.players_count, 0) >= 20,
+    is_free: Boolean(raw.is_free),
   };
 }
 
@@ -1328,7 +1329,7 @@ function Card({ item, now, compact = false, copy }) {
 
           <div className="flex justify-between">
             <div className="flex flex-col">
-              <span className="text-[15px] font-semibold text-gray-900">{formatMoney(item.buy, item.currency)}</span>
+              <span className="text-[15px] font-semibold text-gray-900">{item.is_free ? "Free" : formatMoney(item.buy, item.currency)}</span>
               <span className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500">{text.buyAttempt}</span>
             </div>
             <div className="flex flex-col items-end">
@@ -1433,7 +1434,7 @@ function SearchResultCard({ item, now, copy }) {
         <div className="flex flex-col gap-3 pt-1">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="text-[1.5rem] font-semibold tracking-tight text-neutral-950 md:text-[1.75rem]">{formatMoney(item.buy, item.currency)}</div>
+              <div className="text-[1.5rem] font-semibold tracking-tight text-neutral-950 md:text-[1.75rem]">{item.is_free ? "Free" : formatMoney(item.buy, item.currency)}</div>
             </div>
             {item.verified && <ShieldCheck className="mt-1 h-6 w-6 text-orange-500" strokeWidth={1.8} />}
           </div>

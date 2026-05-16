@@ -3262,7 +3262,7 @@ export default function FeudPublic() {
            <div className="grid grid-cols-2 gap-px bg-black/10 rounded-lg overflow-hidden border border-black/10 mb-10">
              <div className="flex flex-col items-center justify-center p-6 text-center bg-white/85 transition-colors hover:bg-white">
                <span className="block w-full text-center text-xs uppercase tracking-widest text-neutral-500 mb-2">{t("entryFee")}</span>
-               <span className="block w-full text-center text-3xl font-light text-neutral-900">{formatMoney(feud.entry_fee_amount, feud.entry_fee_currency)}</span>
+               <span className="block w-full text-center text-3xl font-light text-neutral-900">{feud.is_free ? "Free" : formatMoney(feud.entry_fee_amount, feud.entry_fee_currency)}</span>
              </div>
              <div className="flex flex-col items-center justify-center p-6 text-center bg-white/85 transition-colors hover:bg-white">
                <span className="block w-full text-center text-xs uppercase tracking-widest text-neutral-500 mb-2">{t("topScore")}</span>
@@ -3576,7 +3576,7 @@ export default function FeudPublic() {
                   {registrationSummary ? (
                     <button
                       onClick={handlePlayNowClick}
-                      disabled={attemptsAvailable <= 0 || consumingAttempt}
+                      disabled={(feud?.is_free ? false : attemptsAvailable <= 0) || consumingAttempt}
                       className="group relative inline-flex w-full sm:w-auto justify-center items-center gap-4 px-10 py-4 rounded-full overflow-hidden transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:shadow-none disabled:bg-neutral-400 bg-orange-500 text-white hover:bg-orange-400 hover:scale-105 hover:shadow-[0_0_28px_6px_rgba(249,115,22,0.55)] active:scale-100"
                     >
                       <span className="relative z-10 text-sm font-bold uppercase tracking-widest">
@@ -3855,16 +3855,18 @@ export default function FeudPublic() {
                             required
                           />
                         </div>
-                        <div className="col-span-2">
-                          <p className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("areYouBeingReferred")}</p>
-                          <input
-                            type="text"
-                            value={registration.referral_code}
-                            onChange={(e) => setRegistration((r) => ({ ...r, referral_code: e.target.value }))}
-                            className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                            placeholder={t("referralPlaceholder")}
-                          />
-                        </div>
+                        {!feud?.is_free && (
+                          <div className="col-span-2">
+                            <p className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("areYouBeingReferred")}</p>
+                            <input
+                              type="text"
+                              value={registration.referral_code}
+                              onChange={(e) => setRegistration((r) => ({ ...r, referral_code: e.target.value }))}
+                              className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
+                              placeholder={t("referralPlaceholder")}
+                            />
+                          </div>
+                        )}
                       </div>
 
                       {registrationError && (
@@ -3891,7 +3893,7 @@ export default function FeudPublic() {
                       <h4 className="text-neutral-900 text-lg">{t("youAreRegistered")}</h4>
                       <p className="text-neutral-600 text-sm">{t("welcomeUser", { username: registrationSummary.username })}</p>
                       <div className="mx-auto w-full max-w-xs border-t border-black/10" />
-                      {registrationSummary.referral_code_self && (
+                      {registrationSummary.referral_code_self && !feud?.is_free && (
                         <div className="pt-2">
                           <div className="text-[10px] uppercase tracking-widest text-neutral-500">{t("yourReferralCode")}</div>
                           <div className="mt-1 inline-flex items-center justify-center px-3 py-1.5 bg-neutral-100 border border-black/10 text-xs font-mono text-neutral-700">
@@ -3909,19 +3911,27 @@ export default function FeudPublic() {
                           <div className="mx-auto mt-2 w-full max-w-xs border-t border-black/10" />
                         </div>
                       )}
-                      <p className="text-neutral-500 text-xs">{t("attemptsAvailable", { count: attemptsAvailable })}</p>
+                      {!feud?.is_free && <p className="text-neutral-500 text-xs">{t("attemptsAvailable", { count: attemptsAvailable })}</p>}
                       {sessionExpired && (
                         <div className="mx-auto w-full max-w-xs px-3 py-2 bg-amber-100 border border-amber-300 text-amber-800 text-[11px] mb-2">
                           {t("sessionExpired")}
                         </div>
                       )}
-                      <button
-                        onClick={handlePlayNowClick}
-                        disabled={attemptsAvailable <= 0 || consumingAttempt || sessionExpired}
-                        className="w-full max-w-xs mx-auto px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-orange-500 hover:bg-orange-400 hover:shadow-[0_0_24px_6px_rgba(249,115,22,0.5)] hover:scale-[1.02] active:scale-100"
-                      >
-                        {sessionExpired ? t("sessionExpiredShort") : consumingAttempt ? t("preparing") : t("startAttempt")}
-                      </button>
+                      <div className="flex flex-col items-center gap-3">
+                        <button
+                          onClick={handlePlayNowClick}
+                          disabled={(feud?.is_free ? false : attemptsAvailable <= 0) || consumingAttempt || sessionExpired}
+                          className="w-full max-w-xs px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-orange-500 hover:bg-orange-400 hover:shadow-[0_0_24px_6px_rgba(249,115,22,0.5)] hover:scale-[1.02] active:scale-100"
+                        >
+                          {sessionExpired ? t("sessionExpiredShort") : consumingAttempt ? t("preparing") : t("startAttempt")}
+                        </button>
+                        <button
+                          onClick={handlePlayerLogout}
+                          className="text-xs uppercase tracking-widest text-neutral-500 transition hover:text-neutral-900"
+                        >
+                          {t("logOut")}
+                        </button>
+                      </div>
                       {playNotice && (
                         <div className="mx-auto w-full max-w-xs px-3 py-2 bg-amber-100 border border-amber-300 text-amber-800 text-[11px]">
                           {playNotice}
@@ -3935,26 +3945,22 @@ export default function FeudPublic() {
                           </div>
                         </div>
                       )}
-                      <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-4">
-                        <button
-                          onClick={() => setCheckoutOpen(true)}
-                          className="px-8 py-3 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800"
-                        >
-                          {t("buyAttempt")}
-                        </button>
-                        <button
-                          onClick={openWarningForTestPlay}
-                          className="px-8 py-3 bg-transparent border border-black/20 text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-black/5"
-                        >
-                          {t("freeTrial")}
-                        </button>
-                      </div>
-                      <button
-                        onClick={handlePlayerLogout}
-                        className="mt-8 text-xs uppercase tracking-widest text-neutral-500 transition hover:text-neutral-900"
-                      >
-                        {t("logOut")}
-                      </button>
+                      {!feud?.is_free && (
+                        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-4">
+                          <button
+                            onClick={() => setCheckoutOpen(true)}
+                            className="px-8 py-3 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800"
+                          >
+                            {t("buyAttempt")}
+                          </button>
+                          <button
+                            onClick={openWarningForTestPlay}
+                            className="px-8 py-3 bg-transparent border border-black/20 text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-black/5"
+                          >
+                            {t("freeTrial")}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
                   </div>
@@ -4441,40 +4447,44 @@ export default function FeudPublic() {
                        {t("exit")}
                      </button>
 
-                     {/* Divider */}
-                     <div className="border-t border-white/10 my-1" />
+                     {!feud?.is_free && (
+                       <>
+                         {/* Divider */}
+                         <div className="border-t border-white/10 my-1" />
 
-                     {/* Attempts available display */}
-                     <p className="text-[11px] uppercase tracking-widest text-white/45 text-center">
-                       {t("attemptsAvailable", { count: attemptsAvailable })}
-                     </p>
+                         {/* Attempts available display */}
+                         <p className="text-[11px] uppercase tracking-widest text-white/45 text-center">
+                           {t("attemptsAvailable", { count: attemptsAvailable })}
+                         </p>
 
-                     {/* 3. Use Attempt + Buy Attempt side by side */}
-                     <div className="grid grid-cols-2 gap-3">
-                       <button
-                         disabled={attemptsAvailable <= 0}
-                         onClick={() => {
-                           setShowGameResult(false);
-                           handlePlayNowClick();
-                         }}
-                         className={`w-full py-3 sm:py-4 text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-1.5 ${
-                           attemptsAvailable > 0
-                             ? "bg-orange-500 text-white hover:bg-orange-400"
-                             : "bg-white/10 text-white/30 cursor-not-allowed"
-                         }`}
-                       >
-                         {t("startAttempt")}
-                       </button>
-                       <button
-                         onClick={() => {
-                           setShowGameResult(false);
-                           setCheckoutOpen(true);
-                         }}
-                         className="w-full py-3 sm:py-4 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-1.5"
-                       >
-                         {t("buyAttempt")}
-                       </button>
-                     </div>
+                         {/* 3. Use Attempt + Buy Attempt side by side */}
+                         <div className="grid grid-cols-2 gap-3">
+                           <button
+                             disabled={attemptsAvailable <= 0}
+                             onClick={() => {
+                               setShowGameResult(false);
+                               handlePlayNowClick();
+                             }}
+                             className={`w-full py-3 sm:py-4 text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-1.5 ${
+                               attemptsAvailable > 0
+                                 ? "bg-orange-500 text-white hover:bg-orange-400"
+                                 : "bg-white/10 text-white/30 cursor-not-allowed"
+                             }`}
+                           >
+                             {t("startAttempt")}
+                           </button>
+                           <button
+                             onClick={() => {
+                               setShowGameResult(false);
+                               setCheckoutOpen(true);
+                             }}
+                             className="w-full py-3 sm:py-4 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-1.5"
+                           >
+                             {t("buyAttempt")}
+                           </button>
+                         </div>
+                       </>
+                     )}
                    </>
                  )}
 
@@ -4491,40 +4501,44 @@ export default function FeudPublic() {
                        {t("ok")}
                      </button>
 
-                     {/* Divider */}
-                     <div className="border-t border-white/10 my-1" />
+                     {!feud?.is_free && (
+                       <>
+                         {/* Divider */}
+                         <div className="border-t border-white/10 my-1" />
 
-                     {/* Attempts available display */}
-                     <p className="text-[11px] uppercase tracking-widest text-white/45 text-center">
-                       {t("attemptsAvailable", { count: attemptsAvailable })}
-                     </p>
+                         {/* Attempts available display */}
+                         <p className="text-[11px] uppercase tracking-widest text-white/45 text-center">
+                           {t("attemptsAvailable", { count: attemptsAvailable })}
+                         </p>
 
-                     {/* Use Attempt + Buy Attempt side by side */}
-                     <div className="grid grid-cols-2 gap-3">
-                       <button
-                         disabled={attemptsAvailable <= 0}
-                         onClick={() => {
-                           setShowGameResult(false);
-                           handlePlayNowClick();
-                         }}
-                         className={`w-full py-3 sm:py-4 text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-1.5 ${
-                           attemptsAvailable > 0
-                             ? "bg-orange-500 text-white hover:bg-orange-400"
-                             : "bg-white/10 text-white/30 cursor-not-allowed"
-                         }`}
-                       >
-                         {t("useAttempt")}
-                       </button>
-                       <button
-                         onClick={() => {
-                           setShowGameResult(false);
-                           setCheckoutOpen(true);
-                         }}
-                         className="w-full py-3 sm:py-4 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-1.5"
-                       >
-                         {t("buyAttempt")}
-                       </button>
-                     </div>
+                         {/* Use Attempt + Buy Attempt side by side */}
+                         <div className="grid grid-cols-2 gap-3">
+                           <button
+                             disabled={attemptsAvailable <= 0}
+                             onClick={() => {
+                               setShowGameResult(false);
+                               handlePlayNowClick();
+                             }}
+                             className={`w-full py-3 sm:py-4 text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-1.5 ${
+                               attemptsAvailable > 0
+                                 ? "bg-orange-500 text-white hover:bg-orange-400"
+                                 : "bg-white/10 text-white/30 cursor-not-allowed"
+                             }`}
+                           >
+                             {t("useAttempt")}
+                           </button>
+                           <button
+                             onClick={() => {
+                               setShowGameResult(false);
+                               setCheckoutOpen(true);
+                             }}
+                             className="w-full py-3 sm:py-4 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-1.5"
+                           >
+                             {t("buyAttempt")}
+                           </button>
+                         </div>
+                       </>
+                     )}
                    </>
                  )}
               </div>

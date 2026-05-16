@@ -263,6 +263,7 @@ export default function CreateFeud() {
   const [initialEndDate, setInitialEndDate] = useState('');
   const [entryFee, setEntryFee] = useState('');
   const [entryFeeCurrency, setEntryFeeCurrency] = useState(DEFAULT_CURRENCY);
+  const [isFreeFeud, setIsFreeFeud] = useState(false);
 
   // Step 3: (Template selection removed)
 
@@ -352,6 +353,7 @@ export default function CreateFeud() {
         const feeAmount = data?.entry_fee_amount;
         setEntryFee(feeAmount != null ? String(feeAmount) : '');
         setEntryFeeCurrency(normalizeCurrency(data?.entry_fee_currency || DEFAULT_CURRENCY));
+        setIsFreeFeud(Boolean(data?.is_free));
         setImageFiles([]);
         setVideoFiles([]);
 
@@ -450,7 +452,7 @@ export default function CreateFeud() {
     [entryFeeCurrencyNormalized]
   );
   const isEntryFeeValid =
-    entryFeeValue != null && entryFeeValue > 0 && (!requiresIntegerFee || Number.isInteger(entryFeeValue));
+    isFreeFeud || (entryFeeValue != null && entryFeeValue > 0 && (!requiresIntegerFee || Number.isInteger(entryFeeValue)));
 
   const maxEndTime = isEditing ? getMaxEndTime(startDateAnchor) : getMaxEndTime(new Date());
   const minEndTime = isEditing ? getMinEndTime(startDateAnchor) : getMinEndTime(new Date());
@@ -687,8 +689,11 @@ export default function CreateFeud() {
         title: title.trim(),
         description: description,
         game_id: Number(gameId),
-        entry_fee_amount: entryFeeValue,
-        entry_fee_currency: entryFeeCurrencyNormalized,
+        ...(!isFreeFeud && {
+          entry_fee_amount: entryFeeValue,
+          entry_fee_currency: entryFeeCurrencyNormalized,
+        }),
+        is_free: isFreeFeud,
         item_specifics: itemSpecifics.map((item) => ({
           label: item.label.trim(),
           value: item.value.trim(),
@@ -1218,34 +1223,53 @@ export default function CreateFeud() {
 
             <div>
               <label className='block text-sm font-medium text-gray-700'>Entry fee</label>
-              <div className='mt-1 grid gap-3 sm:grid-cols-[2fr_1fr]'>
-                <input
-                  type='number'
-                  min='1'
-                  step={requiresIntegerFee ? '1' : '0.01'}
-                  value={entryFee}
-                  onChange={handleEntryFeeChange}
-                  className='w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400'
-                  required
-                />
-                <select
-                  value={entryFeeCurrencyNormalized}
-                  onChange={(event) => setEntryFeeCurrency(event.target.value)}
-                  disabled={lockGameSelection}
-                  className={`w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400${lockGameSelection ? ' opacity-60 cursor-not-allowed' : ''}`}
-                >
-                  {CURRENCY_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+
+              <div className='mt-2 mb-3'>
+                <label className='inline-flex items-center gap-2 cursor-pointer select-none'>
+                  <input
+                    type='checkbox'
+                    checked={isFreeFeud}
+                    onChange={(e) => setIsFreeFeud(e.target.checked)}
+                    disabled={isEditing && isFreeFeud}
+                    className='h-4 w-4 disabled:opacity-60 disabled:cursor-not-allowed'
+                  />
+                  <span className='text-sm font-medium text-gray-700'>Free Feud — no purchase required to play</span>
+                </label>
+                <p className='mt-1 text-xs text-gray-500'>Players can participate for free. No attempt fee will be charged.</p>
               </div>
-              <p className='mt-1 text-xs text-gray-500'>
-                {requiresIntegerFee
-                  ? `Entry fee must be a whole number in ${entryFeeCurrencyNormalized.toUpperCase()}.`
-                  : `Entry fee must be greater than ${formatMoney(0, entryFeeCurrencyNormalized)}.`}
-              </p>
+
+              {!isFreeFeud && (
+                <div className='grid gap-3 sm:grid-cols-[2fr_1fr]'>
+                  <input
+                    type='number'
+                    min='1'
+                    step={requiresIntegerFee ? '1' : '0.01'}
+                    value={entryFee}
+                    onChange={handleEntryFeeChange}
+                    className='w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400'
+                    required
+                  />
+                  <select
+                    value={entryFeeCurrencyNormalized}
+                    onChange={(event) => setEntryFeeCurrency(event.target.value)}
+                    disabled={lockGameSelection}
+                    className={`w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400${lockGameSelection ? ' opacity-60 cursor-not-allowed' : ''}`}
+                  >
+                    {CURRENCY_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {!isFreeFeud && (
+                <p className='mt-1 text-xs text-gray-500'>
+                  {requiresIntegerFee
+                    ? `Entry fee must be a whole number in ${entryFeeCurrencyNormalized.toUpperCase()}.`
+                    : `Entry fee must be greater than ${formatMoney(0, entryFeeCurrencyNormalized)}.`}
+                </p>
+              )}
             </div>
 
             <div className='border-t border-gray-200 pt-4'>
@@ -1313,12 +1337,12 @@ export default function CreateFeud() {
                   <div className='flex flex-col items-end gap-1'>
                     <button
                       type='submit'
-                      disabled={!canSubmit || !payoutConnected}
+                      disabled={!canSubmit || (!payoutConnected && !isFreeFeud)}
                       className='inline-flex items-center rounded-lg bg-orange-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-700 disabled:opacity-50'
                     >
                       {saving ? 'Creating...' : 'Create Feud'}
                     </button>
-                    {!payoutConnected && (
+                    {!payoutConnected && !isFreeFeud && (
                       <p className='text-xs text-red-600'>
                         Connect a payout account in{' '}
                         <a href='/settings/payout' className='underline font-medium'>

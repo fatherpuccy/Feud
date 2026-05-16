@@ -34,34 +34,41 @@ query "feud/{feud_id}/player/{player_id}/use_retry" verb=POST {
       error = "Player not found"
     }
   
-    // Ensure attempts are available (fast-fail on stale read)
-    precondition (($player.attempts_available|first_notnull:0) > 0) {
-      error_type = "inputerror"
-      error = "No attempts available"
-    }
-  
-    // Re-read and decrement inside a transaction to close the TOCTOU race window.
-    // The fresh db.get sees the latest committed value; the db.edit row-lock
-    // serialises concurrent decrements on the same player.
-    db.transaction {
-      stack {
-        db.get feud_player {
-          field_name = "id"
-          field_value = $player.id
-        } as $player_fresh
-      
-        precondition (($player_fresh.attempts_available|first_notnull:0) > 0) {
+    // Ensure attempts are available (fast-fail on stale read) — skipped for free feuds
+    conditional {
+      if ($feud.is_free != true) {
+        precondition (($player.attempts_available|first_notnull:0) > 0) {
           error_type = "inputerror"
           error = "No attempts available"
         }
-      
-        db.edit feud_player {
-          field_name = "id"
-          field_value = $player_fresh.id
-          data = {
-            attempts_available: ($player_fresh.attempts_available|first_notnull:0) - 1
+      }
+    }
+
+    // Re-read and decrement inside a transaction to close the TOCTOU race window.
+    // Skipped entirely for free feuds — no attempt count to manage.
+    conditional {
+      if ($feud.is_free != true) {
+        db.transaction {
+          stack {
+            db.get feud_player {
+              field_name = "id"
+              field_value = $player.id
+            } as $player_fresh
+          
+            precondition (($player_fresh.attempts_available|first_notnull:0) > 0) {
+              error_type = "inputerror"
+              error = "No attempts available"
+            }
+          
+            db.edit feud_player {
+              field_name = "id"
+              field_value = $player_fresh.id
+              data = {
+                attempts_available: ($player_fresh.attempts_available|first_notnull:0) - 1
+              }
+            } as $updated_player
           }
-        } as $updated_player
+        }
       }
     }
   
@@ -94,4 +101,5 @@ query "feud/{feud_id}/player/{player_id}/use_retry" verb=POST {
   }
 
   response = $resp
+  guid = "faAQSaowHGkVcufvUd59Zc6VMVM"
 }

@@ -23,6 +23,9 @@ query feud verb=POST {
   
     // Entry fee currency (ISO 4217, lowercase)
     text entry_fee_currency? filters=trim
+
+    // Whether this is a free feud (no purchase required to play)
+    bool is_free?=false
   
     // Optional item specifics
     json item_specifics?
@@ -43,9 +46,11 @@ query feud verb=POST {
         end_time          : $input.end_time
         entry_fee_amount  : $input.entry_fee_amount
         entry_fee_currency: $input.entry_fee_currency
+        is_free           : $input.is_free
       }
     } as $feud
   }
 
   response = $feud
+  guid = "2dBdvPV29w2jaGTSNlFfwO2L3KM"
 }

@@ -1,0 +1,138 @@
+// Sends "Seller: winner selected" email for Free Feuds via Resend (no shipping, no payout)
+function "email/send_seller_winner_selected_free" {
+  input {
+    int feud_id filters=min:1 {
+      table = "feud"
+    }
+  }
+
+  stack {
+    // 1) Load feud
+    db.get feud {
+      field_name = "id"
+      field_value = $input.feud_id
+    } as $feud
+
+    precondition ($feud != null) {
+      error_type = "notfound"
+      error = "Feud not found."
+    }
+
+    // 2) Resolve owner (seller) user id
+    var $owner_user_id {
+      value = $feud.user_id|first_notnull:$feud.user_id
+    }
+
+    precondition ($owner_user_id != null || $owner_user_id != 0) {
+      error_type = "inputerror"
+      error = "Feud has no owner user_id."
+    }
+
+    // 3) Load seller user
+    db.get user {
+      field_name = "id"
+      field_value = $owner_user_id
+    } as $seller
+
+    precondition ($seller != null) {
+      error_type = "notfound"
+      error = "Seller user not found."
+    }
+
+    // 4) Require seller email
+    precondition (($seller.email|trim|strlen) != 0) {
+      error_type = "inputerror"
+      error = "Seller email missing."
+    }
+
+    // 5) Build email content — no shipping, no order, no payout language
+    var $feud_title {
+      value = $feud.title|first_notnull:"your FEUD"
+    }
+
+    var $to_email {
+      value = $seller.email|trim
+    }
+
+    var $to_name {
+      value = ($seller.first_name|trim)|first_notempty:$to_email
+    }
+
+    var $subject {
+      value = "Your Free FEUD has ended — winner selected"
+    }
+
+    var $htmlbody {
+      value = "<p>Hi " ~ $to_name ~ ",</p><p>Your Free FEUD <strong>" ~ $feud_title ~ "</strong> has ended and a winner has been selected.</p><p>You can view the winner details inside your dashboard.</p><p>Thanks,<br>The FEUD Team</p>"
+    }
+
+    var $textbody {
+      value = "Hi " ~ $to_name ~ ",\n\nYour Free FEUD " ~ $feud_title ~ " has ended and a winner has been selected.\n\nYou can view the winner details inside your dashboard.\n\nThanks,\nThe FEUD Team"
+    }
+
+    // 6) Resend payload
+    var $from_address {
+      value = $env.ZEPTO_FROM_NAME ~ " <" ~ $env.ZEPTO_FROM_EMAIL ~ ">"
+    }
+
+    var $payload {
+      value = {
+        from   : $from_address
+        to     : [$to_email]
+        subject: $subject
+        html   : $htmlbody
+        text   : $textbody
+      }
+    }
+
+    // 7) Send email via Resend
+    try_catch {
+      try {
+        api.request {
+          url = "https://api.resend.com/emails"
+          method = "POST"
+          params = $payload
+          headers = []
+            |push:"Authorization: Bearer " ~ $env.RESEND_API_KEY
+            |push:"Content-Type: application/json"
+            |push:"Accept: application/json"
+        } as $api_response
+
+        conditional {
+          if ($api_response.response.status >= 200 && $api_response.response.status < 300) {
+            // success
+          }
+
+          else {
+            throw {
+              name = "ResendError"
+              value = "Resend HTTP " ~ ($api_response.response.status|to_text) ~ ": " ~ ($api_response.response.result|json_encode)
+            }
+          }
+        }
+      }
+
+      catch {
+        throw {
+          name = "ResendUnavailable"
+          value = "Email service unavailable: " ~ ($error.message|first_notnull:"connection error")
+        }
+      }
+    }
+
+    // 8) Response
+    var $out {
+      value = {
+        ok            : true
+        feud_id       : $feud.id
+        seller_user_id: $seller.id
+        to_email      : $to_email
+        status        : $api_response.response.status
+        result        : $api_response.response.result
+      }
+    }
+  }
+
+  response = $out
+  guid = "BziU6YrP9alf8h36S3eAhfvnBz4"
+}

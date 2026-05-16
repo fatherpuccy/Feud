@@ -81,25 +81,29 @@ query "feud/{feud_id}/register_player" verb=POST {
       }
     }
   
-    // Find referrer if a referral code was provided
-    db.query feud_player {
-      where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.username == $input.referrer_code_used && $db.feud_player.id != $player.id
-      return = {type: "single"}
-    } as $referrer
-  
-    // Create referral record if valid referrer found
+    // Find referrer if a referral code was provided (paid feuds only)
     conditional {
-      if ($referrer != null) {
-        db.add referral {
-          data = {
-            feud_id           : $input.feud_id
-            referrer_player_id: $referrer.id
-            referred_player_id: $player.id
-            approved          : false
-            retry_granted     : false
-            retry_used        : false
+      if ($feud.is_free != true) {
+        db.query feud_player {
+          where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.username == $input.referrer_code_used && $db.feud_player.id != $player.id
+          return = {type: "single"}
+        } as $referrer
+
+        // Create referral record if valid referrer found
+        conditional {
+          if ($referrer != null) {
+            db.add referral {
+              data = {
+                feud_id           : $input.feud_id
+                referrer_player_id: $referrer.id
+                referred_player_id: $player.id
+                approved          : false
+                retry_granted     : false
+                retry_used        : false
+              }
+            } as $referral_record
           }
-        } as $referral_record
+        }
       }
     }
   
@@ -138,4 +142,5 @@ query "feud/{feud_id}/register_player" verb=POST {
       ```
     error        : null
   }
+  guid = "WLootJnesYJ31LCrXTk1cahoEwQ"
 }

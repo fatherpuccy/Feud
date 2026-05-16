@@ -180,22 +180,26 @@ function "feud/update_feud" {
       }
     }
   
-    precondition ($next_entry_fee_amount != null) {
-      error_type = "inputerror"
-      error = "Entry fee must be numeric"
-    }
-  
-    function.run "payment/normalize_currency" {
-      input = {currency: $next_entry_fee_currency}
-    } as $next_currency_info
-  
-    var $next_entry_fee_amount_rounded {
-      value = $next_entry_fee_amount|round:0
-    }
-  
-    precondition ($next_currency_info.exponent != 0 || $next_entry_fee_amount == $next_entry_fee_amount_rounded) {
-      error_type = "inputerror"
-      error = "Entry fee must be a whole number for JPY"
+    conditional {
+      if ($feud.is_free != true) {
+        precondition ($next_entry_fee_amount != null) {
+          error_type = "inputerror"
+          error = "Entry fee must be numeric"
+        }
+
+        function.run "payment/normalize_currency" {
+          input = {currency: $next_entry_fee_currency}
+        } as $next_currency_info
+
+        var $next_entry_fee_amount_rounded {
+          value = $next_entry_fee_amount|round:0
+        }
+
+        precondition ($next_currency_info.exponent != 0 || $next_entry_fee_amount == $next_entry_fee_amount_rounded) {
+          error_type = "inputerror"
+          error = "Entry fee must be a whole number for JPY"
+        }
+      }
     }
   
     db.get user {
@@ -313,4 +317,5 @@ function "feud/update_feud" {
   }
 
   response = $updated
+  guid = "PV5SJHlZcXvYyWlbOOYPfteywSg"
 }

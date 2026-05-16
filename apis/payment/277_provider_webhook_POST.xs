@@ -332,12 +332,18 @@ query provider_webhook verb=POST {
                         }
                       
                         // --- Referral bonus: grant attempt to the referrer ONLY on first purchase ---
+                        // Skipped entirely for free feuds (defensive guard)
+                        db.get feud {
+                          field_name = "id"
+                          field_value = $feud_id
+                        } as $feud_for_referral_check
+
                         var $referrer_code_used {
                           value = ($meta_referrer_code_used|first_notnull:"")|trim
                         }
                       
                         conditional {
-                          if ($referrer_code_used != "" && $paid_count == 1) {
+                          if ($feud_for_referral_check.is_free != true && $referrer_code_used != "" && $paid_count == 1) {
                             db.query feud_player {
                               where = $db.feud_player.feud_id == $feud_id && ($db.feud_player.referral_code == $referrer_code_used || $db.feud_player.username == $referrer_code_used) && $db.feud_player.id != $player.id
                               return = {type: "list"}

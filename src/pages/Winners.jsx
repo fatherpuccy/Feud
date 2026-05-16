@@ -811,7 +811,7 @@ export default function Winners() {
                         </div>
                       </div>
                     )}
-                    {isSeller && hasWinner && (
+                    {isSeller && hasWinner && !feud.is_free && (
                       <div className="mt-4">
                         <button
                           type="button"

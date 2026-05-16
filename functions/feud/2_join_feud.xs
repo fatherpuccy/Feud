@@ -84,9 +84,24 @@ function "feud/join_feud" {
             status        : "pending_payment"
           }
         } as $entry
+
+        // Free feuds: immediately mark entry as paid (no purchase required)
+        // and skip all referral processing
+        conditional {
+          if ($feud.is_free == true) {
+            db.edit feud_entry {
+              field_name = "id"
+              field_value = $entry.id
+              data = {
+                status: "paid"
+              }
+            } as $entry
+          }
+        }
       }
     }
   }
 
   response = $entry
+  guid = "2kFWcPZikXXRbB8vDAEmjt7qCNg"
 }

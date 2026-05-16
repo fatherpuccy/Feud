@@ -10,6 +10,7 @@ function "feud/create_feud" {
     timestamp end_time
     decimal entry_fee_amount? filters=min:0
     text entry_fee_currency? filters=trim
+    bool is_free?=false
   }
 
   stack {
@@ -35,26 +36,35 @@ function "feud/create_feud" {
       error = "Game id must be numeric"
     }
   
-    precondition ($entry_fee_amount != null) {
+    precondition ($entry_fee_amount != null || $input.is_free == true) {
       error_type = "inputerror"
       error = "Entry fee must be numeric"
     }
-  
-    function.run "payment/normalize_currency" {
-      input = {currency: $input.entry_fee_currency}
-    } as $currency_info
-  
+
+    // Default currency to null; overridden below for paid feuds
     var $entry_fee_currency {
-      value = $currency_info.currency
+      value = null
     }
-  
-    var $entry_fee_amount_rounded {
-      value = $entry_fee_amount|round:0
-    }
-  
-    precondition ($currency_info.exponent != 0 || $entry_fee_amount == $entry_fee_amount_rounded) {
-      error_type = "inputerror"
-      error = "Entry fee must be a whole number for JPY"
+
+    conditional {
+      if ($input.is_free != true) {
+        function.run "payment/normalize_currency" {
+          input = {currency: $input.entry_fee_currency}
+        } as $currency_info
+
+        var $entry_fee_currency {
+          value = $currency_info.currency
+        }
+
+        var $entry_fee_amount_rounded {
+          value = $entry_fee_amount|round:0
+        }
+
+        precondition ($currency_info.exponent != 0 || $entry_fee_amount == $entry_fee_amount_rounded) {
+          error_type = "inputerror"
+          error = "Entry fee must be a whole number for JPY"
+        }
+      }
     }
   
     db.get user {
@@ -133,10 +143,12 @@ function "feud/create_feud" {
         status            : "active"
         entry_fee_amount  : $entry_fee_amount
         entry_fee_currency: $entry_fee_currency
+        is_free           : $input.is_free
         slug              : $slug
       }
     } as $feud
   }
 
   response = $feud
+  guid = "lODeKpmSEgVfh7GolTCpZDSyjxk"
 }

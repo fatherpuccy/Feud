@@ -72,12 +72,28 @@ function "email/send_notify_winners" {
       value = 0
     }
   
-    var $htmlbody {
-      value = "<p>Congratulations! You are a winner in <strong>" ~ $feud.title ~ "</strong>.</p>"
-    }
-  
-    var $textbody {
-      value = "Congratulations! You are a winner in " ~ $feud.title ~ "."
+    // Email body differs for free vs paid feuds
+    // Free feuds: no shipping, tracking, or delivery language
+    conditional {
+      if ($feud.is_free == true) {
+        var $htmlbody {
+          value = "<p>Congratulations! You are the winner of the Free FEUD <strong>" ~ $feud.title ~ "</strong>.</p><p>Thanks for competing — we hope to see you in the next one!</p><p>The FEUD Team</p>"
+        }
+
+        var $textbody {
+          value = "Congratulations! You are the winner of the Free FEUD " ~ $feud.title ~ ".\n\nThanks for competing \u2014 we hope to see you in the next one!\n\nThe FEUD Team"
+        }
+      }
+
+      else {
+        var $htmlbody {
+          value = "<p>Congratulations! You are a winner in <strong>" ~ $feud.title ~ "</strong>.</p>"
+        }
+
+        var $textbody {
+          value = "Congratulations! You are a winner in " ~ $feud.title ~ "."
+        }
+      }
     }
   
     foreach ($bcc_list) {
@@ -231,4 +247,5 @@ function "email/send_notify_winners" {
     skipped      : $skipped
     batch_errors : $batch_errors
   }
+  guid = "t17isI3gOOrqWhVROGlXEiE5Np4"
 }
