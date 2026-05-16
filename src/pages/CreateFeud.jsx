@@ -1230,7 +1230,7 @@ export default function CreateFeud() {
                     type='checkbox'
                     checked={isFreeFeud}
                     onChange={(e) => setIsFreeFeud(e.target.checked)}
-                    disabled={isEditing && isFreeFeud}
+                    disabled={isEditing}
                     className='h-4 w-4 disabled:opacity-60 disabled:cursor-not-allowed'
                   />
                   <span className='text-sm font-medium text-gray-700'>Free Feud — no purchase required to play</span>

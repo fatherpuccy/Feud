@@ -2492,7 +2492,7 @@ export default function FeudPublic() {
       return;
     }
 
-    if (attemptsAvailable <= 0) {
+    if (!feud?.is_free && attemptsAvailable <= 0) {
       setPlayNotice(t("noticeNeedAttempt"));
       registrationSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;

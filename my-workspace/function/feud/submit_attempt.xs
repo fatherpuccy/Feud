@@ -48,13 +48,31 @@ function "feud/submit_attempt" {
     var $entry {
       value = $entries|first
     }
-  
+
+    // For free feuds: auto-create a paid entry on the fly if one doesn't exist yet
+    // (covers players who registered before the join_feud-on-register fix was deployed)
+    conditional {
+      if ($entry == null && $feud.is_free == true) {
+        db.add feud_entry {
+          data = {
+            feud_id       : $input.feud_id
+            feud_player_id: $input.feud_player_id
+            status        : "paid"
+          }
+        } as $new_entry
+
+        var.update $entry {
+          value = $new_entry
+        }
+      }
+    }
+
     precondition ($entry != null) {
       error_type = "inputerror"
       error = "No entry found. Please purchase an attempt first."
     }
-  
-    precondition ($entry.status == "paid") {
+
+    precondition ($feud.is_free == true || $entry.status == "paid") {
       error_type = "inputerror"
       error = "Entry is not paid"
     }
