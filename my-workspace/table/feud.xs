@@ -56,6 +56,12 @@ table feud {
   
     // Scheduled deletion timestamp (30 days after closure)
     timestamp delete_at?
+
+    // Whether this feud requires no payment (players can join and attempt for free)
+    bool is_free?=false
+
+    // Whether this feud is hidden from the Marketplace (accessible via direct link only)
+    bool is_private?=false
   }
 
   index = [

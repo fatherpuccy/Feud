@@ -10,6 +10,7 @@ function "feud/create_feud" {
     timestamp end_time
     decimal entry_fee_amount? filters=min:0
     text entry_fee_currency? filters=trim
+    bool is_private?=false
   }
 
   stack {
@@ -133,6 +134,7 @@ function "feud/create_feud" {
         status            : "active"
         entry_fee_amount  : $entry_fee_amount
         entry_fee_currency: $entry_fee_currency
+        is_private        : $input.is_private
         slug              : $slug
       }
     } as $feud

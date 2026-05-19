@@ -87,8 +87,11 @@ function attachInterceptors(client) {
       const originalRequest = error?.config || {};
       const status = error?.response?.status;
 
-      if (status === 401 || status === 403) {
+      // 401 = token invalid/expired → clear session and notify React immediately.
+      // 403 = forbidden (valid token, lacking permission) → do NOT clear tokens.
+      if (status === 401) {
         clearAuthTokens();
+        window.dispatchEvent(new CustomEvent("auth:unauthorized"));
       }
 
       if (!error.response) {

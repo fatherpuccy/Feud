@@ -1653,6 +1653,11 @@ export default function FeudPublic() {
 
   const attemptsAvailable = Math.max(0, Number(registrationSummary?.attempts_available ?? 0));
   const consumeAttempt = useCallback(async () => {
+    // Free feuds have unlimited attempts — no backend call needed
+    if (feud?.is_free) {
+      return { success: true, attempts_remaining: 0 };
+    }
+
     const playerId = registrationSummary?.player_id;
     if (!playerId) {
       throw new Error(t("errorPlayerSession"));
@@ -1675,7 +1680,7 @@ export default function FeudPublic() {
     }));
 
     return res;
-  }, [feud?.id, registrationSummary?.player_id, t]);
+  }, [feud?.id, feud?.is_free, registrationSummary?.player_id, t]);
   const shouldRotateGameForMobile = playVisible && isMobilePortraitGame;
   const gameIframeSrc = useMemo(() => {
     if (!playUrl) return "";

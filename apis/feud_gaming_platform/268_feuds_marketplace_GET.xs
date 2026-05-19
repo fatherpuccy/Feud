@@ -34,7 +34,7 @@ query "feuds/marketplace" verb=GET {
     conditional {
       if ($input.sort == "newest") {
         db.query feud {
-          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled" || $db.feud.status == "ended" || $db.feud.status == "disputed" || $db.feud.status == "refunded") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
+          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled" || $db.feud.status == "ended" || $db.feud.status == "disputed" || $db.feud.status == "refunded") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.is_private != true
           sort = {feud.created_at: "desc"}
           return = {
             type  : "list"
@@ -47,7 +47,7 @@ query "feuds/marketplace" verb=GET {
     conditional {
       if ($rows == null && $input.sort == "lowest_price") {
         db.query feud {
-          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled" || $db.feud.status == "ended" || $db.feud.status == "disputed" || $db.feud.status == "refunded") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
+          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled" || $db.feud.status == "ended" || $db.feud.status == "disputed" || $db.feud.status == "refunded") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.is_private != true
           sort = {feud.entry_fee_amount: "asc"}
           return = {
             type  : "list"
@@ -60,7 +60,7 @@ query "feuds/marketplace" verb=GET {
     conditional {
       if ($rows == null && $input.sort == "highest_value") {
         db.query feud {
-          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled" || $db.feud.status == "ended" || $db.feud.status == "disputed" || $db.feud.status == "refunded") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
+          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled" || $db.feud.status == "ended" || $db.feud.status == "disputed" || $db.feud.status == "refunded") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.is_private != true
           sort = {feud.entry_fee_amount: "desc"}
           return = {
             type  : "list"
@@ -73,7 +73,7 @@ query "feuds/marketplace" verb=GET {
     conditional {
       if ($rows == null && ($input.sort == "most_players" || $input.sort == "trending")) {
         db.query feud {
-          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled" || $db.feud.status == "ended" || $db.feud.status == "disputed" || $db.feud.status == "refunded") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
+          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled" || $db.feud.status == "ended" || $db.feud.status == "disputed" || $db.feud.status == "refunded") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.is_private != true
           sort = {feud.players_count: "desc"}
           return = {
             type  : "list"
@@ -86,7 +86,7 @@ query "feuds/marketplace" verb=GET {
     conditional {
       if ($rows == null) {
         db.query feud {
-          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled" || $db.feud.status == "ended" || $db.feud.status == "disputed" || $db.feud.status == "refunded") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.end_time != null
+          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled" || $db.feud.status == "ended" || $db.feud.status == "disputed" || $db.feud.status == "refunded") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.end_time != null && $db.feud.is_private != true
           sort = {feud.end_time: "asc"}
           return = {
             type  : "list"

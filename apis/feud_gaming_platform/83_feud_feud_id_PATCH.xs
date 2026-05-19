@@ -48,6 +48,9 @@ query "feud/{feud_id}" verb=PATCH {
   
     // Scheduled deletion timestamp
     timestamp delete_at?
+
+    // Whether this feud is private (not listed on the Marketplace)
+    bool is_private?
   }
 
   stack {
@@ -65,6 +68,7 @@ query "feud/{feud_id}" verb=PATCH {
         entry_fee_currency: $input.entry_fee_currency
         status            : $input.status
         delete_at         : $input.delete_at
+        is_private        : $input.is_private
       }
     } as $feud
   }

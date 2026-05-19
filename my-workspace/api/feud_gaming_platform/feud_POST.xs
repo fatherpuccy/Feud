@@ -23,6 +23,9 @@ query feud verb=POST {
   
     // Entry fee currency (ISO 4217, lowercase)
     text entry_fee_currency? filters=trim
+
+    // Whether this feud is private (not listed on the Marketplace)
+    bool is_private?=false
   
     // Optional item specifics
     json item_specifics?
@@ -43,6 +46,7 @@ query feud verb=POST {
         end_time          : $input.end_time
         entry_fee_amount  : $input.entry_fee_amount
         entry_fee_currency: $input.entry_fee_currency
+        is_private        : $input.is_private
       }
     } as $feud
   }

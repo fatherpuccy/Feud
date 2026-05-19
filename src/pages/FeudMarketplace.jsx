@@ -1249,7 +1249,8 @@ function toItem(raw) {
     category: txt(raw.category || specVal(specs, ["category", "type"])),
     rating: raw.seller_rating == null ? null : num(raw.seller_rating, null),
     hot: Boolean(raw.is_hot) || num(raw.players_count, 0) >= 20,
-    is_free: Boolean(raw.is_free),
+    is_free: Boolean(raw.is_free) || raw.entry_fee_amount == null || raw.entry_fee_amount === 0,
+    is_private: Boolean(raw.is_private),
   };
 }
 
@@ -1536,7 +1537,7 @@ function applyLocal(items, params) {
 
 function sectionData(items, country) {
   const now = Date.now();
-  const live = items.filter((i) => stateOf(i.status, i.endTime, now) === "live");
+  const live = items.filter((i) => !i.is_private && stateOf(i.status, i.endTime, now) === "live");
   const ending = [...live].sort((a, b) => left(a.endTime, a.status, now) - left(b.endTime, b.status, now));
   const newest = [...live].sort((a, b) => (tsMs(b.createdAt) || 0) - (tsMs(a.createdAt) || 0));
   const players = [...live].sort((a, b) => b.players - a.players);
@@ -2022,6 +2023,7 @@ export default function FeudMarketplace() {
     const addBatch = (batch) => {
       let added = 0;
       for (const raw of (batch || [])) {
+        if (raw?.is_private) continue; // exclude private feuds from the search pool
         const item = toItem(raw);
         if (item?.id && !map.has(item.id)) { map.set(item.id, item); added++; }
       }

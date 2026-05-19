@@ -12,31 +12,31 @@ query "feuds/marketplace/sections" verb=GET {
     }
   
     db.query feud {
-      where = $db.feud.status == "active" && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.end_time != null
+      where = $db.feud.status == "active" && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.end_time != null && $db.feud.is_private != true
       sort = {feud.end_time: "asc"}
       return = {type: "list", paging: {page: 1, per_page: 120}}
     } as $ending_source
   
     db.query feud {
-      where = $db.feud.status == "active" && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
+      where = $db.feud.status == "active" && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.is_private != true
       sort = {feud.created_at: "desc"}
       return = {type: "list", paging: {page: 1, per_page: 40}}
     } as $new_source
   
     db.query feud {
-      where = $db.feud.status == "active" && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
+      where = $db.feud.status == "active" && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.is_private != true
       sort = {feud.players_count: "desc"}
       return = {type: "list", paging: {page: 1, per_page: 40}}
     } as $competitive_source
   
     db.query feud {
-      where = $db.feud.status == "active" && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
+      where = $db.feud.status == "active" && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.is_private != true
       sort = {feud.entry_fee_amount: "desc"}
       return = {type: "list", paging: {page: 1, per_page: 40}}
     } as $value_source
   
     db.query feud {
-      where = $db.feud.status == "active" && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed")
+      where = $db.feud.status == "active" && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.is_private != true
       sort = {feud.entry_fee_amount: "asc"}
       return = {type: "list", paging: {page: 1, per_page: 40}}
     } as $low_cost_source
