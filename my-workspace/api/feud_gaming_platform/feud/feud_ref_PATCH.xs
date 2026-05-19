@@ -45,6 +45,9 @@ query "feud/{feud_ref}" verb=PATCH {
       ]
     
     }
+
+    // Whether this feud is private (not listed on the Marketplace)
+    bool is_private?
   }
 
   stack {
@@ -65,6 +68,7 @@ query "feud/{feud_ref}" verb=PATCH {
         entry_fee_amount  : $input.entry_fee_amount
         entry_fee_currency: $input.entry_fee_currency
         status            : $input.status
+        is_private        : $input.is_private
       }
     } as $feud
   }

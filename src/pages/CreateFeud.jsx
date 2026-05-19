@@ -264,6 +264,7 @@ export default function CreateFeud() {
   const [entryFee, setEntryFee] = useState('');
   const [entryFeeCurrency, setEntryFeeCurrency] = useState(DEFAULT_CURRENCY);
   const [isFreeFeud, setIsFreeFeud] = useState(false);
+  const [isPrivateFeud, setIsPrivateFeud] = useState(false);
 
   // Step 3: (Template selection removed)
 
@@ -322,7 +323,7 @@ export default function CreateFeud() {
     setExistingMedia(media.map(normalizeAttachment).filter(Boolean));
     setImageFiles([]);
     setVideoFiles([]);
-    
+    setIsPrivateFeud(false);
     
     setStep(0);
   }, [cloneFrom, isEditing]);
@@ -354,6 +355,7 @@ export default function CreateFeud() {
         setEntryFee(feeAmount != null ? String(feeAmount) : '');
         setEntryFeeCurrency(normalizeCurrency(data?.entry_fee_currency || DEFAULT_CURRENCY));
         setIsFreeFeud(Boolean(data?.is_free));
+        setIsPrivateFeud(Boolean(data?.is_private));
         setImageFiles([]);
         setVideoFiles([]);
 
@@ -694,6 +696,7 @@ export default function CreateFeud() {
           entry_fee_currency: entryFeeCurrencyNormalized,
         }),
         is_free: isFreeFeud,
+        is_private: isPrivateFeud,
         item_specifics: itemSpecifics.map((item) => ({
           label: item.label.trim(),
           value: item.value.trim(),
@@ -1270,6 +1273,35 @@ export default function CreateFeud() {
                     : `Entry fee must be greater than ${formatMoney(0, entryFeeCurrencyNormalized)}.`}
                 </p>
               )}
+            </div>
+
+            <div>
+              <div className='flex items-start gap-3'>
+                <button
+                  type='button'
+                  role='switch'
+                  aria-checked={isPrivateFeud}
+                  onClick={() => setIsPrivateFeud((v) => !v)}
+                  className={`relative mt-0.5 inline-flex h-5 w-9 flex-shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-1 ${isPrivateFeud ? 'bg-orange-600' : 'bg-gray-200'}`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${isPrivateFeud ? 'translate-x-[18px]' : 'translate-x-0.5'}`}
+                  />
+                </button>
+                <div className='flex-1'>
+                  <div className='flex items-center gap-1.5'>
+                    <span className='text-sm font-medium text-gray-700'>Private Feud</span>
+                    <div className='group relative'>
+                      <span className='flex h-4 w-4 cursor-default items-center justify-center rounded-full bg-gray-200 text-[10px] font-bold text-gray-600 select-none'>i</span>
+                      <div className='pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 w-56 -translate-x-1/2 rounded-md bg-gray-900 px-3 py-2 text-xs text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100'>
+                        A Private Feud is not listed on the Marketplace. Only players with the direct link can access it.
+                        <div className='absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-gray-900' />
+                      </div>
+                    </div>
+                  </div>
+                  <p className='mt-0.5 text-xs text-gray-500'>Not displayed on the Marketplace — accessible only via direct link.</p>
+                </div>
+              </div>
             </div>
 
             <div className='border-t border-gray-200 pt-4'>

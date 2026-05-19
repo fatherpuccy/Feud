@@ -89,11 +89,19 @@ query "feud/{feud_ref}" verb=GET {
         }
       }
     }
+
+    // Derive is_free from entry_fee_amount so feuds created as free are always
+    // treated as free even if the column was reset to the default (false).
+    // Paid feuds (entry_fee_amount > 0) keep is_free=false.
+    var $is_free_effective {
+      value = $feud.is_free == true || $feud.entry_fee_amount == null || $feud.entry_fee_amount == 0
+    }
   }
 
   response = $feud
     |set:"players_count":$registered_player_count
     |set:"seller_public":$seller_public
     |set:"winner_summary":$winner_summary
+    |set:"is_free":$is_free_effective
   guid = "C4rMEpKB0Wt4vqMNRleecXz8elM"
 }

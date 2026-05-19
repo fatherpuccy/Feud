@@ -17,6 +17,9 @@ function "feud/update_feud" {
   
     // Scheduled deletion timestamp
     timestamp delete_at?
+
+    // Whether this feud is private (not listed on the Marketplace)
+    bool is_private?
   }
 
   stack {
@@ -291,7 +294,19 @@ function "feud/update_feud" {
         }
       }
     }
-  
+
+    var $next_is_private {
+      value = $feud.is_private|first_notnull:false
+    }
+
+    conditional {
+      if ($input.is_private == true || $input.is_private == false) {
+        var.update $next_is_private {
+          value = $input.is_private
+        }
+      }
+    }
+
     db.edit feud {
       field_name = "id"
       field_value = $feud_id
@@ -308,6 +323,7 @@ function "feud/update_feud" {
         entry_fee_currency: $next_entry_fee_currency
         slug              : $slug
         delete_at         : $next_delete_at
+        is_private        : $next_is_private
       }
     } as $updated
   }

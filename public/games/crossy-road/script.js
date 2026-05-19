@@ -61,6 +61,7 @@ function stopTimer() {
 
 /**************  THREE.JS SCENE SETUP  **************/
 const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb); // sky blue background
 
 const distance = 500;
 let camera;
@@ -631,7 +632,6 @@ initaliseValues();
 
 /**************  RENDERER  **************/
 const renderer = new THREE.WebGLRenderer({
-  alpha: true,
   antialias: true
 });
 renderer.shadowMap.enabled = true;

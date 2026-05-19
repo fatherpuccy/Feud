@@ -42,6 +42,14 @@ export function AuthProvider({ children }) {
     } catch (_) {}
     try {
       const merged = userTable || me || null;
+
+      // Both calls failed. Only clear the session if the token is already gone
+      // (meaning the 401 interceptor already handled it). If there is still a
+      // token, something transient went wrong — keep the user logged in.
+      if (merged === null && hasToken()) {
+        return null;
+      }
+
       // If both exist, prefer auth identity fields and app aggregate fields.
       let composed;
       if (userTable && me) {
@@ -80,8 +88,18 @@ export function AuthProvider({ children }) {
         }
       }
     };
+    // Fired by the API interceptor on 401 responses in the same tab.
+    // Immediately clears user state so the UI reacts without waiting for the next refresh().
+    const onUnauthorized = () => {
+      setUser(null);
+      setLoading(false);
+    };
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    window.addEventListener("auth:unauthorized", onUnauthorized);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("auth:unauthorized", onUnauthorized);
+    };
   }, [refresh]);
 
   const login = useCallback(
