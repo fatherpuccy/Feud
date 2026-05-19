@@ -1,5 +1,5 @@
 ---
-description: This custom agent orchestrates the development of XanoScript applications using specialized agents for each component type.
+description: This custom agent orchestrates the development of XanoScript applications using specialized agent for each component type.
 tools:
   [
     "vscode",
