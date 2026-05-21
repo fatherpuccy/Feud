@@ -24,7 +24,6 @@ table feud {
   
     timestamp start_time
     timestamp end_time
-    decimal platform_fee_percent?=10 filters=min:0
     int players_count? filters=min:0
     enum status {
       values = ["active", "completed", "cancelled"]
@@ -49,12 +48,7 @@ table feud {
     }
   
     int winner_time_ms?
-    bool is_free?=false
-    decimal entry_fee_amount? filters=min:0
-    text entry_fee_currency?=usd filters=trim
-    decimal revenue_amount? filters=min:0
-    text revenue_currency? filters=trim
-  
+
     // Scheduled deletion timestamp (30 days after closure)
     timestamp delete_at?
   }

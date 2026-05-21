@@ -5,8 +5,6 @@ query "feuds/marketplace" verb=GET {
   input {
     text q? filters=trim
     text category? filters=trim
-    decimal min_price? filters=min:0
-    decimal max_price? filters=min:0
     int min_players? filters=min:0
     int max_players? filters=min:0
     text country? filters=trim
@@ -15,8 +13,6 @@ query "feuds/marketplace" verb=GET {
       values = [
         "ending_soon"
         "most_players"
-        "highest_value"
-        "lowest_price"
         "newest"
         "trending"
       ]
@@ -36,32 +32,6 @@ query "feuds/marketplace" verb=GET {
         db.query feud {
           where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled" || $db.feud.status == "ended" || $db.feud.status == "disputed" || $db.feud.status == "refunded") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.is_private != true
           sort = {feud.created_at: "desc"}
-          return = {
-            type  : "list"
-            paging: {page: 1, per_page: 200, totals: true}
-          }
-        } as $rows
-      }
-    }
-  
-    conditional {
-      if ($rows == null && $input.sort == "lowest_price") {
-        db.query feud {
-          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled" || $db.feud.status == "ended" || $db.feud.status == "disputed" || $db.feud.status == "refunded") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.is_private != true
-          sort = {feud.entry_fee_amount: "asc"}
-          return = {
-            type  : "list"
-            paging: {page: 1, per_page: 200, totals: true}
-          }
-        } as $rows
-      }
-    }
-  
-    conditional {
-      if ($rows == null && $input.sort == "highest_value") {
-        db.query feud {
-          where = ($db.feud.status == "active" || $db.feud.status == "completed" || $db.feud.status == "cancelled" || $db.feud.status == "ended" || $db.feud.status == "disputed" || $db.feud.status == "refunded") && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.is_private != true
-          sort = {feud.entry_fee_amount: "desc"}
           return = {
             type  : "list"
             paging: {page: 1, per_page: 200, totals: true}
@@ -385,22 +355,6 @@ query "feuds/marketplace" verb=GET {
         }
       
         conditional {
-          if ($input.min_price != null && ($f.entry_fee_amount|first_notnull:0) < $input.min_price) {
-            var.update $include {
-              value = false
-            }
-          }
-        }
-      
-        conditional {
-          if ($input.max_price != null && ($f.entry_fee_amount|first_notnull:0) > $input.max_price) {
-            var.update $include {
-              value = false
-            }
-          }
-        }
-      
-        conditional {
           if ($input.min_players != null && ($players_count|first_notnull:0) < $input.min_players) {
             var.update $include {
               value = false
@@ -485,8 +439,6 @@ query "feuds/marketplace" verb=GET {
                 item_specifics        : $f.item_specifics
                 primary_image         : $primary_image
                 game_type             : $g_title
-                buy_attempt_price     : $f.entry_fee_amount
-                buy_attempt_currency  : $f.entry_fee_currency
                 end_time              : $f.end_time
                 best_completion_time  : $best_completion_time
                 players_count         : $players_count
@@ -539,4 +491,5 @@ query "feuds/marketplace" verb=GET {
   }
 
   response = $marketplace_response
+  guid = "BAZEJPx9oBDVeaFLi6C4FN_i1PE"
 }

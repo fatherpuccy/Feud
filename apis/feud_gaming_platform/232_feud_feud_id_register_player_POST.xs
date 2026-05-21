@@ -10,7 +10,6 @@ query "feud/{feud_id}/register_player" verb=POST {
     text phone filters=min:1
     text username filters=trim|min:1
     password password filters=min:8|minAlpha:1|minDigit:1
-    text referrer_code_used?
   }
 
   stack {
@@ -60,10 +59,7 @@ query "feud/{feud_id}/register_player" verb=POST {
             username          : $input.username
             password          : $input.password
             password_hash     : null
-            referral_code     : $input.username
-            referrer_code_used: $input.referrer_code_used
             status            : "registered"
-            attempts_available: 0
           }
         } as $player
       
@@ -81,43 +77,13 @@ query "feud/{feud_id}/register_player" verb=POST {
       }
     }
   
-    // Find referrer if a referral code was provided (paid feuds only)
-    conditional {
-      if ($feud.is_free != true) {
-        db.query feud_player {
-          where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.username == $input.referrer_code_used && $db.feud_player.id != $player.id
-          return = {type: "single"}
-        } as $referrer
-
-        // Create referral record if valid referrer found
-        conditional {
-          if ($referrer != null) {
-            db.add referral {
-              data = {
-                feud_id           : $input.feud_id
-                referrer_player_id: $referrer.id
-                referred_player_id: $player.id
-                approved          : false
-                retry_granted     : false
-                retry_used        : false
-              }
-            } as $referral_record
-          }
-        }
+    // All feuds are free: immediately create a paid feud_entry
+    function.run "feud/join_feud" {
+      input = {
+        feud_id       : $input.feud_id
+        feud_player_id: $player.id
       }
-    }
-  
-    // Free feuds: immediately create a paid feud_entry (no payment step exists)
-    conditional {
-      if ($feud.is_free == true) {
-        function.run "feud/join_feud" {
-          input = {
-            feud_id       : $input.feud_id
-            feud_player_id: $player.id
-          }
-        } as $_join_result
-      }
-    }
+    } as $_join_result
 
     // Generate a session token and persist it so the player can authenticate attempt submissions
     var $session_token {
@@ -144,10 +110,7 @@ query "feud/{feud_id}/register_player" verb=POST {
         address           : $player.address
         phone             : $player.phone
         username          : $player.username
-        referral_code     : $player.referral_code
-        referrer_code_used: $player.referrer_code_used
         status            : $player.status
-        attempts_available: $player.attempts_available|first_notnull:0
         created_at        : $player.created_at
         session_token     : $session_token
       }

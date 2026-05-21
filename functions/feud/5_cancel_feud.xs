@@ -42,28 +42,13 @@ function "feud/cancel_feud" {
       }
     }
   
-    function.run "payment/refund_feud_payments" {
-      input = {feud_id: $feud.id|to_int}
-    } as $refund_result
-  
     db.edit feud {
       field_name = "id"
       field_value = $feud.id
       data = {status: "cancelled"}
     } as $feud
-  
-    var $resp {
-      value = {}
-    }
-  
-    var.update $resp {
-      value = $resp|set:"feud":$feud
-    }
-  
-    var.update $resp {
-      value = $resp|set:"refund":$refund_result
-    }
   }
 
-  response = $resp
+  response = $feud
+  guid = "zCVh0dKpWD8nH_FsjoUpx50f2qA"
 }

@@ -2,17 +2,16 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import resolveImageUrl from "../lib/resolveImageUrl";
-import { formatMoney } from "../lib/money";
+
 import {
   feudGetList,
   feudGetMyCompletedWinners,
-  feudGetWinnerList,
   feudGetPlayer,
+  feudResolveWinner,
   feudUpdate,
   feudDelete,
   orderCreateFromFeudEnd,
   orderSubmitTracking,
-  orderGetByFeud,
 } from "../api/feudMarketplaceService";
 import { useAuth } from "../hooks/useAuth";
 
@@ -288,6 +287,23 @@ export default function Winners() {
       setError(null);
 
       try {
+        // Auto-resolve: find active feuds whose end_time has passed and resolve their winner
+        try {
+          const { items: activeItems } = await fetchUserFeuds(["active"]);
+          const nowMs = Date.now();
+          const endedActive = activeItems.filter((f) => {
+            if (!f?.end_time) return false;
+            try { return new Date(f.end_time).getTime() <= nowMs; } catch (_) { return false; }
+          });
+          if (endedActive.length > 0) {
+            await Promise.allSettled(
+              endedActive.map((f) => feudResolveWinner(String(f.slug ?? f.id)))
+            );
+          }
+        } catch (_) {
+          // Auto-resolve is best-effort; don't block the page
+        }
+
         let nextFeuds = [];
         const loadErrors = [];
 
@@ -311,6 +327,42 @@ export default function Winners() {
           const { items: merged, errors: fallbackErrors } = await fetchUserFeuds(FETCH_STATUSES);
           loadErrors.push(...fallbackErrors.map((entry) => entry.error).filter(Boolean));
           nextFeuds = merged.filter((item) => item && FETCH_STATUSES.includes(normalizeStatus(item.status)));
+        }
+
+        // Also auto-resolve any completed feuds that still have no winner
+        // (covers feuds that were manually set to completed before resolve ran)
+        try {
+          const completedNoWinner = nextFeuds.filter(
+            (f) => normalizeStatus(f.status) === "completed" && !f.winner_feud_player_id
+          );
+          if (completedNoWinner.length > 0) {
+            const resolveResults = await Promise.allSettled(
+              completedNoWinner.map((f) => feudResolveWinner(String(f.slug ?? f.id)))
+            );
+            const anyResolved = resolveResults.some((r) => r.status === "fulfilled");
+            if (anyResolved) {
+              const refetchedRes = await feudGetMyCompletedWinners().catch(() => null);
+              const refetchedItems = Array.isArray(refetchedRes)
+                ? refetchedRes
+                : refetchedRes?.items ?? refetchedRes?.data ?? [];
+              if (Array.isArray(refetchedItems) && refetchedItems.length > 0) {
+                nextFeuds = refetchedItems.filter(
+                  (item) => item && FETCH_STATUSES.includes(normalizeStatus(item.status))
+                );
+              } else {
+                // Fallback: re-fetch with the same method used for initial load so that
+                // the newly-set winner_feud_player_id is picked up from the database.
+                try {
+                  const { items: freshItems } = await fetchUserFeuds(FETCH_STATUSES);
+                  if (freshItems.length > 0) nextFeuds = freshItems;
+                } catch (_) {
+                  // best-effort
+                }
+              }
+            }
+          }
+        } catch (_) {
+          // Silent — best-effort
         }
 
         try {
@@ -405,36 +457,7 @@ export default function Winners() {
 
         const winnersLookup = buildWinnersLookup(sorted);
 
-        // Fetch the separate winner table records which contain actual user details
-        // (the feud API only returns winner_feud_player_id, not name/email/phone/address)
-        try {
-          const winnerRows = await feudGetWinnerList();
-          const rows = Array.isArray(winnerRows) ? winnerRows : winnerRows?.items ?? [];
-          rows.forEach((row) => {
-            if (!row) return;
-            const feudId = Number(row.feud_id ?? row.feud_id_int);
-            const playerId = Number(row.feud_player_id);
-            if (Number.isFinite(feudId) && feudId > 0) {
-              const enriched = {
-                feud_player_id: playerId || null,
-                full_name: row.full_name ?? null,
-                username: row.username ?? null,
-                email: row.email ?? null,
-                phone: row.phone ?? null,
-                address: row.address ?? null,
-                best_time_ms: row.best_time_ms ?? null,
-              };
-              winnersLookup[`feud:${feudId}`] = enriched;
-              if (Number.isFinite(playerId) && playerId > 0) {
-                winnersLookup[`${feudId}:${playerId}`] = enriched;
-              }
-            }
-          });
-        } catch (winnerFetchErr) {
-          console.warn("Could not fetch winner list:", winnerFetchErr);
-        }
-
-        // Fallback: for feuds with a winner_feud_player_id but no actual contact details,
+        // For feuds with a winner_feud_player_id but no actual contact details,
         // fetch the feud_player record directly via GET /feud/{id}/player/{pid}
         const hasContactDetails = (w) => {
           if (!w || typeof w !== "object") return false;
@@ -486,18 +509,6 @@ export default function Winners() {
             nextOrdersMap[Number(feud.id)] = order;
           }
         });
-
-        const fetchableFeuds = sorted.filter((feud) => !nextOrdersMap[Number(feud.id)]);
-        if (fetchableFeuds.length) {
-          const orderResults = await Promise.allSettled(fetchableFeuds.map((feud) => orderGetByFeud(feud.id)));
-          orderResults.forEach((result, index) => {
-            if (result.status !== "fulfilled") return;
-            const feudId = Number(fetchableFeuds[index]?.id);
-            const order = result.value?.data ?? result.value ?? null;
-            if (!Number.isFinite(feudId) || !order) return;
-            nextOrdersMap[feudId] = order;
-          });
-        }
 
         if (!cancelled) {
           setFeuds(sorted);
@@ -585,10 +596,9 @@ export default function Winners() {
         if (!(typeof message === "string" && message.toLowerCase().includes("order already exists"))) {
           throw err;
         }
-        // If order already exists, keep existing id or fetch once as fallback
+        // If order already exists, keep existing id (no fallback fetch needed)
         if (!orderId) {
-          const fallback = await orderGetByFeud(feudId);
-          orderId = fallback?.data?.id ?? fallback?.id ?? orderId;
+          // orderId remains null; the submit below will handle it
         }
       }
 
@@ -712,16 +722,11 @@ export default function Winners() {
                           <span className="font-semibold text-gray-700">Game:</span> {feud.game_title}
                         </span>
                       )}
-                      <span>
-                        <span className="font-semibold text-gray-700">Entry:</span>{" "}
-                        {formatMoney(feud.entry_fee_amount ?? 0, feud.entry_fee_currency || "usd")}
-                      </span>
+
                     </div>
                     <div className="mt-1 flex flex-wrap gap-4 text-xs font-medium">
                       <span className="text-blue-700">Players: {getFeudPlayerCount(feud)}</span>
-                      <span className="text-green-700">
-                        Revenue: {formatMoney(feud.revenue_amount ?? 0, feud.revenue_currency || "usd")}
-                      </span>
+
                     </div>
                     <div className="mt-2 text-xs text-gray-500">
                       {remaining != null && remaining > 0
@@ -767,51 +772,10 @@ export default function Winners() {
                           <span className="font-semibold text-gray-800">Best Time:</span>{" "}
                           <span className="text-gray-900">{winner.best_time_ms ?? "N/A"}</span>
                         </div>
-                        <div>
-                          <span className="font-semibold text-gray-800">Order ID:</span>{" "}
-                          <span className="text-gray-900">
-                            {order?.id ?? order?.order_id ?? "null"}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="font-semibold text-gray-800">Order Status:</span>{" "}
-                          <span className="text-gray-900">
-                            {orderStatus || "null"}
-                          </span>
-                        </div>
                       </div>
                     )}
-                    {order && (
-                      <div className="mt-4 rounded-lg border border-gray-200 bg-gray-50 px-3 py-3 text-xs text-gray-700">
-                        <div className="flex items-center gap-2 mb-2">
-                          <span
-                            className={`inline-flex items-center rounded-full px-2 py-1 text-[11px] font-semibold ${orderStatusClass}`}
-                          >
-                            {orderStatusLabel || "Order"}
-                          </span>
-                          {order.tracking_submitted_at && (
-                            <span className="text-gray-500">
-                              Updated{" "}
-                              {(() => {
-                                const d = new Date(order.tracking_submitted_at);
-                                return Number.isNaN(d.getTime()) ? "" : d.toLocaleString();
-                              })()}
-                            </span>
-                          )}
-                        </div>
-                        <div className="grid gap-1 sm:grid-cols-2">
-                          <div>
-                            <span className="font-semibold text-gray-800">Carrier:</span>{" "}
-                            {order.carrier || "--"}
-                          </div>
-                          <div>
-                            <span className="font-semibold text-gray-800">Tracking:</span>{" "}
-                            {order.tracking_number || "--"}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                    {isSeller && hasWinner && !feud.is_free && (
+
+                    {isSeller && hasWinner && (
                       <div className="mt-4">
                         <button
                           type="button"

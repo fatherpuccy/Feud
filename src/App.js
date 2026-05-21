@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import NavBar from './components/NavBar';
 import CreateFeud from './pages/CreateFeud';
@@ -23,14 +23,14 @@ import PublicHostProfile from './pages/PublicHostProfile';
 import { AuthProvider } from './hooks/useAuth';
 import { useAuth } from './hooks/useAuth';
 import { Sidebar, SidebarBody, SidebarLink, useSidebar } from './components/Sidebar';
-import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings, FileText, Store, Wallet, Bell, Globe } from 'lucide-react';
+import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings, FileText, Store, Bell, Globe } from 'lucide-react';
 import { motion } from 'framer-motion';
 import SettingsPage from './pages/Settings';
-import PayoutSetup from './pages/PayoutSetup';
+
 import Guidelines from './pages/Guidelines';
 import ReferralInfo from './pages/ReferralInfo';
 import { getMissingRequiredSettingsFieldsFromUser } from './lib/profileCompleteness';
-import { getMissingPayoutSetupCountFromUser, getPayoutSetupRoute } from './lib/payoutSetup';
+
 import { getStoredAppLanguage, readAppLanguageFromSearch, setStoredAppLanguage } from './lib/appLanguage';
 import { feudGetList } from './api/feudMarketplaceService';
 import { feudGamingPlatformHostCommentNotificationsGET } from './api/feudgamingplatformService';
@@ -99,11 +99,7 @@ function AppSidebarContent() {
     if (loading || !user) return 0;
     return getMissingRequiredSettingsFieldsFromUser(user).length;
   }, [loading, user]);
-  const missingPayoutSetupCount = useMemo(() => {
-    if (loading || !user) return 0;
-    return getMissingPayoutSetupCountFromUser(user);
-  }, [loading, user]);
-  const payoutSetupRoute = getPayoutSetupRoute();
+
 
   useEffect(() => {
     if (loading || !user?.id) {
@@ -188,13 +184,6 @@ function AppSidebarContent() {
       badgeAriaLabel: `${missingSettingsFieldsCount} required settings fields missing`,
     },
     {
-      label: 'Payout Setup',
-      href: '/settings/payout',
-      icon: <Wallet className="h-5 w-5 text-neutral-600 dark:text-neutral-300" />,
-      badgeCount: missingPayoutSetupCount,
-      badgeAriaLabel: missingPayoutSetupCount ? 'Payout setup is required' : '',
-    },
-    {
       label: 'Winners',
       href: '/winners',
       icon: <Trophy className="h-5 w-5 text-neutral-600 dark:text-neutral-300" />,
@@ -222,20 +211,7 @@ function AppSidebarContent() {
     <SidebarBody className="h-screen">
       <div className="flex h-full flex-col gap-6">
         <div className="flex items-center px-1 min-w-[2.5rem]">
-          <Link
-            to={payoutSetupRoute}
-            className="relative group/sidebar inline-flex items-center justify-center"
-            aria-label="Payout setup"
-          >
-            <img src="/favicon.ico" alt="Feud" className="h-10 w-10 shrink-0" />
-            {!open && !mobileOpen && (
-              <span className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 hidden group-hover/sidebar:block z-50">
-                <span className="inline-block whitespace-nowrap rounded-md bg-neutral-900 text-white text-xs px-2 py-1 shadow-lg">
-                  Payout setup
-                </span>
-              </span>
-            )}
-          </Link>
+          <img src="/favicon.ico" alt="Feud" className="h-10 w-10 shrink-0" />
         </div>
         <div className="flex flex-1 flex-col gap-1">
           {links.map((link) => (
@@ -362,14 +338,6 @@ function AppShell() {
         element={(
           <RequireAuth>
             <SettingsPage />
-          </RequireAuth>
-        )}
-      />
-      <Route
-        path="/settings/payout"
-        element={(
-          <RequireAuth>
-            <PayoutSetup />
           </RequireAuth>
         )}
       />

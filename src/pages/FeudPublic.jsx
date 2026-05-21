@@ -5,7 +5,6 @@ import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, Check, Rota
 import { motion, AnimatePresence } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
-import FeudCheckoutModal from "../components/FeudCheckoutModal";
 import AskTheHost from "../components/AskTheHost";
 import { ConfettiZone } from "../components/ConfettiButton";
 import { BeanheadAvatar } from "../components/BeanheadAvatar";
@@ -17,7 +16,6 @@ import {
   gameLibraryGetById,
 } from "../api/feudMarketplaceService";
 import {
-  feudGamingPlatformReferralPOST,
   feudGamingPlatformCheckUsernamePOST,
   feudGamingPlatformFeudFeudIdCommentsCommentIdReplyPOST,
   feudGamingPlatformFeudFeudIdCommentsCommentIdFollowupPOST,
@@ -25,7 +23,6 @@ import {
   feudGamingPlatformFeudFeudIdRegisterPlayerPOST,
   feudGamingPlatformFeudFeudIdPlayerLoginPOST,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdGET,
-  feudGamingPlatformFeudFeudIdPlayerPlayerIdUseRetryPOST,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptPOST,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdVerifySessionPOST,
   feudGamingPlatformFeudFeudRefCommentsGET,
@@ -39,7 +36,6 @@ import {
   localizeKnownMarketplaceValue,
   localizeMarketplaceSpecLabel,
 } from "../lib/marketplaceValueLocalization";
-import { formatMoney } from "../lib/money";
 
 const fillTemplate = (template, vars = {}) => {
   let out = String(template ?? "");
@@ -61,8 +57,6 @@ const FEUD_PUBLIC_TEXT = {
     verifiedSeller: "Verified Seller",
     theEvent: "The Event",
     feudId: "Feud ID",
-    entryFee: "Entry Fee",
-    topScore: "Top Score",
     readFullDetails: "Read full details",
     next: "Next",
     itemFallback: "Item",
@@ -72,19 +66,15 @@ const FEUD_PUBLIC_TEXT = {
     challengeFallback: "The Challenge",
     challengeDescriptionFallback: "Push your limits. Beat the clock. Win the prize.",
     startAttempt: "Start Attempt",
-    preparing: "Preparing...",
     registrationRequired: "Registration Required",
     howToPlay: "How to Play",
     registration: "Registration",
     registrationIntro: "Secure your spot in the competition. All entries are verified and monitored for fair play.",
     benefits: [
       { title: "Fair Play Verified", desc: "Anti-cheat monitoring active" },
-      { title: "Secure Transactions", desc: "Encrypted payment processing" },
       { title: "Global Ranking", desc: "Real-time leaderboard updates" },
       { title: "Free Registration", desc: "Sign up instantly with no fees or hidden costs" },
       { title: "Unlimited Free Game Trials", desc: "Practice as many times as you want in free trial mode" },
-      { title: "Referral Rewards", desc: "Refer friends and earn a free attempt" },
-      { title: "1 Free Attempt", desc: "To request a free attempt, email support@feuds.ca. Response within 48 to 72 hours." },
     ],
     status: "Status",
     playerDetails: "Player Details",
@@ -104,18 +94,11 @@ const FEUD_PUBLIC_TEXT = {
     addressHelp: "Address is required for delivery.",
     code: "Code",
     phone: "Phone",
-    areYouBeingReferred: "Are you being referred?",
-    referralPlaceholder: "Referral code (optional)",
     processing: "Processing...",
     register: "Register",
     youAreRegistered: "You are registered",
     welcomeUser: "Welcome, {username}.",
-    yourReferralCode: "Your referral code",
-    referralHint: "Refer friends to earn free attempts",
-    attemptsAvailable: "Attempts available: {count}",
     yourBestScore: "Your best score",
-    buyAttempt: "Buy Attempt",
-    freeTrial: "Free Trial",
     logOut: "Log Out",
     leaderboard: "Leaderboard",
     totalEntries: "Total Entries",
@@ -148,7 +131,6 @@ const FEUD_PUBLIC_TEXT = {
     rankLabel: "Rank #{rank}",
     restartFreeTrial: "Restart Free Trial",
     exit: "Exit",
-    useAttempt: "Use Attempt",
     ok: "OK",
     resetPassword: "Reset Password",
     resetSubtitle: "We'll send you a reset link",
@@ -172,10 +154,7 @@ const FEUD_PUBLIC_TEXT = {
     closedEndedBody: "This event has ended and is no longer accepting participants.",
     startFeudCta: "Want to start a Feud?",
     noticeRegisterBeforePlay: "Please register below to take part in this Feud before playing.",
-    noticeNeedAttempt: "You need to purchase an attempt or earn one through referrals to play.",
     noticeMissingUrl: "Game is missing a playable URL. Please contact support.",
-    noticeAttemptPurchased: "Attempt purchased! You can now play.",
-    noticeUseAttemptFailed: "Unable to use attempt",
     errorPlayerSession: "Player session not found. Please register first.",
     errorRequiredFields: "Please fill all required fields before continuing.",
     errorUsernameTaken: "Username already taken. Please choose another.",
@@ -222,8 +201,6 @@ const FEUD_PUBLIC_TEXT = {
     verifiedSeller: "Vendeur v\u00e9rifi\u00e9",
     theEvent: "L'\u00e9v\u00e9nement",
     feudId: "ID du Feud",
-    entryFee: "Frais d'entr\u00e9e",
-    topScore: "Meilleur score",
     readFullDetails: "Lire tous les d\u00e9tails",
     next: "Suivant",
     itemFallback: "Article",
@@ -233,19 +210,15 @@ const FEUD_PUBLIC_TEXT = {
     challengeFallback: "Le d\u00e9fi",
     challengeDescriptionFallback: "Repoussez vos limites. Battez le chrono. Gagnez le prix.",
     startAttempt: "Commencer la tentative",
-    preparing: "Pr\u00e9paration...",
     registrationRequired: "Inscription requise",
     howToPlay: "Comment jouer",
     registration: "Inscription",
     registrationIntro: "R\u00e9servez votre place dans la comp\u00e9tition. Toutes les inscriptions sont v\u00e9rifi\u00e9es et surveill\u00e9es pour garantir l'\u00e9quit\u00e9.",
     benefits: [
       { title: "Fair-play v\u00e9rifi\u00e9", desc: "Surveillance anti-triche active" },
-      { title: "Transactions s\u00e9curis\u00e9es", desc: "Paiement chiffr\u00e9" },
       { title: "Classement mondial", desc: "Classement en temps r\u00e9el" },
       { title: "Inscription gratuite", desc: "Inscrivez-vous instantan\u00e9ment sans frais cach\u00e9s" },
       { title: "Essais gratuits illimit\u00e9s", desc: "Entra\u00eenez-vous autant que vous voulez en mode essai gratuit" },
-      { title: "R\u00e9compenses de parrainage", desc: "Parrainez des amis et gagnez une tentative gratuite" },
-      { title: "1 tentative gratuite", desc: "\u00c9crivez \u00e0 support@feuds.ca pour demander une tentative gratuite. R\u00e9ponse sous 48 \u00e0 72 heures." },
     ],
     status: "Statut",
     playerDetails: "D\u00e9tails du joueur",
@@ -265,18 +238,11 @@ const FEUD_PUBLIC_TEXT = {
     addressHelp: "L'adresse est requise pour la livraison.",
     code: "Code",
     phone: "T\u00e9l\u00e9phone",
-    areYouBeingReferred: "\u00cates-vous parrain\u00e9 ?",
-    referralPlaceholder: "Code de parrainage (optionnel)",
     processing: "Traitement...",
     register: "S'inscrire",
     youAreRegistered: "Vous \u00eates inscrit",
     welcomeUser: "Bienvenue, {username}.",
-    yourReferralCode: "Votre code de parrainage",
-    referralHint: "Parrainez des amis pour gagner des tentatives gratuites",
-    attemptsAvailable: "Tentatives disponibles : {count}",
     yourBestScore: "Votre meilleur score",
-    buyAttempt: "Acheter une tentative",
-    freeTrial: "Essai gratuit",
     logOut: "Se d\u00e9connecter",
     leaderboard: "Classement",
     totalEntries: "Total des entr\u00e9es",
@@ -309,7 +275,6 @@ const FEUD_PUBLIC_TEXT = {
     rankLabel: "Rang #{rank}",
     restartFreeTrial: "Recommencer l'essai gratuit",
     exit: "Quitter",
-    useAttempt: "Utiliser une tentative",
     ok: "OK",
     resetPassword: "R\u00e9initialiser le mot de passe",
     resetSubtitle: "Nous vous enverrons un lien de r\u00e9initialisation",
@@ -333,10 +298,7 @@ const FEUD_PUBLIC_TEXT = {
     closedEndedBody: "Cet \u00e9v\u00e9nement est termin\u00e9 et n'accepte plus de participants.",
     startFeudCta: "Envie de lancer un Feud ?",
     noticeRegisterBeforePlay: "Veuillez vous inscrire ci-dessous pour participer \u00e0 ce Feud avant de jouer.",
-    noticeNeedAttempt: "Vous devez acheter une tentative ou en gagner une via les parrainages pour jouer.",
     noticeMissingUrl: "Le jeu n'a pas d'URL jouable. Veuillez contacter le support.",
-    noticeAttemptPurchased: "Tentative achet\u00e9e ! Vous pouvez maintenant jouer.",
-    noticeUseAttemptFailed: "Impossible d'utiliser la tentative",
     errorPlayerSession: "Session joueur introuvable. Veuillez d'abord vous inscrire.",
     errorRequiredFields: "Veuillez remplir tous les champs requis avant de continuer.",
     errorUsernameTaken: "Nom d'utilisateur d\u00e9j\u00e0 pris. Veuillez en choisir un autre.",
@@ -383,8 +345,6 @@ const FEUD_PUBLIC_TEXT = {
     verifiedSeller: "Vendedor verificado",
     theEvent: "El evento",
     feudId: "ID del Feud",
-    entryFee: "Costo de entrada",
-    topScore: "Mejor puntuaci\u00f3n",
     readFullDetails: "Leer todos los detalles",
     next: "Siguiente",
     itemFallback: "Art\u00edculo",
@@ -394,19 +354,15 @@ const FEUD_PUBLIC_TEXT = {
     challengeFallback: "El desaf\u00edo",
     challengeDescriptionFallback: "Supera tus l\u00edmites. Vence al reloj. Gana el premio.",
     startAttempt: "Comenzar intento",
-    preparing: "Preparando...",
     registrationRequired: "Registro requerido",
     howToPlay: "C\u00f3mo jugar",
     registration: "Registro",
     registrationIntro: "Asegura tu lugar en la competencia. Todas las entradas se verifican y supervisan para un juego limpio.",
     benefits: [
       { title: "Juego limpio verificado", desc: "Monitoreo antitrampas activo" },
-      { title: "Transacciones seguras", desc: "Procesamiento cifrado" },
       { title: "Ranking global", desc: "Clasificaci\u00f3n en tiempo real" },
       { title: "Registro gratuito", desc: "Reg\u00edstrate al instante sin costos ocultos" },
       { title: "Pruebas gratuitas ilimitadas", desc: "Practica todo lo que quieras en modo gratuito" },
-      { title: "Recompensas por referidos", desc: "Refiere amigos y gana un intento gratis" },
-      { title: "1 intento gratis", desc: "Para solicitar un intento gratis, escribe a support@feuds.ca. Responderemos en 48 a 72 horas." },
     ],
     status: "Estado",
     playerDetails: "Datos del jugador",
@@ -426,18 +382,11 @@ const FEUD_PUBLIC_TEXT = {
     addressHelp: "La direcci\u00f3n es necesaria para la entrega.",
     code: "C\u00f3digo",
     phone: "Tel\u00e9fono",
-    areYouBeingReferred: "\u00bfTe est\u00e1n refiriendo?",
-    referralPlaceholder: "C\u00f3digo de referido (opcional)",
     processing: "Procesando...",
     register: "Registrarse",
     youAreRegistered: "Ya est\u00e1s registrado",
     welcomeUser: "Bienvenido, {username}.",
-    yourReferralCode: "Tu c\u00f3digo de referido",
-    referralHint: "Refiere amigos para ganar intentos gratis",
-    attemptsAvailable: "Intentos disponibles: {count}",
     yourBestScore: "Tu mejor puntuaci\u00f3n",
-    buyAttempt: "Comprar intento",
-    freeTrial: "Prueba gratis",
     logOut: "Cerrar sesi\u00f3n",
     leaderboard: "Clasificaci\u00f3n",
     totalEntries: "Entradas totales",
@@ -470,7 +419,6 @@ const FEUD_PUBLIC_TEXT = {
     rankLabel: "Puesto #{rank}",
     restartFreeTrial: "Reiniciar prueba gratis",
     exit: "Salir",
-    useAttempt: "Usar intento",
     ok: "OK",
     resetPassword: "Restablecer contrase\u00f1a",
     resetSubtitle: "Te enviaremos un enlace de restablecimiento",
@@ -494,10 +442,7 @@ const FEUD_PUBLIC_TEXT = {
     closedEndedBody: "Este evento ha finalizado y ya no acepta participantes.",
     startFeudCta: "\u00bfQuieres iniciar un Feud?",
     noticeRegisterBeforePlay: "Reg\u00edstrate abajo para participar en este Feud antes de jugar.",
-    noticeNeedAttempt: "Necesitas comprar un intento o ganarlo mediante referidos para jugar.",
     noticeMissingUrl: "Falta la URL jugable del juego. Contacta con soporte.",
-    noticeAttemptPurchased: "\u00a1Intento comprado! Ya puedes jugar.",
-    noticeUseAttemptFailed: "No se pudo usar el intento",
     errorPlayerSession: "Sesi\u00f3n de jugador no encontrada. Reg\u00edstrate primero.",
     errorRequiredFields: "Completa todos los campos obligatorios antes de continuar.",
     errorUsernameTaken: "El nombre de usuario ya est\u00e1 en uso. Elige otro.",
@@ -544,8 +489,6 @@ const FEUD_PUBLIC_TEXT = {
     verifiedSeller: "Vendedor verificado",
     theEvent: "O evento",
     feudId: "ID do Feud",
-    entryFee: "Taxa de entrada",
-    topScore: "Melhor pontua\u00e7\u00e3o",
     readFullDetails: "Ler todos os detalhes",
     next: "Pr\u00f3ximo",
     itemFallback: "Item",
@@ -555,14 +498,12 @@ const FEUD_PUBLIC_TEXT = {
     challengeFallback: "O desafio",
     challengeDescriptionFallback: "Supere seus limites. Ven\u00e7a o rel\u00f3gio. Conquiste o pr\u00eamio.",
     startAttempt: "Iniciar tentativa",
-    preparing: "Preparando...",
     registrationRequired: "Registro obrigat\u00f3rio",
     howToPlay: "Como jogar",
     registration: "Registro",
     registrationIntro: "Garanta sua vaga na competi\u00e7\u00e3o. Todas as inscri\u00e7\u00f5es s\u00e3o verificadas e monitoradas para jogo justo.",
     benefits: [
       { title: "Fair play verificado", desc: "Monitoramento anti-trapa\u00e7a ativo" },
-      { title: "Transa\u00e7\u00f5es seguras", desc: "Processamento criptografado" },
       { title: "Ranking global", desc: "Placar em tempo real" },
       { title: "Registro gratuito", desc: "Cadastre-se instantaneamente sem taxas ocultas" },
       { title: "Testes gr\u00e1tis ilimitados", desc: "Pratique quantas vezes quiser no modo gratuito" },
@@ -587,18 +528,11 @@ const FEUD_PUBLIC_TEXT = {
     addressHelp: "O endere\u00e7o \u00e9 obrigat\u00f3rio para entrega.",
     code: "C\u00f3digo",
     phone: "Telefone",
-    areYouBeingReferred: "Voc\u00ea est\u00e1 sendo indicado?",
-    referralPlaceholder: "C\u00f3digo de indica\u00e7\u00e3o (opcional)",
     processing: "Processando...",
     register: "Registrar",
     youAreRegistered: "Voc\u00ea est\u00e1 registrado",
     welcomeUser: "Bem-vindo, {username}.",
-    yourReferralCode: "Seu c\u00f3digo de indica\u00e7\u00e3o",
-    referralHint: "Indique amigos para ganhar tentativas gr\u00e1tis",
-    attemptsAvailable: "Tentativas dispon\u00edveis: {count}",
     yourBestScore: "Sua melhor pontua\u00e7\u00e3o",
-    buyAttempt: "Comprar tentativa",
-    freeTrial: "Teste gr\u00e1tis",
     logOut: "Sair",
     leaderboard: "Classifica\u00e7\u00e3o",
     totalEntries: "Total de entradas",
@@ -631,7 +565,6 @@ const FEUD_PUBLIC_TEXT = {
     rankLabel: "Posi\u00e7\u00e3o #{rank}",
     restartFreeTrial: "Reiniciar teste gr\u00e1tis",
     exit: "Sair",
-    useAttempt: "Usar tentativa",
     ok: "OK",
     resetPassword: "Redefinir senha",
     resetSubtitle: "Enviaremos um link de redefini\u00e7\u00e3o",
@@ -655,10 +588,7 @@ const FEUD_PUBLIC_TEXT = {
     closedEndedBody: "Este evento terminou e n\u00e3o aceita mais participantes.",
     startFeudCta: "Quer iniciar um Feud?",
     noticeRegisterBeforePlay: "Registre-se abaixo para participar deste Feud antes de jogar.",
-    noticeNeedAttempt: "Voc\u00ea precisa comprar uma tentativa ou ganh\u00e1-la por indica\u00e7\u00f5es para jogar.",
     noticeMissingUrl: "O jogo n\u00e3o possui URL jog\u00e1vel. Entre em contato com o suporte.",
-    noticeAttemptPurchased: "Tentativa comprada! Agora voc\u00ea pode jogar.",
-    noticeUseAttemptFailed: "N\u00e3o foi poss\u00edvel usar a tentativa",
     errorPlayerSession: "Sess\u00e3o do jogador n\u00e3o encontrada. Registre-se primeiro.",
     errorRequiredFields: "Preencha todos os campos obrigat\u00f3rios antes de continuar.",
     errorUsernameTaken: "Nome de usu\u00e1rio j\u00e1 em uso. Escolha outro.",
@@ -705,8 +635,6 @@ const FEUD_PUBLIC_TEXT = {
     verifiedSeller: "Verifizierter Verk\u00e4ufer",
     theEvent: "Das Event",
     feudId: "Feud-ID",
-    entryFee: "Startgeb\u00fchr",
-    topScore: "Bestwert",
     readFullDetails: "Alle Details lesen",
     next: "Weiter",
     itemFallback: "Artikel",
@@ -716,19 +644,15 @@ const FEUD_PUBLIC_TEXT = {
     challengeFallback: "Die Herausforderung",
     challengeDescriptionFallback: "Gehe an deine Grenzen. Schlage die Zeit. Hol dir den Preis.",
     startAttempt: "Versuch starten",
-    preparing: "Vorbereitung...",
     registrationRequired: "Registrierung erforderlich",
     howToPlay: "Spielanleitung",
     registration: "Registrierung",
     registrationIntro: "Sichere dir deinen Platz im Wettbewerb. Alle Eintr\u00e4ge werden gepr\u00fcft und fair \u00fcberwacht.",
     benefits: [
       { title: "Fair Play gepr\u00fcft", desc: "Anti-Cheat-\u00dcberwachung aktiv" },
-      { title: "Sichere Transaktionen", desc: "Verschl\u00fcsselte Zahlungsabwicklung" },
       { title: "Globales Ranking", desc: "Echtzeit-Bestenliste" },
       { title: "Kostenlose Registrierung", desc: "Sofort anmelden ohne versteckte Geb\u00fchren" },
       { title: "Unbegrenzte Gratis-Testl\u00e4ufe", desc: "Beliebig oft im Gratis-Modus \u00fcben" },
-      { title: "Empfehlungspr\u00e4mien", desc: "Freunde einladen und einen Gratisversuch erhalten" },
-      { title: "1 Gratisversuch", desc: "F\u00fcr einen Gratisversuch schreibe an support@feuds.ca. Antwort innerhalb von 48 bis 72 Stunden." },
     ],
     status: "Status",
     playerDetails: "Spielerdaten",
@@ -748,18 +672,11 @@ const FEUD_PUBLIC_TEXT = {
     addressHelp: "Die Adresse ist f\u00fcr die Lieferung erforderlich.",
     code: "Vorwahl",
     phone: "Telefon",
-    areYouBeingReferred: "Wurdest du eingeladen?",
-    referralPlaceholder: "Empfehlungscode (optional)",
     processing: "Verarbeitung...",
     register: "Registrieren",
     youAreRegistered: "Du bist registriert",
     welcomeUser: "Willkommen, {username}.",
-    yourReferralCode: "Dein Empfehlungscode",
-    referralHint: "Lade Freunde ein und erhalte Gratisversuche",
-    attemptsAvailable: "Verf\u00fcgbare Versuche: {count}",
     yourBestScore: "Dein bester Wert",
-    buyAttempt: "Versuch kaufen",
-    freeTrial: "Gratis-Test",
     logOut: "Abmelden",
     leaderboard: "Bestenliste",
     totalEntries: "Gesamteintr\u00e4ge",
@@ -792,7 +709,6 @@ const FEUD_PUBLIC_TEXT = {
     rankLabel: "Rang #{rank}",
     restartFreeTrial: "Gratis-Test neu starten",
     exit: "Beenden",
-    useAttempt: "Versuch nutzen",
     ok: "OK",
     resetPassword: "Passwort zur\u00fccksetzen",
     resetSubtitle: "Wir senden dir einen Reset-Link",
@@ -816,10 +732,7 @@ const FEUD_PUBLIC_TEXT = {
     closedEndedBody: "Dieses Event ist beendet und nimmt keine Teilnehmer mehr an.",
     startFeudCta: "M\u00f6chtest du ein Feud starten?",
     noticeRegisterBeforePlay: "Bitte registriere dich unten, bevor du an diesem Feud teilnimmst.",
-    noticeNeedAttempt: "Du musst einen Versuch kaufen oder durch Empfehlungen verdienen, um zu spielen.",
     noticeMissingUrl: "F\u00fcr das Spiel fehlt eine spielbare URL. Bitte kontaktiere den Support.",
-    noticeAttemptPurchased: "Versuch gekauft! Du kannst jetzt spielen.",
-    noticeUseAttemptFailed: "Versuch konnte nicht verwendet werden",
     errorPlayerSession: "Spielersitzung nicht gefunden. Bitte zuerst registrieren.",
     errorRequiredFields: "Bitte f\u00fclle alle Pflichtfelder aus, bevor du fortf\u00e4hrst.",
     errorUsernameTaken: "Benutzername bereits vergeben. Bitte w\u00e4hle einen anderen.",
@@ -866,8 +779,6 @@ const FEUD_PUBLIC_TEXT = {
     verifiedSeller: "Venditore verificato",
     theEvent: "L'evento",
     feudId: "ID Feud",
-    entryFee: "Quota di ingresso",
-    topScore: "Miglior punteggio",
     readFullDetails: "Leggi tutti i dettagli",
     next: "Avanti",
     itemFallback: "Articolo",
@@ -877,19 +788,15 @@ const FEUD_PUBLIC_TEXT = {
     challengeFallback: "La sfida",
     challengeDescriptionFallback: "Supera i tuoi limiti. Batti il tempo. Vinci il premio.",
     startAttempt: "Avvia tentativo",
-    preparing: "Preparazione...",
     registrationRequired: "Registrazione richiesta",
     howToPlay: "Come si gioca",
     registration: "Registrazione",
     registrationIntro: "Assicurati il tuo posto nella competizione. Tutte le iscrizioni sono verificate e monitorate per garantire correttezza.",
     benefits: [
       { title: "Fair play verificato", desc: "Monitoraggio anti-cheat attivo" },
-      { title: "Transazioni sicure", desc: "Pagamenti criptati" },
       { title: "Classifica globale", desc: "Leaderboard in tempo reale" },
       { title: "Registrazione gratuita", desc: "Iscriviti subito senza costi nascosti" },
       { title: "Prove gratuite illimitate", desc: "Allenati tutte le volte che vuoi" },
-      { title: "Ricompense referral", desc: "Invita amici e ottieni un tentativo gratis" },
-      { title: "1 tentativo gratis", desc: "Per richiedere un tentativo gratis, scrivi a support@feuds.ca. Risposta entro 48-72 ore." },
     ],
     status: "Stato",
     playerDetails: "Dettagli giocatore",
@@ -909,18 +816,11 @@ const FEUD_PUBLIC_TEXT = {
     addressHelp: "L'indirizzo \u00e8 richiesto per la consegna.",
     code: "Codice",
     phone: "Telefono",
-    areYouBeingReferred: "Sei stato invitato?",
-    referralPlaceholder: "Codice referral (opzionale)",
     processing: "Elaborazione...",
     register: "Registrati",
     youAreRegistered: "Sei registrato",
     welcomeUser: "Benvenuto, {username}.",
-    yourReferralCode: "Il tuo codice referral",
-    referralHint: "Invita amici per ottenere tentativi gratis",
-    attemptsAvailable: "Tentativi disponibili: {count}",
     yourBestScore: "Il tuo miglior punteggio",
-    buyAttempt: "Acquista tentativo",
-    freeTrial: "Prova gratuita",
     logOut: "Esci",
     leaderboard: "Classifica",
     totalEntries: "Totale iscrizioni",
@@ -953,7 +853,6 @@ const FEUD_PUBLIC_TEXT = {
     rankLabel: "Posizione #{rank}",
     restartFreeTrial: "Riavvia prova gratuita",
     exit: "Esci",
-    useAttempt: "Usa tentativo",
     ok: "OK",
     resetPassword: "Reimposta password",
     resetSubtitle: "Ti invieremo un link di reset",
@@ -977,10 +876,7 @@ const FEUD_PUBLIC_TEXT = {
     closedEndedBody: "Questo evento \u00e8 terminato e non accetta pi\u00f9 partecipanti.",
     startFeudCta: "Vuoi iniziare un Feud?",
     noticeRegisterBeforePlay: "Registrati qui sotto per partecipare a questo Feud prima di giocare.",
-    noticeNeedAttempt: "Devi acquistare un tentativo o guadagnarne uno tramite referral per giocare.",
     noticeMissingUrl: "Al gioco manca un URL giocabile. Contatta il supporto.",
-    noticeAttemptPurchased: "Tentativo acquistato! Ora puoi giocare.",
-    noticeUseAttemptFailed: "Impossibile usare il tentativo",
     errorPlayerSession: "Sessione giocatore non trovata. Registrati prima.",
     errorRequiredFields: "Compila tutti i campi obbligatori prima di continuare.",
     errorUsernameTaken: "Username gi\u00e0 in uso. Scegline un altro.",
@@ -1027,8 +923,6 @@ const FEUD_PUBLIC_TEXT = {
     verifiedSeller: "\u5df2\u9a8c\u8bc1\u5356\u5bb6",
     theEvent: "\u6d3b\u52a8",
     feudId: "Feud ID",
-    entryFee: "\u53c2\u4e0e\u8d39",
-    topScore: "\u6700\u9ad8\u6210\u7ee9",
     readFullDetails: "\u67e5\u770b\u5b8c\u6574\u8be6\u60c5",
     next: "\u4e0b\u4e00\u6b65",
     itemFallback: "\u7269\u54c1",
@@ -1038,19 +932,16 @@ const FEUD_PUBLIC_TEXT = {
     challengeFallback: "\u6311\u6218",
     challengeDescriptionFallback: "\u6311\u6218\u6781\u9650\uff0c\u51fb\u8d25\u65f6\u95f4\uff0c\u8d62\u5f97\u5956\u54c1\u3002",
     startAttempt: "\u5f00\u59cb\u5c1d\u8bd5",
-    preparing: "\u51c6\u5907\u4e2d...",
     registrationRequired: "\u9700\u8981\u6ce8\u518c",
     howToPlay: "\u73a9\u6cd5\u8bf4\u660e",
     registration: "\u6ce8\u518c",
     registrationIntro: "\u786e\u4fdd\u4f60\u5728\u6bd4\u8d5b\u4e2d\u7684\u4f4d\u7f6e\u3002\u6240\u6709\u53c2\u8d5b\u4fe1\u606f\u90fd\u4f1a\u7ecf\u8fc7\u9a8c\u8bc1\u548c\u76d1\u63a7\uff0c\u4ee5\u4fdd\u8bc1\u516c\u5e73\u7ade\u4e89\u3002",
     benefits: [
       { title: "\u516c\u5e73\u7ade\u6280\u5df2\u9a8c\u8bc1", desc: "\u53cd\u4f5c\u5f0a\u76d1\u63a7\u5df2\u542f\u7528" },
-      { title: "\u5b89\u5168\u4ea4\u6613", desc: "\u52a0\u5bc6\u652f\u4ed8\u5904\u7406" },
       { title: "\u5168\u7403\u6392\u540d", desc: "\u5b9e\u65f6\u6392\u884c\u699c\u66f4\u65b0" },
       { title: "\u514d\u8d39\u6ce8\u518c", desc: "\u7acb\u5373\u6ce8\u518c\uff0c\u65e0\u9690\u85cf\u8d39\u7528" },
       { title: "\u65e0\u9650\u514d\u8d39\u8bd5\u73a9", desc: "\u53ef\u5728\u514d\u8d39\u8bd5\u73a9\u6a21\u5f0f\u4e0b\u65e0\u9650\u7ec3\u4e60" },
       { title: "\u63a8\u8350\u5956\u52b1", desc: "\u9080\u8bf7\u597d\u53cb\u5e76\u5728\u4ed6\u4eec\u9996\u6b21\u8d2d\u4e70\u5c1d\u8bd5\u540e\u83b7\u5f97\u4e00\u6b21\u514d\u8d39\u673a\u4f1a" },
-      { title: "1 \u6b21\u514d\u8d39\u5c1d\u8bd5", desc: "\u5982\u9700\u7533\u8bf7\u514d\u8d39\u5c1d\u8bd5\uff0c\u8bf7\u53d1\u9001\u90ae\u4ef6\u81f3 support@feuds.ca\uff0c\u6211\u4eec\u5c06\u5728 48 \u81f3 72 \u5c0f\u65f6\u5185\u56de\u590d\u3002" },
     ],
     status: "\u72b6\u6001",
     playerDetails: "\u73a9\u5bb6\u4fe1\u606f",
@@ -1070,18 +961,11 @@ const FEUD_PUBLIC_TEXT = {
     addressHelp: "\u4e3a\u4e86\u914d\u9001\uff0c\u9700\u8981\u586b\u5199\u5730\u5740\u3002",
     code: "\u533a\u53f7",
     phone: "\u7535\u8bdd",
-    areYouBeingReferred: "\u4f60\u662f\u5426\u901a\u8fc7\u9080\u8bf7\u52a0\u5165\uff1f",
-    referralPlaceholder: "\u9080\u8bf7\u7801\uff08\u53ef\u9009\uff09",
     processing: "\u5904\u7406\u4e2d...",
     register: "\u6ce8\u518c",
     youAreRegistered: "\u4f60\u5df2\u6ce8\u518c",
     welcomeUser: "\u6b22\u8fce\uff0c{username}\u3002",
-    yourReferralCode: "\u4f60\u7684\u9080\u8bf7\u7801",
-    referralHint: "\u9080\u8bf7\u597d\u53cb\u53ef\u83b7\u5f97\u514d\u8d39\u5c1d\u8bd5",
-    attemptsAvailable: "\u53ef\u7528\u5c1d\u8bd5\u6b21\u6570: {count}",
     yourBestScore: "\u4f60\u7684\u6700\u4f73\u6210\u7ee9",
-    buyAttempt: "\u8d2d\u4e70\u5c1d\u8bd5",
-    freeTrial: "\u514d\u8d39\u8bd5\u73a9",
     logOut: "\u9000\u51fa\u767b\u5f55",
     leaderboard: "\u6392\u884c\u699c",
     totalEntries: "\u603b\u53c2\u8d5b\u6570",
@@ -1114,7 +998,6 @@ const FEUD_PUBLIC_TEXT = {
     rankLabel: "\u6392\u540d #{rank}",
     restartFreeTrial: "\u91cd\u65b0\u5f00\u59cb\u514d\u8d39\u8bd5\u73a9",
     exit: "\u9000\u51fa",
-    useAttempt: "\u4f7f\u7528\u5c1d\u8bd5",
     ok: "\u786e\u5b9a",
     resetPassword: "\u91cd\u7f6e\u5bc6\u7801",
     resetSubtitle: "\u6211\u4eec\u4f1a\u5411\u4f60\u53d1\u9001\u91cd\u7f6e\u94fe\u63a5",
@@ -1138,10 +1021,7 @@ const FEUD_PUBLIC_TEXT = {
     closedEndedBody: "\u8be5\u6d3b\u52a8\u5df2\u7ed3\u675f\uff0c\u4e0d\u518d\u63a5\u53d7\u53c2\u4e0e\u8005\u3002",
     startFeudCta: "\u60f3\u521b\u5efa\u4e00\u4e2a Feud \u5417\uff1f",
     noticeRegisterBeforePlay: "\u8bf7\u5148\u5728\u4e0b\u65b9\u6ce8\u518c\uff0c\u7136\u540e\u518d\u53c2\u4e0e\u6b64 Feud\u3002",
-    noticeNeedAttempt: "\u4f60\u9700\u8981\u8d2d\u4e70\u4e00\u6b21\u5c1d\u8bd5\uff0c\u6216\u901a\u8fc7\u63a8\u8350\u83b7\u5f97\u4e00\u6b21\u5c1d\u8bd5\u540e\u624d\u80fd\u5f00\u59cb\u6e38\u620f\u3002",
     noticeMissingUrl: "\u8be5\u6e38\u620f\u7f3a\u5c11\u53ef\u6e38\u73a9\u7684\u94fe\u63a5\u3002\u8bf7\u8054\u7cfb\u652f\u6301\u3002",
-    noticeAttemptPurchased: "\u5c1d\u8bd5\u5df2\u8d2d\u4e70\uff01\u4f60\u73b0\u5728\u53ef\u4ee5\u5f00\u59cb\u6e38\u620f\u3002",
-    noticeUseAttemptFailed: "\u65e0\u6cd5\u4f7f\u7528\u5c1d\u8bd5",
     errorPlayerSession: "\u672a\u627e\u5230\u73a9\u5bb6\u4f1a\u8bdd\u3002\u8bf7\u5148\u6ce8\u518c\u3002",
     errorRequiredFields: "\u8bf7\u5148\u586b\u5199\u6240\u6709\u5fc5\u586b\u9879\u3002",
     errorUsernameTaken: "\u7528\u6237\u540d\u5df2\u88ab\u5360\u7528\uff0c\u8bf7\u66f4\u6362\u3002",
@@ -1188,8 +1068,6 @@ const FEUD_PUBLIC_TEXT = {
     verifiedSeller: "\u8a8d\u8a3c\u6e08\u307f\u8ca9\u58f2\u8005",
     theEvent: "\u30a4\u30d9\u30f3\u30c8",
     feudId: "Feud ID",
-    entryFee: "\u53c2\u52a0\u8cbb",
-    topScore: "\u30c8\u30c3\u30d7\u30b9\u30b3\u30a2",
     readFullDetails: "\u8a73\u7d30\u3092\u8aad\u3080",
     next: "\u6b21\u3078",
     itemFallback: "\u5546\u54c1",
@@ -1199,19 +1077,15 @@ const FEUD_PUBLIC_TEXT = {
     challengeFallback: "\u30c1\u30e3\u30ec\u30f3\u30b8",
     challengeDescriptionFallback: "\u9650\u754c\u306b\u6311\u3081\u3002\u30bf\u30a4\u30e0\u3092\u7834\u308c\u3002\u8cde\u54c1\u3092\u3064\u304b\u3081\u3002",
     startAttempt: "\u6311\u6226\u3092\u958b\u59cb",
-    preparing: "\u6e96\u5099\u4e2d...",
     registrationRequired: "\u767b\u9332\u304c\u5fc5\u8981\u3067\u3059",
     howToPlay: "\u904a\u3073\u65b9",
     registration: "\u767b\u9332",
     registrationIntro: "\u7af6\u6280\u3078\u306e\u53c2\u52a0\u67a0\u3092\u78ba\u4fdd\u3057\u307e\u3057\u3087\u3046\u3002\u3059\u3079\u3066\u306e\u53c2\u52a0\u306f\u516c\u5e73\u6027\u306e\u305f\u3081\u306b\u78ba\u8a8d\u30fb\u76e3\u8996\u3055\u308c\u3066\u3044\u307e\u3059\u3002",
     benefits: [
       { title: "\u516c\u5e73\u6027\u3092\u78ba\u8a8d", desc: "\u4e0d\u6b63\u9632\u6b62\u76e3\u8996\u304c\u6709\u52b9\u3067\u3059" },
-      { title: "\u5b89\u5168\u306a\u53d6\u5f15", desc: "\u6697\u53f7\u5316\u3055\u308c\u305f\u6c7a\u6e08\u51e6\u7406" },
       { title: "\u4e16\u754c\u30e9\u30f3\u30ad\u30f3\u30b0", desc: "\u30ea\u30a2\u30eb\u30bf\u30a4\u30e0\u306e\u30ea\u30fc\u30c0\u30fc\u30dc\u30fc\u30c9" },
       { title: "\u7121\u6599\u767b\u9332", desc: "\u96a0\u308c\u305f\u8cbb\u7528\u306a\u3057\u3067\u4eca\u3059\u3050\u767b\u9332" },
       { title: "\u7121\u5236\u9650\u306e\u7121\u6599\u8a66\u904a", desc: "\u7121\u6599\u30e2\u30fc\u30c9\u3067\u4f55\u5ea6\u3067\u3082\u7df4\u7fd2\u3067\u304d\u307e\u3059" },
-      { title: "\u7d39\u4ecb\u5831\u916c", desc: "\u53cb\u9054\u3092\u7d39\u4ecb\u3057\u3066\u7121\u6599\u6311\u6226\u3092\u7372\u5f97" },
-      { title: "\u7121\u6599\u6311\u6226 1 \u56de", desc: "\u7121\u6599\u6311\u6226\u3092\u5e0c\u671b\u3059\u308b\u5834\u5408\u306f support@feuds.ca \u306b\u9023\u7d61\u3057\u3066\u304f\u3060\u3055\u3044\u300248\u301c72\u6642\u9593\u4ee5\u5185\u306b\u8fd4\u4fe1\u3057\u307e\u3059\u3002" },
     ],
     status: "\u30b9\u30c6\u30fc\u30bf\u30b9",
     playerDetails: "\u30d7\u30ec\u30a4\u30e4\u30fc\u60c5\u5831",
@@ -1231,18 +1105,11 @@ const FEUD_PUBLIC_TEXT = {
     addressHelp: "\u914d\u9001\u306e\u305f\u3081\u4f4f\u6240\u304c\u5fc5\u8981\u3067\u3059\u3002",
     code: "\u56fd\u756a\u53f7",
     phone: "\u96fb\u8a71\u756a\u53f7",
-    areYouBeingReferred: "\u7d39\u4ecb\u3092\u53d7\u3051\u3066\u3044\u307e\u3059\u304b\uff1f",
-    referralPlaceholder: "\u7d39\u4ecb\u30b3\u30fc\u30c9\uff08\u4efb\u610f\uff09",
     processing: "\u51e6\u7406\u4e2d...",
     register: "\u767b\u9332\u3059\u308b",
     youAreRegistered: "\u767b\u9332\u6e08\u307f\u3067\u3059",
     welcomeUser: "\u3088\u3046\u3053\u305d\u3001{username} \u3055\u3093\u3002",
-    yourReferralCode: "\u3042\u306a\u305f\u306e\u7d39\u4ecb\u30b3\u30fc\u30c9",
-    referralHint: "\u53cb\u9054\u3092\u7d39\u4ecb\u3057\u3066\u7121\u6599\u6311\u6226\u3092\u7372\u5f97\u3057\u307e\u3057\u3087\u3046",
-    attemptsAvailable: "\u5229\u7528\u53ef\u80fd\u306a\u6311\u6226\u6570: {count}",
     yourBestScore: "\u3042\u306a\u305f\u306e\u30d9\u30b9\u30c8\u30b9\u30b3\u30a2",
-    buyAttempt: "\u6311\u6226\u3092\u8cfc\u5165",
-    freeTrial: "\u7121\u6599\u30c8\u30e9\u30a4\u30a2\u30eb",
     logOut: "\u30ed\u30b0\u30a2\u30a6\u30c8",
     leaderboard: "\u30ea\u30fc\u30c0\u30fc\u30dc\u30fc\u30c9",
     totalEntries: "\u53c2\u52a0\u7dcf\u6570",
@@ -1275,7 +1142,6 @@ const FEUD_PUBLIC_TEXT = {
     rankLabel: "\u9806\u4f4d #{rank}",
     restartFreeTrial: "\u7121\u6599\u30c8\u30e9\u30a4\u30a2\u30eb\u3092\u518d\u958b",
     exit: "\u7d42\u4e86",
-    useAttempt: "\u6311\u6226\u3092\u4f7f\u3046",
     ok: "OK",
     resetPassword: "\u30d1\u30b9\u30ef\u30fc\u30c9\u3092\u30ea\u30bb\u30c3\u30c8",
     resetSubtitle: "\u30ea\u30bb\u30c3\u30c8\u30ea\u30f3\u30af\u3092\u9001\u4fe1\u3057\u307e\u3059",
@@ -1299,10 +1165,7 @@ const FEUD_PUBLIC_TEXT = {
     closedEndedBody: "\u3053\u306e\u30a4\u30d9\u30f3\u30c8\u306f\u7d42\u4e86\u3057\u3001\u53c2\u52a0\u3092\u53d7\u3051\u4ed8\u3051\u3066\u3044\u307e\u305b\u3093\u3002",
     startFeudCta: "Feud \u3092\u59cb\u3081\u307e\u3059\u304b\uff1f",
     noticeRegisterBeforePlay: "\u30d7\u30ec\u30a4\u3059\u308b\u524d\u306b\u3001\u4e0b\u306e\u30d5\u30a9\u30fc\u30e0\u304b\u3089\u3053\u306e Feud \u306b\u767b\u9332\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
-    noticeNeedAttempt: "\u30d7\u30ec\u30a4\u3059\u308b\u306b\u306f\u6311\u6226\u3092\u8cfc\u5165\u3059\u308b\u304b\u3001\u7d39\u4ecb\u3067\u7372\u5f97\u3059\u308b\u5fc5\u8981\u304c\u3042\u308a\u307e\u3059\u3002",
     noticeMissingUrl: "\u30b2\u30fc\u30e0\u306e\u30d7\u30ec\u30a4 URL \u304c\u3042\u308a\u307e\u305b\u3093\u3002\u30b5\u30dd\u30fc\u30c8\u306b\u9023\u7d61\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
-    noticeAttemptPurchased: "\u6311\u6226\u3092\u8cfc\u5165\u3057\u307e\u3057\u305f\u3002\u30d7\u30ec\u30a4\u3067\u304d\u307e\u3059\u3002",
-    noticeUseAttemptFailed: "\u6311\u6226\u3092\u4f7f\u7528\u3067\u304d\u307e\u305b\u3093\u3067\u3057\u305f",
     errorPlayerSession: "\u30d7\u30ec\u30a4\u30e4\u30fc\u30bb\u30c3\u30b7\u30e7\u30f3\u304c\u898b\u3064\u304b\u308a\u307e\u305b\u3093\u3002\u5148\u306b\u767b\u9332\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
     errorRequiredFields: "\u7d9a\u884c\u3059\u308b\u524d\u306b\u5fc5\u9808\u9805\u76ee\u3092\u3059\u3079\u3066\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
     errorUsernameTaken: "\u305d\u306e\u30e6\u30fc\u30b6\u30fc\u540d\u306f\u3059\u3067\u306b\u4f7f\u7528\u3055\u308c\u3066\u3044\u307e\u3059\u3002\u5225\u306e\u540d\u524d\u3092\u9078\u3093\u3067\u304f\u3060\u3055\u3044\u3002",
@@ -1556,7 +1419,6 @@ export default function FeudPublic() {
   const [error, setError] = useState(null);
   // Add state for exit confirmation modal (must be inside component)
   const [showExitConfirm, setShowExitConfirm] = useState(false);
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [game, setGame] = useState(null);
   const [registration, setRegistration] = useState({
     name: "",
@@ -1593,13 +1455,11 @@ export default function FeudPublic() {
   const playUrl = useMemo(() => getPlayUrl(game), [game]);
   const [isMobilePortraitGame, setIsMobilePortraitGame] = useState(false);
   const [pendingPlayType, setPendingPlayType] = useState(null);
-  const [consumingAttempt, setConsumingAttempt] = useState(false);
   const [gameResult, setGameResult] = useState(null);
   const [showGameResult, setShowGameResult] = useState(false);
   const [descriptionModalOpen, setDescriptionModalOpen] = useState(false);
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
   const [registrationModalOpen, setRegistrationModalOpen] = useState(false);
-  const [showReferralInfoModal, setShowReferralInfoModal] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [itemSpecificsPage, setItemSpecificsPage] = useState(0);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
@@ -1651,36 +1511,7 @@ export default function FeudPublic() {
     return value ? String(value) : null;
   }, [location.search]);
 
-  const attemptsAvailable = Math.max(0, Number(registrationSummary?.attempts_available ?? 0));
-  const consumeAttempt = useCallback(async () => {
-    // Free feuds have unlimited attempts — no backend call needed
-    if (feud?.is_free) {
-      return { success: true, attempts_remaining: 0 };
-    }
 
-    const playerId = registrationSummary?.player_id;
-    if (!playerId) {
-      throw new Error(t("errorPlayerSession"));
-    }
-
-    const res = await feudGamingPlatformFeudFeudIdPlayerPlayerIdUseRetryPOST({
-      pathParams: { feud_id: feud?.id, player_id: playerId },
-    });
-
-    if (!res?.success) {
-      throw new Error(res?.message || t("noticeUseAttemptFailed"));
-    }
-
-    setRegistrationSummary((prev) => ({
-      ...prev,
-      attempts_available: Math.max(
-        0,
-        Number(res?.attempts_remaining ?? ((prev?.attempts_available ?? 1) - 1))
-      ),
-    }));
-
-    return res;
-  }, [feud?.id, feud?.is_free, registrationSummary?.player_id, t]);
   const shouldRotateGameForMobile = playVisible && isMobilePortraitGame;
   const gameIframeSrc = useMemo(() => {
     if (!playUrl) return "";
@@ -1752,7 +1583,6 @@ export default function FeudPublic() {
     setRegistrationSummary(null);
     setPlayNotice("");
     setPendingPlayType(null);
-    setConsumingAttempt(false);
     setShowReturningAccess(false);
     setRegistration({
       name: "",
@@ -1796,88 +1626,6 @@ export default function FeudPublic() {
       // ignore storage issues
     }
   }, [storageKey, registrationSummary]);
-
-  useEffect(() => {
-    if (!feud?.id) return;
-    const params = new URLSearchParams(window.location.search);
-    const paymentStatus = params.get("payment_status");
-    const returnedPlayerId = params.get("player_id");
-    if (paymentStatus !== "success" || !returnedPlayerId) return;
-    const cleanUrl = window.location.pathname + window.location.hash;
-    window.history.replaceState({}, "", cleanUrl);
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await feudGamingPlatformFeudFeudIdPlayerPlayerIdGET({
-          pathParams: { feud_id: feud.id, player_id: returnedPlayerId },
-        });
-        if (cancelled) return;
-        if (res) {
-          // Recover session_token from localStorage if prev state lost it
-          let recoveredToken = null;
-          try {
-            recoveredToken = localStorage.getItem(`feud_st_${returnedPlayerId}`) || null;
-          } catch (_) {}
-          if (!recoveredToken) {
-            try {
-              const raw = localStorage.getItem(storageKey);
-              recoveredToken = raw ? JSON.parse(raw)?.session_token : null;
-            } catch (_) {}
-          }
-          setRegistrationSummary((prev) => ({
-            ...(prev || {}),
-            player_id: Number(returnedPlayerId),
-            name: res.full_name ?? prev?.name ?? "",
-            email: res.email ?? prev?.email ?? "",
-            username: res.username ?? prev?.username ?? "",
-            attempts_available: res.attempts_available ?? ((prev?.attempts_available ?? 0) + 1),
-            session_token: prev?.session_token || recoveredToken,
-          }));
-        } else {
-          let recoveredToken = null;
-          try {
-            recoveredToken = localStorage.getItem(`feud_st_${returnedPlayerId}`) || null;
-          } catch (_) {}
-          if (!recoveredToken) {
-            try {
-              const raw = localStorage.getItem(storageKey);
-              recoveredToken = raw ? JSON.parse(raw)?.session_token : null;
-            } catch (_) {}
-          }
-          setRegistrationSummary((prev) => ({
-            ...(prev || {}),
-            player_id: Number(returnedPlayerId),
-            attempts_available: (prev?.attempts_available ?? 0) + 1,
-            session_token: prev?.session_token || recoveredToken,
-          }));
-        }
-        setCheckoutOpen(false);
-        setPlayNotice(t("noticeAttemptPurchased"));
-      } catch (_) {
-        if (!cancelled) {
-          let recoveredTokenErr = null;
-          try {
-            recoveredTokenErr = localStorage.getItem(`feud_st_${returnedPlayerId}`) || null;
-          } catch (_) {}
-          if (!recoveredTokenErr) {
-            try {
-              const raw = localStorage.getItem(storageKey);
-              recoveredTokenErr = raw ? JSON.parse(raw)?.session_token : null;
-            } catch (_) {}
-          }
-          setRegistrationSummary((prev) => ({
-            ...(prev || {}),
-            player_id: Number(returnedPlayerId),
-            attempts_available: (prev?.attempts_available ?? 0) + 1,
-            session_token: prev?.session_token || recoveredTokenErr,
-          }));
-          setCheckoutOpen(false);
-          setPlayNotice(t("noticeAttemptPurchased"));
-        }
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [feud?.id, t, storageKey]);
 
   useEffect(() => {
     if (!registrationSummary) return undefined;
@@ -2363,7 +2111,7 @@ export default function FeudPublic() {
             submitErrorMsg = errMsg;
           }
         } else {
-          console.warn("[Attempt] Skipped — missing playerId or feudId:", { playerId, feudId: feud?.id });
+          console.warn("[Attempt] Skipped � missing playerId or feudId:", { playerId, feudId: feud?.id });
           submitErrorMsg = "Missing player or feud ID";
         }
       }
@@ -2410,7 +2158,9 @@ export default function FeudPublic() {
   }, [feud?.item_media]);
 
   const itemSpecificPages = useMemo(() => {
-    const specs = Array.isArray(feud?.item_specifics) ? feud.item_specifics : [];
+    const EXCLUDED_SPEC_LABELS = ["entry fee", "top score", "entryfee", "topscore"];
+    const specs = (Array.isArray(feud?.item_specifics) ? feud.item_specifics : [])
+      .filter((s) => !EXCLUDED_SPEC_LABELS.includes(String(s?.label || "").toLowerCase().trim()));
     if (!specs.length) return [];
     const pages = [];
     for (let i = 0; i < specs.length; i += 4) {
@@ -2497,12 +2247,6 @@ export default function FeudPublic() {
       return;
     }
 
-    if (!feud?.is_free && attemptsAvailable <= 0) {
-      setPlayNotice(t("noticeNeedAttempt"));
-      registrationSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      return;
-    }
-
     if (!playUrl) {
       setPlayNotice(t("noticeMissingUrl"));
       return;
@@ -2515,28 +2259,12 @@ export default function FeudPublic() {
     setPendingPlay(true);
   };
 
-  const openWarningForTestPlay = () => {
-    if (!playUrl) {
-      setPlayNotice(t("noticeMissingUrl"));
-      return;
-    }
-
-    setPlayNotice("");
-    setIsTestPlay(true);
-    setPendingPlayType(null);
-    setShowGameWarning(false);
-    setPendingPlay(false);
-    setPlayVisible(true);
-  };
-
   const handlePlayNowClick = () => {
     openWarningForRecordedPlay();
   };
 
   const handleConfirmStartGame = async () => {
     if (pendingPlayType === "attempt") {
-      if (consumingAttempt) return;
-      setConsumingAttempt(true);
       try {
         setPlayNotice("");
 
@@ -2568,24 +2296,21 @@ export default function FeudPublic() {
           } catch (verifyErr) {
             // If it's already our session expired error, re-throw
             if (verifyErr?.message === t("sessionExpired")) throw verifyErr;
-            // Network errors should not block the player — only flag on definitive rejection
+            // Network errors should not block the player � only flag on definitive rejection
             console.warn("[Session verify] Network error, proceeding anyway:", verifyErr?.message);
           }
         }
 
-        await consumeAttempt();
         setIsTestPlay(false);
         setShowGameWarning(false);
         setPendingPlay(false);
         setPendingPlayType(null);
         setPlayVisible(true);
       } catch (err) {
-        setPlayNotice(err?.message || t("noticeUseAttemptFailed"));
+        setPlayNotice(err?.message || t("errorRegistrationFailed"));
         setShowGameWarning(false);
         setPendingPlay(false);
         setPendingPlayType(null);
-      } finally {
-        setConsumingAttempt(false);
       }
       return;
     }
@@ -2615,8 +2340,6 @@ export default function FeudPublic() {
     setRegistrationError(null);
     setPlayNotice("");
     if (!validateRegistrationFields()) return;
-    const referralCode = String(registration.referral_code || "").trim();
-
     // Client-side uniqueness check
     const desired = String(registration.username || "").trim().toLowerCase();
     if (desired) {
@@ -2651,7 +2374,6 @@ export default function FeudPublic() {
           phone: registration.phone,
           username: registration.username,
           password: registration.password,
-          referrer_code_used: referralCode || null,
         },
       });
       
@@ -2664,7 +2386,6 @@ export default function FeudPublic() {
         referral_code_self: registration.username,
         player_id: playerId,
         attempts_available: 0,
-        referrer_code_used: referralCode || null,
         session_token: sessionToken,
         password: undefined,
       };
@@ -2672,56 +2393,11 @@ export default function FeudPublic() {
       setSessionExpired(false);
       setRegistrationSummary(summary);
       setRegistrationError(null);
-      
-      // Process referral if provided
-      try {
-        if (referralCode) {
-          await feudGamingPlatformReferralPOST({
-            data: { referral_code: referralCode, referred_username: registration.username, feud_id: feud?.id },
-          });
-        }
-      } catch (_) {
-        // Referral tracking is optional
-      }
     } catch (err) {
       setRegistrationError(new Error(err?.message || t("errorRegistrationFailed")));
     } finally {
       setRegistrationSubmitting(false);
     }
-  };
-
-  const handlePurchaseSuccess = async () => {
-    const playerId = registrationSummary?.player_id;
-    if (playerId && feud?.id) {
-      try {
-        const res = await feudGamingPlatformFeudFeudIdPlayerPlayerIdGET({
-          pathParams: { feud_id: feud.id, player_id: playerId },
-        });
-        if (res) {
-          setRegistrationSummary((prev) => ({
-            ...prev,
-            attempts_available: res.attempts_available ?? ((prev?.attempts_available ?? 0) + 1),
-          }));
-        } else {
-          setRegistrationSummary((prev) => ({
-            ...prev,
-            attempts_available: (prev?.attempts_available ?? 0) + 1,
-          }));
-        }
-      } catch (_) {
-        setRegistrationSummary((prev) => ({
-          ...prev,
-          attempts_available: (prev?.attempts_available ?? 0) + 1,
-        }));
-      }
-    } else {
-      setRegistrationSummary((prev) => ({
-        ...prev,
-        attempts_available: (prev?.attempts_available ?? 0) + 1,
-      }));
-    }
-    setCheckoutOpen(false);
-    setPlayNotice(t("noticeAttemptPurchased"));
   };
 
   const handlePlayerLogout = () => {
@@ -2741,7 +2417,6 @@ export default function FeudPublic() {
     setPlayVisible(false);
     setPlayNotice("");
     setPendingPlayType(null);
-    setConsumingAttempt(false);
     setShowGameWarning(false);
     setPendingPlay(false);
     fetchedPlayerRef.current = null;
@@ -2773,27 +2448,18 @@ export default function FeudPublic() {
       if (!payload?.id) throw new Error(res?.message || payload?.message || t("errorAccessFailed"));
       loggedOutRef.current = false;
       setSessionExpired(false);
-      setRegistrationSummary({
+      const summary = {
         player_id: payload.id,
-        username: payload.username,
-        email: payload.email || returningEmail,
-        name: payload.full_name || "",
-        address: payload.address || "",
-        phone: payload.phone || "",
+        username: payload.username || payload.name || returningEmail,
+        email: returningEmail,
+        session_token: payload.session_token || res?.session_token || null,
+        referral_code_self: payload.referral_code || null,
         attempts_available: payload.attempts_available ?? 0,
-        referral_code_self: payload.referral_code || payload.username,
-        referrer_code_used: payload.referrer_code_used,
-        session_token: payload.session_token || null,
-      });
-      // Initialize best time from login response
-      if (payload.score_time_ms != null && payload.score_time_ms > 0) {
-        setBestTimeMs(payload.score_time_ms);
-      }
+      };
+      setRegistrationSummary(summary);
       setShowReturningAccess(false);
-      setReturningEmail("");
-      setReturningPassword("");
+      setReturningError(null);
     } catch (err) {
-      console.error("Login error:", err);
       setReturningError(err?.message || t("errorAccessFailed"));
     } finally {
       setReturningLoading(false);
@@ -2802,12 +2468,6 @@ export default function FeudPublic() {
 
   const handleForgotPasswordSubmit = async (e) => {
     e && e.preventDefault();
-    setForgotPasswordError(null);
-    setForgotPasswordSuccess(false);
-    if (!forgotPasswordEmail) {
-      setForgotPasswordError(t("errorEnterEmail"));
-      return;
-    }
     setForgotPasswordLoading(true);
     try {
       const res = await fetch(`${process.env.REACT_APP_XANO_APP_BASE_URL || process.env.REACT_APP_API_BASE_URL || ''}/feud/${feud?.id}/player/forgot_password`, {
@@ -3275,17 +2935,6 @@ export default function FeudPublic() {
            </div>
            <div className="mb-8" />
 
-           <div className="grid grid-cols-2 gap-px bg-black/10 rounded-lg overflow-hidden border border-black/10 mb-10">
-             <div className="flex flex-col items-center justify-center p-6 text-center bg-white/85 transition-colors hover:bg-white">
-               <span className="block w-full text-center text-xs uppercase tracking-widest text-neutral-500 mb-2">{t("entryFee")}</span>
-               <span className="block w-full text-center text-3xl font-light text-neutral-900">{feud.is_free ? "Free" : formatMoney(feud.entry_fee_amount, feud.entry_fee_currency)}</span>
-             </div>
-             <div className="flex flex-col items-center justify-center p-6 text-center bg-white/85 transition-colors hover:bg-white">
-               <span className="block w-full text-center text-xs uppercase tracking-widest text-neutral-500 mb-2">{t("topScore")}</span>
-               <span className="block w-full text-center text-3xl font-light text-neutral-900">{bestEntry ? formatTimeMs(bestEntry.best_time_ms) : "--"}</span>
-             </div>
-           </div>
-
            <p className={`text-lg text-neutral-700 leading-relaxed font-light mb-8 break-words [overflow-wrap:anywhere] ${!descriptionModalOpen ? 'line-clamp-4' : ''}`}>
              {feud.description}
            </p>
@@ -3385,7 +3034,7 @@ export default function FeudPublic() {
                       : t("closedEndedBody")}
                   </p>
 
-                  {/* Winner row â€” shown whenever a winner exists */}
+                  {/* Winner row — shown whenever a winner exists */}
                   {bestEntry && (
                     <div className="mt-4 border border-black/10 rounded-sm overflow-x-auto bg-white shadow-sm">
                       <table className="w-full text-left border-collapse">
@@ -3468,8 +3117,6 @@ export default function FeudPublic() {
                           const itemImage = resolveImageUrl(raw.primary_image || raw.item_media || raw.image) || "";
                           const itemTitle = raw.title || "Untitled";
                           const itemSlug = raw.slug || raw.ref || raw.id;
-                          const itemBuy = raw.buy_attempt_price ?? raw.entry_fee_amount ?? 0;
-                          const itemCurrency = (raw.buy_attempt_currency || raw.entry_fee_currency || "usd").toLowerCase();
                           const itemStatus = String(raw.status || "").toLowerCase();
                           const isLive = itemStatus === "active" || itemStatus === "live";
                           const sellerName = raw.seller_name || raw?.seller?.username || raw?.user?.username || "";
@@ -3518,10 +3165,6 @@ export default function FeudPublic() {
                                     </div>
                                     <div className="h-px w-full bg-neutral-100 mb-3" />
                                     <div className="flex justify-between">
-                                      <div className="flex flex-col">
-                                        <span className="text-[14px] font-semibold text-gray-900">{formatMoney(itemBuy, itemCurrency)}</span>
-                                        <span className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500">Entry</span>
-                                      </div>
                                       <div className="flex flex-col items-end">
                                         <span className="text-[14px] font-semibold text-gray-900">{bestLabel}</span>
                                         <span className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500">Best time</span>
@@ -3592,11 +3235,11 @@ export default function FeudPublic() {
                   {registrationSummary ? (
                     <button
                       onClick={handlePlayNowClick}
-                      disabled={(feud?.is_free ? false : attemptsAvailable <= 0) || consumingAttempt}
+                      disabled={sessionExpired}
                       className="group relative inline-flex w-full sm:w-auto justify-center items-center gap-4 px-10 py-4 rounded-full overflow-hidden transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:shadow-none disabled:bg-neutral-400 bg-orange-500 text-white hover:bg-orange-400 hover:scale-105 hover:shadow-[0_0_28px_6px_rgba(249,115,22,0.55)] active:scale-100"
                     >
                       <span className="relative z-10 text-sm font-bold uppercase tracking-widest">
-                        {consumingAttempt ? t("preparing") : t("startAttempt")}
+                        {t("startAttempt")}
                       </span>
                       <Play className="w-4 h-4 fill-current relative z-10" />
                    </button>
@@ -3672,10 +3315,10 @@ export default function FeudPublic() {
                                     {entry.username || entry.full_name || t("anonymous")}
                                   </span>
                                   {rankChange === "up" && (
-                                    <span className="text-green-500 leading-none text-[10.5px] font-semibold whitespace-nowrap shrink-0" title="Moved up">▲ +{rankDelta}</span>
+                                    <span className="text-green-500 leading-none text-[10.5px] font-semibold whitespace-nowrap shrink-0" title="Moved up">? +{rankDelta}</span>
                                   )}
                                   {rankChange === "down" && (
-                                    <span className="text-red-500 leading-none text-[10.5px] font-semibold whitespace-nowrap shrink-0" title="Moved down">▼ -{Math.abs(rankDelta)}</span>
+                                    <span className="text-red-500 leading-none text-[10.5px] font-semibold whitespace-nowrap shrink-0" title="Moved down">? -{Math.abs(rankDelta)}</span>
                                   )}
                                 </div>
                               </td>
@@ -3871,18 +3514,6 @@ export default function FeudPublic() {
                             required
                           />
                         </div>
-                        {!feud?.is_free && (
-                          <div className="col-span-2">
-                            <p className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("areYouBeingReferred")}</p>
-                            <input
-                              type="text"
-                              value={registration.referral_code}
-                              onChange={(e) => setRegistration((r) => ({ ...r, referral_code: e.target.value }))}
-                              className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                              placeholder={t("referralPlaceholder")}
-                            />
-                          </div>
-                        )}
                       </div>
 
                       {registrationError && (
@@ -3902,32 +3533,22 @@ export default function FeudPublic() {
                   )}
 
                   {registrationSummary && (
-                    <div className="text-center py-4 sm:py-8 space-y-4">
+                    <div className="relative text-center py-4 sm:py-8 space-y-4">
+                      {(() => {
+                        const myRank = leaderboard.findIndex((p) => p.id === registrationSummary?.player_id) + 1;
+                        return myRank > 0 ? (
+                          <div className="absolute top-0 left-0 flex items-center gap-1.5">
+                            <span className="text-[10px] uppercase tracking-widest text-neutral-500">{t("rank")}</span>
+                            <span className="text-sm font-bold text-neutral-900">#{myRank}</span>
+                          </div>
+                        ) : null;
+                      })()}
                       <div className="mx-auto flex items-center justify-center">
                         <BeanheadAvatar seed={registrationSummary.player_id || registrationSummary.username} size={72} />
                       </div>
                       <h4 className="text-neutral-900 text-lg">{t("youAreRegistered")}</h4>
                       <p className="text-neutral-600 text-sm">{t("welcomeUser", { username: registrationSummary.username })}</p>
                       <div className="mx-auto w-full max-w-xs border-t border-black/10" />
-                      {registrationSummary.referral_code_self && !feud?.is_free && (
-                        <div className="pt-2">
-                          <div className="text-[10px] uppercase tracking-widest text-neutral-500">{t("yourReferralCode")}</div>
-                          <div className="mt-1 inline-flex items-center justify-center px-3 py-1.5 bg-neutral-100 border border-black/10 text-xs font-mono text-neutral-700">
-                            {registrationSummary.referral_code_self}
-                          </div>
-                          <div className="flex flex-col items-center gap-2">
-                            <p className="text-neutral-500 text-[10px] uppercase tracking-widest pt-2">{t("referralHint")}</p>
-                            <button
-                              onClick={() => setShowReferralInfoModal(true)}
-                              className="text-[10px] text-orange-500 hover:text-orange-600 uppercase tracking-widest font-semibold transition-colors"
-                            >
-                              Learn More
-                            </button>
-                          </div>
-                          <div className="mx-auto mt-2 w-full max-w-xs border-t border-black/10" />
-                        </div>
-                      )}
-                      {!feud?.is_free && <p className="text-neutral-500 text-xs">{t("attemptsAvailable", { count: attemptsAvailable })}</p>}
                       {sessionExpired && (
                         <div className="mx-auto w-full max-w-xs px-3 py-2 bg-amber-100 border border-amber-300 text-amber-800 text-[11px] mb-2">
                           {t("sessionExpired")}
@@ -3936,10 +3557,10 @@ export default function FeudPublic() {
                       <div className="flex flex-col items-center gap-3">
                         <button
                           onClick={handlePlayNowClick}
-                          disabled={(feud?.is_free ? false : attemptsAvailable <= 0) || consumingAttempt || sessionExpired}
+                          disabled={sessionExpired}
                           className="w-full max-w-xs px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-orange-500 hover:bg-orange-400 hover:shadow-[0_0_24px_6px_rgba(249,115,22,0.5)] hover:scale-[1.02] active:scale-100"
                         >
-                          {sessionExpired ? t("sessionExpiredShort") : consumingAttempt ? t("preparing") : t("startAttempt")}
+                          {sessionExpired ? t("sessionExpiredShort") : t("startAttempt")}
                         </button>
                         <button
                           onClick={handlePlayerLogout}
@@ -3959,22 +3580,6 @@ export default function FeudPublic() {
                           <div className="mt-1 inline-flex items-center justify-center px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 text-sm font-mono text-emerald-400">
                             {formatTimeMs(bestTimeMs)}
                           </div>
-                        </div>
-                      )}
-                      {!feud?.is_free && (
-                        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-4">
-                          <button
-                            onClick={() => setCheckoutOpen(true)}
-                            className="px-8 py-3 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800"
-                          >
-                            {t("buyAttempt")}
-                          </button>
-                          <button
-                            onClick={openWarningForTestPlay}
-                            className="px-8 py-3 bg-transparent border border-black/20 text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-black/5"
-                          >
-                            {t("freeTrial")}
-                          </button>
                         </div>
                       )}
                     </div>
@@ -4123,54 +3728,6 @@ export default function FeudPublic() {
              </motion.div>
           </div>
         )}
-        {showReferralInfoModal && (
-          <div 
-             className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 px-6 backdrop-blur-sm" 
-             onClick={() => setShowReferralInfoModal(false)}
-          >
-             <motion.div 
-               initial={{ opacity: 0, scale: 0.95 }}
-               animate={{ opacity: 1, scale: 1 }}
-               exit={{ opacity: 0, scale: 0.95 }}
-               className="bg-white p-8 sm:p-12 max-w-2xl w-full border border-black/10 relative shadow-2xl" 
-               onClick={e => e.stopPropagation()}
-             >
-                <button 
-                   onClick={() => setShowReferralInfoModal(false)}
-                   className="absolute top-6 right-6 text-neutral-500 hover:text-neutral-900 transition-colors"
-                >
-                   <X className="w-6 h-6" />
-                </button>
-                <h3 className="text-2xl font-light text-neutral-900 mb-6 uppercase tracking-wide">How Our Referral System Works</h3>
-                <div className="text-neutral-700 leading-relaxed font-light space-y-4 max-h-[60vh] overflow-y-auto pr-4 custom-scrollbar">
-                   <p>
-                     Our referral system rewards both you and your friends for joining the Feud community. Here's how it works:
-                   </p>
-                   <div className="space-y-3 pl-4 border-l-2 border-orange-500">
-                     <div>
-                       <h4 className="font-semibold text-neutral-900 mb-1">1. Share Your Referral Code</h4>
-                       <p>Once registered, you receive a unique referral code displayed in your player profile. Share this code with your friends so they can use it during registration.</p>
-                     </div>
-                     <div>
-                       <h4 className="font-semibold text-neutral-900 mb-1">2. They Register with Your Code</h4>
-                       <p>Your friends enter your referral code in the "Are you being referred?" field when creating their account.</p>
-                     </div>
-                     <div>
-                       <h4 className="font-semibold text-neutral-900 mb-1">3. They Buy Their First Attempt</h4>
-                       <p>After registration, they need to purchase their first attempt to trigger the referral reward. This is the key step that activates the reward system.</p>
-                     </div>
-                     <div>
-                       <h4 className="font-semibold text-neutral-900 mb-1">4. You Get Rewarded</h4>
-                       <p><strong>You (the referrer)</strong> automatically receive 1 free attempt as a token of our appreciation for bringing new players into the community.</p>
-                     </div>
-                   </div>
-                   <p className="text-sm text-neutral-500 italic pt-4">
-                     This way, everyone wins! You help grow our community while earning rewards, and your friends get bonus attempts to enjoy the Feud experience.
-                   </p>
-                </div>
-             </motion.div>
-          </div>
-        )}
       </AnimatePresence>
       
       {instructionsOpen && (
@@ -4205,7 +3762,6 @@ export default function FeudPublic() {
       {/* Game Start Warning Modal */}
       {showGameWarning && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 px-4" onClick={() => {
-          if (consumingAttempt) return;
           setShowGameWarning(false);
           setPendingPlay(false);
           setPendingPlayType(null);
@@ -4214,11 +3770,10 @@ export default function FeudPublic() {
             <h3 className="text-xl font-bold mb-4">{t("important")}</h3>
             <p className="text-base font-light mb-6">{t("warningBody")}</p>
             <button
-              className="mt-2 px-6 py-2 rounded-full bg-white text-black font-bold uppercase tracking-widest text-xs hover:bg-neutral-200 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              className="mt-2 px-6 py-2 rounded-full bg-white text-black font-bold uppercase tracking-widest text-xs hover:bg-neutral-200 transition-colors"
               onClick={handleConfirmStartGame}
-              disabled={consumingAttempt}
             >
-              {consumingAttempt ? t("preparing") : t("understandStartAttempt")}
+              {t("understandStartAttempt")}
             </button>
           </div>
         </div>
@@ -4347,19 +3902,6 @@ export default function FeudPublic() {
                   >
                     {t("yesExit")}
                   </button>
-                  {isTestPlay && (
-                    <button
-                      className="px-6 py-2 rounded-full bg-white/10 border border-white/20 text-white font-bold uppercase tracking-widest text-xs hover:bg-white/20 transition-colors"
-                      onClick={() => {
-                        setShowExitConfirm(false);
-                        setPlayVisible(false);
-                        setIsTestPlay(false);
-                        setCheckoutOpen(true);
-                      }}
-                    >
-                      {t("buyAttempt")}
-                    </button>
-                  )}
                   <button
                     className="px-6 py-2 rounded-full bg-black border border-white/20 text-white font-bold uppercase tracking-widest text-xs hover:bg-white/10 transition-colors"
                     onClick={() => {
@@ -4438,7 +3980,7 @@ export default function FeudPublic() {
               <div className="grid gap-3">
                  {gameResult.isTestRun && (
                    <>
-                     {/* 1. Restart Free Trial â€” orange primary */}
+                     {/* 1. Restart Free Trial — orange primary */}
                      <button
                        onClick={() => {
                          setShowGameResult(false);
@@ -4463,44 +4005,6 @@ export default function FeudPublic() {
                        {t("exit")}
                      </button>
 
-                     {!feud?.is_free && (
-                       <>
-                         {/* Divider */}
-                         <div className="border-t border-white/10 my-1" />
-
-                         {/* Attempts available display */}
-                         <p className="text-[11px] uppercase tracking-widest text-white/45 text-center">
-                           {t("attemptsAvailable", { count: attemptsAvailable })}
-                         </p>
-
-                         {/* 3. Use Attempt + Buy Attempt side by side */}
-                         <div className="grid grid-cols-2 gap-3">
-                           <button
-                             disabled={attemptsAvailable <= 0}
-                             onClick={() => {
-                               setShowGameResult(false);
-                               handlePlayNowClick();
-                             }}
-                             className={`w-full py-3 sm:py-4 text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-1.5 ${
-                               attemptsAvailable > 0
-                                 ? "bg-orange-500 text-white hover:bg-orange-400"
-                                 : "bg-white/10 text-white/30 cursor-not-allowed"
-                             }`}
-                           >
-                             {t("startAttempt")}
-                           </button>
-                           <button
-                             onClick={() => {
-                               setShowGameResult(false);
-                               setCheckoutOpen(true);
-                             }}
-                             className="w-full py-3 sm:py-4 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-1.5"
-                           >
-                             {t("buyAttempt")}
-                           </button>
-                         </div>
-                       </>
-                     )}
                    </>
                  )}
 
@@ -4516,45 +4020,6 @@ export default function FeudPublic() {
                      >
                        {t("ok")}
                      </button>
-
-                     {!feud?.is_free && (
-                       <>
-                         {/* Divider */}
-                         <div className="border-t border-white/10 my-1" />
-
-                         {/* Attempts available display */}
-                         <p className="text-[11px] uppercase tracking-widest text-white/45 text-center">
-                           {t("attemptsAvailable", { count: attemptsAvailable })}
-                         </p>
-
-                         {/* Use Attempt + Buy Attempt side by side */}
-                         <div className="grid grid-cols-2 gap-3">
-                           <button
-                             disabled={attemptsAvailable <= 0}
-                             onClick={() => {
-                               setShowGameResult(false);
-                               handlePlayNowClick();
-                             }}
-                             className={`w-full py-3 sm:py-4 text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-1.5 ${
-                               attemptsAvailable > 0
-                                 ? "bg-orange-500 text-white hover:bg-orange-400"
-                                 : "bg-white/10 text-white/30 cursor-not-allowed"
-                             }`}
-                           >
-                             {t("useAttempt")}
-                           </button>
-                           <button
-                             onClick={() => {
-                               setShowGameResult(false);
-                               setCheckoutOpen(true);
-                             }}
-                             className="w-full py-3 sm:py-4 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-1.5"
-                           >
-                             {t("buyAttempt")}
-                           </button>
-                         </div>
-                       </>
-                     )}
                    </>
                  )}
               </div>
@@ -4562,61 +4027,17 @@ export default function FeudPublic() {
         </div>
       )}
 
-      <FeudCheckoutModal
-        open={checkoutOpen}
-        onClose={() => setCheckoutOpen(false)}
-        feudId={feud?.id}
-        entryFee={feud?.entry_fee_amount}
-        entryFeeCurrency={feud?.entry_fee_currency}
-        registrationDetails={{
-            name: registrationSummary?.name || registration.name,
-            email: registrationSummary?.email || registration.email,
-            address: registrationSummary?.address || registration.address,
-            phone: registrationSummary?.phone || registration.phone,
-            username: registrationSummary?.username || registration.username,
-            referral_code: registrationSummary?.referrer_code_used || registration.referral_code,
-            // Use player_id from registrationSummary (set after free registration)
-            player_id: registrationSummary?.player_id || registration.player_id 
-        }}
-        onPurchased={handlePurchaseSuccess}
-      />
-
       {/* Forgot Password Modal */}
       {forgotPasswordOpen && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 px-4"
-          onClick={() => setForgotPasswordOpen(false)}
-        >
-          <div
-            className="relative w-full max-w-md rounded-sm border border-black/10 bg-white p-8 text-left text-neutral-900 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4 mb-6">
-              <div>
-                <h3 className="text-xl font-light">{t("resetPassword")}</h3>
-                <p className="mt-1 text-xs text-neutral-500">{t("resetSubtitle")}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setForgotPasswordOpen(false)}
-                className="text-neutral-500 hover:text-neutral-900 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 px-6 backdrop-blur-sm">
+          <div className="bg-white rounded-sm border border-black/10 p-8 max-w-md w-full shadow-2xl">
             {forgotPasswordSuccess ? (
-              <div className="text-center py-4">
-                <div className="mx-auto w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4">
-                  <Check className="w-6 h-6" />
-                </div>
-                <p className="text-neutral-700">{t("resetSuccess")}</p>
+              <div className="text-center space-y-4">
+                <p className="text-sm text-neutral-700">{t("checkYourEmail")}</p>
                 <button
-                  onClick={() => {
-                    setForgotPasswordOpen(false);
-                    setForgotPasswordSuccess(false);
-                  }}
-                  className="mt-4 px-6 py-2 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800"
+                  type="button"
+                  onClick={() => { setForgotPasswordOpen(false); setForgotPasswordSuccess(false); }}
+                  className="w-full py-4 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800"
                 >
                   {t("done")}
                 </button>

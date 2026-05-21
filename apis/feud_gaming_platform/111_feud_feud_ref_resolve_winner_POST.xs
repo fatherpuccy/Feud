@@ -24,8 +24,8 @@ query "feud/{feud_ref}/resolve_winner" verb=POST {
       error = "Winner has already been resolved for this feud"
     }
   
-    // Guard: feud must not already be in a post-resolution state
-    precondition ($feud.status != "pending_confirmation" && $feud.status != "completed" && $feud.status != "disputed" && $feud.status != "refunded") {
+    // Guard: feud must be active or completed-but-no-winner (not cancelled/disputed/refunded/pending_confirmation)
+    precondition ($feud.status == "active" || $feud.status == "completed") {
       error_type = "inputerror"
       error = "Feud is not in a resolvable state"
     }
@@ -35,30 +35,14 @@ query "feud/{feud_ref}/resolve_winner" verb=POST {
       input = {feud_id: $feud.id}
     } as $resolve_result
   
-    // 3) Queue seller email — paid vs free feud get different templates
-    // Paid: instructs seller to ship the item
-    // Free: informs seller winner was selected, no shipping required
-    conditional {
-      if ($feud.is_free == true) {
-        db.add email_job {
-          data = {
-            type   : "send_seller_winner_selected_free"
-            payload: {feud_id: $feud.id}
-            status : "pending"
-          }
-        } as $seller_email_job
+    // 3) Queue seller email — informs seller winner was selected
+    db.add email_job {
+      data = {
+        type   : "send_seller_winner_selected_free"
+        payload: {feud_id: $feud.id}
+        status : "pending"
       }
-
-      else {
-        db.add email_job {
-          data = {
-            type   : "send_seller_winner_selected"
-            payload: {feud_id: $feud.id}
-            status : "pending"
-          }
-        } as $seller_email_job
-      }
-    }
+    } as $seller_email_job
   
     // 4) Queue winner notification email
     db.add email_job {

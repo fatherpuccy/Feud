@@ -15,7 +15,7 @@ table feud_entry {
   
     // "paid" means access granted at least once (has ever paid)
     enum status {
-      values = ["pending_payment", "paid", "refunded", "cancelled"]
+      values = ["paid", "cancelled"]
     }
   
     int best_time_ms?

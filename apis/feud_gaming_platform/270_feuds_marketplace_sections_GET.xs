@@ -29,18 +29,6 @@ query "feuds/marketplace/sections" verb=GET {
       return = {type: "list", paging: {page: 1, per_page: 40}}
     } as $competitive_source
   
-    db.query feud {
-      where = $db.feud.status == "active" && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.is_private != true
-      sort = {feud.entry_fee_amount: "desc"}
-      return = {type: "list", paging: {page: 1, per_page: 40}}
-    } as $value_source
-  
-    db.query feud {
-      where = $db.feud.status == "active" && ($db.feud.moderation_status == null || $db.feud.moderation_status != "removed") && $db.feud.is_private != true
-      sort = {feud.entry_fee_amount: "asc"}
-      return = {type: "list", paging: {page: 1, per_page: 40}}
-    } as $low_cost_source
-  
     db.query game_library {
       where = $db.game_library.status == "active"
       sort = {game_library.title: "asc"}
@@ -56,14 +44,6 @@ query "feuds/marketplace/sections" verb=GET {
     }
   
     var $most_competitive {
-      value = []
-    }
-  
-    var $high_value {
-      value = []
-    }
-  
-    var $low_buy_attempt_cost {
       value = []
     }
   
@@ -161,38 +141,6 @@ query "feuds/marketplace/sections" verb=GET {
       }
     }
   
-    foreach ($value_source.items ?? []) {
-      each as $f {
-        conditional {
-          if (($high_value|count) < 20 && ($f.end_time == null || ($f.end_time|to_ms) > $now_ms)) {
-            function.run "feud/build_marketplace_item" {
-              input = {feud: $f}
-            } as $item
-          
-            array.push $high_value {
-              value = $item
-            }
-          }
-        }
-      }
-    }
-  
-    foreach ($low_cost_source.items ?? []) {
-      each as $f {
-        conditional {
-          if (($low_buy_attempt_cost|count) < 20 && ($f.end_time == null || ($f.end_time|to_ms) > $now_ms)) {
-            function.run "feud/build_marketplace_item" {
-              input = {feud: $f}
-            } as $item
-          
-            array.push $low_buy_attempt_cost {
-              value = $item
-            }
-          }
-        }
-      }
-    }
-  
     foreach ($game_groups.items ?? []) {
       each as $g {
         db.query feud {
@@ -260,8 +208,6 @@ query "feuds/marketplace/sections" verb=GET {
         ending_soon            : $ending_soon
         newly_created          : $newly_created
         most_competitive       : $most_competitive
-        high_value             : $high_value
-        low_buy_attempt_cost   : $low_buy_attempt_cost
         by_game_type           : $by_game_type
         ships_from_user_country: $ships_from_user_country
       }
@@ -279,4 +225,5 @@ query "feuds/marketplace/sections" verb=GET {
     headers   : []
     env       : []
   }
+  guid = "ifKfKkxYT3w0UFSScdl3TPKMbTs"
 }

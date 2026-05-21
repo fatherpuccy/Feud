@@ -3,12 +3,9 @@ import { Check, PlusCircle, X } from 'lucide-react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { Loading } from '../components/Loading';
-import { PayoutStatusBanner } from '../components/PayoutStatusBanner';
 import { feudCreate, feudGetById, feudUpdate, gameLibraryList, uploadFile } from '../api/feudMarketplaceService';
 import { useAuth } from '../hooks/useAuth';
 import resolveImageUrl from '../lib/resolveImageUrl';
-import { CURRENCY_OPTIONS, DEFAULT_CURRENCY, currencyHasMinorUnits, formatMoney, normalizeCurrency } from '../lib/money';
-import { getSellerPayoutStatus } from '../lib/payoutSetup';
 import { SHIPS_FROM_COUNTRIES } from '../constants/shipsFromCountries';
 import { ITEM_CONDITIONS } from '../constants/itemConditions';
 import { ITEM_CATEGORIES } from '../constants/itemCategories';
@@ -68,32 +65,6 @@ const normalizeDescription = (value = '') =>
     .replace(/<[^>]*>/g, '')
     .replace(/&nbsp;/g, ' ')
     .trim();
-
-const normalizeDecimalInput = (value) => {
-  if (value == null) return '';
-  const raw = String(value).replace(/,/g, '.');
-  let seenDecimal = false;
-  let normalized = '';
-  for (const char of raw) {
-    if (char === '.') {
-      if (seenDecimal) continue;
-      seenDecimal = true;
-      normalized += char;
-      continue;
-    }
-    if (char >= '0' && char <= '9') {
-      normalized += char;
-    }
-  }
-  return normalized;
-};
-
-const parseEntryFeeValue = (value) => {
-  const normalized = normalizeDecimalInput(value);
-  if (!normalized || normalized === '.') return null;
-  const parsed = Number(normalized);
-  return Number.isFinite(parsed) ? parsed : null;
-};
 
 const resolveRecordedAttemptCount = (feud) => {
   if (!feud || typeof feud !== 'object') return 0;
@@ -230,7 +201,6 @@ export default function CreateFeud() {
   const navigate = useNavigate();
   const location = useLocation();
   const cloneFrom = location.state?.cloneFrom || null;
-  const payoutConnected = getSellerPayoutStatus(user) !== 'not_set';
   const imageInputRef = useRef(null);
   const videoInputRef = useRef(null);
   const itemSpecificIdRef = useRef(REQUIRED_ITEM_SPECIFICS.length);
@@ -257,13 +227,10 @@ export default function CreateFeud() {
   // Step 1: Game selection
   const [gameId, setGameId] = useState('');
 
-  // Step 2: Schedule & entry fee
+  // Step 2: Schedule
   const [startDateAnchor, setStartDateAnchor] = useState(() => new Date());
   const [endDate, setEndDate] = useState('');
   const [initialEndDate, setInitialEndDate] = useState('');
-  const [entryFee, setEntryFee] = useState('');
-  const [entryFeeCurrency, setEntryFeeCurrency] = useState(DEFAULT_CURRENCY);
-  const [isFreeFeud, setIsFreeFeud] = useState(false);
   const [isPrivateFeud, setIsPrivateFeud] = useState(false);
 
   // Step 3: (Template selection removed)
@@ -310,9 +277,6 @@ export default function CreateFeud() {
     setStartDateAnchor(startAnchor);
     setEndDate(endValue);
     setInitialEndDate('');
-    const feeAmount = data?.entry_fee_amount;
-    setEntryFee(feeAmount != null ? String(feeAmount) : '');
-    setEntryFeeCurrency(normalizeCurrency(data?.entry_fee_currency || DEFAULT_CURRENCY));
 
     const specifics = Array.isArray(data?.item_specifics) ? data.item_specifics : [];
     const normalizedSpecifics = normalizeSpecificsForForm(specifics);
@@ -351,10 +315,6 @@ export default function CreateFeud() {
         setStartDateAnchor(parsedStart);
         setEndDate(endValue);
         setInitialEndDate(endValue);
-        const feeAmount = data?.entry_fee_amount;
-        setEntryFee(feeAmount != null ? String(feeAmount) : '');
-        setEntryFeeCurrency(normalizeCurrency(data?.entry_fee_currency || DEFAULT_CURRENCY));
-        setIsFreeFeud(Boolean(data?.is_free));
         setIsPrivateFeud(Boolean(data?.is_private));
         setImageFiles([]);
         setVideoFiles([]);
@@ -394,7 +354,7 @@ export default function CreateFeud() {
     if (!lockGameSelection) {
       nextSteps.push({ id: 2, label: 'Game selection', description: 'Choose a game' });
     }
-    nextSteps.push({ id: 3, label: 'Schedule & entry fee', description: 'Set timing + fee' });
+    nextSteps.push({ id: 3, label: 'Schedule', description: 'Set timing' });
     return nextSteps;
   }, [lockGameSelection]);
 
@@ -444,18 +404,6 @@ export default function CreateFeud() {
     return Boolean(gameId);
   }, [gameId]);
 
-  const entryFeeValue = parseEntryFeeValue(entryFee);
-  const entryFeeCurrencyNormalized = useMemo(
-    () => normalizeCurrency(entryFeeCurrency || DEFAULT_CURRENCY),
-    [entryFeeCurrency]
-  );
-  const requiresIntegerFee = useMemo(
-    () => !currencyHasMinorUnits(entryFeeCurrencyNormalized),
-    [entryFeeCurrencyNormalized]
-  );
-  const isEntryFeeValid =
-    isFreeFeud || (entryFeeValue != null && entryFeeValue > 0 && (!requiresIntegerFee || Number.isInteger(entryFeeValue)));
-
   const maxEndTime = isEditing ? getMaxEndTime(startDateAnchor) : getMaxEndTime(new Date());
   const minEndTime = isEditing ? getMinEndTime(startDateAnchor) : getMinEndTime(new Date());
   const maxEndTimeLabel = useMemo(
@@ -501,8 +449,8 @@ export default function CreateFeud() {
   );
 
   const canProceedSchedule = useMemo(() => {
-    return Boolean(endDate) && isEntryFeeValid && acceptedTerms && isEndTimeWithinCap && isEndTimeAboveMin;
-  }, [acceptedTerms, endDate, isEndTimeAboveMin, isEndTimeWithinCap, isEntryFeeValid]);
+    return Boolean(endDate) && acceptedTerms && isEndTimeWithinCap && isEndTimeAboveMin;
+  }, [acceptedTerms, endDate, isEndTimeAboveMin, isEndTimeWithinCap]);
 
   const maxStepAllowed = useMemo(() => {
     if (!canProceedListing) return 1;
@@ -512,24 +460,9 @@ export default function CreateFeud() {
     return 3;
   }, [canProceedGame, canProceedListing, canProceedSchedule, lockGameSelection]);
 
-  const handleEntryFeeChange = (event) => {
-    const nextValue = normalizeDecimalInput(event.target.value);
-    if (requiresIntegerFee && nextValue.includes('.')) {
-      setEntryFee(nextValue.split('.')[0]);
-      return;
-    }
-    setEntryFee(nextValue);
-  };
-
   const canSubmit = useMemo(() => {
-    return Boolean(endDate) && isEntryFeeValid && acceptedTerms && isEndTimeWithinCap && !saving; // TEMP: payout check disabled for testing
-  }, [acceptedTerms, endDate, isEndTimeWithinCap, isEntryFeeValid, saving]);
-  const entryFeeErrorMessage = useMemo(() => {
-    if (requiresIntegerFee) {
-      return `Please enter a whole-number entry fee greater than 0 (${entryFeeCurrencyNormalized.toUpperCase()}).`;
-    }
-    return `Please enter a valid entry fee greater than ${formatMoney(0, entryFeeCurrencyNormalized)}.`;
-  }, [entryFeeCurrencyNormalized, requiresIntegerFee]);
+    return Boolean(endDate) && acceptedTerms && isEndTimeWithinCap && !saving;
+  }, [acceptedTerms, endDate, isEndTimeWithinCap, saving]);
 
   const handleImageFiles = (event) => {
     const next = Array.from(event.target.files || []);
@@ -626,11 +559,6 @@ export default function CreateFeud() {
       setStep(lockGameSelection ? scheduleStepIndex : gameStepIndex);
       return;
     }
-    if (!isEntryFeeValid) {
-      setError(new Error(entryFeeErrorMessage));
-      setStep(scheduleStepIndex);
-      return;
-    }
     if (!acceptedTerms) {
       setError(new Error('Please accept the Terms & Conditions to continue.'));
       setStep(scheduleStepIndex);
@@ -691,11 +619,6 @@ export default function CreateFeud() {
         title: title.trim(),
         description: description,
         game_id: Number(gameId),
-        ...(!isFreeFeud && {
-          entry_fee_amount: entryFeeValue,
-          entry_fee_currency: entryFeeCurrencyNormalized,
-        }),
-        is_free: isFreeFeud,
         is_private: isPrivateFeud,
         item_specifics: itemSpecifics.map((item) => ({
           label: item.label.trim(),
@@ -725,11 +648,6 @@ export default function CreateFeud() {
 
   return (
     <div className='min-h-screen bg-white'>
-      {step === scheduleStepIndex && (
-        <div className='w-full'>
-          <PayoutStatusBanner user={user} />
-        </div>
-      )}
       <div className='max-w-7xl mx-0 px-4 sm:px-6 lg:px-8 py-10'>
 
         {/* Horizontal stepper — mobile only */}
@@ -1184,7 +1102,7 @@ export default function CreateFeud() {
 
             {step === scheduleStepIndex && (<div className='space-y-6'>
             <div>
-              <h2 className='text-lg font-semibold text-gray-900'>Schedule & entry fee</h2>
+              <h2 className='text-lg font-semibold text-gray-900'>Schedule</h2>
               <p className='text-sm text-gray-600'>
                 Feud duration is capped at {FEUD_MAX_DURATION_DAYS} days from the feud start time.
               </p>
@@ -1222,57 +1140,6 @@ export default function CreateFeud() {
                   </p>
                 )}
               </div>
-            </div>
-
-            <div>
-              <label className='block text-sm font-medium text-gray-700'>Entry fee</label>
-
-              <div className='mt-2 mb-3'>
-                <label className='inline-flex items-center gap-2 cursor-pointer select-none'>
-                  <input
-                    type='checkbox'
-                    checked={isFreeFeud}
-                    onChange={(e) => setIsFreeFeud(e.target.checked)}
-                    disabled={isEditing}
-                    className='h-4 w-4 disabled:opacity-60 disabled:cursor-not-allowed'
-                  />
-                  <span className='text-sm font-medium text-gray-700'>Free Feud — no purchase required to play</span>
-                </label>
-                <p className='mt-1 text-xs text-gray-500'>Players can participate for free. No attempt fee will be charged.</p>
-              </div>
-
-              {!isFreeFeud && (
-                <div className='grid gap-3 sm:grid-cols-[2fr_1fr]'>
-                  <input
-                    type='number'
-                    min='1'
-                    step={requiresIntegerFee ? '1' : '0.01'}
-                    value={entryFee}
-                    onChange={handleEntryFeeChange}
-                    className='w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400'
-                    required
-                  />
-                  <select
-                    value={entryFeeCurrencyNormalized}
-                    onChange={(event) => setEntryFeeCurrency(event.target.value)}
-                    disabled={lockGameSelection}
-                    className={`w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400${lockGameSelection ? ' opacity-60 cursor-not-allowed' : ''}`}
-                  >
-                    {CURRENCY_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              {!isFreeFeud && (
-                <p className='mt-1 text-xs text-gray-500'>
-                  {requiresIntegerFee
-                    ? `Entry fee must be a whole number in ${entryFeeCurrencyNormalized.toUpperCase()}.`
-                    : `Entry fee must be greater than ${formatMoney(0, entryFeeCurrencyNormalized)}.`}
-                </p>
-              )}
             </div>
 
             <div>
@@ -1366,24 +1233,13 @@ export default function CreateFeud() {
                     {saving ? (isEditing ? 'Saving...' : 'Creating...') : 'Save changes'}
                   </button>
                 ) : (
-                  <div className='flex flex-col items-end gap-1'>
-                    <button
-                      type='submit'
-                      disabled={!canSubmit || (!payoutConnected && !isFreeFeud)}
-                      className='inline-flex items-center rounded-lg bg-orange-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-700 disabled:opacity-50'
-                    >
-                      {saving ? 'Creating...' : 'Create Feud'}
-                    </button>
-                    {!payoutConnected && !isFreeFeud && (
-                      <p className='text-xs text-red-600'>
-                        Connect a payout account in{' '}
-                        <a href='/settings/payout' className='underline font-medium'>
-                          Settings
-                        </a>{' '}
-                        to publish a Feud.
-                      </p>
-                    )}
-                  </div>
+                  <button
+                    type='submit'
+                    disabled={!canSubmit}
+                    className='inline-flex items-center rounded-lg bg-orange-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-700 disabled:opacity-50'
+                  >
+                    {saving ? 'Creating...' : 'Create Feud'}
+                  </button>
                 )
               )}
               </div>

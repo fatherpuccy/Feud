@@ -239,8 +239,6 @@ function "feud/build_marketplace_item" {
         slug                  : $f.slug
         primary_image         : $primary_image
         game_type             : $g_title
-        buy_attempt_price     : $f.entry_fee_amount
-        buy_attempt_currency  : $f.entry_fee_currency
         end_time              : $f.end_time
         best_completion_time  : $best_completion_time
         players_count         : $players_count
@@ -257,4 +255,5 @@ function "feud/build_marketplace_item" {
   }
 
   response = $marketplace_item_response
+  guid = "nc-Zde4x9Qae0IfUedJgKkog_Zo"
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import resolveImageUrl from "../../lib/resolveImageUrl";
-import { formatMoney } from "../../lib/money";
+
 
 const adminBaseUrl =
   process.env.REACT_APP_XANO_ADMIN_DISPUTE_BASE_URL ||
@@ -148,10 +148,7 @@ export default function AdminResolveToPlatform() {
             const imageUrl = resolveImageUrl(feud.item_media) || resolveImageUrl(dispute.item_picture);
             const disputeId = dispute.id;
             const busy = actionLoading[disputeId];
-            const totalFund = formatMoney(
-              Number(feud.total_fund ?? 0) || 0,
-              feud.total_fund_currency || "usd"
-            );
+            const totalFund = feud.total_fund ?? 0;
 
             return (
               <div key={disputeId} className="border border-gray-200 rounded-md p-4">

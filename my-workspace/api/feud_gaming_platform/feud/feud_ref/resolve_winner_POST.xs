@@ -24,8 +24,8 @@ query "feud/{feud_ref}/resolve_winner" verb=POST {
       error = "Winner has already been resolved for this feud"
     }
   
-    // Guard: feud must not already be in a post-resolution state
-    precondition ($feud.status != "pending_confirmation" && $feud.status != "completed" && $feud.status != "disputed" && $feud.status != "refunded") {
+    // Guard: feud must be active or completed-but-no-winner (not cancelled/disputed/refunded/pending_confirmation)
+    precondition ($feud.status == "active" || $feud.status == "completed") {
       error_type = "inputerror"
       error = "Feud is not in a resolvable state"
     }

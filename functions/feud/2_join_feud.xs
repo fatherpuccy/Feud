@@ -81,23 +81,9 @@ function "feud/join_feud" {
           data = {
             feud_id       : $input.feud_id
             feud_player_id: $input.feud_player_id
-            status        : "pending_payment"
+            status        : "paid"
           }
         } as $entry
-
-        // Free feuds: immediately mark entry as paid (no purchase required)
-        // and skip all referral processing
-        conditional {
-          if ($feud.is_free == true) {
-            db.edit feud_entry {
-              field_name = "id"
-              field_value = $entry.id
-              data = {
-                status: "paid"
-              }
-            } as $entry
-          }
-        }
       }
     }
   }

@@ -29,17 +29,6 @@ function parseTimestampMs(value) {
   return null;
 }
 
-function formatMoney(amount, currency = "usd") {
-  if (!Number.isFinite(amount) || amount <= 0) return "Free";
-  const formatter = new Intl.NumberFormat("en-CA", {
-    style: "currency",
-    currency: currency.toUpperCase(),
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  });
-  return formatter.format(amount / 100);
-}
-
 function formatBestTime(ms) {
   if (!ms || !Number.isFinite(Number(ms))) return null;
   const secs = Number(ms) / 1000;
@@ -65,8 +54,6 @@ function toFeudItem(raw) {
     slug: raw.slug || raw.ref || raw.id,
     title: raw.title || "Untitled Feud",
     image: resolveImageUrl(raw.primary_image || raw.item_media || raw.image) || "",
-    buy: Math.round((raw.entry_fee_amount ?? raw.buy_attempt_price ?? 0) * 100),
-    currency: raw.entry_fee_currency || raw.buy_attempt_currency || "usd",
     endTime: parseTimestampMs(raw.end_time),
     status: (raw.status || "active").toLowerCase(),
     best: raw.best_completion_time ?? raw.best_time_ms ?? raw.score_time_ms ?? null,
@@ -83,7 +70,6 @@ function FeudCard({ item }) {
   const remaining = timeLeft(endMs);
   const isActive = item.status === "active";
   const best = formatBestTime(item.best);
-  const priceLabel = formatMoney(item.buy, item.currency);
 
   return (
     <Link
@@ -149,7 +135,7 @@ function FeudCard({ item }) {
         <div className="p-4">
           <div className="flex justify-between items-center">
             <div className="flex flex-col">
-              <span className="text-[15px] font-semibold text-gray-900">{priceLabel}</span>
+              <span className="text-[15px] font-semibold text-gray-900">Free</span>
               <span className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500">
                 entry fee
               </span>

@@ -8,8 +8,7 @@ import { feudCancel, feudGetList, feudUpdate, feudDelete, gameLibraryGetById, ga
 import { authenticationUserUpdateProfilePATCH } from "../api/authenticationService";
 import { feudGamingPlatformUploadPOST } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
-import { formatMoney, normalizeCurrency } from "../lib/money";
-import { PayoutStatusBanner } from "../components/PayoutStatusBanner";
+
 
 const ACTIVE_STATUSES = ["active"];
 const CLOSED_STATUSES = ["completed", "cancelled", "ended"];
@@ -93,16 +92,6 @@ const getFeudPlayerCount = (feud) => {
   }
 
   return 0;
-};
-
-const collectRevenueTotalsByCurrency = (feuds = []) => {
-  return feuds.reduce((totals, feud) => {
-    const currency = normalizeCurrency(feud?.revenue_currency || feud?.entry_fee_currency || "usd");
-    const amount = Number(feud?.revenue_amount ?? 0);
-    if (!Number.isFinite(amount) || amount === 0) return totals;
-    totals[currency] = (Number(totals[currency]) || 0) + amount;
-    return totals;
-  }, {});
 };
 
 export default function Profile() {
@@ -234,21 +223,6 @@ export default function Profile() {
   );
 
   const totalFeudsDisplay = useMemo(() => analyticsData?.totalFeuds ?? user?.total_feuds ?? 0, [analyticsData?.totalFeuds, user?.total_feuds]);
-  const revenueTotalsByCurrency = useMemo(() => {
-    const stored = user?.total_revenue_by_currency;
-    if (stored && typeof stored === "object") return stored;
-    return {};
-  }, [user]);
-  const totalRevenueUsd = useMemo(
-    () => Number(revenueTotalsByCurrency?.usd ?? 0),
-    [revenueTotalsByCurrency]
-  );
-  const analyticsRevenueTotalsByCurrency = useMemo(() => {
-    if (analyticsData?.totalRevenueByCurrency && Object.keys(analyticsData.totalRevenueByCurrency).length > 0) {
-      return analyticsData.totalRevenueByCurrency;
-    }
-    return revenueTotalsByCurrency;
-  }, [analyticsData?.totalRevenueByCurrency, revenueTotalsByCurrency]);
   const totalPlayersDisplay = useMemo(() => {
     const storedPlayers = user?.total_players != null ? Number(user.total_players) : 0;
     if (analyticsData?.totalPlayers != null) {
@@ -256,32 +230,6 @@ export default function Profile() {
     }
     return storedPlayers;
   }, [analyticsData?.totalPlayers, user?.total_players]);
-
-  const renderRevenueTotals = useCallback(
-    (totalsMap) => {
-      const entries = Object.entries(totalsMap || {}).filter(([, value]) => Number(value) !== 0);
-      if (entries.length === 0) {
-        return <div className="text-sm text-gray-500">—</div>;
-      }
-      if (entries.length === 1) {
-        const [currency, value] = entries[0];
-        return <div className="text-3xl font-bold text-gray-900">{formatMoney(value, currency)}</div>;
-      }
-      return entries.map(([currency, value]) => (
-        <div key={currency} className="text-sm text-gray-900">
-          {formatMoney(value, currency)}
-        </div>
-      ));
-    },
-    []
-  );
-
-  const avgProfitPerFeudDisplay = useMemo(() => {
-    const feuds = Number(totalFeudsDisplay) || 0;
-    if (!feuds) return 0;
-    const revenue = Number(totalRevenueUsd) || 0;
-    return revenue / feuds;
-  }, [totalFeudsDisplay, totalRevenueUsd]);
 
   const avgPlayersPerFeudDisplay = useMemo(() => {
     const feuds = Number(totalFeudsDisplay) || 0;
@@ -635,19 +583,8 @@ const completedFeudsDisplay = useMemo(() => {
       try {
         const merged = await fetchUserFeuds();
         const totalFeuds = merged.length;
-        const totalRevenueByCurrency = collectRevenueTotalsByCurrency(merged);
-        const totalRevenue = merged.reduce((sum, f) => {
-          const currency = normalizeCurrency(f.revenue_currency || "usd");
-          if (currency !== "usd") return sum;
-        return sum + (Number(f.revenue_amount) || 0);
-        }, 0);
         const totalPlayers = merged.reduce((sum, f) => sum + getFeudPlayerCount(f), 0);
         const totalAds = merged.reduce((sum, f) => sum + (Number(f.ads_revenue) || 0), 0);
-
-        const originalPrices = merged
-          .map((f) => Number(f.entry_fee_amount || 0))
-          .filter(Boolean);
-        const avgOriginalPrice = originalPrices.length ? originalPrices.reduce((s, v) => s + v, 0) / originalPrices.length : 0;
 
         const byStatus = {};
         merged.forEach((f) => {
@@ -676,21 +613,17 @@ const completedFeudsDisplay = useMemo(() => {
             f.published_at ||
             f.date;
           const d = created ? new Date(created) : null;
-          const revenueCurrency = normalizeCurrency(f.revenue_currency || "usd");
-          const revenue = revenueCurrency === "usd" ? Number(f.revenue_amount) || 0 : 0;
           const players = getFeudPlayerCount(f);
           const ads = Number(f.ads_revenue) || 0;
           if (d && !Number.isNaN(d.getTime())) {
             const monthKey = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-            monthMap[monthKey] = monthMap[monthKey] || { revenue: 0, feuds: 0, players: 0, ads: 0, label: d.toLocaleString(undefined, { month: "short", year: "numeric" }) };
-            monthMap[monthKey].revenue += revenue;
+            monthMap[monthKey] = monthMap[monthKey] || { feuds: 0, players: 0, ads: 0, label: d.toLocaleString(undefined, { month: "short", year: "numeric" }) };
             monthMap[monthKey].feuds += 1;
             monthMap[monthKey].players += players;
             monthMap[monthKey].ads += ads;
 
             const weekKey = getWeekKey(d);
-            weekMap[weekKey] = weekMap[weekKey] || { revenue: 0, feuds: 0, players: 0, ads: 0, label: weekKey };
-            weekMap[weekKey].revenue += revenue;
+            weekMap[weekKey] = weekMap[weekKey] || { feuds: 0, players: 0, ads: 0, label: weekKey };
             weekMap[weekKey].feuds += 1;
             weekMap[weekKey].players += players;
             weekMap[weekKey].ads += ads;
@@ -706,7 +639,7 @@ const completedFeudsDisplay = useMemo(() => {
           .map((k) => ({ period: k, label: weekMap[k].label, ...weekMap[k] }));
 
         if (!cancelled)
-          setAnalyticsData({ totalFeuds, totalRevenue, totalRevenueByCurrency, totalPlayers, totalAds, byStatus, avgOriginalPrice, monthlySeries, weeklySeries });
+          setAnalyticsData({ totalFeuds, totalPlayers, totalAds, byStatus, monthlySeries, weeklySeries });
       } catch (err) {
         if (!cancelled) setError(err);
       } finally {
@@ -880,92 +813,6 @@ const completedFeudsDisplay = useMemo(() => {
     }
   };
 
-  function ChartLine({ data = [], valueKey = "revenue" }) {
-    if (!data || data.length === 0) return <div className="text-sm text-gray-500">No data</div>;
-    const values = data.map((d) => Number(d[valueKey] || 0));
-    const labels = data.map((d) => d.label || d.period);
-    const max = Math.max(...values, 0);
-    const safeMax = max > 0 ? max : 1;
-    const w = Math.min(900, Math.max(300, labels.length * 60));
-    const h = 180;
-    const padX = 30;
-    const padY = 24;
-    const chartWidth = w - padX * 2;
-    const chartHeight = h - padY * 2;
-    const pointsData = values.map((v, i) => {
-      const x = labels.length === 1
-        ? w / 2
-        : padX + (i * chartWidth) / Math.max(1, labels.length - 1);
-      const y = h - padY - (v / safeMax) * chartHeight;
-      return { x, y, value: v };
-    });
-    const linePoints = pointsData.map(({ x, y }) => `${x},${y}`).join(" ");
-    const singlePointGuide =
-      pointsData.length === 1
-        ? `${pointsData[0].x - 28},${pointsData[0].y} ${pointsData[0].x + 28},${pointsData[0].y}`
-        : null;
-    const gridLines = Array.from({ length: 4 }, (_, index) => {
-      const ratio = index / 3;
-      const y = padY + ratio * chartHeight;
-      return { y, key: `grid-${index}` };
-    });
-
-    return (
-      <div className="overflow-x-auto">
-        <svg width={w} height={h} className="w-full">
-          {gridLines.map((line) => (
-            <line
-              key={line.key}
-              x1={padX}
-              x2={w - padX}
-              y1={line.y}
-              y2={line.y}
-              stroke="#e5e7eb"
-              strokeWidth="1"
-            />
-          ))}
-          <line x1={padX} x2={w - padX} y1={h - padY} y2={h - padY} stroke="#d1d5db" strokeWidth="1.5" />
-          {singlePointGuide ? (
-            <polyline
-              fill="none"
-              stroke="#fb923c"
-              strokeWidth="2"
-              points={singlePointGuide}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-          ) : (
-            <polyline
-              fill="none"
-              stroke="#fb923c"
-              strokeWidth="2.5"
-              points={linePoints}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-          )}
-          {pointsData.map(({ x, y, value }, i) => (
-            <g key={i}>
-              {value > 0 && (
-                <text x={x} y={Math.max(12, y - 8)} textAnchor="middle" className="fill-gray-500 text-[10px]">
-                  {formatMoney(value, "usd")}
-                </text>
-              )}
-              <circle cx={x} cy={y} r={3.5} fill="#fb923c" />
-            </g>
-          ))}
-        </svg>
-        <div className="mt-2 flex gap-2 overflow-x-auto">
-          {labels.map((l, i) => (
-            <div key={i} className="text-xs text-gray-500 w-[60px] text-center">
-              {l}
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
   function ChartBar({ data = [], valueKey = "players" }) {
     if (!data || data.length === 0) return <div className="text-sm text-gray-500">No data</div>;
     const values = data.map((d) => Number(d[valueKey] || 0));
@@ -995,9 +842,6 @@ const completedFeudsDisplay = useMemo(() => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
-      <div className="w-full">
-        <PayoutStatusBanner user={user} />
-      </div>
       <div className="border-b border-gray-200 bg-white shadow-sm">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center justify-between gap-6">
@@ -1092,14 +936,6 @@ const completedFeudsDisplay = useMemo(() => {
                   <div className="rounded-xl bg-white p-6 shadow-sm hover:shadow-md transition-shadow">
                     <div className="flex items-center justify-between">
                       <div>
-                        <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Net Revenue</div>
-                        <div className="mt-3">{renderRevenueTotals(analyticsRevenueTotalsByCurrency)}</div>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-white p-6 shadow-sm hover:shadow-md transition-shadow">
-                    <div className="flex items-center justify-between">
-                      <div>
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Players</div>
                         <div className="mt-3 text-3xl font-bold text-gray-900">{totalPlayersDisplay}</div>
                       </div>
@@ -1139,17 +975,6 @@ const completedFeudsDisplay = useMemo(() => {
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                   <div className="rounded-xl bg-white p-6 shadow-sm">
                     <div className="mb-4">
-                      <div className="text-sm font-bold text-gray-900">Revenue Over Time</div>
-                      <div className="text-xs text-gray-500">{viewMode === "monthly" ? "Monthly" : "Weekly"} breakdown</div>
-                    </div>
-                    <ChartLine
-                      data={viewMode === "monthly" ? (analyticsData?.monthlySeries || []) : (analyticsData?.weeklySeries || [])}
-                      valueKey="revenue"
-                    />
-                  </div>
-
-                  <div className="rounded-xl bg-white p-6 shadow-sm">
-                    <div className="mb-4">
                       <div className="text-sm font-bold text-gray-900">Players per Period</div>
                       <div className="text-xs text-gray-500">{viewMode === "monthly" ? "Monthly" : "Weekly"} breakdown</div>
                     </div>
@@ -1157,13 +982,7 @@ const completedFeudsDisplay = useMemo(() => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                  <div className="rounded-xl bg-white p-6 shadow-sm">
-                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Avg Profit per FEUD</div>
-                    <div className="mt-3 text-2xl font-bold text-gray-900">
-                      {formatMoney(avgProfitPerFeudDisplay, "usd")}
-                    </div>
-                  </div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div className="rounded-xl bg-white p-6 shadow-sm">
                     <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Avg Players per FEUD</div>
                     <div className="mt-3 text-2xl font-bold text-gray-900">{avgPlayersPerFeudDisplay.toFixed(1)}</div>
@@ -1184,14 +1003,6 @@ const completedFeudsDisplay = useMemo(() => {
                       <div>
                         <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total FEUDs</div>
                         <div className="mt-3 text-3xl font-bold text-gray-900">{totalFeudsDisplay}</div>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-white p-6 shadow-sm">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Net Revenue</div>
-                        <div className="mt-3">{renderRevenueTotals(revenueTotalsByCurrency)}</div>
                       </div>
                     </div>
                   </div>
@@ -1219,14 +1030,6 @@ const completedFeudsDisplay = useMemo(() => {
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                   <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                     <div className="mb-4">
-                      <div className="text-sm font-bold text-gray-900">Revenue Over Time</div>
-                      <div className="text-xs text-gray-500">No data yet</div>
-                    </div>
-                    <div className="h-40 flex items-center justify-center text-sm text-gray-400">No revenue data available</div>
-                  </div>
-
-                  <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-                    <div className="mb-4">
                       <div className="text-sm font-bold text-gray-900">Players per Period</div>
                       <div className="text-xs text-gray-500">No data yet</div>
                     </div>
@@ -1234,13 +1037,7 @@ const completedFeudsDisplay = useMemo(() => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                  <div className="rounded-xl bg-white p-6 shadow-sm">
-                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Avg Profit per FEUD</div>
-                    <div className="mt-3 text-2xl font-bold text-gray-900">
-                      {formatMoney(avgProfitPerFeudDisplay, "usd")}
-                    </div>
-                  </div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div className="rounded-xl bg-white p-6 shadow-sm">
                     <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Avg Players per FEUD</div>
                     <div className="mt-3 text-2xl font-bold text-gray-900">{avgPlayersPerFeudDisplay.toFixed(1)}</div>
@@ -1319,16 +1116,10 @@ const completedFeudsDisplay = useMemo(() => {
                             <span>
                               <span className="font-semibold text-gray-700">Game:</span> {gameTitle}
                             </span>
-                            <span>
-                              <span className="font-semibold text-gray-700">Entry:</span>{" "}
-                              {formatMoney(feud.entry_fee_amount ?? 0, feud.entry_fee_currency || "usd")}
-                            </span>
+
                           </div>
                           <div className="mt-1 flex flex-wrap gap-4 text-xs font-medium">
                               <span className="text-blue-700">Players: {getFeudPlayerCount(feud)}</span>
-                              <span className="text-green-700">
-                                Revenue: {formatMoney(feud.revenue_amount ?? 0, feud.revenue_currency || feud.entry_fee_currency || "usd")}
-                              </span>
                             </div>
                           {filter.id === "active" && (
                             <div className="mt-3 flex items-center gap-3">

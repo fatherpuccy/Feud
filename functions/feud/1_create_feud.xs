@@ -8,9 +8,6 @@ function "feud/create_feud" {
     json item_specifics?
     int game_id
     timestamp end_time
-    decimal entry_fee_amount? filters=min:0
-    text entry_fee_currency? filters=trim
-    bool is_free?=false
     bool is_private?=false
   }
 
@@ -23,10 +20,6 @@ function "feud/create_feud" {
       value = $input.game_id|to_int
     }
   
-    var $entry_fee_amount {
-      value = $input.entry_fee_amount|to_decimal
-    }
-  
     precondition ($user_id != null) {
       error_type = "inputerror"
       error = "User id must be numeric"
@@ -35,37 +28,6 @@ function "feud/create_feud" {
     precondition ($game_id != null) {
       error_type = "inputerror"
       error = "Game id must be numeric"
-    }
-  
-    precondition ($entry_fee_amount != null || $input.is_free == true) {
-      error_type = "inputerror"
-      error = "Entry fee must be numeric"
-    }
-
-    // Default currency to null; overridden below for paid feuds
-    var $entry_fee_currency {
-      value = null
-    }
-
-    conditional {
-      if ($input.is_free != true) {
-        function.run "payment/normalize_currency" {
-          input = {currency: $input.entry_fee_currency}
-        } as $currency_info
-
-        var $entry_fee_currency {
-          value = $currency_info.currency
-        }
-
-        var $entry_fee_amount_rounded {
-          value = $entry_fee_amount|round:0
-        }
-
-        precondition ($currency_info.exponent != 0 || $entry_fee_amount == $entry_fee_amount_rounded) {
-          error_type = "inputerror"
-          error = "Entry fee must be a whole number for JPY"
-        }
-      }
     }
   
     db.get user {
@@ -142,9 +104,6 @@ function "feud/create_feud" {
         start_time        : $now_ts
         end_time          : $input.end_time
         status            : "active"
-        entry_fee_amount  : $entry_fee_amount
-        entry_fee_currency: $entry_fee_currency
-        is_free           : $input.is_free
         is_private        : $input.is_private
         slug              : $slug
       }

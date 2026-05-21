@@ -4,7 +4,7 @@ import { authenticationUserUpdateProfilePATCH } from "../api/authenticationServi
 import { authenticationAuthMeGET } from "../api/authenticationService";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
-import { PayoutStatusBanner } from "../components/PayoutStatusBanner";
+
 import { useAuth } from "../hooks/useAuth";
 import { SHIPS_FROM_COUNTRIES } from "../constants/shipsFromCountries";
 import { getMissingRequiredSettingsFieldsFromForm } from "../lib/profileCompleteness";
@@ -281,9 +281,6 @@ export default function Settings() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
-      <div className="w-full">
-        <PayoutStatusBanner user={user} />
-      </div>
       <div className="w-full px-4 sm:px-6 lg:px-10 py-6">
         <div className="mb-8 text-center lg:text-left">
           <h1 className="mt-2 text-3xl font-bold text-gray-900">Settings</h1>

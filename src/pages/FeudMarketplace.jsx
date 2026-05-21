@@ -31,7 +31,6 @@ import {
 import { Button } from "../components/ui/button";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { getStoredAppLanguage, setStoredAppLanguage } from "../lib/appLanguage";
-import { formatMoney } from "../lib/money";
 import {
   localizeCategory,
   localizeCondition,
@@ -190,7 +189,6 @@ const SORTS = [
   ["ending_soon", "sortEndingSoon"],
   ["most_players", "sortMostPlayers"],
   ["highest_value", "sortHighestItemValue"],
-  ["lowest_price", "sortLowestBuyAttemptPrice"],
   ["newest", "sortNewest"],
   ["trending", "sortTrending"],
 ];
@@ -231,12 +229,9 @@ const MARKETPLACE_TEXT = {
     trendingRegistrations: "Registrations",
     howFeudWorksTitle: "How Feud Works",
     howFeudWorksSubtitle: "Every result is based on skill and valid completion time.",
-    stepBuyAttempt: "Buy an attempt",
     stepCompeteSkill: "Compete in a skill-based game",
     stepBestTimeWins: "Best valid completion time wins the item",
     snapshotTitle: "Your Marketplace Snapshot",
-    walletBalance: "Wallet Balance",
-    attemptsAvailable: "Attempts Available",
     ongoingFeuds: "Ongoing Feuds",
     watchlist: "Watchlist",
     loadingSections: "Loading marketplace sections...",
@@ -244,21 +239,17 @@ const MARKETPLACE_TEXT = {
     sectionNewlyCreated: "Newly Created",
     sectionMostCompetitive: "Most Competitive",
     sectionHighValueItems: "High Value Items",
-    sectionLowBuyAttemptCost: "Low Buy Attempt Cost",
     sectionByGameType: "By Game Type: {game}",
     sectionShipsFromCountry: "Ships From Your Country",
     skillGame: "Skill Game",
     sortEndingSoon: "Ending Soon",
     sortMostPlayers: "Most Players",
     sortHighestItemValue: "Highest Item Value",
-    sortLowestBuyAttemptPrice: "Lowest Buy Attempt Price",
     sortNewest: "Newest",
     sortTrending: "Trending",
     filters: "Filters",
     reset: "Reset",
     category: "Category",
-    minBuyAttempt: "Min Buy Attempt",
-    maxBuyAttempt: "Max Buy Attempt",
     timeLeft: "Time left",
     under1Hour: "Under 1 hour",
     under24Hours: "Under 24 hours",
@@ -286,7 +277,6 @@ const MARKETPLACE_TEXT = {
     statusCancelled: "Cancelled",
     statusEnded: "Ended",
     hot: "Hot",
-    buyAttempt: "Entry Fee",
     estimatedItemValue: "Estimated Item Value",
     bestCompletionTime: "Best Time",
     players: "Players",
@@ -317,12 +307,9 @@ const MARKETPLACE_TEXT = {
     trendingRegistrations: "Inscriptions",
     howFeudWorksTitle: "Comment Feud fonctionne",
     howFeudWorksSubtitle: "Chaque résultat dépend de la compétence et d'un temps valide.",
-    stepBuyAttempt: "Achetez une tentative",
     stepCompeteSkill: "Participez à un jeu basé sur la compétence",
     stepBestTimeWins: "Le meilleur temps valide gagne l'article",
     snapshotTitle: "Votre résumé Marketplace",
-    walletBalance: "Solde du portefeuille",
-    attemptsAvailable: "Tentatives disponibles",
     ongoingFeuds: "Feuds en cours",
     watchlist: "Liste de suivi",
     loadingSections: "Chargement des sections marketplace...",
@@ -330,21 +317,17 @@ const MARKETPLACE_TEXT = {
     sectionNewlyCreated: "Nouveaux",
     sectionMostCompetitive: "Plus compétitif",
     sectionHighValueItems: "Articles de grande valeur",
-    sectionLowBuyAttemptCost: "Tentatives au plus bas coût",
     sectionByGameType: "Par type de jeu : {game}",
     sectionShipsFromCountry: "Expédié depuis votre pays",
     skillGame: "Jeu de compétence",
     sortEndingSoon: "Se termine bientôt",
     sortMostPlayers: "Plus de joueurs",
     sortHighestItemValue: "Valeur la plus élevée",
-    sortLowestBuyAttemptPrice: "Tentative la moins chère",
     sortNewest: "Plus récent",
     sortTrending: "Tendance",
     filters: "Filtres",
     reset: "Réinitialiser",
     category: "Catégorie",
-    minBuyAttempt: "Tentative min.",
-    maxBuyAttempt: "Tentative max.",
     timeLeft: "Temps restant",
     under1Hour: "Moins de 1 heure",
     under24Hours: "Moins de 24 heures",
@@ -372,7 +355,6 @@ const MARKETPLACE_TEXT = {
     statusCancelled: "Annulé",
     statusEnded: "Terminé",
     hot: "Hot",
-    buyAttempt: "Tentative",
     estimatedItemValue: "Valeur estimée",
     bestCompletionTime: "Meilleur temps",
     players: "Joueurs",
@@ -403,12 +385,9 @@ const MARKETPLACE_TEXT = {
     trendingRegistrations: "Registros",
     howFeudWorksTitle: "¿Cómo funciona Feud?",
     howFeudWorksSubtitle: "Cada resultado depende de habilidad y tiempo válido.",
-    stepBuyAttempt: "Compra un intento",
     stepCompeteSkill: "Compite en un juego basado en habilidad",
     stepBestTimeWins: "El mejor tiempo válido gana el artículo",
     snapshotTitle: "Tu resumen del Marketplace",
-    walletBalance: "Saldo de cartera",
-    attemptsAvailable: "Intentos disponibles",
     ongoingFeuds: "Feuds en curso",
     watchlist: "Lista de seguimiento",
     loadingSections: "Cargando secciones del marketplace...",
@@ -416,21 +395,17 @@ const MARKETPLACE_TEXT = {
     sectionNewlyCreated: "Recién creados",
     sectionMostCompetitive: "Más competitivo",
     sectionHighValueItems: "Artículos de alto valor",
-    sectionLowBuyAttemptCost: "Bajo costo por intento",
     sectionByGameType: "Por tipo de juego: {game}",
     sectionShipsFromCountry: "Envía desde tu país",
     skillGame: "Juego de habilidad",
     sortEndingSoon: "Termina pronto",
     sortMostPlayers: "Más jugadores",
     sortHighestItemValue: "Mayor valor del artículo",
-    sortLowestBuyAttemptPrice: "Menor precio de intento",
     sortNewest: "Más reciente",
     sortTrending: "Tendencia",
     filters: "Filtros",
     reset: "Reiniciar",
     category: "Categoría",
-    minBuyAttempt: "Intento mínimo",
-    maxBuyAttempt: "Intento máximo",
     timeLeft: "Tiempo restante",
     under1Hour: "Menos de 1 hora",
     under24Hours: "Menos de 24 horas",
@@ -458,7 +433,6 @@ const MARKETPLACE_TEXT = {
     statusCancelled: "Cancelado",
     statusEnded: "Finalizado",
     hot: "Hot",
-    buyAttempt: "Comprar intento",
     estimatedItemValue: "Valor estimado",
     bestCompletionTime: "Mejor tiempo",
     players: "Jugadores",
@@ -489,12 +463,9 @@ const MARKETPLACE_TEXT = {
     trendingRegistrations: "Inscrições",
     howFeudWorksTitle: "Como o Feud funciona",
     howFeudWorksSubtitle: "Cada resultado depende de habilidade e tempo válido.",
-    stepBuyAttempt: "Compre uma tentativa",
     stepCompeteSkill: "Compita em um jogo baseado em habilidade",
     stepBestTimeWins: "O melhor tempo válido ganha o item",
     snapshotTitle: "Seu resumo do Marketplace",
-    walletBalance: "Saldo da carteira",
-    attemptsAvailable: "Tentativas disponíveis",
     ongoingFeuds: "Feuds em andamento",
     watchlist: "Lista de observação",
     loadingSections: "Carregando seções do marketplace...",
@@ -502,21 +473,17 @@ const MARKETPLACE_TEXT = {
     sectionNewlyCreated: "Recém-criados",
     sectionMostCompetitive: "Mais competitivos",
     sectionHighValueItems: "Itens de alto valor",
-    sectionLowBuyAttemptCost: "Baixo custo de tentativa",
     sectionByGameType: "Por tipo de jogo: {game}",
     sectionShipsFromCountry: "Enviado do seu país",
     skillGame: "Jogo de habilidade",
     sortEndingSoon: "Encerrando em breve",
     sortMostPlayers: "Mais jogadores",
     sortHighestItemValue: "Maior valor do item",
-    sortLowestBuyAttemptPrice: "Menor preço de tentativa",
     sortNewest: "Mais recente",
     sortTrending: "Em alta",
     filters: "Filtros",
     reset: "Redefinir",
     category: "Categoria",
-    minBuyAttempt: "Tentativa mín.",
-    maxBuyAttempt: "Tentativa máx.",
     timeLeft: "Tempo restante",
     under1Hour: "Menos de 1 hora",
     under24Hours: "Menos de 24 horas",
@@ -544,7 +511,6 @@ const MARKETPLACE_TEXT = {
     statusCancelled: "Cancelado",
     statusEnded: "Encerrado",
     hot: "Hot",
-    buyAttempt: "Comprar tentativa",
     estimatedItemValue: "Valor estimado",
     bestCompletionTime: "Melhor tempo",
     players: "Jogadores",
@@ -575,12 +541,9 @@ const MARKETPLACE_TEXT = {
     trendingRegistrations: "Anmeldungen",
     howFeudWorksTitle: "Wie Feud funktioniert",
     howFeudWorksSubtitle: "Jedes Ergebnis basiert auf Fähigkeiten und gültiger Zeit.",
-    stepBuyAttempt: "Versuch kaufen",
     stepCompeteSkill: "In einem fähigkeitsbasierten Spiel antreten",
     stepBestTimeWins: "Die beste gültige Zeit gewinnt den Artikel",
     snapshotTitle: "Ihre Marktplatz-Übersicht",
-    walletBalance: "Kontostand",
-    attemptsAvailable: "Verfügbare Versuche",
     ongoingFeuds: "Laufende Feuds",
     watchlist: "Beobachtungsliste",
     loadingSections: "Marktplatz-Bereiche werden geladen...",
@@ -588,21 +551,17 @@ const MARKETPLACE_TEXT = {
     sectionNewlyCreated: "Neu erstellt",
     sectionMostCompetitive: "Am wettbewerbsfähigsten",
     sectionHighValueItems: "Hochwertige Artikel",
-    sectionLowBuyAttemptCost: "Günstige Versuche",
     sectionByGameType: "Nach Spieltyp: {game}",
     sectionShipsFromCountry: "Versand aus Ihrem Land",
     skillGame: "Geschicklichkeitsspiel",
     sortEndingSoon: "Endet bald",
     sortMostPlayers: "Meiste Spieler",
     sortHighestItemValue: "Höchster Artikelwert",
-    sortLowestBuyAttemptPrice: "Günstigster Versuchspreis",
     sortNewest: "Neueste",
     sortTrending: "Im Trend",
     filters: "Filter",
     reset: "Zurücksetzen",
     category: "Kategorie",
-    minBuyAttempt: "Min. Versuch",
-    maxBuyAttempt: "Max. Versuch",
     timeLeft: "Verbleibende Zeit",
     under1Hour: "Unter 1 Stunde",
     under24Hours: "Unter 24 Stunden",
@@ -630,7 +589,6 @@ const MARKETPLACE_TEXT = {
     statusCancelled: "Abgebrochen",
     statusEnded: "Beendet",
     hot: "Hot",
-    buyAttempt: "Versuch kaufen",
     estimatedItemValue: "Geschätzter Wert",
     bestCompletionTime: "Beste Zeit",
     players: "Spieler",
@@ -661,12 +619,9 @@ const MARKETPLACE_TEXT = {
     trendingRegistrations: "Iscrizioni",
     howFeudWorksTitle: "Come funziona Feud",
     howFeudWorksSubtitle: "Ogni risultato si basa su abilità e tempo valido.",
-    stepBuyAttempt: "Acquista un tentativo",
     stepCompeteSkill: "Gareggia in un gioco basato sull'abilità",
     stepBestTimeWins: "Il miglior tempo valido vince l'articolo",
     snapshotTitle: "Il tuo riepilogo del Marketplace",
-    walletBalance: "Saldo portafoglio",
-    attemptsAvailable: "Tentativi disponibili",
     ongoingFeuds: "Feuds in corso",
     watchlist: "Lista d'osservazione",
     loadingSections: "Caricamento sezioni marketplace...",
@@ -674,21 +629,17 @@ const MARKETPLACE_TEXT = {
     sectionNewlyCreated: "Appena creati",
     sectionMostCompetitive: "Più competitivi",
     sectionHighValueItems: "Articoli di alto valore",
-    sectionLowBuyAttemptCost: "Basso costo per tentativo",
     sectionByGameType: "Per tipo di gioco: {game}",
     sectionShipsFromCountry: "Spedito dal tuo paese",
     skillGame: "Gioco di abilità",
     sortEndingSoon: "In scadenza",
     sortMostPlayers: "Più giocatori",
     sortHighestItemValue: "Valore più alto",
-    sortLowestBuyAttemptPrice: "Prezzo tentativo più basso",
     sortNewest: "Più recenti",
     sortTrending: "In tendenza",
     filters: "Filtri",
     reset: "Reimposta",
     category: "Categoria",
-    minBuyAttempt: "Tentativo min.",
-    maxBuyAttempt: "Tentativo max.",
     timeLeft: "Tempo rimasto",
     under1Hour: "Meno di 1 ora",
     under24Hours: "Meno di 24 ore",
@@ -716,7 +667,6 @@ const MARKETPLACE_TEXT = {
     statusCancelled: "Annullato",
     statusEnded: "Terminato",
     hot: "Hot",
-    buyAttempt: "Acquista tentativo",
     estimatedItemValue: "Valore stimato",
     bestCompletionTime: "Tempo migliore",
     players: "Giocatori",
@@ -747,12 +697,9 @@ const MARKETPLACE_TEXT = {
     trendingRegistrations: "报名数",
     howFeudWorksTitle: "Feud 如何运作",
     howFeudWorksSubtitle: "所有结果都取决于技巧和有效完成时间。",
-    stepBuyAttempt: "购买一次尝试",
     stepCompeteSkill: "参加技巧型游戏",
     stepBestTimeWins: "有效最快时间赢得物品",
     snapshotTitle: "你的市场概览",
-    walletBalance: "钱包余额",
-    attemptsAvailable: "可用尝试次数",
     ongoingFeuds: "进行中的 Feud",
     watchlist: "关注列表",
     loadingSections: "正在加载市场版块...",
@@ -760,21 +707,17 @@ const MARKETPLACE_TEXT = {
     sectionNewlyCreated: "最新创建",
     sectionMostCompetitive: "竞争最激烈",
     sectionHighValueItems: "高价值物品",
-    sectionLowBuyAttemptCost: "低尝试成本",
     sectionByGameType: "按游戏类型: {game}",
     sectionShipsFromCountry: "从你的国家发货",
     skillGame: "技巧游戏",
     sortEndingSoon: "即将结束",
     sortMostPlayers: "玩家最多",
     sortHighestItemValue: "物品价值最高",
-    sortLowestBuyAttemptPrice: "尝试价格最低",
     sortNewest: "最新",
     sortTrending: "热门",
     filters: "筛选",
     reset: "重置",
     category: "分类",
-    minBuyAttempt: "最低尝试价格",
-    maxBuyAttempt: "最高尝试价格",
     timeLeft: "剩余时间",
     under1Hour: "1 小时内",
     under24Hours: "24 小时内",
@@ -802,7 +745,6 @@ const MARKETPLACE_TEXT = {
     statusCancelled: "已取消",
     statusEnded: "已结束",
     hot: "热门",
-    buyAttempt: "参与费",
     estimatedItemValue: "预估物品价值",
     bestCompletionTime: "最佳时间",
     players: "玩家",
@@ -833,12 +775,9 @@ const MARKETPLACE_TEXT = {
     trendingRegistrations: "登録数",
     howFeudWorksTitle: "Feudの仕組み",
     howFeudWorksSubtitle: "すべての結果はスキルと有効な完了時間に基づきます。",
-    stepBuyAttempt: "挑戦を購入する",
     stepCompeteSkill: "スキルベースのゲームで競争する",
     stepBestTimeWins: "最速の有効タイムがアイテムを獲得",
     snapshotTitle: "マーケットプレイスの概要",
-    walletBalance: "ウォレット残高",
-    attemptsAvailable: "利用可能な挑戦数",
     ongoingFeuds: "進行中のFeud",
     watchlist: "ウォッチリスト",
     loadingSections: "セクションを読み込み中...",
@@ -846,21 +785,17 @@ const MARKETPLACE_TEXT = {
     sectionNewlyCreated: "新着",
     sectionMostCompetitive: "最も競争が激しい",
     sectionHighValueItems: "高価値アイテム",
-    sectionLowBuyAttemptCost: "低コスト挑戦",
     sectionByGameType: "ゲームタイプ別: {game}",
     sectionShipsFromCountry: "あなたの国から発送",
     skillGame: "スキルゲーム",
     sortEndingSoon: "もうすぐ終了",
     sortMostPlayers: "参加者数",
     sortHighestItemValue: "アイテム価値（高順）",
-    sortLowestBuyAttemptPrice: "挑戦価格（安順）",
     sortNewest: "新着順",
     sortTrending: "トレンド",
     filters: "フィルター",
     reset: "リセット",
     category: "カテゴリ",
-    minBuyAttempt: "最低挑戦価格",
-    maxBuyAttempt: "最高挑戦価格",
     timeLeft: "残り時間",
     under1Hour: "1時間未満",
     under24Hours: "24時間未満",
@@ -888,7 +823,6 @@ const MARKETPLACE_TEXT = {
     statusCancelled: "キャンセル済み",
     statusEnded: "終了",
     hot: "Hot",
-    buyAttempt: "挑戦を購入",
     estimatedItemValue: "推定価値",
     bestCompletionTime: "最速タイム",
     players: "プレイヤー",
@@ -906,8 +840,6 @@ const MARKETPLACE_TEXT = {
 };
 const DEFAULT_FILTERS = {
   category: "",
-  min_price: "",
-  max_price: "",
   min_players: "",
   max_players: "",
   country: "",
@@ -1164,7 +1096,6 @@ const MARKETPLACE_SECTION_DEFINITIONS = [
   { id: "section-newly-created", slug: "newly-created", labelKey: "sectionNewlyCreated", sectionKey: "newly_created" },
   { id: "section-competitive", slug: "most-competitive", labelKey: "sectionMostCompetitive", sectionKey: "most_competitive" },
   { id: "section-high-value", slug: "high-value", labelKey: "sectionHighValueItems", sectionKey: "high_value" },
-  { id: "section-low-cost", slug: "low-buy-attempt-cost", labelKey: "sectionLowBuyAttemptCost", sectionKey: "low_buy_attempt_cost" },
   { id: "section-ships-country", slug: "ships-from-country", labelKey: "sectionShipsFromCountry", sectionKey: "ships_from_user_country" },
 ];
 
@@ -1178,8 +1109,6 @@ const readMarketplaceFilters = (search) => {
   const params = new URLSearchParams(search || "");
   return {
     category: params.get("category") || "",
-    min_price: params.get("min_price") || "",
-    max_price: params.get("max_price") || "",
     min_players: params.get("min_players") || "",
     max_players: params.get("max_players") || "",
     country: params.get("country") || "",
@@ -1233,8 +1162,6 @@ function toItem(raw) {
     tags,
     image: resolveImageUrl(raw.primary_image || raw.item_media || raw.image) || "",
     game: txt(raw.game_type || raw?.game_library?.title || ""),
-    buy: num(raw.buy_attempt_price ?? raw.entry_fee_amount, 0),
-    currency: txt(raw.buy_attempt_currency || raw.entry_fee_currency || "usd").toLowerCase(),
     value: Number.isFinite(valueNum) && valueNum > 0 ? valueNum : null,
     endTime: raw.end_time,
     createdAt: raw.created_at || raw.start_time || raw.updated_at,
@@ -1249,7 +1176,7 @@ function toItem(raw) {
     category: txt(raw.category || specVal(specs, ["category", "type"])),
     rating: raw.seller_rating == null ? null : num(raw.seller_rating, null),
     hot: Boolean(raw.is_hot) || num(raw.players_count, 0) >= 20,
-    is_free: Boolean(raw.is_free) || raw.entry_fee_amount == null || raw.entry_fee_amount === 0,
+    is_free: true,
     is_private: Boolean(raw.is_private),
   };
 }
@@ -1329,10 +1256,6 @@ function Card({ item, now, compact = false, copy }) {
           <div className="my-3 h-px w-full bg-neutral-100" />
 
           <div className="flex justify-between">
-            <div className="flex flex-col">
-              <span className="text-[15px] font-semibold text-gray-900">{item.is_free ? "Free" : formatMoney(item.buy, item.currency)}</span>
-              <span className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500">{text.buyAttempt}</span>
-            </div>
             <div className="flex flex-col items-end">
               <span className="text-[15px] font-semibold text-gray-900">{bestTime(item.best)}</span>
               <span className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500 flex items-center gap-1"><Clock3 className="h-2.5 w-2.5" /> Best Time</span>
@@ -1349,8 +1272,6 @@ function SearchResultCard({ item, now, copy }) {
   const sellerRating = item.rating == null ? null : Math.max(0, Math.min(5, num(item.rating, 0)));
   const ratingsCount = Math.max(0, num(item.players, 0));
   const bestTimeLabel = bestTime(item.best);
-  const originalPrice = item.value && item.value > item.buy ? item.value : null;
-  const discount = originalPrice ? Math.max(0, Math.round(((originalPrice - item.buy) / originalPrice) * 100)) : null;
   const detailBullets = [
     item.game ? `${text.skillGame}: ${item.game}` : null,
     item.category ? `${text.category || "Category"}: ${item.category}` : null,
@@ -1435,17 +1356,10 @@ function SearchResultCard({ item, now, copy }) {
         <div className="flex flex-col gap-3 pt-1">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="text-[1.5rem] font-semibold tracking-tight text-neutral-950 md:text-[1.75rem]">{item.is_free ? "Free" : formatMoney(item.buy, item.currency)}</div>
+              <div className="text-[1.5rem] font-semibold tracking-tight text-neutral-950 md:text-[1.75rem]">Free</div>
             </div>
             {item.verified && <ShieldCheck className="mt-1 h-6 w-6 text-orange-500" strokeWidth={1.8} />}
           </div>
-
-          {(originalPrice || discount != null) && (
-            <div className="flex flex-wrap items-center gap-3 text-sm">
-              {originalPrice && <span className="text-neutral-400 line-through">{formatMoney(originalPrice, item.currency)}</span>}
-              {discount != null && discount > 0 && <span className="font-semibold text-emerald-600">{discount}% off value</span>}
-            </div>
-          )}
 
           <div className="space-y-2 text-sm font-medium text-neutral-700">
             <p>{text.players}: {ratingsCount.toLocaleString()}</p>
@@ -1469,8 +1383,6 @@ function applyLocal(items, params) {
   const q = txt(params.q).toLowerCase();
   const feudIdQuery = extractFeudIdQuery(q);
   const statusFilter = txt(params.status).toLowerCase();
-  const minP = params.min_price == null || params.min_price === "" ? null : num(params.min_price, 0);
-  const maxP = params.max_price == null || params.max_price === "" ? null : num(params.max_price, 0);
   const minPlayers = params.min_players == null || params.min_players === "" ? null : num(params.min_players, 0);
   const maxPlayers = params.max_players == null || params.max_players === "" ? null : num(params.max_players, 0);
   // Split query into individual words so "Tesla model" matches titles containing both words
@@ -1486,8 +1398,6 @@ function applyLocal(items, params) {
       if (!queryWords.every((w) => searchable.includes(w))) return false;
     }
     if (txt(params.category) && i.category.toLowerCase() !== params.category.toLowerCase()) return false;
-    if (minP != null && i.buy < minP) return false;
-    if (maxP != null && i.buy > maxP) return false;
     if (minPlayers != null && i.players < minPlayers) return false;
     if (maxPlayers != null && i.players > maxPlayers) return false;
     if (txt(params.condition) && i.condition.toLowerCase() !== params.condition.toLowerCase()) return false;
@@ -1514,7 +1424,6 @@ function applyLocal(items, params) {
     rows.sort((a, b) => {
       if (params.sort === "most_players") return b.players - a.players;
       if (params.sort === "highest_value") return (b.value || 0) - (a.value || 0);
-      if (params.sort === "lowest_price") return a.buy - b.buy;
       if (params.sort === "newest") return (tsMs(b.createdAt) || 0) - (tsMs(a.createdAt) || 0);
       if (params.sort === "trending") {
         const an = (a.players * 6) + (24 / Math.max(1, (now - (tsMs(a.createdAt) || now)) / 3600000));
@@ -1872,7 +1781,6 @@ export default function FeudMarketplace() {
     untitledItem: t("untitledItem"),
     sellerFallback: t("sellerFallback"),
     sectionEndingSoon: t("sectionEndingSoon"),
-    buyAttempt: t("buyAttempt"),
     estimatedItemValue: t("estimatedItemValue"),
     bestCompletionTime: t("bestCompletionTime"),
     players: t("players"),
@@ -2146,16 +2054,8 @@ export default function FeudMarketplace() {
 
   const normalizedFilters = useMemo(() => {
     const next = { ...debouncedFilters };
-    const minPrice = next.min_price === "" ? null : num(next.min_price, 0);
-    const maxPrice = next.max_price === "" ? null : num(next.max_price, 0);
     const minPlayers = next.min_players === "" ? null : num(next.min_players, 0);
     const maxPlayers = next.max_players === "" ? null : num(next.max_players, 0);
-
-    if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
-      next.min_price = String(maxPrice);
-      next.max_price = String(minPrice);
-    }
-
     if (minPlayers != null && maxPlayers != null && minPlayers > maxPlayers) {
       next.min_players = String(maxPlayers);
       next.max_players = String(minPlayers);
@@ -2167,8 +2067,6 @@ export default function FeudMarketplace() {
   const params = useMemo(() => ({
     q: debouncedSearch || undefined,
     category: normalizedFilters.category || undefined,
-    min_price: normalizedFilters.min_price === "" ? undefined : normalizedFilters.min_price,
-    max_price: normalizedFilters.max_price === "" ? undefined : normalizedFilters.max_price,
     min_players: normalizedFilters.min_players === "" ? undefined : normalizedFilters.min_players,
     max_players: normalizedFilters.max_players === "" ? undefined : normalizedFilters.max_players,
     country: normalizedFilters.country || undefined,
@@ -2182,8 +2080,6 @@ export default function FeudMarketplace() {
   const apiParams = useMemo(() => ({
     q: params.q,
     category: params.category,
-    min_price: params.min_price,
-    max_price: params.max_price,
     min_players: params.min_players,
     max_players: params.max_players,
     country: params.country,
@@ -2298,12 +2194,11 @@ export default function FeudMarketplace() {
         const newlyCreated = (res?.newly_created || []).map(toItem).filter(Boolean);
         const mostCompetitive = (res?.most_competitive || []).map(toItem).filter(Boolean);
         const highValue = (res?.high_value || []).map(toItem).filter(Boolean);
-        const lowBuyAttemptCost = (res?.low_buy_attempt_cost || []).map(toItem).filter(Boolean);
         const shipsFromUserCountry = (res?.ships_from_user_country || []).map(toItem).filter(Boolean);
         // Build category groups immediately from section items — no pool needed.
         // This lets sections render as soon as the single API call returns.
         const categorySourceMap = new Map();
-        [endingSoon, newlyCreated, mostCompetitive, highValue, lowBuyAttemptCost, shipsFromUserCountry].forEach((group) => {
+        [endingSoon, newlyCreated, mostCompetitive, highValue, shipsFromUserCountry].forEach((group) => {
           (group || []).forEach((item) => {
             if (item?.id && !categorySourceMap.has(item.id)) categorySourceMap.set(item.id, item);
           });
@@ -2321,7 +2216,6 @@ export default function FeudMarketplace() {
             newly_created: newlyCreated,
             most_competitive: mostCompetitive,
             high_value: highValue,
-            low_buy_attempt_cost: lowBuyAttemptCost,
             by_game_type: byGame,
             ships_from_user_country: shipsFromUserCountry,
             by_category: buildCategoryGroups(categorySource),
@@ -2437,13 +2331,6 @@ export default function FeudMarketplace() {
   const personalCards = useMemo(() => {
     if (!user) return [];
     const cards = [];
-    const wallet = user.wallet_balance ?? user.balance;
-    if (wallet != null) {
-      cards.push({ key: "wallet", label: t("walletBalance"), value: formatMoney(num(wallet, 0), txt(user.wallet_currency || "usd").toLowerCase()) });
-    }
-    if (user.attempts_available != null) {
-      cards.push({ key: "attempts", label: t("attemptsAvailable"), value: String(Math.max(0, num(user.attempts_available, 0))) });
-    }
     const ongoing = user.ongoing_feuds ?? user.active_feuds_count;
     if (ongoing != null) {
       cards.push({ key: "ongoing", label: t("ongoingFeuds"), value: String(Math.max(0, num(ongoing, 0))) });
@@ -2562,8 +2449,6 @@ export default function FeudMarketplace() {
     const params = new URLSearchParams();
     if (q) params.set("q", q);
     if (f.category) params.set("category", f.category);
-    if (f.min_price) params.set("min_price", String(f.min_price));
-    if (f.max_price) params.set("max_price", String(f.max_price));
     if (f.min_players) params.set("min_players", String(f.min_players));
     if (f.max_players) params.set("max_players", String(f.max_players));
     if (f.country) params.set("country", f.country);
@@ -2660,10 +2545,6 @@ export default function FeudMarketplace() {
           <option value="">{t("category")}</option>
           {ITEM_CATEGORIES.map((category) => <option key={category} value={category}>{localizeCategory(category, language)}</option>)}
         </select>
-        <div className="grid grid-cols-2 gap-2">
-          <input type="number" min="0" placeholder={t("minBuyAttempt")} value={filters.min_price} onChange={(e) => setFilter("min_price", e.target.value)} className="rounded-xl shadow-sm bg-white/70 backdrop-blur-md px-3 py-2" {...filterInteractionProps} />
-          <input type="number" min="0" placeholder={t("maxBuyAttempt")} value={filters.max_price} onChange={(e) => setFilter("max_price", e.target.value)} className="rounded-xl shadow-sm bg-white/70 backdrop-blur-md px-3 py-2" {...filterInteractionProps} />
-        </div>
         <div className="grid grid-cols-2 gap-2">
           <input type="number" min="0" placeholder={t("minPlayers")} value={filters.min_players} onChange={(e) => setFilter("min_players", e.target.value)} className="rounded-xl shadow-sm bg-white/70 backdrop-blur-md px-3 py-2" {...filterInteractionProps} />
           <input type="number" min="0" placeholder={t("maxPlayers")} value={filters.max_players} onChange={(e) => setFilter("max_players", e.target.value)} className="rounded-xl shadow-sm bg-white/70 backdrop-blur-md px-3 py-2" {...filterInteractionProps} />
@@ -3455,7 +3336,6 @@ export default function FeudMarketplace() {
                   <SectionRow id="section-newly-created"  title={t("sectionNewlyCreated")}      items={sections.newly_created}            now={now} copy={cardCopy} href={getMarketplaceSectionPath("newly-created")} />
                   <SectionRow id="section-competitive"    title={t("sectionMostCompetitive")}   items={sections.most_competitive}         now={now} copy={cardCopy} href={getMarketplaceSectionPath("most-competitive")} />
                   <SectionRow id="section-high-value"     title={t("sectionHighValueItems")}    items={sections.high_value}               now={now} copy={cardCopy} href={getMarketplaceSectionPath("high-value")} />
-                  <SectionRow id="section-low-cost"       title={t("sectionLowBuyAttemptCost")} items={sections.low_buy_attempt_cost}     now={now} copy={cardCopy} href={getMarketplaceSectionPath("low-buy-attempt-cost")} />
                   <SectionRow id="section-ships-country"  title={t("sectionShipsFromCountry")} items={sections.ships_from_user_country} now={now} copy={cardCopy} href={getMarketplaceSectionPath("ships-from-country")} />
                   {categorySectionGroups.map((group) => (
                     <SectionRow

@@ -95,4 +95,5 @@ function "feud/get_by_ref" {
   }
 
   response = $feud
+  guid = "DsfzjGYdWJojuMHdl7BxVSp2B1Q"
 }
