@@ -35,9 +35,10 @@ export default function AdSlot({ variant = "banner", className = "" }) {
       data-ad-variant={variant}
       aria-label="Advertisement"
     >
-      {variant === "outstream"
-        ? /* ADSENSE OUT-STREAM - Replace with AdSense Out-Stream Ad Unit code */ placeholder
-        : /* ADSENSE BANNER - Replace with AdSense ad unit code */ placeholder}
+      {/* ADSENSE PLACEHOLDER - Replace with AdSense ad unit code.
+          variant="banner"    -> standard banner / leaderboard unit
+          variant="outstream" -> out-stream video unit */}
+      {placeholder}
     </div>
   );
 }

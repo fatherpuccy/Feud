@@ -3220,9 +3220,7 @@ export default function FeudMarketplace() {
                         showWhenEmpty
                       />
                       {/* ADSENSE BANNER - Replace with AdSense ad unit code */}
-                      {(idx + 1) % 2 === 0 && idx !== categorySectionGroups.length - 1 && (
-                        <AdSlot variant="banner" />
-                      )}
+                      {(idx + 1) % 2 === 0 && <AdSlot variant="banner" />}
                     </React.Fragment>
                   ))}
                 </>
