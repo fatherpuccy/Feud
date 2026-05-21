@@ -685,8 +685,8 @@ export default function Winners() {
           const orderFromFeud = extractOrderFromFeud(feud);
           const order = ordersMap[feudIdNum] ?? orderFromFeud ?? null;
           const orderStatus = order?.status ?? order?.order_status;
-          const orderStatusLabel = ORDER_STATUS_LABELS[orderStatus] || orderStatus || null;
-          const orderStatusClass =
+          const _orderStatusLabel = ORDER_STATUS_LABELS[orderStatus] || orderStatus || null;
+          const _orderStatusClass =
             ORDER_STATUS_STYLES[orderStatus] || "bg-gray-50 text-gray-700 border border-gray-100";
           const isSeller = isSellerForFeud(feud);
           const hasWinner = Boolean(winner);
