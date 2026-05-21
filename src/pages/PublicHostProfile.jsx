@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
-import { Trophy, Clock3, ArrowLeft, Camera, Pencil, X, Loader2, Store } from "lucide-react";
+import { Clock3, ArrowLeft, Camera, Pencil, X, Loader2, Store, BadgeCheck } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { feudGetList, feudGetByRef } from "../api/feudMarketplaceService";
 import { feudGamingPlatformUploadPOST } from "../api/feudgamingplatformService";
@@ -27,12 +27,6 @@ function parseTimestampMs(value) {
     return Number.isFinite(d) ? d : null;
   }
   return null;
-}
-
-function formatBestTime(ms) {
-  if (!ms || !Number.isFinite(Number(ms))) return null;
-  const secs = Number(ms) / 1000;
-  return `${secs.toFixed(3)}s`;
 }
 
 function timeLeft(endMs) {
@@ -69,7 +63,6 @@ function FeudCard({ item }) {
   const endMs = item.endTime;
   const remaining = timeLeft(endMs);
   const isActive = item.status === "active";
-  const best = formatBestTime(item.best);
 
   return (
     <Link
@@ -77,14 +70,15 @@ function FeudCard({ item }) {
       className="group block focus:outline-none"
     >
       <motion.article
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        whileHover={{ y: -4, scale: 1.02 }}
-        transition={{ type: "spring", stiffness: 280, damping: 20 }}
-        className="relative flex flex-col overflow-hidden rounded-2xl bg-white border border-neutral-200 shadow-md group-focus-visible:ring-2 group-focus-visible:ring-orange-400"
+        initial={{ opacity: 0, scale: 0.98 }}
+        whileInView={{ opacity: 1, scale: 1 }}
+        viewport={{ once: true, margin: "-40px" }}
+        whileHover={{ y: -5, scale: 1.02 }}
+        transition={{ type: "spring", stiffness: 300, damping: 20 }}
+        className="relative overflow-hidden rounded-2xl shadow-lg group-focus-visible:ring-2 group-focus-visible:ring-orange-500"
       >
-        {/* Image */}
-        <div className="relative h-48 w-full overflow-hidden bg-neutral-100">
+        {/* Full-bleed image with overlay */}
+        <div className="relative h-80 w-full overflow-hidden bg-neutral-900">
           {item.image ? (
             <img
               src={item.image}
@@ -92,13 +86,13 @@ function FeudCard({ item }) {
               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
             />
           ) : (
-            <div className="flex h-full items-center justify-center text-[11px] font-bold uppercase tracking-widest text-neutral-400">
+            <div className="flex h-full items-center justify-center text-[11px] font-bold uppercase tracking-widest text-neutral-500">
               No image
             </div>
           )}
 
           {/* Gradient */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/25 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
 
           {/* Status badge */}
           <div className="absolute left-3 top-3">
@@ -106,7 +100,7 @@ function FeudCard({ item }) {
               className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest backdrop-blur-md border shadow-sm ${
                 isActive
                   ? "bg-emerald-500/90 text-white border-emerald-400/30"
-                  : "bg-neutral-800/80 text-white border-white/10"
+                  : "bg-black/60 text-white border-white/10"
               }`}
             >
               {isActive ? "Live" : item.status}
@@ -123,38 +117,13 @@ function FeudCard({ item }) {
             </div>
           )}
 
-          {/* Title overlay */}
+          {/* Title + players overlay at bottom */}
           <div className="absolute bottom-0 left-0 w-full p-4">
-            <h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-white drop-shadow">
+            <h3 className="line-clamp-2 text-[16px] font-bold leading-snug text-white drop-shadow">
               {item.title}
             </h3>
-          </div>
-        </div>
-
-        {/* Details */}
-        <div className="p-4">
-          <div className="flex justify-between items-center">
-            <div className="flex flex-col">
-              <span className="text-[15px] font-semibold text-gray-900">Free</span>
-              <span className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500">
-                entry fee
-              </span>
-            </div>
-            {best && (
-              <div className="flex flex-col items-end">
-                <span className="text-[14px] font-semibold text-gray-900">{best}</span>
-                <span className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500 flex items-center gap-1">
-                  <Trophy className="h-2.5 w-2.5" /> best time
-                </span>
-              </div>
-            )}
-            {!best && item.players > 0 && (
-              <div className="flex flex-col items-end">
-                <span className="text-[14px] font-semibold text-gray-900">{item.players}</span>
-                <span className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500">
-                  players
-                </span>
-              </div>
+            {item.players > 0 && (
+              <p className="mt-1 text-[11px] text-white/70">{item.players} players</p>
             )}
           </div>
         </div>
@@ -532,16 +501,7 @@ export default function PublicHostProfile() {
                   @{username.replace(/^@/, "")}
                 </h1>
                 {verified && (
-                  <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg" className="flex-shrink-0">
-                    <path d="M11 1.5l2.09 2.91 3.41-.5.5 3.41L20 9.5l-1.5 1.5L20 12.5l-3 1.59-.5 3.41-3.41-.5L11 20.5l-2.09-2.91-3.41.5-.5-3.41L2 13l1.5-1.5L2 10l3-1.59.5-3.41 3.41.5L11 1.5z" fill="#f97316"/>
-                    <path d="M11 1.5l2.09 2.91 3.41-.5.5 3.41L20 9.5l-1.5 1.5L20 12.5l-3 1.59-.5 3.41-3.41-.5L11 20.5l-2.09-2.91-3.41.5-.5-3.41L2 13l1.5-1.5L2 10l3-1.59.5-3.41 3.41.5L11 1.5z" fill="url(#og)" fillOpacity="0.15"/>
-                    <defs>
-                      <linearGradient id="og" x1="2" y1="1.5" x2="20" y2="20.5" gradientUnits="userSpaceOnUse">
-                        <stop stopColor="#fff"/>
-                      </linearGradient>
-                    </defs>
-                    <polyline points="7.5,11 10,13.5 14.5,9" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-                  </svg>
+                  <BadgeCheck className="h-6 w-6 text-blue-400 flex-shrink-0" />
                 )}
               </div>
               <div className="mt-0.5 text-[11px] uppercase tracking-widest text-neutral-400">Host on Feud</div>

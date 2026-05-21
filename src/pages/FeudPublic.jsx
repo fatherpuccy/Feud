@@ -1,7 +1,7 @@
 // ...existing code...
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, Check, RotateCcw } from "lucide-react";
+import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, Check, RotateCcw, BadgeCheck } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
@@ -2922,7 +2922,10 @@ export default function FeudPublic() {
                          </div>
                          <div className="flex-1">
                            <div className="text-[10px] uppercase tracking-widest text-neutral-500 mb-0.5">{t("host")}</div>
-                            <div className="text-sm font-medium text-neutral-900">{sellerProfile?.username}</div>
+                            <div className="flex items-center gap-1 text-sm font-medium text-neutral-900">
+                              {sellerProfile?.username}
+                              <BadgeCheck className="h-4 w-4 text-blue-400 flex-shrink-0" />
+                            </div>
                             {sellerProfile?.about && (
                                <div className="relative group">
                                 <p className={`text-lg font-handwriting text-neutral-600 mt-2 max-w-[200px] leading-tight ${!aboutModalOpen ? 'line-clamp-2' : ''}`}>
