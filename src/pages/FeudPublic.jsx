@@ -8,6 +8,7 @@ import { Loading } from "../components/Loading";
 import AskTheHost from "../components/AskTheHost";
 import { ConfettiZone } from "../components/ConfettiButton";
 import { BeanheadAvatar } from "../components/BeanheadAvatar";
+import AdSlot from "../components/AdSlot";
 import {
   feudGetByRef,
   feudGetById,
@@ -2242,8 +2243,23 @@ export default function FeudPublic() {
     return String(authenticatedUserId) === String(feudOwnerId);
   }, [feud?.user?.id, feud?.user_id, sellerProfile?.id, user?.id]);
 
-  const [showGameWarning, setShowGameWarning] = useState(false);
-  const [pendingPlay, setPendingPlay] = useState(false);
+  const [showGameWarning, setShowGameWarning] = useState(false);  const [pendingPlay, setPendingPlay] = useState(false);
+  // Rewarded video ad placeholder state — see ADS_IMPLEMENTATION.md
+  const REWARDED_AD_SECONDS = 5;
+  const [showRewardedAd, setShowRewardedAd] = useState(false);
+  const [rewardedSecondsRemaining, setRewardedSecondsRemaining] = useState(REWARDED_AD_SECONDS);
+  useEffect(() => {
+    if (!showRewardedAd) return undefined;
+    if (rewardedSecondsRemaining <= 0) {
+      setShowRewardedAd(false);
+      setPlayVisible(true);
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      setRewardedSecondsRemaining((s) => s - 1);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [showRewardedAd, rewardedSecondsRemaining]);
   const openWarningForRecordedPlay = () => {
     if (!registrationSummary) {
       setPlayNotice(t("noticeRegisterBeforePlay"));
@@ -2309,7 +2325,10 @@ export default function FeudPublic() {
         setShowGameWarning(false);
         setPendingPlay(false);
         setPendingPlayType(null);
-        setPlayVisible(true);
+        // Play the rewarded video ad before the game starts.
+        // The overlay's countdown effect will call setPlayVisible(true) when it ends.
+        setRewardedSecondsRemaining(REWARDED_AD_SECONDS);
+        setShowRewardedAd(true);
       } catch (err) {
         setPlayNotice(err?.message || t("errorRegistrationFailed"));
         setShowGameWarning(false);
@@ -3023,6 +3042,9 @@ export default function FeudPublic() {
              </div>
           </section>
 
+          {/* ADSENSE OUT-STREAM - Replace with AdSense Out-Stream Ad Unit code */}
+          <AdSlot variant="outstream" />
+
           {isClosedFeud ? (
             <div className="bg-white text-neutral-900">
               <div className="min-h-[60vh] flex items-center justify-center px-6 py-10">
@@ -3268,6 +3290,11 @@ export default function FeudPublic() {
                      {t("howToPlay")}
                   </button>
                  </div>
+                  {registrationSummary && (
+                    <p className="mt-3 text-[11px] italic text-neutral-500">
+                      A 30-second ad will play before each attempt
+                    </p>
+                  )}
                </div>
              </div>
           </motion.section>
@@ -3648,6 +3675,9 @@ export default function FeudPublic() {
                         >
                           {sessionExpired ? t("sessionExpiredShort") : t("startAttempt")}
                         </button>
+                        <p className="text-[11px] italic text-neutral-500 -mt-1">
+                          A 30-second ad will play before each attempt
+                        </p>
                         <button
                           onClick={handlePlayerLogout}
                           className="text-xs uppercase tracking-widest text-neutral-500 transition hover:text-neutral-900"
@@ -3676,6 +3706,9 @@ export default function FeudPublic() {
 
             </div>
           </section>
+
+          {/* ADSENSE OUT-STREAM - Replace with AdSense Out-Stream Ad Unit code */}
+          <AdSlot variant="outstream" />
 
           <section id="ask-host" ref={commentSectionRef} className="relative z-10 w-full pb-24 lg:pb-32">
             <div className="max-w-6xl mx-auto px-6">
@@ -3861,6 +3894,38 @@ export default function FeudPublic() {
             >
               {t("understandStartAttempt")}
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* ADSENSE REWARDED VIDEO - Replace placeholder with AdSense Rewarded Ad Unit code */}
+      {showRewardedAd && (
+        <div
+          className="fixed inset-0 z-[210] flex items-center justify-center bg-black/95 px-4"
+          // Non-dismissable: no onClick / no Escape handler / no close button.
+          role="dialog"
+          aria-modal="true"
+          aria-label="Advertisement"
+        >
+          <div className="w-full max-w-2xl rounded-sm border border-white/10 bg-[#0A0A0A] p-10 text-center text-white shadow-2xl">
+            <div className="text-[10px] uppercase tracking-[0.3em] text-neutral-400 mb-3">
+              Sponsored
+            </div>
+            <div className="text-2xl font-light mb-6">
+              Ad Playing... [{Math.max(0, rewardedSecondsRemaining)} seconds remaining]
+            </div>
+            <div
+              className="mx-auto flex items-center justify-center text-xs font-medium uppercase tracking-widest text-neutral-600
+                         w-full max-w-[320px] h-[180px]
+                         md:max-w-[468px] md:h-[260px]
+                         lg:max-w-[640px] lg:h-[360px]"
+              style={{ backgroundColor: "#e0e0e0" }}
+            >
+              Advertisement
+            </div>
+            <div className="mt-6 text-[11px] uppercase tracking-widest text-neutral-500">
+              Your attempt will start automatically when the ad finishes.
+            </div>
           </div>
         </div>
       )}

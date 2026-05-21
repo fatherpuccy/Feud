@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -21,6 +22,7 @@ import { ErrorAlert } from "../components/ErrorAlert";
 import { Footer } from "../components/Footer";
 import { SearchBar } from "../components/SearchBar";
 import TextType from "../components/TextType";
+import AdSlot from "../components/AdSlot";
 import Login from "./Auth/Login";
 import Signup from "./Auth/Signup";
 import {
@@ -3337,17 +3339,22 @@ export default function FeudMarketplace() {
                   <SectionRow id="section-competitive"    title={t("sectionMostCompetitive")}   items={sections.most_competitive}         now={now} copy={cardCopy} href={getMarketplaceSectionPath("most-competitive")} />
                   <SectionRow id="section-high-value"     title={t("sectionHighValueItems")}    items={sections.high_value}               now={now} copy={cardCopy} href={getMarketplaceSectionPath("high-value")} />
                   <SectionRow id="section-ships-country"  title={t("sectionShipsFromCountry")} items={sections.ships_from_user_country} now={now} copy={cardCopy} href={getMarketplaceSectionPath("ships-from-country")} />
-                  {categorySectionGroups.map((group) => (
-                    <SectionRow
-                      key={group.category}
-                      id={getCategorySectionId(group.category)}
-                      title={localizeCategory(group.category, language)}
-                      items={group.items}
-                      now={now}
-                      copy={cardCopy}
-                      href={getMarketplaceSectionPath(getCategorySectionSlug(group.category))}
-                      showWhenEmpty
-                    />
+                  {categorySectionGroups.map((group, idx) => (
+                    <React.Fragment key={group.category}>
+                      <SectionRow
+                        id={getCategorySectionId(group.category)}
+                        title={localizeCategory(group.category, language)}
+                        items={group.items}
+                        now={now}
+                        copy={cardCopy}
+                        href={getMarketplaceSectionPath(getCategorySectionSlug(group.category))}
+                        showWhenEmpty
+                      />
+                      {/* ADSENSE BANNER - Replace with AdSense ad unit code */}
+                      {(idx + 1) % 2 === 0 && idx !== categorySectionGroups.length - 1 && (
+                        <AdSlot variant="banner" />
+                      )}
+                    </React.Fragment>
                   ))}
                 </>
                 }
