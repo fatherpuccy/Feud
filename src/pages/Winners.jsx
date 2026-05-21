@@ -19,19 +19,6 @@ import { useAuth } from "../hooks/useAuth";
 const FETCH_STATUSES = ["completed", "disputed", "cancelled"];
 const DISPLAY_STATUSES = ["completed", "disputed"];
 
-const ORDER_STATUS_LABELS = {
-  awaiting_tracking: "Awaiting tracking",
-  awaiting_confirmation: "Awaiting confirmation",
-  released: "Released",
-  disputed: "Disputed",
-};
-
-const ORDER_STATUS_STYLES = {
-  awaiting_tracking: "bg-blue-50 text-blue-700 border border-blue-100",
-  awaiting_confirmation: "bg-amber-50 text-amber-700 border border-amber-100",
-  released: "bg-emerald-50 text-emerald-700 border border-emerald-100",
-  disputed: "bg-red-50 text-red-700 border border-red-100",
-};
 
 const getEndTimeMs = (feud) => {
   if (!feud?.end_time) return null;
@@ -685,9 +672,6 @@ export default function Winners() {
           const orderFromFeud = extractOrderFromFeud(feud);
           const order = ordersMap[feudIdNum] ?? orderFromFeud ?? null;
           const orderStatus = order?.status ?? order?.order_status;
-          const _orderStatusLabel = ORDER_STATUS_LABELS[orderStatus] || orderStatus || null;
-          const _orderStatusClass =
-            ORDER_STATUS_STYLES[orderStatus] || "bg-gray-50 text-gray-700 border border-gray-100";
           const isSeller = isSellerForFeud(feud);
           const hasWinner = Boolean(winner);
           const sendDisabled = orderStatus && orderStatus !== "awaiting_tracking";
