@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  BadgeCheck,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -10,10 +11,8 @@ import {
   Globe2,
   MapPin,
   Search,
-  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
-  Star,
   User,
   X,
 } from "lucide-react";
@@ -28,7 +27,6 @@ import {
   feudMarketplaceGet,
   feudMarketplaceGetSections,
 } from "../api/feudMarketplaceService";
-import { Button } from "../components/ui/button";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { getStoredAppLanguage, setStoredAppLanguage } from "../lib/appLanguage";
 import {
@@ -1048,10 +1046,6 @@ const clock = (endTime, status, now, endedLabel = "Ended") => {
   if (d > 0) return `${d}d ${String(h).padStart(2, "0")}h`;
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 };
-const bestTime = (v) => {
-  const n = num(v, 0);
-  return n > 0 ? `${(n / 1000).toFixed(3)}s` : "--";
-};
 
 const normalizeCategoryValue = (value) => txt(value)
   .toLowerCase()
@@ -1196,7 +1190,7 @@ function Card({ item, now, compact = false, copy }) {
         className="relative flex flex-col overflow-hidden rounded-2xl bg-white border border-neutral-200 shadow-lg group-focus-visible:ring-2 group-focus-visible:ring-orange-500"
       >
         {/* Image section with gradient overlay and title */}
-        <div className={`relative w-full overflow-hidden bg-neutral-50 ${compact ? "h-44 sm:h-52" : "h-60"}`}>
+        <div className={`relative w-full overflow-hidden bg-neutral-50 ${compact ? "h-56 sm:h-64" : "h-80"}`}>
           {item.image ? (
             <img src={item.image} alt={item.title} className="h-full w-full object-cover" />
           ) : (
@@ -1224,7 +1218,7 @@ function Card({ item, now, compact = false, copy }) {
             )}
           </div>
 
-          {/* Title overlay at bottom of image */}
+          {/* Title and seller overlay at bottom of image */}
           <div className="absolute bottom-0 left-0 w-full p-4">
             <h3 className="line-clamp-2 text-[16px] font-bold leading-snug text-white drop-shadow">
               {item.title || text.untitledItem}
@@ -1232,150 +1226,25 @@ function Card({ item, now, compact = false, copy }) {
             <p className="text-[11px] text-white/80 mt-0.5">
               {clock(item.endTime, item.status, now, text.statusEnded)}
             </p>
-          </div>
-        </div>
-
-        {/* Details section */}
-        <div className="p-4">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 mt-2">
               {item.sellerAvatar ? (
-                <img src={item.sellerAvatar} alt={item.seller} className="h-6 w-6 rounded-full object-cover border border-neutral-200" />
+                <img src={item.sellerAvatar} alt={item.seller} className="h-6 w-6 rounded-full object-cover border border-white/40" />
               ) : (
-                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-neutral-100 text-[10px] font-medium text-neutral-500 border border-neutral-200">
+                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-white/20 text-[10px] font-medium text-white border border-white/30">
                   {(item.seller || text.sellerFallback).charAt(0).toUpperCase()}
                 </div>
               )}
               <div className="flex flex-col">
-                <span className="text-[11px] font-medium text-neutral-700 truncate max-w-[100px]">@{item.seller || text.sellerFallback}</span>
-                {item.verified && <span className="text-[9px] font-bold uppercase tracking-widest text-emerald-600 flex items-center gap-0.5"><ShieldCheck className="h-2.5 w-2.5" /> Verified</span>}
+                <span className="flex items-center gap-1 text-[11px] font-medium text-white/90">
+                  @{item.seller || text.sellerFallback}
+                  <BadgeCheck className="h-3.5 w-3.5 text-blue-400 flex-shrink-0" />
+                </span>
               </div>
-            </div>
-          </div>
-
-          <div className="my-3 h-px w-full bg-neutral-100" />
-
-          <div className="flex justify-between">
-            <div className="flex flex-col items-end">
-              <span className="text-[15px] font-semibold text-gray-900">{bestTime(item.best)}</span>
-              <span className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500 flex items-center gap-1"><Clock3 className="h-2.5 w-2.5" /> Best Time</span>
             </div>
           </div>
         </div>
       </motion.article>
     </Link>
-  );
-}
-
-function SearchResultCard({ item, now, copy }) {
-  const text = copy || MARKETPLACE_TEXT.en;
-  const sellerRating = item.rating == null ? null : Math.max(0, Math.min(5, num(item.rating, 0)));
-  const ratingsCount = Math.max(0, num(item.players, 0));
-  const bestTimeLabel = bestTime(item.best);
-  const detailBullets = [
-    item.game ? `${text.skillGame}: ${item.game}` : null,
-    item.category ? `${text.category || "Category"}: ${item.category}` : null,
-    item.condition ? `${text.condition || "Condition"}: ${item.condition}` : text.conditionNA,
-    item.ships ? `${text.shipsFrom} ${item.ships}` : null,
-    `${text.bestCompletionTime}: ${bestTimeLabel}`,
-  ].filter(Boolean);
-  const statusLabel = stateOf(item.status, item.endTime, now) === "live"
-    ? clock(item.endTime, item.status, now, text.statusEnded)
-    : text.statusEnded;
-
-  return (
-    <motion.article
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: "easeOut" }}
-      whileHover={{ y: -4, boxShadow: "0px 20px 45px -24px rgba(15, 23, 42, 0.28)" }}
-      className="overflow-hidden rounded-xl border border-neutral-200 bg-white p-4 shadow-[0_18px_50px_-32px_rgba(15,23,42,0.35)] md:p-6"
-    >
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(190px,0.9fr)_minmax(0,1.7fr)_minmax(220px,0.9fr)] md:items-start">
-        <div className="flex flex-col items-center">
-          <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} target="_blank" rel="noopener noreferrer" className="group relative block aspect-square w-full max-w-[220px] overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-black/5">
-            {item.image ? (
-              <img
-                src={item.image}
-                alt={item.title || text.untitledItem}
-                className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-              />
-            ) : (
-              <div className="flex h-full items-center justify-center bg-neutral-100 px-6 text-center text-xs font-semibold uppercase tracking-[0.25em] text-neutral-400">
-                {text.noImage}
-              </div>
-            )}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/30 to-transparent" />
-            <div className="absolute left-3 top-3 flex flex-wrap items-center gap-2 pr-14">
-              <span className={cn(
-                "inline-flex items-center rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.24em] shadow-sm backdrop-blur-md",
-                stateOf(item.status, item.endTime, now) === "live" ? "bg-emerald-500/90 text-white" : "bg-black/65 text-white"
-              )}>
-                {stateOf(item.status, item.endTime, now) === "live" ? text.statusLive : text.statusEnded}
-              </span>
-              {item.hot && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/95 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.24em] text-white shadow-sm backdrop-blur-md">
-                  <Flame className="h-3.5 w-3.5" />
-                  {text.hot}
-                </span>
-              )}
-            </div>
-          </Link>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-3 pt-1">
-          <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} target="_blank" rel="noopener noreferrer" className="min-w-0">
-            <h2 className="text-xl font-semibold leading-tight text-neutral-950 transition hover:text-orange-600 md:text-2xl">
-              {item.title || text.untitledItem}
-            </h2>
-          </Link>
-
-          <div className="flex flex-wrap items-center gap-3 text-sm text-neutral-500">
-            {sellerRating != null && (
-              <div className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2 py-1 font-semibold text-white">
-                <span>{sellerRating.toFixed(1)}</span>
-                <Star className="h-3.5 w-3.5 fill-white" />
-              </div>
-            )}
-            <span>
-              {ratingsCount.toLocaleString()} {text.players.toLowerCase()}
-              {item.seller ? ` • @${item.seller}` : ""}
-            </span>
-          </div>
-
-          <ul className="space-y-2 pt-1 text-sm leading-6 text-neutral-600">
-            {detailBullets.map((spec) => (
-              <li key={spec} className="flex gap-2">
-                <span className="mt-[10px] h-1.5 w-1.5 shrink-0 rounded-full bg-orange-500" />
-                <span>{spec}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="flex flex-col gap-3 pt-1">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="text-[1.5rem] font-semibold tracking-tight text-neutral-950 md:text-[1.75rem]">Free</div>
-            </div>
-            {item.verified && <ShieldCheck className="mt-1 h-6 w-6 text-orange-500" strokeWidth={1.8} />}
-          </div>
-
-          <div className="space-y-2 text-sm font-medium text-neutral-700">
-            <p>{text.players}: {ratingsCount.toLocaleString()}</p>
-            <p>{text.bestCompletionTime}: {bestTimeLabel}</p>
-            <p className="text-emerald-600">{text.shipsFrom} {item.ships || text.notAvailable}</p>
-            <p className="text-neutral-500">{statusLabel}</p>
-          </div>
-
-          <div className="mt-2 flex flex-col gap-2">
-            <Button asChild className="w-full rounded-full text-sm font-bold uppercase tracking-[0.18em]">
-              <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} target="_blank" rel="noopener noreferrer">{text.browseFeuds || "Enter Feud"}</Link>
-            </Button>
-          </div>
-        </div>
-      </div>
-    </motion.article>
   );
 }
 
@@ -3239,8 +3108,8 @@ export default function FeudMarketplace() {
                         <button type="button" onClick={isSectionMode ? clear : handleMarketplaceLogoClick} className="mt-6 inline-flex items-center gap-1.5 rounded-full bg-orange-500 px-6 py-2.5 text-sm font-bold uppercase tracking-widest text-white hover:bg-orange-600 transition-colors">Back to marketplace</button>
                       </div>
                     ) : debouncedSearch ? (
-                      <div className="space-y-4">
-                        {items.map((i) => <SearchResultCard key={i.id} item={i} now={now} copy={cardCopy} />)}
+                      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                        {items.map((i) => <Card key={i.id} item={i} now={now} copy={cardCopy} />)}
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">

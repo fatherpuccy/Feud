@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, BadgeCheck } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "../lib/utils";
 import { Button } from "./ui/button";
@@ -138,7 +138,10 @@ function CardLayout({ data, className, colorForName, copy, children }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-sm">
             <UserIcon user={user} size={24} />
-            <p className={cn("font-medium", colorForName(user?.name))}>{user?.name || (copy?.askHostAnonymous || "Anonymous")}</p>
+            <span className="flex items-center gap-1">
+              <p className={cn("font-medium", colorForName(user?.name))}>{user?.name || (copy?.askHostAnonymous || "Anonymous")}</p>
+              {user?.isHost && <BadgeCheck className="h-3.5 w-3.5 text-blue-400 flex-shrink-0" />}
+            </span>
             <div className="h-1 w-1 rounded-full bg-neutral-300" />
             <p className="text-neutral-500">{getTimeAgo(createdAt, copy)}</p>
           </div>
