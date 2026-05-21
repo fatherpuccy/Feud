@@ -1486,8 +1486,8 @@ const MARKETPLACE_BANNER_TEXT = {
   en: {
     primaryTitle: "Discover a blend of excitement and innovation all in one marketplace",
     primaryBody: "Feud is a platform where players compete in skill-based games to win items of their choice. Multiple items, fun and easy games await. Shop and have fun!",
-    referralTitle: "Our Dynamic Referral System",
-    referralBody: "Invite friends and earn retries. Every time someone registers with your referral code and buys their first attempt at a Feud, you earn one free retry. Share your code, earn retries, and keep playing!",
+    referralTitle: "Compete for Items From Your Favorite Creators.",
+    referralBody: "Your favorite creators are listing items for you to win. Train, compete, and beat the leaderboard to take it home.",
     referralLearnMore: "Learn more",
     thirdTitle: "Skill Meets Reward",
     thirdBody: "Every game on Feud is designed to test your skills. Prove yourself, beat the competition, and walk away with the prize. No luck involved — just pure skill.",
