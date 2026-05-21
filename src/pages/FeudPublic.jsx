@@ -1436,6 +1436,10 @@ export default function FeudPublic() {
   const [showReturningAccess, setShowReturningAccess] = useState(false);
   const [returningEmail, setReturningEmail] = useState("");
   const [returningPassword, setReturningPassword] = useState("");
+  const [showReturningPassword, setShowReturningPassword] = useState(false);
+  const [showRegPassword, setShowRegPassword] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [returningLoading, setReturningLoading] = useState(false);
   const [returningError, setReturningError] = useState(null);
   const [chatEmail, setChatEmail] = useState("");
@@ -2330,6 +2334,10 @@ export default function FeudPublic() {
     const missing = ["name", "email", "address", "phone", "password"].filter((field) => !registration[field]?.trim());
     if (missing.length > 0) {
       setRegistrationError(new Error(t("errorRequiredFields")));
+      return false;
+    }
+    if (registration.password !== confirmPassword) {
+      setRegistrationError(new Error("Passwords do not match."));
       return false;
     }
     return true;
@@ -3315,10 +3323,10 @@ export default function FeudPublic() {
                                     {entry.username || entry.full_name || t("anonymous")}
                                   </span>
                                   {rankChange === "up" && (
-                                    <span className="text-green-500 leading-none text-[10.5px] font-semibold whitespace-nowrap shrink-0" title="Moved up">? +{rankDelta}</span>
+                                    <span className="text-green-500 leading-none text-[10.5px] font-semibold whitespace-nowrap shrink-0" title="Moved up">▲ +{rankDelta}</span>
                                   )}
                                   {rankChange === "down" && (
-                                    <span className="text-red-500 leading-none text-[10.5px] font-semibold whitespace-nowrap shrink-0" title="Moved down">? -{Math.abs(rankDelta)}</span>
+                                    <span className="text-red-500 leading-none text-[10.5px] font-semibold whitespace-nowrap shrink-0" title="Moved down">▼ -{Math.abs(rankDelta)}</span>
                                   )}
                                 </div>
                               </td>
@@ -3396,15 +3404,35 @@ export default function FeudPublic() {
                         </div>
                         <div>
                           <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("password")}</label>
-                          <input
-                            type="password"
-                            name="returning_password_noautofill"
-                            autoComplete="new-password"
-                            value={returningPassword}
-                            onChange={(e) => setReturningPassword(e.target.value)}
-                            className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                            required
-                          />
+                          <div className="relative">
+                            <input
+                              type={showReturningPassword ? "text" : "password"}
+                              name="returning_password_noautofill"
+                              autoComplete="new-password"
+                              value={returningPassword}
+                              onChange={(e) => setReturningPassword(e.target.value)}
+                              className="w-full bg-white border border-black/15 p-3 pr-10 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
+                              required
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowReturningPassword((v) => !v)}
+                              className="absolute inset-y-0 right-0 flex items-center px-3 text-neutral-400 hover:text-neutral-700"
+                              tabIndex={-1}
+                              aria-label={showReturningPassword ? "Hide password" : "Show password"}
+                            >
+                              {showReturningPassword ? (
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-5 0-9-4-9-7s4-7 9-7a9.97 9.97 0 014.9 1.275M15 12a3 3 0 11-4.5-2.598M3 3l18 18" />
+                                </svg>
+                              ) : (
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                              )}
+                            </button>
+                          </div>
                         </div>
                       </div>
                       <button type="submit" disabled={returningLoading} className="w-full py-4 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800">
@@ -3504,15 +3532,73 @@ export default function FeudPublic() {
                         </div>
                         <div className="col-span-2">
                           <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("password")}</label>
-                          <input
-                            ref={(el) => (registrationInputRefs.current.password = el)}
-                            type="password"
-                            autoComplete="new-password"
-                            value={registration.password}
-                            onChange={(e) => setRegistration((r) => ({ ...r, password: e.target.value }))}
-                            className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                            required
-                          />
+                          <div className="relative">
+                            <input
+                              ref={(el) => (registrationInputRefs.current.password = el)}
+                              type={showRegPassword ? "text" : "password"}
+                              autoComplete="new-password"
+                              value={registration.password}
+                              onChange={(e) => setRegistration((r) => ({ ...r, password: e.target.value }))}
+                              className="w-full bg-white border border-black/15 p-3 pr-10 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
+                              required
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowRegPassword((v) => !v)}
+                              className="absolute inset-y-0 right-0 flex items-center px-3 text-neutral-400 hover:text-neutral-700"
+                              tabIndex={-1}
+                              aria-label={showRegPassword ? "Hide password" : "Show password"}
+                            >
+                              {showRegPassword ? (
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-5 0-9-4-9-7s4-7 9-7a9.97 9.97 0 014.9 1.275M15 12a3 3 0 11-4.5-2.598M3 3l18 18" />
+                                </svg>
+                              ) : (
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                        <div className="col-span-2">
+                          <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">CONFIRM PASSWORD</label>
+                          <div className="relative">
+                            <input
+                              type={showConfirmPassword ? "text" : "password"}
+                              autoComplete="new-password"
+                              value={confirmPassword}
+                              onChange={(e) => setConfirmPassword(e.target.value)}
+                              className={`w-full bg-white border p-3 pr-10 text-neutral-900 text-sm focus:outline-none transition-colors ${
+                                confirmPassword && registration.password !== confirmPassword
+                                  ? "border-red-400 focus:border-red-500"
+                                  : "border-black/15 focus:border-neutral-500"
+                              }`}
+                              required
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowConfirmPassword((v) => !v)}
+                              className="absolute inset-y-0 right-0 flex items-center px-3 text-neutral-400 hover:text-neutral-700"
+                              tabIndex={-1}
+                              aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                            >
+                              {showConfirmPassword ? (
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-5 0-9-4-9-7s4-7 9-7a9.97 9.97 0 014.9 1.275M15 12a3 3 0 11-4.5-2.598M3 3l18 18" />
+                                </svg>
+                              ) : (
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                              )}
+                            </button>
+                          </div>
+                          {confirmPassword && registration.password !== confirmPassword && (
+                            <p className="mt-1 text-[10px] text-red-500">Passwords do not match.</p>
+                          )}
                         </div>
                       </div>
 
