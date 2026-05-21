@@ -10,7 +10,7 @@ const FEATURES = [
   },
   {
     image: "/images/Profile page.png",
-    title: "Seller Dashboard",
+    title: "Host Dashboard",
     description: "Track active feuds, monitor revenue, manage players, and share links — all from one place.",
   },
   {

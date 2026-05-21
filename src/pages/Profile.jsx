@@ -888,7 +888,7 @@ const completedFeudsDisplay = useMemo(() => {
               </div>
               <div>
                 <div className="text-2xl font-bold text-gray-900">@{displayUsername}</div>
-                <div className="mt-1 text-sm text-gray-600">Seller Dashboard</div>
+                <div className="mt-1 text-sm text-gray-600">Host Dashboard</div>
                 {avatarError && <div className="mt-1 text-xs text-red-600">{avatarError}</div>}
               </div>
             </div>
