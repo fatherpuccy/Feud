@@ -17,6 +17,7 @@ import FeudPlayerResetPassword from './pages/Auth/FeudPlayerResetPassword';
 import AdminLogin from './pages/Admin/AdminLogin';
 import AdminDashboard from './pages/Admin/AdminDashboard';
 import AdminAuthGuard from './components/AdminAuthGuard';
+import AdBlockNotice from './components/AdBlockNotice';
 import Disclaimer from './pages/Disclaimer';
 import Contact from './pages/Contact';
 import PublicHostProfile from './pages/PublicHostProfile';
@@ -394,6 +395,7 @@ function AppShell() {
 
   return (
     <div className="relative min-h-screen flex flex-col">
+      <AdBlockNotice />
       {showSidebar ? (
         <div className="flex flex-1 min-h-screen w-full">
           <div className="dark">

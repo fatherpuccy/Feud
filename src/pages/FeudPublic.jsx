@@ -9,6 +9,7 @@ import AskTheHost from "../components/AskTheHost";
 import { ConfettiZone } from "../components/ConfettiButton";
 import { BeanheadAvatar } from "../components/BeanheadAvatar";
 import AdSlot from "../components/AdSlot";
+import { Card as MarketplaceCard, toItem as toMarketplaceItem } from "./FeudMarketplace";
 import {
   feudGetByRef,
   feudGetById,
@@ -2601,10 +2602,6 @@ export default function FeudPublic() {
 
   useEffect(() => {
     if (!feud?.id) return;
-    const feudStatusLocal = String(feud?.status || "").toLowerCase();
-    const feudEndTimeMsLocal = feud?.end_time ? parseTimestampMs(feud.end_time) : null;
-    const isClosed = feudStatusLocal === "completed" || feudStatusLocal === "cancelled" || feudStatusLocal === "closed" || feudStatusLocal === "ended" || (feudEndTimeMsLocal != null && feudEndTimeMsLocal <= Date.now());
-    if (!isClosed) return;
     let cancelled = false;
     setSimilarFeudsLoading(true);
     const params = { page: 1, page_size: 20, status: "active" };
@@ -3733,6 +3730,70 @@ export default function FeudPublic() {
                 onSubmitFollowup={handleFollowupSubmit}
                 followupSubmittingCommentId={followupSubmittingCommentId}
               />
+
+              {/* Suggested Feuds */}
+              {(similarFeudsLoading || similarFeuds.length > 0) && (
+                <div className="mt-16 pt-10 border-t border-black/10">
+                  <div className="flex items-center justify-between mb-6">
+                    <div>
+                      <h3 className="text-2xl font-light text-neutral-900">
+                        {feudCategory ? "Feuds with similar items" : "You might also like"}
+                      </h3>
+                      <p className="mt-1 text-sm text-neutral-500">
+                        Other Feuds you can join right now.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          document.getElementById("suggested-feuds-scroll")?.scrollBy({ left: -300, behavior: "smooth" });
+                        }}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/10 bg-white shadow-sm transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-500"
+                        aria-label="Scroll left"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          document.getElementById("suggested-feuds-scroll")?.scrollBy({ left: 300, behavior: "smooth" });
+                        }}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/10 bg-white shadow-sm transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-500"
+                        aria-label="Scroll right"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {similarFeudsLoading ? (
+                    <div className="flex gap-5 overflow-hidden">
+                      {[...Array(4)].map((_, i) => (
+                        <div key={i} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[300px] rounded-2xl bg-neutral-100 animate-pulse" style={{ height: 320 }} />
+                      ))}
+                    </div>
+                  ) : (
+                    <div
+                      id="suggested-feuds-scroll"
+                      className="overflow-x-auto pb-4 pt-1 px-1 -mx-1 scroll-smooth"
+                      style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+                    >
+                      <div className="flex min-w-max gap-5">
+                        {similarFeuds.map((raw) => {
+                          const item = toMarketplaceItem(raw);
+                          if (!item) return null;
+                          return (
+                            <div key={item.id} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[320px]">
+                              <MarketplaceCard item={item} now={Date.now()} compact copy={copy} />
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </section>
             </>
