@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -20,6 +21,7 @@ import { ErrorAlert } from "../components/ErrorAlert";
 import { Footer } from "../components/Footer";
 import { SearchBar } from "../components/SearchBar";
 import TextType from "../components/TextType";
+import AdSlot from "../components/AdSlot";
 import Login from "./Auth/Login";
 import Signup from "./Auth/Signup";
 import {
@@ -1134,7 +1136,7 @@ function specVal(specs, keys) {
   return "";
 }
 
-function toItem(raw) {
+export function toItem(raw) {
   if (!raw || typeof raw !== "object") return null;
   const specs = Array.isArray(raw.item_specifics) ? raw.item_specifics : [];
   const valueRaw = txt(raw.estimated_item_value || specVal(specs, ["estimated", "value", "retail", "msrp"]));
@@ -1175,7 +1177,7 @@ function toItem(raw) {
   };
 }
 
-function Card({ item, now, compact = false, copy }) {
+export function Card({ item, now, compact = false, copy }) {
   const text = copy || MARKETPLACE_TEXT.en;
   const s = stateOf(item.status, item.endTime, now);
   const endingSoon = s === "live" && left(item.endTime, item.status, now) <= 3600000 && left(item.endTime, item.status, now) > 0;
@@ -3203,20 +3205,27 @@ export default function FeudMarketplace() {
                 {sectionsLoading ? <div className="py-12 text-center text-sm uppercase tracking-widest text-neutral-400">{t("loadingSections")}</div> : <>
                   <SectionRow id="section-ending-soon"    title={t("sectionEndingSoon")}        items={sections.ending_soon}              now={now} copy={cardCopy} href={getMarketplaceSectionPath("ending-soon")} />
                   <SectionRow id="section-newly-created"  title={t("sectionNewlyCreated")}      items={sections.newly_created}            now={now} copy={cardCopy} href={getMarketplaceSectionPath("newly-created")} />
+                  {/* ADSENSE BANNER - Replace with AdSense ad unit code */}
+                  <AdSlot variant="banner" />
                   <SectionRow id="section-competitive"    title={t("sectionMostCompetitive")}   items={sections.most_competitive}         now={now} copy={cardCopy} href={getMarketplaceSectionPath("most-competitive")} />
                   <SectionRow id="section-high-value"     title={t("sectionHighValueItems")}    items={sections.high_value}               now={now} copy={cardCopy} href={getMarketplaceSectionPath("high-value")} />
+                  {/* ADSENSE BANNER - Replace with AdSense ad unit code */}
+                  <AdSlot variant="banner" />
                   <SectionRow id="section-ships-country"  title={t("sectionShipsFromCountry")} items={sections.ships_from_user_country} now={now} copy={cardCopy} href={getMarketplaceSectionPath("ships-from-country")} />
-                  {categorySectionGroups.map((group) => (
-                    <SectionRow
-                      key={group.category}
-                      id={getCategorySectionId(group.category)}
-                      title={localizeCategory(group.category, language)}
-                      items={group.items}
-                      now={now}
-                      copy={cardCopy}
-                      href={getMarketplaceSectionPath(getCategorySectionSlug(group.category))}
-                      showWhenEmpty
-                    />
+                  {categorySectionGroups.map((group, idx) => (
+                    <React.Fragment key={group.category}>
+                      <SectionRow
+                        id={getCategorySectionId(group.category)}
+                        title={localizeCategory(group.category, language)}
+                        items={group.items}
+                        now={now}
+                        copy={cardCopy}
+                        href={getMarketplaceSectionPath(getCategorySectionSlug(group.category))}
+                        showWhenEmpty
+                      />
+                      {/* ADSENSE BANNER - Replace with AdSense ad unit code */}
+                      {(idx + 1) % 2 === 0 && <AdSlot variant="banner" />}
+                    </React.Fragment>
                   ))}
                 </>
                 }
