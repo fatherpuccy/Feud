@@ -5,7 +5,7 @@ import { useAuth } from "../hooks/useAuth";
 const terms = [
   {
     title: "Skill-Based Games Only",
-    body: "All games on Feud are skill-based. Every player starts with the same conditions, with no advantages based on purchases, stats, or prior activity. Feud is a skill-based competition platform, not a gambling company.",
+    body: "All games on Feud are skill-based! Every player starts with the same conditions, with no advantages based on purchases, stats, or prior activity. Feud is a skill-based competition platform, not a gambling company.",
   },
   {
     title: "Win by Best Completion Time",
