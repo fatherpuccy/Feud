@@ -7,11 +7,10 @@ import {
   feudGetList,
   feudGetMyCompletedWinners,
   feudGetPlayer,
+  feudGetTopPlayers,
   feudResolveWinner,
   feudUpdate,
   feudDelete,
-  orderCreateFromFeudEnd,
-  orderSubmitTracking,
 } from "../api/feudMarketplaceService";
 import { useAuth } from "../hooks/useAuth";
 
@@ -142,15 +141,6 @@ export default function Winners() {
 
   const [feuds, setFeuds] = useState([]);
   const [winnersMap, setWinnersMap] = useState({});
-  const [ordersMap, setOrdersMap] = useState({});
-  const [shippingModal, setShippingModal] = useState({ open: false, feud: null });
-  const [shippingForm, setShippingForm] = useState({
-    carrier: "",
-    trackingNumber: "",
-    shippingType: "domestic",
-  });
-  const [shippingSubmitting, setShippingSubmitting] = useState(false);
-  const [shippingError, setShippingError] = useState(null);
   const [loadingFeuds, setLoadingFeuds] = useState(false);
   const [error, setError] = useState(null);
   const [now, setNow] = useState(Date.now());
@@ -216,36 +206,6 @@ export default function Winners() {
       // ignore
     }
   };
-  const extractOrderFromFeud = useCallback((feud) => {
-    if (!feud || typeof feud !== "object") return null;
-
-    const directCandidate =
-      feud.order ||
-      feud.order_details ||
-      feud.order_record ||
-      feud.fulfillment_order ||
-      null;
-
-    if (directCandidate && typeof directCandidate === "object") {
-      return directCandidate;
-    }
-
-    const snapshot = {
-      id: feud.order_id ?? null,
-      order_id: feud.order_id ?? null,
-      status: feud.order_status ?? null,
-      order_status: feud.order_status ?? null,
-      carrier: feud.carrier ?? null,
-      tracking_number: feud.tracking_number ?? null,
-      tracking_submitted_at: feud.tracking_submitted_at ?? null,
-      shipping_zone: feud.shipping_zone ?? null,
-      is_international: feud.is_international ?? false,
-    };
-
-    const hasSnapshot = Object.values(snapshot).some((value) => value != null && value !== "");
-    return hasSnapshot ? snapshot : null;
-  }, []);
-
   const hideId = useCallback((id) => {
     if (id == null) return;
     const hidden = readHiddenIds();
@@ -488,19 +448,57 @@ export default function Winners() {
           });
         }
 
-        const nextOrdersMap = {};
-
-        sorted.forEach((feud) => {
-          const order = extractOrderFromFeud(feud);
-          if (order) {
-            nextOrdersMap[Number(feud.id)] = order;
-          }
+        // Final fallback: for any displayed feud that still has no usable
+        // winner (e.g. resolve_winner never ran, or ran but didn't write
+        // winner_feud_player_id back to the feud row), derive the winner from
+        // the public top_players leaderboard. The fastest player with a valid
+        // score_time_ms is treated as the winner so the dashboard can show
+        // their contact details to the seller.
+        const feudsNeedingLeaderboardFallback = sorted.filter((feud) => {
+          const feudId = Number(feud?.id);
+          if (!Number.isFinite(feudId)) return false;
+          const existing = winnersLookup[`feud:${feudId}`];
+          return !existing || !hasContactDetails(existing);
         });
+
+        if (feudsNeedingLeaderboardFallback.length) {
+          const leaderboardResults = await Promise.allSettled(
+            feudsNeedingLeaderboardFallback.map((feud) =>
+              feudGetTopPlayers(String(feud.slug ?? feud.id), { limit: 1 })
+            )
+          );
+          leaderboardResults.forEach((result, index) => {
+            if (result.status !== "fulfilled" || !result.value) return;
+            const feud = feudsNeedingLeaderboardFallback[index];
+            const payload = result.value;
+            const players = Array.isArray(payload)
+              ? payload
+              : payload?.items ?? payload?.data ?? [];
+            const topPlayer = Array.isArray(players) ? players[0] : null;
+            if (!topPlayer || typeof topPlayer !== "object") return;
+            const feudId = Number(feud.id);
+            const pid = Number(topPlayer.id ?? topPlayer.feud_player_id);
+            const enriched = {
+              feud_player_id: Number.isFinite(pid) && pid > 0 ? pid : null,
+              full_name: topPlayer.full_name ?? null,
+              username: topPlayer.username ?? null,
+              email: topPlayer.email ?? null,
+              phone: topPlayer.phone ?? null,
+              address: topPlayer.address ?? null,
+              best_time_ms:
+                topPlayer.score_time_ms ?? topPlayer.best_time_ms ?? null,
+            };
+            if (!hasMeaningfulWinnerData(enriched)) return;
+            winnersLookup[`feud:${feudId}`] = enriched;
+            if (Number.isFinite(pid) && pid > 0) {
+              winnersLookup[`${feudId}:${pid}`] = enriched;
+            }
+          });
+        }
 
         if (!cancelled) {
           setFeuds(sorted);
           setWinnersMap(winnersLookup);
-          setOrdersMap(nextOrdersMap);
         }
       } catch (err) {
         if (!cancelled) setError(err);
@@ -514,132 +512,11 @@ export default function Winners() {
     return () => {
       cancelled = true;
     };
-  }, [extractOrderFromFeud, fetchUserFeuds, hideId, user?.id]);
-
-  const isSellerForFeud = useCallback(
-    (feud) => {
-      if (!user?.id || !feud) return false;
-      const sellerId = feud.user_id ?? feud.user?.id ?? feud.seller_user_id;
-      return Number(sellerId) === Number(user.id);
-    },
-    [user?.id]
-  );
-
-  const openShippingModal = useCallback(
-    (feud) => {
-      if (!feud) return;
-      const existingOrder = ordersMap[feud.id] || extractOrderFromFeud(feud) || null;
-      setShippingForm({
-        carrier: existingOrder?.carrier ?? "",
-        trackingNumber: existingOrder?.tracking_number ?? "",
-        shippingType:
-          existingOrder?.shipping_zone === "international" || existingOrder?.is_international
-            ? "international"
-            : "domestic",
-      });
-      setShippingError(null);
-      setShippingModal({ open: true, feud });
-    },
-    [ordersMap, extractOrderFromFeud]
-  );
-
-  const closeShippingModal = useCallback(() => {
-    if (shippingSubmitting) return;
-    setShippingModal({ open: false, feud: null });
-    setShippingError(null);
-  }, [shippingSubmitting]);
-
-  const handleShippingSubmit = async (event) => {
-    event?.preventDefault?.();
-    if (!shippingModal.feud) return;
-
-    const carrier = shippingForm.carrier.trim();
-    const trackingNumber = shippingForm.trackingNumber.trim();
-    const shippingType = shippingForm.shippingType || "domestic";
-
-    if (carrier.length < 2 || trackingNumber.length < 6) {
-      setShippingError(new Error("Please enter a carrier (min 2 chars) and tracking number (min 6 chars)."));
-      return;
-    }
-
-    setShippingSubmitting(true);
-    setShippingError(null);
-    try {
-      const feudId = shippingModal.feud.id;
-      const existingOrder = ordersMap[feudId] || extractOrderFromFeud(shippingModal.feud) || null;
-
-      let orderId = existingOrder?.id ?? existingOrder?.order_id ?? null;
-      let orderRes;
-      try {
-        orderRes = await orderCreateFromFeudEnd(feudId);
-        orderId = orderRes?.data?.id ?? orderRes?.id ?? orderId;
-      } catch (err) {
-        const message =
-          err?.response?.data?.error ||
-          err?.message ||
-          err?.response?.data?.message ||
-          err?.response?.data?.detail ||
-          "";
-        if (!(typeof message === "string" && message.toLowerCase().includes("order already exists"))) {
-          throw err;
-        }
-        // If order already exists, keep existing id (no fallback fetch needed)
-        if (!orderId) {
-          // orderId remains null; the submit below will handle it
-        }
-      }
-
-      if (!orderId) throw new Error("Unable to create or load order.");
-
-      const submitRes = await orderSubmitTracking(orderId, {
-        tracking_number: trackingNumber,
-        carrier,
-        is_international: shippingType === "international",
-        shipping_zone: shippingType,
-      });
-
-      const updatedOrder = {
-        ...(existingOrder || {}),
-        ...(submitRes?.data ?? submitRes ?? {}),
-        id: orderId,
-        status: submitRes?.data?.status ?? submitRes?.status ?? "awaiting_confirmation",
-        carrier,
-        tracking_number: trackingNumber,
-        tracking_submitted_at:
-          submitRes?.data?.tracking_submitted_at ??
-          submitRes?.tracking_submitted_at ??
-          new Date().toISOString(),
-      };
-
-      setOrdersMap((prev) => ({
-        ...prev,
-        [feudId]: updatedOrder,
-      }));
-      setFeuds((prev) =>
-        prev.map((f) =>
-          f.id === feudId
-            ? {
-                ...f,
-                order_id: orderId,
-                order_status: updatedOrder.status,
-                carrier: updatedOrder.carrier,
-                tracking_number: updatedOrder.tracking_number,
-              }
-            : f
-        )
-      );
-      setShippingModal({ open: false, feud: null });
-    } catch (err) {
-      setShippingError(err);
-    } finally {
-      setShippingSubmitting(false);
-    }
-  };
+  }, [fetchUserFeuds, hideId, user?.id]);
 
   if (!user) return <Loading />;
 
   return (
-    <>
     <div className="w-full px-4 sm:px-6 lg:px-10 py-10">
       <div className="mb-6 text-center lg:text-left">
         <h1 className="text-2xl font-bold text-gray-900">Winners</h1>
@@ -669,17 +546,7 @@ export default function Winners() {
               return null;
             }
           })();
-          const orderFromFeud = extractOrderFromFeud(feud);
-          const order = ordersMap[feudIdNum] ?? orderFromFeud ?? null;
-          const orderStatus = order?.status ?? order?.order_status;
-          const isSeller = isSellerForFeud(feud);
           const hasWinner = Boolean(winner);
-          const sendDisabled = orderStatus && orderStatus !== "awaiting_tracking";
-          const disabledHelper = sendDisabled && orderStatus === "awaiting_confirmation"
-            ? "Tracking submitted"
-            : sendDisabled
-            ? "Order already in progress"
-            : "";
 
           return (
             <div key={feud.id} className="rounded-xl bg-white p-4 shadow-sm hover:shadow-md transition-shadow relative group">
@@ -758,22 +625,6 @@ export default function Winners() {
                         </div>
                       </div>
                     )}
-
-                    {isSeller && hasWinner && (
-                      <div className="mt-4">
-                        <button
-                          type="button"
-                          onClick={() => openShippingModal(feud)}
-                          disabled={sendDisabled || shippingSubmitting}
-                          className="inline-flex items-center rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-700 disabled:opacity-60 disabled:cursor-not-allowed"
-                        >
-                          Send order
-                        </button>
-                        {disabledHelper && (
-                          <div className="mt-1 text-xs text-gray-500">{disabledHelper}</div>
-                        )}
-                      </div>
-                    )}
                   </div>
                 </div>
               </div>
@@ -784,113 +635,6 @@ export default function Winners() {
       </div>
 
     </div>
-
-    {shippingModal.open && (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-        <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="text-xl font-semibold text-gray-900">Send order</h2>
-              <p className="mt-1 text-sm text-gray-600">
-                Enter the shipping information below. Funds will be released only after the winner confirms
-                receipt or after the confirmation window ends.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={closeShippingModal}
-              className="text-gray-400 hover:text-gray-600"
-              aria-label="Close"
-            >
-              x
-            </button>
-          </div>
-
-          {shippingError && (
-            <div className="mt-3">
-              <ErrorAlert error={shippingError} />
-            </div>
-          )}
-
-          <form onSubmit={handleShippingSubmit} className="mt-4 space-y-4">
-            <div>
-              <label className="text-sm font-medium text-gray-800">Carrier</label>
-              <input
-                type="text"
-                required
-                minLength={2}
-                value={shippingForm.carrier}
-                onChange={(e) => setShippingForm((prev) => ({ ...prev, carrier: e.target.value }))}
-                disabled={shippingSubmitting}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-800 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
-              />
-            </div>
-
-            <div>
-              <label className="text-sm font-medium text-gray-800">Tracking number</label>
-              <input
-                type="text"
-                required
-                minLength={6}
-                value={shippingForm.trackingNumber}
-                onChange={(e) => setShippingForm((prev) => ({ ...prev, trackingNumber: e.target.value }))}
-                disabled={shippingSubmitting}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-800 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
-              />
-            </div>
-
-            <div>
-              <div className="text-sm font-medium text-gray-800 mb-2">Shipping type</div>
-              <div className="flex gap-3">
-                {[
-                  { value: "domestic", label: "Domestic" },
-                  { value: "international", label: "International" },
-                ].map((opt) => {
-                  const checked = shippingForm.shippingType === opt.value;
-                  return (
-                    <label
-                      key={opt.value}
-                      className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer ${
-                        checked ? "border-orange-500 bg-orange-50 text-orange-700" : "border-gray-200 text-gray-700"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="shippingType"
-                        value={opt.value}
-                        checked={checked}
-                        onChange={() => setShippingForm((prev) => ({ ...prev, shippingType: opt.value }))}
-                        disabled={shippingSubmitting}
-                      />
-                      {opt.label}
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={closeShippingModal}
-                className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-                disabled={shippingSubmitting}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={shippingSubmitting}
-                className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-700 disabled:opacity-60"
-              >
-                {shippingSubmitting ? "Submitting..." : "Submit shipping"}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    )}
-  </>
   );
 }
 
