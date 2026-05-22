@@ -1,15 +1,17 @@
 import React from "react";
 
 /*
- * AdSlot — full-bleed sponsored content placeholder.
+ * AdSlot — responsive sponsored content placeholder.
  *
- * Uses inline styles only (no Tailwind classes) and intentionally
- * generic class/attribute naming (no "ad", "ads", "sponsor", etc.)
- * so common ad-blocker cosmetic filters don't hide the placeholder.
+ * Uses intentionally generic class/attribute naming (no "ad", "ads",
+ * "sponsor", etc.) so common ad-blocker cosmetic filters don't hide
+ * the placeholder.
  *
- * The wrapper breaks out of its parent's max-width/padding using the
- * classic `margin-left: calc(50% - 50vw)` trick so the band spans the
- * full viewport edge-to-edge.
+ * Sits inside its parent's content width (does NOT span edge-to-edge).
+ * The inner placeholder switches size per breakpoint:
+ *   - mobile  (<768px) ........ 320 x 50  (banner)
+ *   - tablet  (768-1024px) .... 468 x 60  (banner)
+ *   - desktop (>1024px) ....... 728 x 90  (leaderboard)
  *
  *   variant="banner"     -> Marketplace banner (between category rows)
  *   variant="outstream"  -> FeudPublic out-stream ad
@@ -21,47 +23,28 @@ import React from "react";
  * for visitors running an ad-blocker.
  */
 export default function AdSlot({ variant = "banner", className = "" }) {
-  const wrapperStyle = {
-    display: "block",
-    boxSizing: "border-box",
-    width: "100vw",
-    maxWidth: "100vw",
-    marginLeft: "calc(50% - 50vw)",
-    marginRight: "calc(50% - 50vw)",
-    marginTop: 24,
-    marginBottom: 24,
-    padding: "24px 16px",
-    textAlign: "center",
-    backgroundColor: "#f5f5f5",
-  };
-
-  const placeholderStyle = {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    width: "100%",
-    maxWidth: "none",
-    minHeight: 90,
-    backgroundColor: "#e0e0e0",
-    color: "#555",
-    fontSize: 12,
-    fontWeight: 600,
-    letterSpacing: "0.18em",
-    textTransform: "uppercase",
-    border: "1px dashed #bbb",
-  };
+  const placeholder = (
+    <div
+      className="mx-auto flex items-center justify-center text-xs font-semibold uppercase tracking-widest text-neutral-600
+                 w-full max-w-[320px] h-[50px]
+                 md:max-w-[468px] md:h-[60px]
+                 lg:max-w-[728px] lg:h-[90px]"
+      style={{ backgroundColor: "#e0e0e0", border: "1px dashed #bbb" }}
+    >
+      Advertisement
+    </div>
+  );
 
   return (
     <div
-      className={`sponsored-block sb-${variant} ${className}`}
+      className={`sponsored-block sb-${variant} w-full my-6 px-4 ${className}`}
       data-block-variant={variant}
       aria-label="Sponsored content"
-      style={wrapperStyle}
     >
       {/* ADSENSE PLACEHOLDER - Replace with AdSense ad unit code.
           variant="banner"    -> standard banner / leaderboard unit
           variant="outstream" -> out-stream video unit */}
-      <div style={placeholderStyle}>Advertisement</div>
+      {placeholder}
     </div>
   );
 }
