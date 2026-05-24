@@ -136,7 +136,9 @@ const FEUD_PUBLIC_TEXT = {
     newBestTime: "New Best Time!",
     yourBest: "Your best: {time}",
     rankLabel: "Rank #{rank}",
+    scoreToBeat: "The score to beat:",
     restartFreeTrial: "Restart Free Trial",
+    newAttempt: "New Attempt",
     exit: "Exit",
     ok: "OK",
     resetPassword: "Reset Password",
@@ -280,7 +282,9 @@ const FEUD_PUBLIC_TEXT = {
     newBestTime: "Nouveau meilleur temps !",
     yourBest: "Votre meilleur : {time}",
     rankLabel: "Rang #{rank}",
+    scoreToBeat: "Le score \u00e0 battre :",
     restartFreeTrial: "Recommencer l'essai gratuit",
+    newAttempt: "Nouvelle tentative",
     exit: "Quitter",
     ok: "OK",
     resetPassword: "R\u00e9initialiser le mot de passe",
@@ -424,7 +428,9 @@ const FEUD_PUBLIC_TEXT = {
     newBestTime: "\u00a1Nuevo mejor tiempo!",
     yourBest: "Tu mejor: {time}",
     rankLabel: "Puesto #{rank}",
+    scoreToBeat: "Marca a batir:",
     restartFreeTrial: "Reiniciar prueba gratis",
+    newAttempt: "Nuevo intento",
     exit: "Salir",
     ok: "OK",
     resetPassword: "Restablecer contrase\u00f1a",
@@ -570,7 +576,9 @@ const FEUD_PUBLIC_TEXT = {
     newBestTime: "Novo melhor tempo!",
     yourBest: "Seu melhor: {time}",
     rankLabel: "Posi\u00e7\u00e3o #{rank}",
+    scoreToBeat: "Marca a bater:",
     restartFreeTrial: "Reiniciar teste gr\u00e1tis",
+    newAttempt: "Nova tentativa",
     exit: "Sair",
     ok: "OK",
     resetPassword: "Redefinir senha",
@@ -714,7 +722,9 @@ const FEUD_PUBLIC_TEXT = {
     newBestTime: "Neue Bestzeit!",
     yourBest: "Deine Bestzeit: {time}",
     rankLabel: "Rang #{rank}",
+    scoreToBeat: "Zu schlagende Zeit:",
     restartFreeTrial: "Gratis-Test neu starten",
+    newAttempt: "Neuer Versuch",
     exit: "Beenden",
     ok: "OK",
     resetPassword: "Passwort zur\u00fccksetzen",
@@ -858,7 +868,9 @@ const FEUD_PUBLIC_TEXT = {
     newBestTime: "Nuovo miglior tempo!",
     yourBest: "Il tuo migliore: {time}",
     rankLabel: "Posizione #{rank}",
+    scoreToBeat: "Tempo da battere:",
     restartFreeTrial: "Riavvia prova gratuita",
+    newAttempt: "Nuovo tentativo",
     exit: "Esci",
     ok: "OK",
     resetPassword: "Reimposta password",
@@ -1003,7 +1015,9 @@ const FEUD_PUBLIC_TEXT = {
     newBestTime: "\u65b0\u7684\u6700\u4f73\u65f6\u95f4\uff01",
     yourBest: "\u4f60\u7684\u6700\u4f73: {time}",
     rankLabel: "\u6392\u540d #{rank}",
+    scoreToBeat: "\u9700\u8981\u51fb\u8d25\u7684\u6210\u7ee9\uff1a",
     restartFreeTrial: "\u91cd\u65b0\u5f00\u59cb\u514d\u8d39\u8bd5\u73a9",
+    newAttempt: "\u518d\u6311\u6218\u4e00\u6b21",
     exit: "\u9000\u51fa",
     ok: "\u786e\u5b9a",
     resetPassword: "\u91cd\u7f6e\u5bc6\u7801",
@@ -1147,7 +1161,9 @@ const FEUD_PUBLIC_TEXT = {
     newBestTime: "\u65b0\u8a18\u9332\uff01",
     yourBest: "\u81ea\u5df1\u30d9\u30b9\u30c8: {time}",
     rankLabel: "\u9806\u4f4d #{rank}",
+    scoreToBeat: "\u8d85\u3048\u308b\u3079\u304d\u30b9\u30b3\u30a2\uff1a",
     restartFreeTrial: "\u7121\u6599\u30c8\u30e9\u30a4\u30a2\u30eb\u3092\u518d\u958b",
+    newAttempt: "\u3082\u3046\u4e00\u5ea6\u6311\u6226",
     exit: "\u7d42\u4e86",
     ok: "OK",
     resetPassword: "\u30d1\u30b9\u30ef\u30fc\u30c9\u3092\u30ea\u30bb\u30c3\u30c8",
@@ -4050,7 +4066,11 @@ export default function FeudPublic() {
                   ? {
                       width: "100vh",
                       height: "100vw",
-                      transform: "translate(-50%, -50%) rotate(90deg) scale(0.88)",
+                      // Shift the rotated game slightly down in viewport coords
+                      // so the game's edge (where on-screen controls live)
+                      // clears the mobile browser address/search bar.
+                      transform:
+                        "translate(-50%, calc(-50% + 28px)) rotate(90deg) scale(0.94)",
                       transformOrigin: "center center",
                     }
                   : undefined
@@ -4188,8 +4208,87 @@ export default function FeudPublic() {
                     {t("rankLabel", { rank: gameResult.rank })}
                  </div>
               )}
-              
-              <div className="grid gap-3">
+
+              {/* Leaderboard snippet: either show the current #1 player, or — if
+                  the attempt just put the player at #1 — show the player as #1
+                  with the confetti celebration. Mirrors the main leaderboard
+                  table's #1 row exactly (white card, avatar, etc.). */}
+              {!gameResult.isTestRun && gameResult.isRecorded !== false && gameResult.rank !== 1 && bestEntry && (
+                <div className="text-xs uppercase tracking-widest text-white/50 mb-2 text-left">
+                  {t("scoreToBeat")}
+                </div>
+              )}
+              {!gameResult.isTestRun && gameResult.isRecorded !== false && (gameResult.rank === 1 || bestEntry) && (
+                <div className="mb-6 sm:mb-8 border border-black/10 rounded-sm bg-white shadow-sm overflow-hidden text-left">
+                  <table className="w-full text-left border-collapse">
+                    <colgroup>
+                      <col style={{ width: "100%" }} />
+                      <col />
+                    </colgroup>
+                    <tbody>
+                      <tr className="border-b border-black/10 transition-colors">
+                        <td className="py-4 px-6 text-sm font-medium text-black max-w-0">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="text-[11px] font-bold w-6 text-center shrink-0 text-yellow-500">
+                              1st
+                            </span>
+                            {gameResult.rank === 1 ? (
+                              <>
+                                <span className="shrink-0">
+                                  <BeanheadAvatar
+                                    seed={registrationSummary?.player_id || registrationSummary?.username || gameResult.username || user?.id || user?.username || bestEntry?.id || bestEntry?.username}
+                                    size={28}
+                                  />
+                                </span>
+                                <span className="truncate min-w-0 text-orange-500 font-semibold">
+                                  {gameResult.username
+                                    || registrationSummary?.username
+                                    || registrationSummary?.full_name
+                                    || user?.username
+                                    || user?.full_name
+                                    || user?.name
+                                    || bestEntry?.username
+                                    || bestEntry?.full_name
+                                    || t("anonymous")}
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <span className="shrink-0">
+                                  <BeanheadAvatar seed={bestEntry.id || bestEntry.username} size={28} />
+                                </span>
+                                <span className={`truncate min-w-0 ${
+                                  registrationSummary && (bestEntry.username || bestEntry.full_name) &&
+                                  (bestEntry.username || bestEntry.full_name) === registrationSummary.username
+                                    ? "text-orange-500 font-semibold"
+                                    : ""
+                                }`}>
+                                  {bestEntry.username || bestEntry.full_name || t("anonymous")}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-4 px-6 text-right">
+                          {gameResult.rank === 1 ? (
+                            <ConfettiZone>
+                              <span className="font-mono text-2xl text-emerald-600 font-semibold">
+                                {formatTimeMs(gameResult.bestTime ?? gameResult.completionTime)}
+                              </span>
+                            </ConfettiZone>
+                          ) : (
+                            <span className="font-mono text-2xl text-emerald-600 font-semibold">
+                              {formatTimeMs(bestEntry.best_time_ms ?? bestEntry.score_time_ms)}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              <div className="grid gap-3 border-t border-white/10 pt-6">
                  {gameResult.isTestRun && (
                    <>
                      {/* 1. Restart Free Trial — orange primary */}
@@ -4223,6 +4322,22 @@ export default function FeudPublic() {
                  {/* Non-test-run result */}
                  {!gameResult.isTestRun && (
                    <>
+                     {/* Restart immediately: re-plays the rewarded ad then starts a fresh attempt */}
+                     {playUrl && gameResult.isRecorded !== false && (
+                       <button
+                         onClick={() => {
+                           setShowGameResult(false);
+                           setIsTestPlay(false);
+                           setGameKey((k) => k + 1);
+                           setRewardedSecondsRemaining(REWARDED_AD_SECONDS);
+                           setShowRewardedAd(true);
+                         }}
+                         className="w-full py-3 sm:py-4 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-2"
+                       >
+                         <RotateCcw className="w-3.5 h-3.5" />
+                         {t("newAttempt")}
+                       </button>
+                     )}
                      <button
                        onClick={() => {
                          closeGameWindow();
@@ -4242,7 +4357,19 @@ export default function FeudPublic() {
       {/* Forgot Password Modal */}
       {forgotPasswordOpen && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 px-6 backdrop-blur-sm">
-          <div className="bg-white rounded-sm border border-black/10 p-8 max-w-md w-full shadow-2xl">
+          <div className="relative bg-white rounded-sm border border-black/10 p-8 max-w-md w-full shadow-2xl">
+            <button
+              type="button"
+              aria-label={t("close") || "Close"}
+              onClick={() => {
+                setForgotPasswordOpen(false);
+                setForgotPasswordSuccess(false);
+                setForgotPasswordError(null);
+              }}
+              className="absolute top-3 right-3 p-1.5 text-neutral-500 hover:text-neutral-900 hover:bg-black/5 rounded-sm transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
             {forgotPasswordSuccess ? (
               <div className="text-center space-y-4">
                 <p className="text-sm text-neutral-700">{t("checkYourEmail")}</p>
