@@ -1,5 +1,5 @@
 // ...existing code...
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, Check, RotateCcw, BadgeCheck } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -9,7 +9,6 @@ import AskTheHost from "../components/AskTheHost";
 import { ConfettiZone } from "../components/ConfettiButton";
 import { BeanheadAvatar } from "../components/BeanheadAvatar";
 import AdSlot from "../components/AdSlot";
-import { Card as MarketplaceCard, toItem as toMarketplaceItem } from "./FeudMarketplace";
 import {
   feudGetByRef,
   feudGetById,
@@ -38,6 +37,12 @@ import {
   localizeKnownMarketplaceValue,
   localizeMarketplaceSpecLabel,
 } from "../lib/marketplaceValueLocalization";
+
+// Lazy-load the marketplace module: it is only needed when rendering the
+// "Similar feuds" carousel near the bottom of the page. Importing it eagerly
+// pulls the entire 150KB+ FeudMarketplace page into this chunk and slows
+// down every public-feud page load.
+const SimilarFeudsCarousel = lazy(() => import("../components/SimilarFeudsCarousel"));
 
 const fillTemplate = (template, vars = {}) => {
   let out = String(template ?? "");
@@ -3774,23 +3779,15 @@ export default function FeudPublic() {
                       ))}
                     </div>
                   ) : (
-                    <div
-                      id="suggested-feuds-scroll"
-                      className="overflow-x-auto pb-4 pt-1 px-1 -mx-1 scroll-smooth"
-                      style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-                    >
-                      <div className="flex min-w-max gap-5">
-                        {similarFeuds.map((raw) => {
-                          const item = toMarketplaceItem(raw);
-                          if (!item) return null;
-                          return (
-                            <div key={item.id} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[320px]">
-                              <MarketplaceCard item={item} now={Date.now()} compact copy={copy} />
-                            </div>
-                          );
-                        })}
+                    <Suspense fallback={(
+                      <div className="flex gap-5 overflow-hidden">
+                        {[...Array(4)].map((_, i) => (
+                          <div key={i} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[300px] rounded-2xl bg-neutral-100 animate-pulse" style={{ height: 320 }} />
+                        ))}
                       </div>
-                    </div>
+                    )}>
+                      <SimilarFeudsCarousel similarFeuds={similarFeuds} copy={copy} />
+                    </Suspense>
                   )}
                 </div>
               )}
