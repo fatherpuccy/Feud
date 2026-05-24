@@ -1,40 +1,42 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import NavBar from './components/NavBar';
-import CreateFeud from './pages/CreateFeud';
-import FeudPublic from './pages/FeudPublic';
-import FeudPlay from './pages/FeudPlay';
-import FeudConfirm from './pages/FeudConfirm';
-import FeudMarketplace from './pages/FeudMarketplace';
-import Profile from './pages/Profile';
-// ...existing code...
-import Winners from './pages/Winners';
-import Notifications from './pages/Notifications';
-import Login from './pages/Auth/Login';
-import Signup from './pages/Auth/Signup';
-import ResetPassword from './pages/Auth/ResetPassword';
-import FeudPlayerResetPassword from './pages/Auth/FeudPlayerResetPassword';
-import AdminLogin from './pages/Admin/AdminLogin';
-import AdminDashboard from './pages/Admin/AdminDashboard';
 import AdminAuthGuard from './components/AdminAuthGuard';
 import AdBlockNotice from './components/AdBlockNotice';
-import Disclaimer from './pages/Disclaimer';
-import Contact from './pages/Contact';
-import PublicHostProfile from './pages/PublicHostProfile';
+import { Loading } from './components/Loading';
 import { AuthProvider } from './hooks/useAuth';
 import { useAuth } from './hooks/useAuth';
 import { Sidebar, SidebarBody, SidebarLink, useSidebar } from './components/Sidebar';
 import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings, FileText, Store, Bell, Globe } from 'lucide-react';
 import { motion } from 'framer-motion';
-import SettingsPage from './pages/Settings';
-
-import Guidelines from './pages/Guidelines';
-import ReferralInfo from './pages/ReferralInfo';
 import { getMissingRequiredSettingsFieldsFromUser } from './lib/profileCompleteness';
-
 import { getStoredAppLanguage, readAppLanguageFromSearch, setStoredAppLanguage } from './lib/appLanguage';
 import { feudGetList } from './api/feudMarketplaceService';
 import { feudGamingPlatformHostCommentNotificationsGET } from './api/feudgamingplatformService';
+
+// Route-level code splitting: each page becomes its own chunk so that
+// initial navigation no longer has to download/parse every page in the app.
+// In CRA dev this also avoids compiling every page on startup.
+const CreateFeud = lazy(() => import('./pages/CreateFeud'));
+const FeudPublic = lazy(() => import('./pages/FeudPublic'));
+const FeudPlay = lazy(() => import('./pages/FeudPlay'));
+const FeudConfirm = lazy(() => import('./pages/FeudConfirm'));
+const FeudMarketplace = lazy(() => import('./pages/FeudMarketplace'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Winners = lazy(() => import('./pages/Winners'));
+const Notifications = lazy(() => import('./pages/Notifications'));
+const Login = lazy(() => import('./pages/Auth/Login'));
+const Signup = lazy(() => import('./pages/Auth/Signup'));
+const ResetPassword = lazy(() => import('./pages/Auth/ResetPassword'));
+const FeudPlayerResetPassword = lazy(() => import('./pages/Auth/FeudPlayerResetPassword'));
+const AdminLogin = lazy(() => import('./pages/Admin/AdminLogin'));
+const AdminDashboard = lazy(() => import('./pages/Admin/AdminDashboard'));
+const Disclaimer = lazy(() => import('./pages/Disclaimer'));
+const Contact = lazy(() => import('./pages/Contact'));
+const PublicHostProfile = lazy(() => import('./pages/PublicHostProfile'));
+const SettingsPage = lazy(() => import('./pages/Settings'));
+const Guidelines = lazy(() => import('./pages/Guidelines'));
+const ReferralInfo = lazy(() => import('./pages/ReferralInfo'));
 
 const WINNER_BADGE_FETCH_STATUSES = ["completed", "disputed", "cancelled"];
 const WINNER_BADGE_DISPLAY_STATUSES = new Set(["completed", "disputed"]);
@@ -290,7 +292,8 @@ function AppShell() {
   }, [isAuthenticated, location.pathname, navigate]);
 
   const routes = (
-    <Routes>
+    <Suspense fallback={<Loading />}>
+      <Routes>
       <Route path="/" element={<FeudMarketplace />} />
       <Route path="/feud/:slug/confirm" element={<FeudConfirm />} />
       <Route path="/feud/:slug/reset-password" element={<FeudPlayerResetPassword />} />
@@ -391,6 +394,7 @@ function AppShell() {
       <Route path="/legacy-landing" element={<Navigate to={withLanguage("/")} replace />} />
       <Route path="*" element={<Navigate to={withLanguage("/create")} replace />} />
     </Routes>
+    </Suspense>
   );
 
   return (
