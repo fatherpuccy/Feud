@@ -1792,10 +1792,6 @@ export default function FeudMarketplace() {
   useEffect(() => { sectionsRef.current = sections; }, [sections]);
   useEffect(() => { if (!activity) return; const id = setTimeout(() => setActivity(""), 4200); return () => clearTimeout(id); }, [activity]);
 
-  const handleReferralLearnMore = useCallback(() => {
-    navigate("/marketplace/referral-info");
-  }, [navigate]);
-
   const loadPool = useCallback(async (onProgress) => {
     const perPage = 100;
     const map = new Map();
@@ -2854,7 +2850,7 @@ export default function FeudMarketplace() {
                       <div className="flex flex-col items-start text-left md:max-w-xl">
                         <TextType
                           as="h1"
-                          text="Your Hub for Free Giveaways"
+                          text="Your Hub for Fair Giveaways"
                           typingSpeed={38}
                           deletingSpeed={26}
                           initialDelay={120}

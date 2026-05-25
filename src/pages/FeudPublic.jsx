@@ -138,7 +138,7 @@ const FEUD_PUBLIC_TEXT = {
     rankLabel: "Rank #{rank}",
     scoreToBeat: "The score to beat:",
     restartFreeTrial: "Restart Free Trial",
-    newAttempt: "New Attempt",
+    newAttempt: "Try Again",
     exit: "Exit",
     ok: "OK",
     resetPassword: "Reset Password",
