@@ -1792,10 +1792,6 @@ export default function FeudMarketplace() {
   useEffect(() => { sectionsRef.current = sections; }, [sections]);
   useEffect(() => { if (!activity) return; const id = setTimeout(() => setActivity(""), 4200); return () => clearTimeout(id); }, [activity]);
 
-  const handleReferralLearnMore = useCallback(() => {
-    navigate("/marketplace/referral-info");
-  }, [navigate]);
-
   const loadPool = useCallback(async (onProgress) => {
     const perPage = 100;
     const map = new Map();
