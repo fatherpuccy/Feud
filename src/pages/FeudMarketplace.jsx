@@ -2850,7 +2850,7 @@ export default function FeudMarketplace() {
                       <div className="flex flex-col items-start text-left md:max-w-xl">
                         <TextType
                           as="h1"
-                          text="Your Hub for Free Giveaways"
+                          text="Your Hub for Fair Giveaways"
                           typingSpeed={38}
                           deletingSpeed={26}
                           initialDelay={120}
