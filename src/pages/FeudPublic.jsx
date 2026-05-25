@@ -4162,13 +4162,13 @@ export default function FeudPublic() {
            <motion.div 
              initial={{ opacity: 0, scale: 0.9 }}
              animate={{ opacity: 1, scale: 1 }}
-             className="bg-[#0A0A0A] border border-white/10 p-6 sm:p-10 md:p-12 text-center max-w-lg w-full rounded-sm max-h-[90vh] overflow-y-auto"
+             className="bg-[#0A0A0A] border border-white/10 p-4 sm:p-6 md:p-8 text-center max-w-lg w-full rounded-sm max-h-[95vh] overflow-y-auto"
            >
-              <div className="mx-auto w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4 sm:mb-6">
-                 <Trophy className="w-6 h-6 sm:w-8 sm:h-8" />
+              <div className="mx-auto w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 mb-3 sm:mb-4">
+                 <Trophy className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <h2 className="text-2xl sm:text-3xl font-light text-white mb-2">{t("runCompleted")}</h2>
-              <div className="text-4xl sm:text-5xl font-mono text-white mb-4 tracking-tight">{formatTimeMs(gameResult.completionTime)}</div>
+              <h2 className="text-xl sm:text-2xl font-light text-white mb-1.5">{t("runCompleted")}</h2>
+              <div className="text-3xl sm:text-4xl font-mono text-white mb-3 tracking-tight">{formatTimeMs(gameResult.completionTime)}</div>
               
               {gameResult.isTestRun ? (
                 <div className="text-xs uppercase tracking-widest text-white/40 mb-4">
@@ -4202,7 +4202,7 @@ export default function FeudPublic() {
               )}
 
               {gameResult.rank && (
-                 <div className="inline-block px-4 py-1 bg-white/5 border border-white/5 rounded-full text-xs uppercase tracking-widest text-white/60 mb-6 sm:mb-8">
+                 <div className="inline-block px-4 py-1 bg-white/5 border border-white/5 rounded-full text-xs uppercase tracking-widest text-white/60 mb-4 sm:mb-5">
                     {t("rankLabel", { rank: gameResult.rank })}
                  </div>
               )}
@@ -4217,7 +4217,7 @@ export default function FeudPublic() {
                 </div>
               )}
               {!gameResult.isTestRun && gameResult.isRecorded !== false && (gameResult.rank === 1 || bestEntry) && (
-                <div className="mb-6 sm:mb-8 border border-black/10 rounded-sm bg-white shadow-sm overflow-hidden text-left">
+                <div className="mb-4 sm:mb-5 border border-black/10 rounded-sm bg-white shadow-sm overflow-hidden text-left">
                   <table className="w-full text-left border-collapse">
                     <colgroup>
                       <col style={{ width: "100%" }} />
@@ -4286,7 +4286,7 @@ export default function FeudPublic() {
                 </div>
               )}
 
-              <div className="grid gap-3 border-t border-white/10 pt-6">
+              <div className="grid gap-2.5 border-t border-white/10 pt-4">
                  {gameResult.isTestRun && (
                    <>
                      {/* 1. Restart Free Trial — orange primary */}
@@ -4297,7 +4297,7 @@ export default function FeudPublic() {
                          setPlayVisible(true);
                          setGameKey((k) => k + 1);
                        }}
-                       className="w-full py-3 sm:py-4 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-2"
+                       className="w-full py-2.5 sm:py-3 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-2"
                      >
                        <RotateCcw className="w-3.5 h-3.5" />
                        {t("restartFreeTrial")}
@@ -4309,7 +4309,7 @@ export default function FeudPublic() {
                          closeGameWindow();
                          fetchLeaderboard();
                        }}
-                       className="w-full py-3 sm:py-4 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors"
+                       className="w-full py-2.5 sm:py-3 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors"
                      >
                        {t("exit")}
                      </button>
@@ -4330,7 +4330,7 @@ export default function FeudPublic() {
                            setRewardedSecondsRemaining(REWARDED_AD_SECONDS);
                            setShowRewardedAd(true);
                          }}
-                         className="w-full py-3 sm:py-4 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-2"
+                         className="w-full py-2.5 sm:py-3 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-2"
                        >
                          <RotateCcw className="w-3.5 h-3.5" />
                          {t("newAttempt")}
@@ -4341,7 +4341,7 @@ export default function FeudPublic() {
                          closeGameWindow();
                          fetchLeaderboard();
                        }}
-                       className="w-full py-3 sm:py-4 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors"
+                       className="w-full py-2.5 sm:py-3 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors"
                      >
                        {t("ok")}
                      </button>
