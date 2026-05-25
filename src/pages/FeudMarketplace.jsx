@@ -1486,67 +1486,67 @@ const SEARCH_SUGGESTIONS = [
 const SEARCH_SUGGESTION_LIMIT = 8;
 const MARKETPLACE_BANNER_TEXT = {
   en: {
-    primaryTitle: "Discover a blend of excitement and innovation all in one marketplace",
-    primaryBody: "Feud is a platform where players compete in skill-based games to win items of their choice. Multiple items, fun and easy games await. Shop and have fun!",
-    referralTitle: "Compete for Items From Your Favorite Creators.",
-    referralBody: "Your favorite creators are listing items for you to win. Train, compete, and beat the leaderboard to take it home.",
+    primaryTitle: "Pure Skill. Zero Luck.",
+    primaryBody: "Every Feud is 100% skill-based — no randomness, no hidden catches, no shady traps. Everyone in the same Feud plays the exact same game on the exact same terms. Fastest, sharpest, most clutch wins. Period.",
+    referralTitle: "Public or Private — Pick Your Feud.",
+    referralBody: "Public Feuds are open to the world: anyone can jump in and climb the leaderboard for the prize. Private Feuds are invite-only — perfect for creators, communities, and crews who want a closed bracket with their own crowd. Two ways to feud, one way to win.",
     referralLearnMore: "Learn more",
     thirdTitle: "Skill Meets Reward",
     thirdBody: "Every game on Feud is designed to test your skills. Prove yourself, beat the competition, and walk away with the prize. No luck involved — just pure skill.",
   },
   fr: {
-    primaryTitle: "Découvrez un mélange d'excitation et d'innovation dans une seule marketplace",
-    primaryBody: "Feud est une plateforme où les joueurs s'affrontent dans des jeux basés sur la compétence pour gagner les objets de leur choix. De nombreux articles et des jeux simples et amusants vous attendent.",
-    referralTitle: "Notre système de parrainage dynamique",
-    referralBody: "Invitez des amis et gagnez des nouvelles tentatives. Chaque fois qu'une personne s'inscrit avec votre code de parrainage et achète sa première tentative sur un Feud, vous gagnez une tentative gratuite.",
+    primaryTitle: "Pur talent. Zéro chance.",
+    primaryBody: "Chaque Feud est 100% basé sur la compétence — pas d'aléatoire, pas de pièges cachés, pas d'arnaque. Tous les joueurs d'un même Feud disputent exactement le même jeu dans les mêmes conditions. Le plus rapide, le plus précis, le plus clutch gagne. Point.",
+    referralTitle: "Public ou privé — choisis ton Feud.",
+    referralBody: "Les Feuds publics sont ouverts à tous : n'importe qui peut sauter dedans et grimper au classement pour le prix. Les Feuds privés sont sur invitation — parfaits pour les créateurs, les communautés et les crews qui veulent un tableau fermé avec leur propre public. Deux façons de s'affronter, une seule façon de gagner.",
     thirdTitle: "La compétence rencontre la récompense",
     thirdBody: "Chaque jeu sur Feud est conçu pour tester vos compétences. Prouvez votre valeur, battez la concurrence et repartez avec le prix. Pas de chance — juste du talent pur.",
   },
   es: {
-    primaryTitle: "Descubre una mezcla de emoción e innovación en un solo marketplace",
-    primaryBody: "Feud es una plataforma donde los jugadores compiten en juegos basados en habilidad para ganar los artículos que elijan. Te esperan múltiples artículos y juegos fáciles y divertidos.",
-    referralTitle: "Nuestro sistema dinámico de referidos",
-    referralBody: "Invita a tus amigos y gana reintentos. Cada vez que alguien se registra con tu código de referido y compra su primer intento en un Feud, ganas un reintento gratis.",
+    primaryTitle: "Pura habilidad. Cero suerte.",
+    primaryBody: "Cada Feud es 100% basado en habilidad — sin aleatoriedad, sin trampas ocultas, sin trucos turbios. Todos los que compiten en el mismo Feud juegan exactamente el mismo juego con las mismas reglas. El más rápido, el más preciso, el más clutch gana. Punto.",
+    referralTitle: "Público o privado — elige tu Feud.",
+    referralBody: "Los Feuds públicos están abiertos al mundo: cualquiera puede unirse y escalar la clasificación por el premio. Los Feuds privados son solo por invitación — perfectos para creadores, comunidades y crews que quieren un cuadro cerrado con su propia audiencia. Dos formas de competir, una sola forma de ganar.",
     thirdTitle: "La habilidad encuentra su recompensa",
     thirdBody: "Cada juego en Feud está diseñado para poner a prueba tus habilidades. Demuestra tu valía, vence a la competencia y llévate el premio. Sin suerte — solo habilidad pura.",
   },
   pt: {
-    primaryTitle: "Descubra uma mistura de emoção e inovação em um só marketplace",
-    primaryBody: "Feud é uma plataforma onde jogadores competem em jogos baseados em habilidade para ganhar os itens que escolherem. Vários itens e jogos fáceis e divertidos esperam por você.",
-    referralTitle: "Nosso sistema dinâmico de indicação",
-    referralBody: "Convide amigos e ganhe novas tentativas. Toda vez que alguém se cadastra com o seu código de indicação e compra a primeira tentativa em um Feud, você ganha uma tentativa grátis.",
+    primaryTitle: "Pura habilidade. Zero sorte.",
+    primaryBody: "Cada Feud é 100% baseado em habilidade — sem aleatoriedade, sem pegadinhas escondidas, sem armadilhas. Todos no mesmo Feud jogam exatamente o mesmo jogo nas mesmas condições. O mais rápido, o mais preciso, o mais clutch ganha. Ponto.",
+    referralTitle: "Público ou privado — escolha seu Feud.",
+    referralBody: "Feuds públicos são abertos ao mundo: qualquer um pode entrar e subir no leaderboard pelo prêmio. Feuds privados são apenas por convite — perfeitos para criadores, comunidades e crews que querem um chaveamento fechado com seu próprio público. Duas formas de competir, uma só forma de vencer.",
     thirdTitle: "Habilidade encontra recompensa",
     thirdBody: "Cada jogo no Feud é projetado para testar suas habilidades. Prove seu valor, vença a concorrência e saia com o prêmio. Sem sorte — apenas habilidade pura.",
   },
   de: {
-    primaryTitle: "Entdecke Spannung und Innovation in einem einzigen Marktplatz",
-    primaryBody: "Feud ist eine Plattform, auf der Spieler in geschicklichkeitsbasierten Spielen antreten, um Gegenstände ihrer Wahl zu gewinnen. Viele Artikel sowie einfache und unterhaltsame Spiele warten auf dich.",
-    referralTitle: "Unser dynamisches Empfehlungssystem",
-    referralBody: "Lade Freunde ein und verdiene neue Versuche. Jedes Mal, wenn sich jemand mit deinem Empfehlungscode registriert und seinen ersten Versuch in einem Feud kauft, erhältst du einen kostenlosen weiteren Versuch.",
+    primaryTitle: "Reines Können. Null Glück.",
+    primaryBody: "Jedes Feud ist zu 100% skill-basiert — keine Zufälligkeit, keine versteckten Haken, keine fiesen Fallen. Alle in einem Feud spielen exakt dasselbe Spiel unter exakt denselben Bedingungen. Der Schnellste, der Präziseste, der Clutchste gewinnt. Punkt.",
+    referralTitle: "Öffentlich oder privat — wähle dein Feud.",
+    referralBody: "Öffentliche Feuds sind für alle offen: Jeder kann einsteigen und das Leaderboard erklimmen, um den Preis zu gewinnen. Private Feuds sind nur auf Einladung — perfekt für Creator, Communities und Crews, die ein geschlossenes Bracket mit ihrem eigenen Publikum wollen. Zwei Wege zu kämpfen, ein Weg zu gewinnen.",
     thirdTitle: "Können trifft Belohnung",
     thirdBody: "Jedes Spiel auf Feud ist darauf ausgelegt, deine Fähigkeiten zu testen. Beweise dich, schlage die Konkurrenz und gewinne den Preis. Kein Glück — nur reines Können.",
   },
   it: {
-    primaryTitle: "Scopri un mix di emozione e innovazione in un unico marketplace",
-    primaryBody: "Feud è una piattaforma in cui i giocatori competono in giochi basati sull'abilità per vincere gli articoli che desiderano. Ti aspettano tanti articoli e giochi semplici e divertenti.",
-    referralTitle: "Il nostro sistema referral dinamico",
-    referralBody: "Invita i tuoi amici e ottieni nuovi tentativi. Ogni volta che qualcuno si registra con il tuo codice referral e acquista il suo primo tentativo in un Feud, guadagni un tentativo gratuito.",
+    primaryTitle: "Pura abilità. Zero fortuna.",
+    primaryBody: "Ogni Feud è 100% basato sull'abilità — niente casualità, niente trabocchetti nascosti, niente trappole. Tutti nello stesso Feud giocano esattamente lo stesso gioco alle stesse condizioni. Il più veloce, il più preciso, il più clutch vince. Punto.",
+    referralTitle: "Pubblico o privato — scegli il tuo Feud.",
+    referralBody: "I Feud pubblici sono aperti al mondo: chiunque può entrare e scalare la classifica per il premio. I Feud privati sono solo su invito — perfetti per creator, community e crew che vogliono un tabellone chiuso con il proprio pubblico. Due modi di competere, un solo modo di vincere.",
     thirdTitle: "L'abilità incontra la ricompensa",
     thirdBody: "Ogni gioco su Feud è progettato per mettere alla prova le tue abilità. Dimostra il tuo valore, batti la concorrenza e porta a casa il premio. Nessuna fortuna — solo pura abilità.",
   },
   zh: {
-    primaryTitle: "在一个市场中发现激情与创新的结合",
-    primaryBody: "Feud 是一个让玩家通过技巧型游戏竞争并赢取心仪物品的平台。多种商品和轻松有趣的游戏等你来体验。",
-    referralTitle: "我们的动态邀请系统",
-    referralBody: "邀请好友并获得额外重试机会。每当有人使用你的邀请码注册并购买第一次 Feud 尝试时，你都会获得一次免费重试。",
+    primaryTitle: "纯技术。零运气。",
+    primaryBody: "每个 Feud 都是 100% 基于技巧——没有随机，没有隐藏陷阱，没有阳谋诡计。同一个 Feud 里的所有人都玩同样的游戏，遵守同样的规则。最快、最准、最能关键时刻脱颖而出的人获胜。就这么简单。",
+    referralTitle: "公开赛或私人赛——选择你的 Feud。",
+    referralBody: "公开 Feud 面向所有人：任何人都可以加入并冲击排行榜争夺奖品。私人 Feud 仅限邀请——对于创作者、社区和小团体来说完美，可以与自己的观众进行封闭式对决。两种竞争方式，一种胜利之道。",
     thirdTitle: "技能与奖励的碰撞",
     thirdBody: "Feud 上的每一款游戏都旨在测试你的技能。证明自己，击败对手，赢取奖品。不靠运气——只凭实力。",
   },
   ja: {
-    primaryTitle: "ひとつのマーケットプレイスで興奮と革新を体験しよう",
-    primaryBody: "Feud は、プレイヤーがスキルベースのゲームで競い合い、欲しいアイテムを勝ち取れるプラットフォームです。さまざまな商品と、簡単で楽しいゲームが待っています。",
-    referralTitle: "ダイナミックな紹介システム",
-    referralBody: "友だちを招待して再挑戦を獲得しましょう。あなたの紹介コードで誰かが登録し、Feud で最初の挑戦を購入すると、無料の再挑戦を 1 回獲得できます。",
+    primaryTitle: "純粋なスキル。運はゼロ。",
+    primaryBody: "すべての Feud は 100% スキルベース — ランダム要素なし、隠された落とし穴なし、不正のトラップなし。同じ Feud に参加する全員が、まったく同じゲームを同じ条件でプレイします。最も速く、最も正確で、最もクラッチな人が勝ちます。それだけです。",
+    referralTitle: "パブリックかプライベートか — あなたの Feud を選んで。",
+    referralBody: "パブリック Feud は誰でも参加できます：誰でもリーダーボードを登って賞品を争えます。プライベート Feud は招待制 — クリエイター、コミュニティ、クルーに最適で、自分たちのオーディエンスとクローズドな対決ができます。争い方は2つ、勝ち方は1つ。",
     thirdTitle: "スキルが報酬と出会う",
     thirdBody: "Feud のすべてのゲームはあなたのスキルを試すために設計されています。自分を証明し、競争に勝ち、賞品を手に入れましょう。運ではなく、純粋なスキルだけ。",
   },
@@ -2854,7 +2854,7 @@ export default function FeudMarketplace() {
                       <div className="flex flex-col items-start text-left md:max-w-xl">
                         <TextType
                           as="h1"
-                          text="Shop, Compete, Win"
+                          text="Your Hub for Free Giveaways"
                           typingSpeed={38}
                           deletingSpeed={26}
                           initialDelay={120}
@@ -2864,7 +2864,7 @@ export default function FeudMarketplace() {
                         />
                         <div className="h-[3px] w-32 my-1 bg-gradient-to-r from-white to-transparent"></div>
                         <p className="max-w-xl text-xs md:text-base text-white/90 leading-relaxed">
-                          New Feuds are created every week. Browse through the vast diversity of winnable items. Train yourself at the game upon registration to a Feud. Check the leaderboard frequently. <span className="font-bold text-orange-400">Beat the champion, be the champion !</span>
+                          Feud is the playground where giveaways come alive. Jump in for <span className="font-bold text-orange-400">free</span>, replay as many times as you want, and compete to win the items you actually care about. No fees, no fluff — just play to win.
                         </p>
                       </div>
 
@@ -2977,27 +2977,6 @@ export default function FeudMarketplace() {
                           <p className="max-w-xl text-xs md:text-base text-gray-700">
                             {bannerCopy.referralBody}
                           </p>
-                          <div className="relative mt-5">
-                            <motion.button
-                              type="button"
-                              onClick={handleReferralLearnMore}
-                              className="group relative grid min-w-[168px] overflow-hidden rounded-full px-6 py-2.5 transition-shadow duration-200 shadow-[0_1000px_0_0_rgba(243,244,246,1)_inset,0_10px_30px_rgba(15,23,42,0.08)]"
-                              whileHover={{ scale: 1.05 }}
-                              whileTap={{ scale: 0.96 }}
-                              aria-label={bannerCopy.referralLearnMore || MARKETPLACE_BANNER_TEXT.en.referralLearnMore}
-                            >
-                              <motion.span
-                                initial={{ opacity: 0.4, x: "-135%" }}
-                                animate={{ opacity: [0.25, 0.6, 0.25], x: ["-135%", "135%"] }}
-                                transition={{ duration: 1.9, repeat: Number.POSITIVE_INFINITY, ease: "linear" }}
-                                className="pointer-events-none absolute inset-y-0 left-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/80 to-transparent"
-                              />
-                              <span className="absolute inset-px rounded-full transition-colors duration-200 bg-neutral-100 group-hover:bg-neutral-200" />
-                              <span className="relative z-10 flex items-center justify-center gap-2 text-sm font-semibold uppercase tracking-[0.18em]">
-                                {bannerCopy.referralLearnMore || MARKETPLACE_BANNER_TEXT.en.referralLearnMore}
-                              </span>
-                            </motion.button>
-                          </div>
                         </div>
                       </div>
                     </div>

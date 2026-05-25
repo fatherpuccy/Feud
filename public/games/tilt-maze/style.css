@@ -259,9 +259,10 @@ a:visited {
 
   body.host-landscape #joystick {
     position: fixed;
-    bottom: 14px;
-    right: 14px;
-    left: auto;
+    bottom: calc(14px + 10vh);
+    /* Center the 50px joystick at 85% horizontal. */
+    left: calc(85% - 25px);
+    right: auto;
     top: auto;
     margin: 0;
     z-index: 30;
@@ -316,9 +317,9 @@ a:visited {
   }
 
   body.host-landscape #joystick {
-    bottom: 10px;
-    right: 10px;
-    left: auto;
+    bottom: calc(10px + 10vh);
+    left: calc(85% - 25px);
+    right: auto;
   }
 }
 

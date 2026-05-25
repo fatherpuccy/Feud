@@ -81,7 +81,7 @@ let wallElements = [];
 let currentCols = 10;
 let currentRows = 9;
 let currentLevel = 1;
-const maxLevels = 10;
+const maxLevels = 8;
 const gameStartTimestamp = performance.now();
 let stopGlobalTimer = false;
 let completionPosted = false;
@@ -389,36 +389,76 @@ const resetGame = () => {
 
 resetGame();
 
-joystickHeadElement.addEventListener("mousedown", function (event) {
+const beginJoystickPress = (clientX, clientY) => {
+  // Always re-anchor on a fresh press so the joystick doesn't "stick"
+  // at a stale offset when the user releases and grabs it again.
+  mouseStartX = clientX;
+  mouseStartY = clientY;
   if (!gameInProgress) {
-    mouseStartX = event.clientX;
-    mouseStartY = event.clientY;
     gameInProgress = true;
     window.requestAnimationFrame(main);
     noteElement.style.opacity = 0;
-    joystickHeadElement.style.cssText = `
-          animation: none;
-          cursor: grabbing;
-        `;
   }
+  joystickHeadElement.style.cssText = `
+        left: 0;
+        top: 0;
+        animation: none;
+        cursor: grabbing;
+      `;
+};
+
+// Bind press handlers to the whole joystick circle (not just the small head)
+// so the player can grab anywhere on the joystick to start dragging.
+[joystickElement, joystickHeadElement].forEach((el) => {
+  el.addEventListener("mousedown", function (event) {
+    beginJoystickPress(event.clientX, event.clientY);
+  });
+  el.addEventListener("touchstart", function (event) {
+    event.preventDefault();
+    beginJoystickPress(event.touches[0].clientX, event.touches[0].clientY);
+  });
 });
 
-joystickHeadElement.addEventListener("touchstart", function (event) {
-  if (!gameInProgress) {
-    event.preventDefault();
-    mouseStartX = event.touches[0].clientX;
-    mouseStartY = event.touches[0].clientY;
-    gameInProgress = true;
-    window.requestAnimationFrame(main);
-    noteElement.style.opacity = 0;
-    joystickHeadElement.style.cssText = `
-          animation: none;
-          cursor: grabbing;
-        `;
+// Releasing the joystick must clear the anchor and recenter the head, so
+// the next press starts from a clean state instead of an out-of-range delta.
+const releaseJoystick = () => {
+  mouseStartX = undefined;
+  mouseStartY = undefined;
+  accelerationX = 0;
+  accelerationY = 0;
+  frictionX = 0;
+  frictionY = 0;
+  if (gameInProgress) {
+    mazeElement.style.transform = "rotateY(0deg) rotateX(0deg)";
   }
-});
+  joystickHeadElement.style.cssText = `
+        left: 0;
+        top: 0;
+        animation: none;
+        cursor: grab;
+      `;
+};
+window.addEventListener("mouseup", releaseJoystick);
+window.addEventListener("touchend", releaseJoystick);
+window.addEventListener("touchcancel", releaseJoystick);
 
 window.addEventListener("mousemove", function (event) {
+  if (mouseStartX === undefined) {
+    // No active press — ignore stray mouse moves so the joystick doesn't
+    // jump or stick at a stale offset.
+    return;
+  }
+  if (!gameInProgress) {
+    // Auto-start the game on the first mouse move so the player doesn't
+    // have to click the joystick head first.
+    gameInProgress = true;
+    window.requestAnimationFrame(main);
+    noteElement.style.opacity = 0;
+    joystickHeadElement.style.cssText = `
+          animation: none;
+          cursor: grabbing;
+        `;
+  }
   if (gameInProgress) {
     const mouseDeltaX = -Math.minmax(mouseStartX - event.clientX, 15);
     const mouseDeltaY = -Math.minmax(mouseStartY - event.clientY, 15);
@@ -446,6 +486,22 @@ window.addEventListener("mousemove", function (event) {
 });
 
 window.addEventListener("touchmove", function (event) {
+  if (mouseStartX === undefined) {
+    // No active touch on the joystick — ignore stray scroll/swipe moves.
+    return;
+  }
+  if (!gameInProgress) {
+    // Auto-start the game on the first touch move so the player doesn't
+    // have to tap the joystick head first.
+    event.preventDefault();
+    gameInProgress = true;
+    window.requestAnimationFrame(main);
+    noteElement.style.opacity = 0;
+    joystickHeadElement.style.cssText = `
+          animation: none;
+          cursor: grabbing;
+        `;
+  }
   if (gameInProgress) {
     event.preventDefault();
     const mouseDeltaX = -Math.minmax(mouseStartX - event.touches[0].clientX, 15);
