@@ -580,7 +580,9 @@
 
     #joystick-container {
       position: absolute;
-      right: 30px;
+      /* Center the 120px joystick at 85% horizontal. */
+      left: calc(85% - 60px);
+      right: auto;
       bottom: 30px;
       width: 120px;
       height: 120px;
@@ -589,8 +591,8 @@
     }
 
     body.host-landscape #joystick-container {
-      right: 30px;
-      left: auto;
+      left: calc(85% - 60px);
+      right: auto;
       bottom: 30px;
       top: auto;
     }
@@ -633,13 +635,14 @@
       #joystick-container {
         width: 100px;
         height: 100px;
-        right: 20px;
+        left: calc(85% - 50px);
+        right: auto;
         bottom: 20px;
       }
 
       body.host-landscape #joystick-container {
-        right: 20px;
-        left: auto;
+        left: calc(85% - 50px);
+        right: auto;
         bottom: 20px;
         top: auto;
       }

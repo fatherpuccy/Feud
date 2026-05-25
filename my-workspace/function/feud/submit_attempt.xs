@@ -98,6 +98,11 @@ function "feud/submit_attempt" {
     var $prev_rank_val {
       value = null
     }
+
+    // Preserve the player's previous best time before we overwrite $entry
+    var $old_best_time {
+      value = $entry.best_time_ms
+    }
   
     conditional {
       if ($should_update_best) {
@@ -130,6 +135,50 @@ function "feud/submit_attempt" {
           field_value = $input.feud_player_id
           data = {score_time_ms: $input.time_ms, prev_rank: $prev_rank_val}
         } as $_player
+
+        // If this submission moved the player up past one or more other players,
+        // update prev_rank on each displaced player so the leaderboard shows a
+        // red down-arrow next to them on everyone's device.
+        conditional {
+          if ($prev_rank_val != null && $old_best_time != null) {
+            db.query feud_entry {
+              where = $db.feud_entry.feud_id == $input.feud_id && $db.feud_entry.best_time_ms != null && $db.feud_entry.best_time_ms < $input.time_ms && $db.feud_entry.id != $entry.id
+              return = {type: "count"}
+            } as $new_faster_count
+
+            var $new_rank_val {
+              value = $new_faster_count + 1
+            }
+
+            conditional {
+              if ($new_rank_val < $prev_rank_val) {
+                db.query feud_entry {
+                  where = $db.feud_entry.feud_id == $input.feud_id && $db.feud_entry.best_time_ms != null && $db.feud_entry.best_time_ms > $input.time_ms && $db.feud_entry.best_time_ms < $old_best_time && $db.feud_entry.id != $entry.id
+                  sort = {best_time_ms: "asc"}
+                  return = {type: "list"}
+                } as $displaced_entries
+
+                var $disp_prev_rank {
+                  value = $new_rank_val
+                }
+
+                foreach ($displaced_entries) {
+                  each as $d {
+                    db.edit feud_player {
+                      field_name = "id"
+                      field_value = $d.feud_player_id
+                      data = {prev_rank: $disp_prev_rank}
+                    } as $_displaced_player
+
+                    var.update $disp_prev_rank {
+                      value = $disp_prev_rank + 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   }

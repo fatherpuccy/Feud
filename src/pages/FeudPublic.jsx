@@ -4058,19 +4058,17 @@ export default function FeudPublic() {
               src={gameIframeSrc}
               className={
                 shouldRotateGameForMobile
-                  ? "absolute left-1/2 top-1/2 border-none bg-black"
-                  : "w-full h-full border-none bg-black"
+                  ? "absolute left-1/2 top-1/2 border-none bg-transparent"
+                  : "w-full h-full border-none bg-transparent"
               }
               style={
                 shouldRotateGameForMobile
                   ? {
                       width: "100vh",
                       height: "100vw",
-                      // Shift the rotated game slightly down in viewport coords
-                      // so the game's edge (where on-screen controls live)
-                      // clears the mobile browser address/search bar.
-                      transform:
-                        "translate(-50%, calc(-50% + 28px)) rotate(90deg) scale(0.94)",
+                      // Fully fill the viewport after rotation so no black
+                      // backdrop bleeds around the game frame.
+                      transform: "translate(-50%, -50%) rotate(90deg)",
                       transformOrigin: "center center",
                     }
                   : undefined

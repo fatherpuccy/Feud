@@ -82,11 +82,24 @@ button {
   position: absolute;
   min-width: 100%;
   min-height: 100%;
+  /* Children are positioned absolutely below so flex alignment is unused;
+     keep display:flex for backwards compatibility with any custom CSS. */
   display: flex;
   align-items: flex-end;
   justify-content: center;
   z-index: 50;
   touch-action: manipulation;
+  pointer-events: none;
+}
+
+/* Anchor the control pad to ~75% across the viewport (midway between the
+   horizontal center and the right edge) instead of bottom-center. */
+#controlls > div {
+  position: absolute;
+  bottom: 20px;
+  left: 75%;
+  transform: translateX(-50%);
+  pointer-events: auto;
 }
 
 body.host-landscape #controlls {
@@ -94,6 +107,10 @@ body.host-landscape #controlls {
   justify-content: center;
   padding-bottom: 16px;
   padding-right: 0;
+}
+
+body.host-landscape #controlls > div {
+  bottom: 16px;
 }
 
 #controlls div {
