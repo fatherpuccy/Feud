@@ -58,11 +58,13 @@ const FEUD_PUBLIC_TEXT = {
     ended: "Ended",
     endsIn: "Ends In:",
     officialEvent: "Official Event",
+    publicEvent: "Public",
+    privateEvent: "Private",
     live: "Live",
     noVisuals: "No visuals",
     host: "Host",
     seeMore: "See more",
-    verifiedSeller: "Verified Seller",
+    verifiedSeller: "Verified",
     theEvent: "The Event",
     feudId: "Feud ID",
     readFullDetails: "Read full details",
@@ -204,6 +206,8 @@ const FEUD_PUBLIC_TEXT = {
     ended: "Termin\u00e9",
     endsIn: "Se termine dans :",
     officialEvent: "\u00c9v\u00e9nement officiel",
+    publicEvent: "Public",
+    privateEvent: "Priv\u00e9",
     live: "Live",
     noVisuals: "Aucun visuel",
     host: "H\u00f4te",
@@ -350,6 +354,8 @@ const FEUD_PUBLIC_TEXT = {
     ended: "Finalizado",
     endsIn: "Termina en:",
     officialEvent: "Evento oficial",
+    publicEvent: "P\u00fablico",
+    privateEvent: "Privado",
     live: "En vivo",
     noVisuals: "Sin visuales",
     host: "Anfitri\u00f3n",
@@ -496,6 +502,8 @@ const FEUD_PUBLIC_TEXT = {
     ended: "Encerrado",
     endsIn: "Termina em:",
     officialEvent: "Evento oficial",
+    publicEvent: "P\u00fablico",
+    privateEvent: "Privado",
     live: "Ao vivo",
     noVisuals: "Sem imagens",
     host: "Anfitri\u00e3o",
@@ -644,6 +652,8 @@ const FEUD_PUBLIC_TEXT = {
     ended: "Beendet",
     endsIn: "Endet in:",
     officialEvent: "Offizielles Event",
+    publicEvent: "\u00d6ffentlich",
+    privateEvent: "Privat",
     live: "Live",
     noVisuals: "Keine Medien",
     host: "Host",
@@ -790,6 +800,8 @@ const FEUD_PUBLIC_TEXT = {
     ended: "Terminato",
     endsIn: "Termina tra:",
     officialEvent: "Evento ufficiale",
+    publicEvent: "Pubblico",
+    privateEvent: "Privato",
     live: "Live",
     noVisuals: "Nessun contenuto visivo",
     host: "Host",
@@ -936,6 +948,8 @@ const FEUD_PUBLIC_TEXT = {
     ended: "\u5df2\u7ed3\u675f",
     endsIn: "\u7ed3\u675f\u4e8e:",
     officialEvent: "\u5b98\u65b9\u6d3b\u52a8",
+    publicEvent: "\u516c\u5f00",
+    privateEvent: "\u79c1\u5bc6",
     live: "\u8fdb\u884c\u4e2d",
     noVisuals: "\u6682\u65e0\u56fe\u7247",
     host: "\u4e3b\u529e\u65b9",
@@ -1083,6 +1097,8 @@ const FEUD_PUBLIC_TEXT = {
     ended: "\u7d42\u4e86",
     endsIn: "\u7d42\u4e86\u307e\u3067:",
     officialEvent: "\u516c\u5f0f\u30a4\u30d9\u30f3\u30c8",
+    publicEvent: "\u516c\u958b",
+    privateEvent: "\u975e\u516c\u958b",
     live: "\u30e9\u30a4\u30d6",
     noVisuals: "\u8868\u793a\u3067\u304d\u308b\u753b\u50cf\u304c\u3042\u308a\u307e\u305b\u3093",
     host: "\u30db\u30b9\u30c8",
@@ -2695,7 +2711,16 @@ export default function FeudPublic() {
                  <img src="/feud-logo.png" alt="FEUD" className="h-16 w-auto opacity-95 group-hover:opacity-100 transition-opacity" />
                </a>
                <div className="h-4 w-px bg-black/10 hidden sm:block" />
-               <span className="text-xs font-medium tracking-[0.2em] text-neutral-500 uppercase hidden sm:block">{t("officialEvent")}</span>
+               {feud?.is_private ? (
+                 <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/70 border border-black/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-neutral-700 shadow-sm">
+                   <Lock className="h-3 w-3 text-neutral-500" />
+                   {t("privateEvent")}
+                 </span>
+               ) : (
+                 <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-orange-500/10 border border-orange-500/30 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-orange-600 shadow-sm">
+                   {t("publicEvent")}
+                 </span>
+               )}
              </div>
              <div className="flex items-center gap-6">
                  {feud?.status === 'active' && (
