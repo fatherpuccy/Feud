@@ -1818,7 +1818,7 @@ export default function FeudPublic() {
     return () => {
       cancelled = true;
     };
-  }, [fetchFeud, fetchLeaderboard]);
+  }, [fetchFeud, fetchLeaderboard, slug]);
 
   useEffect(() => {
     fetchComments();
