@@ -25,12 +25,6 @@ query "feud/{feud_ref}" verb=PATCH {
     // Feud end time
     timestamp end_time?
   
-    // Entry fee amount (in selected currency)
-    decimal entry_fee_amount? filters=min:0
-  
-    // Entry fee currency (ISO 4217, lowercase)
-    text entry_fee_currency? filters=trim
-  
     // Optional status override
     enum status? {
       values = [
@@ -45,6 +39,9 @@ query "feud/{feud_ref}" verb=PATCH {
       ]
     
     }
+  
+    // Scheduled deletion timestamp
+    timestamp delete_at?
 
     // Whether this feud is private (not listed on the Marketplace)
     bool is_private?
@@ -65,9 +62,8 @@ query "feud/{feud_ref}" verb=PATCH {
         item_media        : $input.item_media
         game_id           : $input.game_id
         end_time          : $input.end_time
-        entry_fee_amount  : $input.entry_fee_amount
-        entry_fee_currency: $input.entry_fee_currency
         status            : $input.status
+        delete_at         : $input.delete_at
         is_private        : $input.is_private
       }
     } as $feud
