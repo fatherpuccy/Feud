@@ -185,6 +185,28 @@ query feud verb=GET {
           }
         }
       
+        // Total attempts recorded for this feud (across all players)
+        var $attempts_count {
+          value = 0
+        }
+      
+        try_catch {
+          try {
+            db.query feud_attempt {
+              where = $db.feud_attempt.feud_id == $f.id
+              return = {type: "count"}
+            } as $attempts_count_row
+          
+            var.update $attempts_count {
+              value = $attempts_count_row|first_notnull:0
+            }
+          }
+        
+          catch {
+            // Attempt count failed — keep 0
+          }
+        }
+      
         var $f_with_order {
           value = $f
             |set:"order_id":$order_id
@@ -192,6 +214,8 @@ query feud verb=GET {
             |set:"tracking_number":$tracking_number
             |set:"carrier":$carrier
             |set:"players_count":$f.players_count ?? 0
+            |set:"attempts_count":$attempts_count
+            |set:"impressions_count":$f.impressions_count ?? 0
             |set:"seller_name":$seller_name
             |set:"seller_profile_picture":$seller_pic
             |set:"seller_cover_picture":$seller_cover

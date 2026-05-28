@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { MoreVertical, ExternalLink, Copy, Check, X, Pencil, Trash2, Upload } from "lucide-react";
+import { MoreVertical, ExternalLink, Copy, Check, X, Pencil, Trash2, Upload, ChevronDown, Users, Activity, Eye } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
-import { feudCancel, feudGetList, feudUpdate, feudDelete, gameLibraryGetById, gameLibraryList } from "../api/feudMarketplaceService";
+import { feudCancel, feudGetList, feudUpdate, feudDelete, feudGetStats, gameLibraryGetById, gameLibraryList } from "../api/feudMarketplaceService";
 import { authenticationUserUpdateProfilePATCH } from "../api/authenticationService";
 import { feudGamingPlatformUploadPOST } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
@@ -16,7 +16,6 @@ const CLOSED_STATUSES = ["completed", "cancelled", "ended"];
 const STATUS_FILTERS = [
   { id: "active", label: "Active", statuses: ACTIVE_STATUSES },
   { id: "closed", label: "Closed", statuses: CLOSED_STATUSES },
-  { id: "analytics", label: "Analytics", statuses: [] },
 ];
 
 const parseTimeMs = (value) => {
@@ -101,9 +100,8 @@ export default function Profile() {
   const [feuds, setFeuds] = useState([]);
   const [loadingFeuds, setLoadingFeuds] = useState(false);
   const [games, setGames] = useState([]);
-  const [analyticsData, setAnalyticsData] = useState(null);
-  const [loadingAnalytics, setLoadingAnalytics] = useState(false);
-  const [viewMode, setViewMode] = useState("monthly");
+  const [expandedFeudId, setExpandedFeudId] = useState(null);
+  const [feudStats, setFeudStats] = useState({});
   const [error, setError] = useState(null);
   const [menuOpenId, setMenuOpenId] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
@@ -221,30 +219,6 @@ export default function Profile() {
     },
     [buildFeudUrl]
   );
-
-  const totalFeudsDisplay = useMemo(() => analyticsData?.totalFeuds ?? user?.total_feuds ?? 0, [analyticsData?.totalFeuds, user?.total_feuds]);
-  const totalPlayersDisplay = useMemo(() => {
-    const storedPlayers = user?.total_players != null ? Number(user.total_players) : 0;
-    if (analyticsData?.totalPlayers != null) {
-      return analyticsData.totalPlayers;
-    }
-    return storedPlayers;
-  }, [analyticsData?.totalPlayers, user?.total_players]);
-
-  const avgPlayersPerFeudDisplay = useMemo(() => {
-    const feuds = Number(totalFeudsDisplay) || 0;
-    if (!feuds) return 0;
-    const players = Number(totalPlayersDisplay) || 0;
-    return players / feuds;
-  }, [totalFeudsDisplay, totalPlayersDisplay]);
-
-const completedFeudsDisplay = useMemo(() => {
-  if (analyticsData?.byStatus) {
-    const map = analyticsData.byStatus;
-    return CLOSED_STATUSES.reduce((sum, status) => sum + (Number(map[status]) || 0), 0);
-  }
-  return 0;
-}, [analyticsData?.byStatus]);
 
   // Handle clicking on profile picture
   const handleAvatarClick = () => {
@@ -577,88 +551,49 @@ const completedFeudsDisplay = useMemo(() => {
       }
     }
 
-    async function loadAnalytics() {
-      setLoadingAnalytics(true);
-      setError(null);
-      try {
-        const merged = await fetchUserFeuds();
-        const totalFeuds = merged.length;
-        const totalPlayers = merged.reduce((sum, f) => sum + getFeudPlayerCount(f), 0);
-        const totalAds = merged.reduce((sum, f) => sum + (Number(f.ads_revenue) || 0), 0);
-
-        const byStatus = {};
-        merged.forEach((f) => {
-          const s = f.status || "unknown";
-          byStatus[s] = (byStatus[s] || 0) + 1;
-        });
-
-        const monthMap = {};
-        const weekMap = {};
-
-        const getWeekKey = (d) => {
-          const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-          const dayNum = date.getUTCDay() || 7;
-          date.setUTCDate(date.getUTCDate() + 4 - dayNum);
-          const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
-          const weekNo = Math.ceil(((date - yearStart) / 86400000 + 1) / 7);
-          return `${date.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
-        };
-
-        merged.forEach((f) => {
-          const created =
-            f.created_at ||
-            f.start_time ||
-            f.end_time ||
-            f.updated_at ||
-            f.published_at ||
-            f.date;
-          const d = created ? new Date(created) : null;
-          const players = getFeudPlayerCount(f);
-          const ads = Number(f.ads_revenue) || 0;
-          if (d && !Number.isNaN(d.getTime())) {
-            const monthKey = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-            monthMap[monthKey] = monthMap[monthKey] || { feuds: 0, players: 0, ads: 0, label: d.toLocaleString(undefined, { month: "short", year: "numeric" }) };
-            monthMap[monthKey].feuds += 1;
-            monthMap[monthKey].players += players;
-            monthMap[monthKey].ads += ads;
-
-            const weekKey = getWeekKey(d);
-            weekMap[weekKey] = weekMap[weekKey] || { feuds: 0, players: 0, ads: 0, label: weekKey };
-            weekMap[weekKey].feuds += 1;
-            weekMap[weekKey].players += players;
-            weekMap[weekKey].ads += ads;
-          }
-        });
-
-        const monthlySeries = Object.keys(monthMap)
-          .sort()
-          .map((k) => ({ period: k, label: monthMap[k].label, ...monthMap[k] }));
-
-        const weeklySeries = Object.keys(weekMap)
-          .sort()
-          .map((k) => ({ period: k, label: weekMap[k].label, ...weekMap[k] }));
-
-        if (!cancelled)
-          setAnalyticsData({ totalFeuds, totalPlayers, totalAds, byStatus, monthlySeries, weeklySeries });
-      } catch (err) {
-        if (!cancelled) setError(err);
-      } finally {
-        if (!cancelled) setLoadingAnalytics(false);
-      }
-    }
-
-    if (filter.id === "analytics") {
-      setFeuds([]);
-      loadAnalytics();
-    } else {
-      setAnalyticsData(null);
-      loadFeuds();
-    }
+    loadFeuds();
 
     return () => {
       cancelled = true;
     };
   }, [user, filter, hideId, fetchUserFeuds]);
+
+  // Fetch per-feud analytics (players, attempts, impressions) for a single feud.
+  const fetchFeudStats = useCallback(async (feud) => {
+    if (!feud || feud.id == null) return;
+    const ref = feud.slug || feud.id;
+    try {
+      const stats = await feudGetStats(ref);
+      setFeudStats((prev) => ({ ...prev, [feud.id]: stats }));
+    } catch (err) {
+      console.error("Failed to load feud stats", feud.id, err);
+    }
+  }, []);
+
+  // Toggle the analytics dropdown for a feud card.
+  const toggleFeudStats = useCallback(
+    (feud) => {
+      if (!feud || feud.id == null) return;
+      setExpandedFeudId((prev) => {
+        const next = prev === feud.id ? null : feud.id;
+        if (next != null) fetchFeudStats(feud);
+        return next;
+      });
+    },
+    [fetchFeudStats]
+  );
+
+  // Poll live stats every few seconds while an ACTIVE feud's dropdown is open.
+  useEffect(() => {
+    if (expandedFeudId == null) return;
+    if (filter.id !== "active") return;
+    const feud = feuds.find((f) => f.id === expandedFeudId);
+    if (!feud) return;
+    const intervalId = setInterval(() => {
+      fetchFeudStats(feud);
+    }, 5000);
+    return () => clearInterval(intervalId);
+  }, [expandedFeudId, filter.id, feuds, fetchFeudStats]);
 
   const profileImage = useMemo(() => {
     return resolveImageUrl(user?.profile_picture);
@@ -813,31 +748,6 @@ const completedFeudsDisplay = useMemo(() => {
     }
   };
 
-  function ChartBar({ data = [], valueKey = "players" }) {
-    if (!data || data.length === 0) return <div className="text-sm text-gray-500">No data</div>;
-    const values = data.map((d) => Number(d[valueKey] || 0));
-    const labels = data.map((d) => d.label || d.period);
-    const max = Math.max(...values) || 1;
-    return (
-      <div className="overflow-x-auto">
-        <div className="flex items-end gap-2 h-40">
-          {values.map((v, i) => {
-            const hPct = (v / max) * 100;
-            const barHeight = v > 0 ? Math.max(hPct, 6) : 0;
-            return (
-              <div key={i} className="flex h-full flex-none w-8 flex-col justify-end text-center">
-                <div className="mx-auto mb-1 flex h-full w-full items-end justify-center">
-                  <div style={{ height: `${barHeight}%` }} className="w-6 bg-orange-400 rounded-t-md" />
-                </div>
-                <div className="text-xs text-gray-500 mt-2">{labels[i]}</div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
-
   if (loading && !user) return <Loading />;
 
   return (
@@ -919,138 +829,7 @@ const completedFeudsDisplay = useMemo(() => {
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
         {error && <ErrorAlert error={error} />}
-        {filter.id === "analytics" ? (
-          <div className="space-y-6">
-            {loadingAnalytics && <Loading />}
-            {!loadingAnalytics && (
-              <div className="space-y-6">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  <div className="rounded-xl bg-white p-6 shadow-sm hover:shadow-md transition-shadow">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total FEUDs</div>
-                        <div className="mt-3 text-3xl font-bold text-gray-900">{totalFeudsDisplay}</div>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-white p-6 shadow-sm hover:shadow-md transition-shadow">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Players</div>
-                        <div className="mt-3 text-3xl font-bold text-gray-900">{totalPlayersDisplay}</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between rounded-xl bg-white p-6 shadow-sm">
-                  <div className="flex items-center gap-4">
-                    <div className="text-sm font-semibold text-gray-900">View Period</div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => setViewMode("monthly")}
-                        className={`rounded-lg px-4 py-2 text-sm font-semibold transition-all ${
-                          viewMode === "monthly"
-                            ? "bg-orange-100 text-orange-700"
-                            : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                        }`}
-                      >
-                        Monthly
-                      </button>
-                      <button
-                        onClick={() => setViewMode("weekly")}
-                        className={`rounded-lg px-4 py-2 text-sm font-semibold transition-all ${
-                          viewMode === "weekly"
-                            ? "bg-orange-100 text-orange-700"
-                            : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                        }`}
-                      >
-                        Weekly
-                      </button>
-                    </div>
-                  </div>
-                  {/* Break-even display removed */}
-                </div>
-
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                  <div className="rounded-xl bg-white p-6 shadow-sm">
-                    <div className="mb-4">
-                      <div className="text-sm font-bold text-gray-900">Players per Period</div>
-                      <div className="text-xs text-gray-500">{viewMode === "monthly" ? "Monthly" : "Weekly"} breakdown</div>
-                    </div>
-                    <ChartBar data={viewMode === "monthly" ? (analyticsData?.monthlySeries || []) : (analyticsData?.weeklySeries || [])} valueKey="players" />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <div className="rounded-xl bg-white p-6 shadow-sm">
-                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Avg Players per FEUD</div>
-                    <div className="mt-3 text-2xl font-bold text-gray-900">{avgPlayersPerFeudDisplay.toFixed(1)}</div>
-                  </div>
-                  <div className="rounded-xl bg-white p-6 shadow-sm">
-                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">FEUDs Completed</div>
-                    <div className="mt-3 text-2xl font-bold text-gray-900">{completedFeudsDisplay}</div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {!loadingAnalytics && !analyticsData && (
-              <div className="space-y-6">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  <div className="rounded-xl bg-white p-6 shadow-sm">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total FEUDs</div>
-                        <div className="mt-3 text-3xl font-bold text-gray-900">{totalFeudsDisplay}</div>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-white p-6 shadow-sm">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Players</div>
-                        <div className="mt-3 text-3xl font-bold text-gray-900">{totalPlayersDisplay}</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-                  <div className="flex items-center gap-4">
-                    <div className="text-sm font-semibold text-gray-900">View Period</div>
-                    <div className="flex items-center gap-2">
-                      <button className="rounded-lg bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-600">Monthly</button>
-                      <button className="rounded-lg bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-600">Weekly</button>
-                    </div>
-                  </div>
-                  {/* Break-even display removed (no analytics data) */}
-                </div>
-
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                  <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-                    <div className="mb-4">
-                      <div className="text-sm font-bold text-gray-900">Players per Period</div>
-                      <div className="text-xs text-gray-500">No data yet</div>
-                    </div>
-                    <div className="h-40 flex items-center justify-center text-sm text-gray-400">No player data available</div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <div className="rounded-xl bg-white p-6 shadow-sm">
-                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Avg Players per FEUD</div>
-                    <div className="mt-3 text-2xl font-bold text-gray-900">{avgPlayersPerFeudDisplay.toFixed(1)}</div>
-                  </div>
-                  <div className="rounded-xl bg-white p-6 shadow-sm">
-                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">FEUDs Completed</div>
-                    <div className="mt-3 text-2xl font-bold text-gray-900">{completedFeudsDisplay}</div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        ) : (
+        {(
           <>
             {loadingFeuds && <Loading />}
             {!loadingFeuds && feuds.length === 0 && (
@@ -1165,6 +944,61 @@ const completedFeudsDisplay = useMemo(() => {
                         </div>
                       </div>
                     </div>
+
+                    {(() => {
+                      const stats = feudStats[feud.id];
+                      const isExpanded = expandedFeudId === feud.id;
+                      const isLive = filter.id === "active";
+                      const playersValue = stats?.players_count ?? getFeudPlayerCount(feud);
+                      const attemptsValue = stats?.attempts_count ?? feud.attempts_count ?? 0;
+                      const impressionsValue = stats?.impressions_count ?? feud.impressions_count ?? 0;
+                      return (
+                        <div className="mt-3">
+                          <button
+                            type="button"
+                            onClick={() => toggleFeudStats(feud)}
+                            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                            aria-expanded={isExpanded}
+                          >
+                            <ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+                            Analytics
+                          </button>
+                          {isExpanded && (
+                            <div className="mt-2 grid grid-cols-1 gap-2 rounded-lg border border-gray-200 bg-gray-50 p-3 sm:grid-cols-3">
+                              <div className="flex items-center gap-2">
+                                <Users className="h-4 w-4 text-blue-600" />
+                                <div>
+                                  <div className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">Players</div>
+                                  <div className="text-sm font-bold text-gray-900">{playersValue}</div>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Activity className="h-4 w-4 text-orange-600" />
+                                <div>
+                                  <div className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">Attempts</div>
+                                  <div className="text-sm font-bold text-gray-900">{attemptsValue}</div>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Eye className="h-4 w-4 text-green-600" />
+                                <div>
+                                  <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-gray-500">
+                                    Impressions
+                                    {isLive && (
+                                      <span className="inline-flex items-center gap-0.5 text-[9px] font-bold text-green-700">
+                                        <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
+                                        Live
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-sm font-bold text-gray-900">{impressionsValue}</div>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     <div className="absolute top-4 right-4">
                       <button

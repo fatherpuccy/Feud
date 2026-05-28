@@ -14,6 +14,7 @@ import {
   feudGetById,
   feudGetList,
   feudGetTopPlayers,
+  feudTrackImpression,
   gameLibraryGetById,
 } from "../api/feudMarketplaceService";
 import {
@@ -1436,6 +1437,7 @@ export default function FeudPublic() {
   const [leaderboard, setLeaderboard] = useState([]);
   const prevLeaderboardRef = useRef([]);
   const leaderboardRef = useRef([]);
+  const impressionTrackedRef = useRef(null);
   const [_leaderboardMeta, setLeaderboardMeta] = useState({ total: 0 }); // eslint-disable-line no-unused-vars
   const [loading, setLoading] = useState(true);
   const [leaderboardLoading, setLeaderboardLoading] = useState(true);
@@ -1783,6 +1785,12 @@ export default function FeudPublic() {
         const feudData = await fetchFeud();
         if (!cancelled) {
           await fetchLeaderboard(feudData?.slug);
+          // Record a public impression once per loaded feud (fire-and-forget).
+          const impressionRef = feudData?.slug ?? slug;
+          if (impressionRef && impressionTrackedRef.current !== impressionRef) {
+            impressionTrackedRef.current = impressionRef;
+            feudTrackImpression(impressionRef).catch(() => {});
+          }
         }
       } catch (e) {
         if (!cancelled) setError(e);

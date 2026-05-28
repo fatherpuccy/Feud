@@ -45,6 +45,26 @@ export async function feudGetLeaderboard(feudRef, params = {}) {
   return res.data;
 }
 
+// Record a public FeudPublic page view (impression). Fire-and-forget on the client.
+export async function feudTrackImpression(feudRef) {
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: `/feud/${encodeURIComponent(feudRef)}/impression`,
+    method: "POST",
+  });
+  return res.data;
+}
+
+// Lightweight per-feud stats (players, attempts, impressions) for the host dashboard.
+export async function feudGetStats(feudRef) {
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: `/feud/${encodeURIComponent(feudRef)}/stats`,
+    method: "GET",
+  });
+  return res.data;
+}
+
 export async function feudGetTopPlayers(feudRef, params = {}) {
   const res = await apiClient.request({
     baseURL: BASE_URL,

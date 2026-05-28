@@ -57,6 +57,9 @@ table feud {
     // Scheduled deletion timestamp (30 days after closure)
     timestamp delete_at?
 
+    // Total number of public FeudPublic page views (impressions)
+    int impressions_count?=0 filters=min:0
+
     // Whether this feud requires no payment (players can join and attempt for free)
     bool is_free?=false
 
