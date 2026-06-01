@@ -2334,60 +2334,84 @@ export default function FeudPublic() {
     openWarningForRecordedPlay();
   };
 
+  // Anti-bot: verify the player's session and obtain a fresh one-time
+  // game-start nonce bound to this attempt. The server records a start
+  // timestamp so impossibly-fast or replayed submissions can be rejected.
+  // Stores the nonce on attemptNonceRef. Resolves on success; throws an
+  // Error with a user-facing message on failure. Must be called before
+  // every attempt (including replays) so a valid nonce is always present.
+  const acquireAttemptNonce = async () => {
+    const playerId = registrationSummary?.player_id;
+    if (!playerId || !feud?.id) return;
+
+    let token = registrationSummary?.session_token;
+    if (!token) {
+      try { token = localStorage.getItem(`feud_st_${playerId}`) || null; } catch (_) {}
+    }
+    if (!token) {
+      try { const raw = localStorage.getItem(storageKey); token = raw ? JSON.parse(raw)?.session_token : null; } catch (_) {}
+    }
+
+    if (!token) {
+      setSessionExpired(true);
+      throw new Error(t("sessionExpired"));
+    }
+
+    try {
+      const verifyRes = await feudGamingPlatformFeudFeudIdPlayerPlayerIdVerifySessionPOST({
+        pathParams: { feud_id: feud.id, player_id: playerId },
+        data: { player_token: token },
+      });
+      if (!verifyRes?.valid) {
+        setSessionExpired(true);
+        throw new Error(t("sessionExpired"));
+      }
+    } catch (verifyErr) {
+      // If it's already our session expired error, re-throw
+      if (verifyErr?.message === t("sessionExpired")) throw verifyErr;
+      // Network errors should not block the player - only flag on definitive rejection
+      console.warn("[Session verify] Network error, proceeding anyway:", verifyErr?.message);
+    }
+
+    attemptNonceRef.current = null;
+    try {
+      const startRes = await feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptStartPOST({
+        pathParams: { feud_id: feud.id, player_id: playerId },
+        data: { player_token: token },
+      });
+      attemptNonceRef.current = startRes?.nonce || null;
+    } catch (startErr) {
+      console.error("[Attempt start] Failed to obtain game session nonce:", startErr?.message);
+    }
+    if (!attemptNonceRef.current) {
+      throw new Error(t("errorRegistrationFailed"));
+    }
+  };
+
+  // Replay handler used by the "New Attempt" button on the result modal.
+  // Obtains a fresh nonce BEFORE restarting so the replay submission is valid.
+  const handleNewAttempt = async () => {
+    try {
+      setPlayNotice("");
+      await acquireAttemptNonce();
+    } catch (err) {
+      setShowGameResult(false);
+      setPlayNotice(err?.message || t("errorRegistrationFailed"));
+      return;
+    }
+    setShowGameResult(false);
+    setIsTestPlay(false);
+    setGameKey((k) => k + 1);
+    setRewardedSecondsRemaining(REWARDED_AD_SECONDS);
+    setShowRewardedAd(true);
+  };
+
   const handleConfirmStartGame = async () => {
     if (pendingPlayType === "attempt") {
       try {
         setPlayNotice("");
 
-        // Verify session token is still valid BEFORE consuming the attempt
-        const playerId = registrationSummary?.player_id;
-        if (playerId && feud?.id) {
-          let token = registrationSummary?.session_token;
-          if (!token) {
-            try { token = localStorage.getItem(`feud_st_${playerId}`) || null; } catch (_) {}
-          }
-          if (!token) {
-            try { const raw = localStorage.getItem(storageKey); token = raw ? JSON.parse(raw)?.session_token : null; } catch (_) {}
-          }
-
-          if (!token) {
-            setSessionExpired(true);
-            throw new Error(t("sessionExpired"));
-          }
-
-          try {
-            const verifyRes = await feudGamingPlatformFeudFeudIdPlayerPlayerIdVerifySessionPOST({
-              pathParams: { feud_id: feud.id, player_id: playerId },
-              data: { player_token: token },
-            });
-            if (!verifyRes?.valid) {
-              setSessionExpired(true);
-              throw new Error(t("sessionExpired"));
-            }
-          } catch (verifyErr) {
-            // If it's already our session expired error, re-throw
-            if (verifyErr?.message === t("sessionExpired")) throw verifyErr;
-            // Network errors should not block the player � only flag on definitive rejection
-            console.warn("[Session verify] Network error, proceeding anyway:", verifyErr?.message);
-          }
-
-          // Anti-bot: obtain a fresh one-time game-start nonce bound to this attempt.
-          // The server records a start timestamp so impossibly-fast or replayed
-          // submissions can be rejected. Without it, the score cannot be recorded.
-          attemptNonceRef.current = null;
-          try {
-            const startRes = await feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptStartPOST({
-              pathParams: { feud_id: feud.id, player_id: playerId },
-              data: { player_token: token },
-            });
-            attemptNonceRef.current = startRes?.nonce || null;
-          } catch (startErr) {
-            console.error("[Attempt start] Failed to obtain game session nonce:", startErr?.message);
-          }
-          if (!attemptNonceRef.current) {
-            throw new Error(t("errorRegistrationFailed"));
-          }
-        }
+        await acquireAttemptNonce();
 
         setIsTestPlay(false);
         setShowGameWarning(false);
@@ -4376,13 +4400,7 @@ export default function FeudPublic() {
                      {/* Restart immediately: re-plays the rewarded ad then starts a fresh attempt */}
                      {playUrl && gameResult.isRecorded !== false && (
                        <button
-                         onClick={() => {
-                           setShowGameResult(false);
-                           setIsTestPlay(false);
-                           setGameKey((k) => k + 1);
-                           setRewardedSecondsRemaining(REWARDED_AD_SECONDS);
-                           setShowRewardedAd(true);
-                         }}
+                         onClick={handleNewAttempt}
                          className="w-full py-2.5 sm:py-3 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-2"
                        >
                          <RotateCcw className="w-3.5 h-3.5" />
