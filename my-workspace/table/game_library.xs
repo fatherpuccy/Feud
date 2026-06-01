@@ -14,6 +14,10 @@ table game_library {
   
     int levels_count?
     int avg_duration_minutes?
+  
+    // Anti-bot floor: fastest plausible human completion time in milliseconds.
+    // Submissions below this value are rejected. Null/0 falls back to a global default.
+    int min_time_ms?
     text play_url filters=trim
     enum status {
       values = ["active", "inactive"]

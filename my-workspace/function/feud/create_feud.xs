@@ -104,6 +104,7 @@ function "feud/create_feud" {
         start_time        : $now_ts
         end_time          : $input.end_time
         status            : "active"
+        is_free           : true
         is_private        : $input.is_private
         slug              : $slug
       }

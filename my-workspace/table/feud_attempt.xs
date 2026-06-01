@@ -17,6 +17,14 @@ table feud_attempt {
     }
   
     int time_ms filters=min:1
+  
+    // Anti-bot audit signals (server-recorded, never client-trusted for scoring)
+    text client_ip?
+    text user_agent?
+  
+    // Wall-clock ms between server-issued game-start nonce and this submission.
+    // Null for legacy/host submissions that do not use the nonce flow.
+    int server_elapsed_ms?
   }
 
   index = [

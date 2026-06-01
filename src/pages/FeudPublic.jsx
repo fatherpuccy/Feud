@@ -26,6 +26,7 @@ import {
   feudGamingPlatformFeudFeudIdPlayerLoginPOST,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdGET,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptPOST,
+  feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptStartPOST,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdVerifySessionPOST,
   feudGamingPlatformFeudFeudRefCommentsGET,
 } from "../api/feudgamingplatformService";
@@ -1511,6 +1512,8 @@ export default function FeudPublic() {
   const fetchedPlayerRef = useRef(null);
   const loggedOutRef = useRef(false);
   const gameFrameRef = useRef(null);
+  // Anti-bot: one-time server-issued nonce for the current recorded attempt.
+  const attemptNonceRef = useRef(null);
   const galleryTouchStartRef = useRef({ x: 0, y: 0 });
   const suppressMediaClickRef = useRef(false);
   const suppressMediaClickTimerRef = useRef(null);
@@ -2125,8 +2128,10 @@ export default function FeudPublic() {
           try {
             const submitRes = await feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptPOST({
               pathParams: { feud_id: feud.id, player_id: playerId },
-              data: { time_ms: roundedTime, player_token: token },
+              data: { time_ms: roundedTime, player_token: token, attempt_nonce: attemptNonceRef.current },
             });
+            // Consume the nonce so it cannot be reused for another submission.
+            attemptNonceRef.current = null;
             scoreRecorded = true;
 
             const serverBest = Number(submitRes?.best_time_ms);
@@ -2364,6 +2369,23 @@ export default function FeudPublic() {
             if (verifyErr?.message === t("sessionExpired")) throw verifyErr;
             // Network errors should not block the player � only flag on definitive rejection
             console.warn("[Session verify] Network error, proceeding anyway:", verifyErr?.message);
+          }
+
+          // Anti-bot: obtain a fresh one-time game-start nonce bound to this attempt.
+          // The server records a start timestamp so impossibly-fast or replayed
+          // submissions can be rejected. Without it, the score cannot be recorded.
+          attemptNonceRef.current = null;
+          try {
+            const startRes = await feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptStartPOST({
+              pathParams: { feud_id: feud.id, player_id: playerId },
+              data: { player_token: token },
+            });
+            attemptNonceRef.current = startRes?.nonce || null;
+          } catch (startErr) {
+            console.error("[Attempt start] Failed to obtain game session nonce:", startErr?.message);
+          }
+          if (!attemptNonceRef.current) {
+            throw new Error(t("errorRegistrationFailed"));
           }
         }
 
@@ -2710,16 +2732,14 @@ export default function FeudPublic() {
                <a href="/marketplace" className="block group">
                  <img src="/feud-logo.png" alt="FEUD" className="h-16 w-auto opacity-95 group-hover:opacity-100 transition-opacity" />
                </a>
-               <div className="h-4 w-px bg-black/10 hidden sm:block" />
-               {feud?.is_private ? (
-                 <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/70 border border-black/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-neutral-700 shadow-sm">
-                   <Lock className="h-3 w-3 text-neutral-500" />
-                   {t("privateEvent")}
-                 </span>
-               ) : (
-                 <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-orange-500/10 border border-orange-500/30 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-orange-600 shadow-sm">
-                   {t("publicEvent")}
-                 </span>
+               {feud?.is_private && (
+                 <>
+                   <div className="h-4 w-px bg-black/10 hidden sm:block" />
+                   <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/70 border border-black/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-neutral-700 shadow-sm">
+                     <Lock className="h-3 w-3 text-neutral-500" />
+                     {t("privateEvent")}
+                   </span>
+                 </>
                )}
              </div>
              <div className="flex items-center gap-6">

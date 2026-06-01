@@ -112,6 +112,18 @@ export async function feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptPOST(opti
   }
 }
 
+export async function feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptStartPOST(options = {}) {
+  const { pathParams = {}, query, data, headers } = options;
+  let url = "/feud/{feud_id}/player/{player_id}/attempt_start";
+  url = url.replace(/\{([^}]+)\}/g, (_, key) => encodeURIComponent(pathParams[key] ?? ""));
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", params: query, data, headers });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
 export async function feudGamingPlatformFeudFeudIdPlayerPlayerIdUseRetryPOST(options = {}) {
   const { pathParams = {}, headers } = options;
   let url = "/feud/{feud_id}/player/{player_id}/use_retry";

@@ -1166,7 +1166,7 @@ export default function Profile() {
             <div className="mb-6">
               <h2 className="text-2xl font-bold text-gray-900">Cancel this FEUD?</h2>
               <p className="mt-3 text-sm text-gray-600 leading-relaxed">
-                This action is irreversible. All players who purchased a game pass for this FEUD will be refunded immediately.
+                This action is irreversible.
               </p>
             </div>
             <div className="flex items-center justify-end gap-3">

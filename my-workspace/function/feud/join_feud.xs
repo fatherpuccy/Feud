@@ -81,7 +81,7 @@ function "feud/join_feud" {
           data = {
             feud_id       : $input.feud_id
             feud_player_id: $input.feud_player_id
-            status        : "pending_payment"
+            status        : "paid"
           }
         } as $entry
       }

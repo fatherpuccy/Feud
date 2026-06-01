@@ -107,17 +107,13 @@ query "feud/{feud_id}/register_player" verb=POST {
       }
     }
 
-    // Free feuds: immediately create a paid feud_entry (no payment step exists)
-    conditional {
-      if ($feud.is_free == true) {
-        function.run "feud/join_feud" {
-          input = {
-            feud_id       : $input.feud_id
-            feud_player_id: $player.id
-          }
-        } as $_join_result
+    // Always create the feud_entry immediately (platform is 100% free; no payment step exists)
+    function.run "feud/join_feud" {
+      input = {
+        feud_id       : $input.feud_id
+        feud_player_id: $player.id
       }
-    }
+    } as $_join_result
 
     // Generate a session token and persist it so the player can authenticate attempt submissions
     var $session_token {
