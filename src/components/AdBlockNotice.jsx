@@ -15,10 +15,18 @@ import React, { useEffect, useState } from "react";
  * Either signal triggers the gate. No dismiss — the user must turn
  * the blocker off (or whitelist the site) and reload.
  */
-export default function AdBlockNotice() {
+export default function AdBlockNotice({ exempt = false }) {
   const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
+    // On exempt routes (informational/legal pages), never run detection so
+    // the gate can't hide content from visitors, crawlers, or the AdSense
+    // reviewer. Also clear any previously-raised gate when navigating in.
+    if (exempt) {
+      setBlocked(false);
+      return undefined;
+    }
+
     let cancelled = false;
     // eslint-disable-next-line no-console
     console.info("[AdBlockGate] mounted — detection active");
@@ -175,7 +183,7 @@ export default function AdBlockNotice() {
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, []);
+  }, [exempt]);
 
   // Lock scroll while the gate is up.
   useEffect(() => {
@@ -187,7 +195,7 @@ export default function AdBlockNotice() {
     };
   }, [blocked]);
 
-  if (!blocked) return null;
+  if (exempt || !blocked) return null;
 
   const logoUrl = `${process.env.PUBLIC_URL || ""}/feud-logo.png`;
   const handleReload = () => window.location.reload();

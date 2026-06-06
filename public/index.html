@@ -13,8 +13,8 @@
     <!-- Primary Meta Tags -->
     <title>Feud - Shop. Compete. Win! | Feuds.ca</title>
     <meta name="title" content="Feud - Shop. Compete. Win! | Feuds.ca" />
-    <meta name="description" content="Feud is a competitive marketplace where sellers list items, choose games, and host feuds with real prizes. Players compete head-to-head to win products. Join the action at Feuds.ca." />
-    <meta name="keywords" content="feud, competitive shopping, win prizes, marketplace, gaming, competitions, feuds.ca" />
+    <meta name="description" content="Feud is a competitive giveaway hub where hosts list items, choose games, and host feuds with real prizes. Players compete head-to-head to win products. Join the action at Feuds.ca." />
+    <meta name="keywords" content="feud, skill competition, win prizes, giveaway hub, gaming, competitions, feuds.ca" />
     <meta name="author" content="Feud" />
     <link rel="canonical" href="https://feuds.ca/" />
 
@@ -22,7 +22,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://feuds.ca/" />
     <meta property="og:title" content="Feud - Shop. Compete. Win!" />
-    <meta property="og:description" content="A competitive marketplace where sellers list items, choose games, and host feuds with real prizes. Players compete head-to-head to win." />
+    <meta property="og:description" content="A competitive giveaway hub where hosts list items, choose games, and host feuds with real prizes. Players compete head-to-head to win." />
     <meta property="og:image" content="https://feuds.ca/images/feud-og-image.png" />
     <meta property="og:site_name" content="Feud" />
     <meta property="og:locale" content="en_CA" />
@@ -31,7 +31,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://feuds.ca/" />
     <meta name="twitter:title" content="Feud - Shop. Compete. Win!" />
-    <meta name="twitter:description" content="A competitive marketplace where sellers list items, choose games, and host feuds with real prizes. Players compete head-to-head to win." />
+    <meta name="twitter:description" content="A competitive giveaway hub where hosts list items, choose games, and host feuds with real prizes. Players compete head-to-head to win." />
     <meta name="twitter:image" content="https://feuds.ca/images/feud-og-image.png" />
 
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
@@ -52,7 +52,7 @@
           "name": "Feud",
           "url": "https://feuds.ca",
           "logo": "https://feuds.ca/feud-logo.png",
-          "description": "A competitive marketplace where sellers host feuds with real prizes and players compete to win."
+          "description": "A competitive giveaway hub where hosts run feuds with real prizes and players compete to win."
         },
         {
           "@type": "WebSite",
@@ -69,7 +69,55 @@
     </script>
   </head>
   <body>
-    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <noscript>
+      <!--
+        Static SEO/landing content for crawlers and users without JavaScript.
+        Kept inside <noscript> so it is present in the HTML source for non-JS
+        crawlers but never rendered for real users — preventing a flash of this
+        content before the React app mounts.
+      -->
+      <main style="max-width:880px;margin:0 auto;padding:40px 20px;font-family:'Quicksand',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#1f2430;line-height:1.6">
+        <h1 style="font-size:2rem;color:#F97316;margin:0 0 12px">Feud — Shop. Compete. Win.</h1>
+        <p style="font-size:1.05rem;color:#444">
+          Feud is a skill-based competitive giveaway hub. Hosts list real items as prizes,
+          choose a game, and host a feud. Players compete head-to-head, and the player with the
+          best valid completion time when the feud ends wins the item. Every game is skill-based —
+          everyone starts under identical conditions and winners are decided by performance, not chance.
+        </p>
+
+        <h2 style="font-size:1.35rem;margin:28px 0 8px;color:#1f2430">How Feud works</h2>
+        <ol style="padding-left:20px;color:#444">
+          <li><strong>Browse the giveaway hub</strong> and find an item worth competing for.</li>
+          <li><strong>Open a feud</strong> to review the item, the game being played, and the live leaderboard.</li>
+          <li><strong>Start an attempt</strong> — your best valid completion time is recorded automatically.</li>
+          <li><strong>Climb the leaderboard</strong> by improving your time.</li>
+          <li><strong>Win the item</strong> if you hold the best valid time when the feud ends.</li>
+        </ol>
+
+        <h2 style="font-size:1.35rem;margin:28px 0 8px;color:#1f2430">For hosts</h2>
+        <p style="color:#444">
+          Hosts list an item, pick a game from the Feud Game Library, and set an end time
+          (up to 60 days). Feuds go live immediately and the leaderboard updates in real time.
+          When the feud ends, the player with the best valid time wins the item.
+        </p>
+
+        <h2 style="font-size:1.35rem;margin:28px 0 8px;color:#1f2430">Explore Feud</h2>
+        <ul style="padding-left:20px;color:#444">
+          <li><a href="/marketplace" style="color:#F97316">Browse the giveaway hub</a></li>
+          <li><a href="/how-it-works" style="color:#F97316">How it works</a></li>
+          <li><a href="/faq" style="color:#F97316">Frequently asked questions</a></li>
+          <li><a href="/about" style="color:#F97316">About Feud</a></li>
+          <li><a href="/privacy" style="color:#F97316">Privacy Policy</a></li>
+          <li><a href="/terms" style="color:#F97316">Terms &amp; Conditions</a></li>
+        </ul>
+
+        <p style="margin-top:28px;color:#777;font-size:0.95rem">
+          Feud is a skill-based competition platform, not a gambling service. You must be 18 or
+          older to create or enter feuds. © Feud. All rights reserved.
+        </p>
+      </main>
+    </noscript>
     <div id="root"></div>
   </body>
+
 </html>

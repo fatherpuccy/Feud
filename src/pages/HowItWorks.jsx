@@ -1,0 +1,93 @@
+import ContentPageLayout, { ContentSection } from "../components/ContentPageLayout";
+
+export default function HowItWorks() {
+  return (
+    <ContentPageLayout
+      title="How Feud Works"
+      subtitle="Feud is a skill-based competitive giveaway hub. Hosts list real items as prizes, choose a game, and host a feud. Players compete head-to-head and the best performance wins the item."
+    >
+      <ContentSection heading="The basics">
+        <p>
+          A <strong>feud</strong> is a head-to-head competition built around a real item. A host puts
+          up an item as the prize, selects one of the games from the Feud Game Library, and sets an end
+          time. Players then attempt the game as many times as they like. When the feud closes, the
+          player with the best valid completion time is declared the winner and receives the item.
+        </p>
+        <p>
+          Every game on Feud is <strong>skill-based</strong>. Each player starts under identical
+          conditions, with no advantages tied to spending, account age, or activity. Feud is a
+          competition platform, not a gambling service.
+        </p>
+      </ContentSection>
+
+      <ContentSection heading="For players">
+        <ol className="list-decimal space-y-2 pl-5">
+          <li>
+            <strong>Browse the giveaway hub.</strong> Explore active feuds and find an item worth
+            competing for.
+          </li>
+          <li>
+            <strong>Open a feud.</strong> Review the item details, photos, the game being played, and
+            the current leaderboard.
+          </li>
+          <li>
+            <strong>Start an attempt.</strong> Play the selected game. Your best valid completion time
+            is recorded to the leaderboard automatically.
+          </li>
+          <li>
+            <strong>Climb the leaderboard.</strong> Keep practicing and improving — only your best
+            valid time counts.
+          </li>
+          <li>
+            <strong>Win the item.</strong> If you hold the best valid time when the feud ends, you win
+            and receive a confirmation email with next steps.
+          </li>
+        </ol>
+      </ContentSection>
+
+      <ContentSection heading="For hosts">
+        <ol className="list-decimal space-y-2 pl-5">
+          <li>
+            <strong>List your item.</strong> Add a clear title, an honest description, and at least one
+            photo or video so players know exactly what they are competing for.
+          </li>
+          <li>
+            <strong>Pick a game.</strong> Choose a game from the Feud Game Library to define how players
+            compete.
+          </li>
+          <li>
+            <strong>Set the schedule.</strong> Feuds go live immediately. Choose an end time up to a
+            maximum of 60 days from creation. You can edit the end time while the feud is active.
+          </li>
+          <li>
+            <strong>Host the competition.</strong> Players compete and the leaderboard updates in real
+            time. You can optionally enable Privacy Mode to keep a feud off the public giveaway hub.
+          </li>
+          <li>
+            <strong>Crown the winner.</strong> When the feud ends, the player at the top of the
+            leaderboard with a valid time wins the item. The result is shown on your dashboard and the
+            winner is notified by email.
+          </li>
+        </ol>
+      </ContentSection>
+
+      <ContentSection heading="How winners are decided">
+        <p>
+          Each game is a race for the best valid completion time. The leaderboard ranks every player's
+          best recorded attempt. At the scheduled end of the feud, the player at the top of the
+          leaderboard with a valid time is the winner. Results are based purely on performance — there
+          is no random draw.
+        </p>
+      </ContentSection>
+
+      <ContentSection heading="Fair play">
+        <p>
+          Feud is designed so that everyone competes on equal footing. Attempts that use cheats,
+          automation, exploits, or manipulation are invalid and may lead to disqualification. Hosts
+          and players who repeatedly break the rules can have feuds removed and accounts flagged or
+          banned.
+        </p>
+      </ContentSection>
+    </ContentPageLayout>
+  );
+}

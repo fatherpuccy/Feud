@@ -1,0 +1,70 @@
+import ContentPageLayout, { ContentSection } from "../components/ContentPageLayout";
+
+export default function About() {
+  return (
+    <ContentPageLayout
+      title="About Feud"
+      subtitle="Feud is a competitive giveaway hub that turns winning real items into a game of skill."
+    >
+      <ContentSection heading="What we are building">
+        <p>
+          Feud reimagines the online giveaway as a competition. Instead of a random draw, players earn
+          the chance to win real items through skill. Hosts list real items, choose a game, and host a
+          feud. Players across the giveaway hub compete head-to-head, and the person with the best valid
+          performance when the feud ends takes the prize home.
+        </p>
+        <p>
+          The result is a giveaway hub that is fun to participate in, rewards practice and skill, and
+          gives hosts an engaging new way to share items and grow an audience.
+        </p>
+      </ContentSection>
+
+      <ContentSection heading="Our principles">
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <strong>Skill, not chance.</strong> Every game is skill-based. Everyone starts under the
+            same conditions, and winners are decided by performance.
+          </li>
+          <li>
+            <strong>Real items, real outcomes.</strong> Prizes are genuine items listed by hosts and
+            awarded to the winners.
+          </li>
+          <li>
+            <strong>Fair competition.</strong> We invalidate cheating, automation, and exploits so the
+            leaderboard reflects true skill.
+          </li>
+          <li>
+            <strong>Transparency.</strong> Item details, the game being played, and the live
+            leaderboard are visible before you compete.
+          </li>
+        </ul>
+      </ContentSection>
+
+      <ContentSection heading="How Feud makes money">
+        <p>
+          Feud generates revenue primarily through advertising displayed across the platform. This
+          model keeps competition free and accessible while supporting the services that run the
+          giveaway hub and power the games.
+        </p>
+      </ContentSection>
+
+      <ContentSection heading="Where we operate">
+        <p>
+          Feud is operated from Ontario, Canada. We are focused on building a competitive giveaway hub
+          that is fair, fun, and trustworthy for both hosts and players. We continue to expand the game
+          library, improve the experience, and add features that make hosting and winning feuds better.
+        </p>
+      </ContentSection>
+
+      <ContentSection heading="Get in touch">
+        <p>
+          Questions, feedback, partnership ideas, or support requests are always welcome. Reach us at{" "}
+          <a className="text-orange-500 hover:underline" href="mailto:lamine.diouf@feuds.ca">
+            lamine.diouf@feuds.ca
+          </a>
+          .
+        </p>
+      </ContentSection>
+    </ContentPageLayout>
+  );
+}

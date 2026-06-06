@@ -1,0 +1,71 @@
+import ContentPageLayout, { ContentSection } from "../components/ContentPageLayout";
+
+const FAQS = [
+  {
+    q: "What is Feud?",
+    a: "Feud is a skill-based competitive giveaway hub. Hosts list real items as prizes, choose a game, and host a feud. Players compete head-to-head, and the player with the best valid completion time when the feud ends wins the item.",
+  },
+  {
+    q: "Is Feud gambling?",
+    a: "No. Every game on Feud is skill-based. All players start under identical conditions with no advantage from spending or account history, and winners are determined by performance, not chance. Feud is a competition platform, not a gambling service.",
+  },
+  {
+    q: "How do I win an item?",
+    a: "Open a feud, start an attempt, and record the best valid completion time you can in the selected game. Your best time is saved to the leaderboard automatically. If you hold the top valid time at the moment the feud ends, you win.",
+  },
+  {
+    q: "How many times can I play a feud?",
+    a: "You can attempt a feud's game as many times as you like before it ends. Only your single best valid time counts toward the leaderboard.",
+  },
+  {
+    q: "How long does a feud last?",
+    a: "Feuds go live the moment they are created. The host sets the end time, which can be up to 60 days from the date of creation. Hosts can edit the end time while a feud is active.",
+  },
+  {
+    q: "Who can create or enter a feud?",
+    a: "You must be 18 or older to create or enter feuds, and you are responsible for participating only where local laws permit skill-based competitions.",
+  },
+  {
+    q: "What is Privacy Mode?",
+    a: "Hosts can enable Privacy Mode on a feud so it is not listed publicly on the giveaway hub. The feud is then accessible only through a direct link shared by the host, which lets hosts run competitions for their own community.",
+  },
+  {
+    q: "What items are not allowed?",
+    a: "Items must be legal and ethical. Prohibited items include (but are not limited to) pornography, weapons, controlled substances, and anything related to illegal goods or trafficking. Listing prohibited items results in a permanent ban.",
+  },
+  {
+    q: "Can I edit a feud after it goes live?",
+    a: "Yes. Active feuds allow edits to the title, description, item specifics, images, videos, and end time. All feuds go live immediately upon creation — there is no scheduled or upcoming mode.",
+  },
+  {
+    q: "What does cloning a feud do?",
+    a: "Cloning creates a brand-new feud using the same listing information. It does not restore, revert, or reopen a previous feud.",
+  },
+  {
+    q: "What happens if a feud is cancelled?",
+    a: "If a feud is cancelled before it ends or cannot be completed, it is marked as cancelled and no prize is awarded for that feud.",
+  },
+  {
+    q: "How does Feud handle cheating?",
+    a: "Attempts that rely on cheats, automation, exploits, or manipulation are invalid. Players or hosts who repeatedly break the rules can be disqualified, have feuds removed, and have their accounts flagged or banned.",
+  },
+  {
+    q: "How do I contact Feud?",
+    a: "You can reach the team at lamine.diouf@feuds.ca for support or general questions.",
+  },
+];
+
+export default function FAQ() {
+  return (
+    <ContentPageLayout
+      title="Frequently Asked Questions"
+      subtitle="Answers to the most common questions about playing, hosting, and winning on Feud."
+    >
+      {FAQS.map((item) => (
+        <ContentSection key={item.q} heading={item.q}>
+          <p>{item.a}</p>
+        </ContentSection>
+      ))}
+    </ContentPageLayout>
+  );
+}

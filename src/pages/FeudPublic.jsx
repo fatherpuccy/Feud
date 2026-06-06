@@ -3894,6 +3894,13 @@ export default function FeudPublic() {
             <div className="flex items-center justify-center gap-2 mb-6 opacity-40">
                <img src="/feud-logo.png" alt="Feud" className="h-8 sm:h-10 w-auto" />
             </div>
+            <nav className="mb-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-4">
+              <a href="/how-it-works" className="text-[11px] font-medium uppercase tracking-widest text-neutral-500 transition-colors hover:text-neutral-900">How It Works</a>
+              <a href="/faq" className="text-[11px] font-medium uppercase tracking-widest text-neutral-500 transition-colors hover:text-neutral-900">FAQ</a>
+              <a href="/about" className="text-[11px] font-medium uppercase tracking-widest text-neutral-500 transition-colors hover:text-neutral-900">About</a>
+              <a href="/privacy" className="text-[11px] font-medium uppercase tracking-widest text-neutral-500 transition-colors hover:text-neutral-900">Privacy</a>
+              <a href="/terms" className="text-[11px] font-medium uppercase tracking-widest text-neutral-500 transition-colors hover:text-neutral-900">Terms</a>
+            </nav>
             <p className="text-[10px] text-neutral-500 uppercase tracking-widest">
                {t("copyright")}
             </p>

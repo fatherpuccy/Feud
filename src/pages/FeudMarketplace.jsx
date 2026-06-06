@@ -3221,10 +3221,14 @@ export default function FeudMarketplace() {
           brandName=""
           socialLinks={[]}
           mainLinks={[
-            { href: "/create-feud", label: t("createFeud") },
+            { href: "/how-it-works", label: "How It Works" },
+            { href: "/faq", label: "FAQ" },
+            { href: "/about", label: "About" },
           ]}
           legalLinks={[
-            { href: "/disclaimer", label: t("footerTerms") },
+            { href: "/privacy", label: "Privacy Policy" },
+            { href: "/terms", label: t("footerTerms") },
+            { href: "/disclaimer", label: "Disclaimer" },
           ]}
           copyright={{
             text: t("footerCopyright", { year: new Date().getFullYear() }),

@@ -37,6 +37,11 @@ const PublicHostProfile = lazy(() => import('./pages/PublicHostProfile'));
 const SettingsPage = lazy(() => import('./pages/Settings'));
 const Guidelines = lazy(() => import('./pages/Guidelines'));
 const ReferralInfo = lazy(() => import('./pages/ReferralInfo'));
+const HowItWorks = lazy(() => import('./pages/HowItWorks'));
+const FAQ = lazy(() => import('./pages/FAQ'));
+const About = lazy(() => import('./pages/About'));
+const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
+const Terms = lazy(() => import('./pages/Terms'));
 
 const WINNER_BADGE_FETCH_STATUSES = ["completed", "disputed", "cancelled"];
 const WINNER_BADGE_DISPLAY_STATUSES = new Set(["completed", "disputed"]);
@@ -274,7 +279,8 @@ function AppShell() {
   const isPublicFeud = location.pathname.startsWith('/feud') || location.pathname.startsWith('/host');
   const isMarketplace = location.pathname === '/' || location.pathname.startsWith('/marketplace');
   const isDisclaimer = location.pathname === '/disclaimer';
-  const showSidebar = !hideNav && !isPublicFeud && !isMarketplace && !isDisclaimer;
+  const isContentPage = ['/how-it-works', '/faq', '/about', '/privacy', '/terms'].includes(location.pathname);
+  const showSidebar = !hideNav && !isPublicFeud && !isMarketplace && !isDisclaimer && !isContentPage;
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -305,6 +311,11 @@ function AppShell() {
       <Route path="/marketplace/referral-info" element={<ReferralInfo />} />
       <Route path="/referral-info" element={<Navigate to="/marketplace/referral-info" replace />} />
       <Route path="/disclaimer" element={<Disclaimer />} />
+      <Route path="/how-it-works" element={<HowItWorks />} />
+      <Route path="/faq" element={<FAQ />} />
+      <Route path="/about" element={<About />} />
+      <Route path="/privacy" element={<PrivacyPolicy />} />
+      <Route path="/terms" element={<Terms />} />
       <Route
         path="/contact"
         element={(
@@ -399,7 +410,7 @@ function AppShell() {
 
   return (
     <div className="relative min-h-screen flex flex-col">
-      <AdBlockNotice />
+      <AdBlockNotice exempt={isContentPage || isDisclaimer} />
       {showSidebar ? (
         <div className="flex flex-1 min-h-screen w-full">
           <div className="dark">
@@ -411,7 +422,7 @@ function AppShell() {
         </div>
       ) : (
         <>
-          {isDisclaimer && <NavBar />}
+          {(isDisclaimer || isContentPage) && <NavBar />}
           <main className="page-shell flex-1">
             {routes}
           </main>
