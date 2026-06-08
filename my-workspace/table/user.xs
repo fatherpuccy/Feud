@@ -14,11 +14,11 @@ table user {
     text last_name filters=trim
     text phone filters=trim
     text country_of_residence filters=trim
-    text address_line1 filters=trim
+    text address_line1? filters=trim
     text address_line2? filters=trim
-    text city filters=trim
-    text state_region filters=trim
-    text postal_code filters=trim
+    text city? filters=trim
+    text state_region? filters=trim
+    text postal_code? filters=trim
     json profile_picture?
     json cover_picture?
     text stripe_account_id? filters=trim

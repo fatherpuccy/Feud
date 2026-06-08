@@ -20,10 +20,12 @@ table winner {
   
     text full_name?
     text email?
-    text address?
     text phone?
     text username?
     int best_time_ms?
+  
+    // Timestamp after which the winner's contact info is purged (feud end + 60 days)
+    timestamp purge_at?
   }
 
   index = [

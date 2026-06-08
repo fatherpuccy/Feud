@@ -10,7 +10,6 @@ table feud_player {
   
     text full_name?
     text email?
-    text address?
     text phone?
     text username?
     password password? filters=min:8|minAlpha:1|minDigit:1

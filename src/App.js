@@ -1,6 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import NavBar from './components/NavBar';
 import AdminAuthGuard from './components/AdminAuthGuard';
 import AdBlockNotice from './components/AdBlockNotice';
 import { Loading } from './components/Loading';
@@ -422,7 +421,6 @@ function AppShell() {
         </div>
       ) : (
         <>
-          {(isDisclaimer || isContentPage) && <NavBar />}
           <main className="page-shell flex-1">
             {routes}
           </main>

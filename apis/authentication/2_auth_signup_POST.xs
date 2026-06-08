@@ -10,11 +10,6 @@ query "auth/signup" verb=POST {
     text last_name filters=trim
     text phone filters=trim
     text country_of_residence filters=trim
-    text address_line1 filters=trim
-    text address_line2? filters=trim
-    text city filters=trim
-    text state_region filters=trim
-    text postal_code filters=trim
     text referral? filters=trim
   }
 
@@ -49,11 +44,6 @@ query "auth/signup" verb=POST {
         last_name           : $input.last_name
         phone               : $input.phone
         country_of_residence: $input.country_of_residence
-        address_line1       : $input.address_line1
-        address_line2       : $input.address_line2
-        city                : $input.city
-        state_region        : $input.state_region
-        postal_code         : $input.postal_code
       }
     } as $user
   
