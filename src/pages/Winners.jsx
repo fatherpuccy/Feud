@@ -467,6 +467,11 @@ export default function Winners() {
               feudGetTopPlayers(String(feud.slug ?? feud.id), { limit: 1 })
             )
           );
+          // The public top_players leaderboard intentionally omits contact
+          // details (email/phone) for privacy. Identify the fastest player here,
+          // then fetch their full contact record via the per-player endpoint so
+          // the seller dashboard can still display winner contact info.
+          const leaderboardWinners = [];
           leaderboardResults.forEach((result, index) => {
             if (result.status !== "fulfilled" || !result.value) return;
             const feud = feudsNeedingLeaderboardFallback[index];
@@ -492,8 +497,44 @@ export default function Winners() {
             winnersLookup[`feud:${feudId}`] = enriched;
             if (Number.isFinite(pid) && pid > 0) {
               winnersLookup[`${feudId}:${pid}`] = enriched;
+              leaderboardWinners.push({ feudId, pid });
             }
           });
+
+          // Backfill contact details (email/phone) for the leaderboard-derived
+          // winners, since the public leaderboard no longer returns them.
+          if (leaderboardWinners.length) {
+            const contactResults = await Promise.allSettled(
+              leaderboardWinners.map(({ feudId, pid }) =>
+                feudGetPlayer(feudId, pid)
+              )
+            );
+            contactResults.forEach((result, index) => {
+              if (result.status !== "fulfilled" || !result.value) return;
+              const { feudId, pid } = leaderboardWinners[index];
+              const player = result.value?.data ?? result.value;
+              if (!player || typeof player !== "object") return;
+              const existing =
+                winnersLookup[`${feudId}:${pid}`] ??
+                winnersLookup[`feud:${feudId}`] ??
+                {};
+              const merged = {
+                ...existing,
+                full_name: player.full_name ?? existing.full_name ?? null,
+                username: player.username ?? existing.username ?? null,
+                email: player.email ?? existing.email ?? null,
+                phone: player.phone ?? existing.phone ?? null,
+                address: player.address ?? existing.address ?? null,
+                best_time_ms:
+                  player.score_time_ms ??
+                  player.best_time_ms ??
+                  existing.best_time_ms ??
+                  null,
+              };
+              winnersLookup[`feud:${feudId}`] = merged;
+              winnersLookup[`${feudId}:${pid}`] = merged;
+            });
+          }
         }
 
         if (!cancelled) {
