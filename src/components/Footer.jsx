@@ -34,8 +34,6 @@ function FooterLink({ href, label, className }) {
 }
 
 export function Footer({
-  logo,
-  brandName,
   socialLinks,
   mainLinks,
   legalLinks,
@@ -45,14 +43,6 @@ export function Footer({
     <footer className="mt-auto border-t border-neutral-100 bg-white pb-6 pt-10 sm:pt-12 lg:pb-8 lg:pt-24">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center gap-4 md:flex-row md:items-start md:justify-between">
-          <Link
-            to="/"
-            className="flex items-center gap-x-2"
-            aria-label={brandName}
-          >
-            {logo}
-            {brandName && <span className="font-bold text-xl">{brandName}</span>}
-          </Link>
           {socialLinks && socialLinks.length > 0 && (
             <ul className="mt-2 flex list-none space-x-3 md:mt-0">
               {socialLinks.map((link, i) => (

@@ -3248,8 +3248,6 @@ export default function FeudMarketplace() {
         
         {/* Footer */}
         <Footer
-          logo={<img src="/favicon.ico" alt="FEUD" className="h-8 w-auto opacity-90" />}
-          brandName=""
           socialLinks={[]}
           mainLinks={[
             { href: "/how-it-works", label: "How It Works" },

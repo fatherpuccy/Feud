@@ -4031,9 +4031,6 @@ export default function FeudPublic() {
 
           {/* Footer */}
           <footer className="py-12 border-t border-black/10 bg-white text-center">
-            <div className="flex items-center justify-center gap-2 mb-6 opacity-40">
-               <img src="/feud-logo.png" alt="Feud" className="h-8 sm:h-10 w-auto" />
-            </div>
             <nav className="mb-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-4">
               <a href="/how-it-works" target="_blank" rel="noopener noreferrer" className="text-[11px] font-medium uppercase tracking-widest text-neutral-500 transition-colors hover:text-neutral-900">How It Works</a>
               <a href="/faq" target="_blank" rel="noopener noreferrer" className="text-[11px] font-medium uppercase tracking-widest text-neutral-500 transition-colors hover:text-neutral-900">FAQ</a>

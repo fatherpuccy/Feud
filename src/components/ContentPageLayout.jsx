@@ -83,8 +83,6 @@ export default function ContentPageLayout({ title, subtitle, children }) {
         </main>
       </div>
       <Footer
-        logo={<img src="/favicon.ico" alt="FEUD" className="h-8 w-auto opacity-90" />}
-        brandName=""
         socialLinks={[]}
         mainLinks={MAIN_LINKS}
         legalLinks={LEGAL_LINKS}
