@@ -2,6 +2,37 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../components/ui/button';
 
+// Informational/legal pages that should open in a new browser tab.
+const NEW_TAB_ROUTES = new Set([
+  "/how-it-works",
+  "/faq",
+  "/about",
+  "/privacy",
+  "/terms",
+  "/disclaimer",
+]);
+
+function FooterLink({ href, label, className }) {
+  const isExternal = href.startsWith("http") || href.startsWith("mailto");
+  if (isExternal || NEW_TAB_ROUTES.has(href)) {
+    return (
+      <a
+        href={href}
+        className={className}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {label}
+      </a>
+    );
+  }
+  return (
+    <Link to={href} className={className}>
+      {label}
+    </Link>
+  );
+}
+
 export function Footer({
   socialLinks,
   mainLinks,
@@ -36,18 +67,11 @@ export function Footer({
             <ul className="list-none flex flex-wrap justify-center gap-x-4 gap-y-1 lg:justify-end">
               {mainLinks.map((link, i) => (
                 <li key={i} className="shrink-0">
-                  {link.href.startsWith("http") || link.href.startsWith("mailto") ? (
-                    <a href={link.href} className="text-sm text-neutral-500 hover:text-black hover:underline" target={link.href.startsWith("http") ? "_blank" : undefined} rel={link.href.startsWith("http") ? "noopener noreferrer" : undefined}>
-                      {link.label}
-                    </a>
-                  ) : (
-                    <Link
-                      to={link.href}
-                      className="text-sm text-neutral-500 hover:text-black hover:underline"
-                    >
-                      {link.label}
-                    </Link>
-                  )}
+                  <FooterLink
+                    href={link.href}
+                    label={link.label}
+                    className="text-sm text-neutral-500 hover:text-black hover:underline"
+                  />
                 </li>
               ))}
             </ul>
@@ -56,12 +80,11 @@ export function Footer({
             <ul className="list-none flex flex-wrap justify-center gap-x-6 gap-y-1 lg:justify-end">
               {legalLinks.map((link, i) => (
                 <li key={i} className="shrink-0">
-                  <Link
-                    to={link.href}
+                  <FooterLink
+                    href={link.href}
+                    label={link.label}
                     className="text-sm text-neutral-500 hover:text-black hover:underline"
-                  >
-                    {link.label}
-                  </Link>
+                  />
                 </li>
               ))}
             </ul>

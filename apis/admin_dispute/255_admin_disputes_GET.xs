@@ -219,7 +219,6 @@ query "admin/disputes" verb=GET {
                   full_name: $winner.full_name
                   email    : $winner.email
                   phone    : $winner.phone
-                  address  : $winner.address
                   username : $winner.username
                 }
                 order  : {

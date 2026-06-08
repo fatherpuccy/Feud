@@ -6,7 +6,6 @@ query "feud/{feud_id}/register_player" verb=POST {
     int feud_id filters=min:1
     text full_name filters=min:1
     email email filters=trim|lower
-    text address filters=min:1
     text phone filters=min:1
     text username filters=trim|min:1
     password password filters=min:8|minAlpha:1|minDigit:1
@@ -55,7 +54,6 @@ query "feud/{feud_id}/register_player" verb=POST {
             feud_id           : $input.feud_id
             full_name         : $input.full_name
             email             : $input.email
-            address           : $input.address
             phone             : $input.phone
             username          : $input.username
             password          : $input.password
@@ -137,7 +135,6 @@ query "feud/{feud_id}/register_player" verb=POST {
         feud_id           : $player.feud_id
         full_name         : $player.full_name
         email             : $player.email
-        address           : $player.address
         phone             : $player.phone
         username          : $player.username
         referral_code     : $player.referral_code

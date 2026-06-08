@@ -36,6 +36,11 @@ function "feud/resolve_winner" {
       value = $feud.end_time|to_ms
     }
   
+    // Winner contact info is retained for 60 days after the feud ends, then purged.
+    var $winner_purge_at {
+      value = ($now_ms + 5184000000)|to_timestamp
+    }
+  
     // Skip end_time check for already-completed feuds (seller manually closed it)
     precondition ($feud.status == "completed" || ($end_ms != null && $now_ms >= $end_ms)) {
       error_type = "inputerror"
@@ -99,7 +104,6 @@ function "feud/resolve_winner" {
             username      : $row.username
             full_name     : $row.full_name
             email         : $row.email
-            address       : $row.address
             phone         : $row.phone
           }
         }
@@ -134,9 +138,9 @@ function "feud/resolve_winner" {
                 best_time_ms  : $winner_player.score_time_ms
                 full_name     : $winner_player.full_name
                 email         : $winner_player.email
-                address       : $winner_player.address
                 phone         : $winner_player.phone
                 username      : $winner_player.username
+                purge_at      : $winner_purge_at
               }
             } as $winner_record
           }
@@ -151,7 +155,6 @@ function "feud/resolve_winner" {
             username      : $winner_player.username
             full_name     : $winner_player.full_name
             email         : $winner_player.email
-            address       : $winner_player.address
             phone         : $winner_player.phone
           }
         }
@@ -168,6 +171,33 @@ function "feud/resolve_winner" {
             status: ($row.id == $winner_id) ? "winner" : "disqualified"
           }
         } as $fp_update
+      }
+    }
+  
+    // Privacy: erase the contact info of every player who did not win.
+    // The winner's contact info is preserved here and on the winner row for 60 days (purge_at).
+    db.query feud_player {
+      where = $db.feud_player.feud_id == $input.feud_id
+      return = {type: "list"}
+    } as $all_feud_players
+  
+    foreach ($all_feud_players) {
+      each as $fp_row {
+        conditional {
+          if ($fp_row.id != $winner_id) {
+            db.edit feud_player {
+              field_name = "id"
+              field_value = $fp_row.id
+              data = {
+                full_name    : null
+                email        : null
+                phone        : null
+                username     : null
+                session_token: null
+              }
+            } as $fp_purged
+          }
+        }
       }
     }
   
@@ -202,6 +232,17 @@ function "feud/resolve_winner" {
               }
             }
           
+            // Backfill the 60-day contact-info retention deadline when missing
+            conditional {
+              if ($first_win.purge_at == null) {
+                db.edit winner {
+                  field_name = "id"
+                  field_value = $first_win.id
+                  data = {purge_at: $winner_purge_at}
+                } as $win_purge_update
+              }
+            }
+          
             // Backfill feud winner fields when a manual winner row exists
             conditional {
               if ($feud.winner_feud_player_id == null) {
@@ -227,7 +268,6 @@ function "feud/resolve_winner" {
                 username          : $fp.username
                 full_name         : $fp.full_name
                 email             : $fp.email
-                address           : $fp.address
                 phone             : $fp.phone
                 referral_code     : $fp.referral_code
                 referrer_code_used: $fp.referrer_code_used

@@ -11,6 +11,7 @@ import {
   Flame,
   Globe2,
   MapPin,
+  Plus,
   Search,
   SlidersHorizontal,
   Sparkles,
@@ -216,6 +217,8 @@ const MARKETPLACE_TEXT = {
   en: {
     headerWords: ["Register", "compete", "win"],
     languageAria: "Choose language",
+    createButton: "Create",
+    createAria: "Create a Feud",
     searchPlaceholder: "Search for an item to compete for...",
     searchButton: "Search",
     heroTitle: "Play Fast. Win Big.",
@@ -1565,8 +1568,15 @@ export default function FeudMarketplace() {
   const navigate = useNavigate();
   const location = useLocation();
   const { sectionSlug } = useParams();
+  const pendingCreateAfterAuthRef = useRef(false);
   const handleAuthSuccess = useCallback(() => {
     setAuthView(null);
+
+    if (pendingCreateAfterAuthRef.current) {
+      pendingCreateAfterAuthRef.current = false;
+      navigate("/create", { replace: true });
+      return;
+    }
 
     if (typeof window !== "undefined" && window.matchMedia?.("(max-width: 767px)").matches) {
       navigate("/mobile-desktop", { replace: true });
@@ -1575,6 +1585,18 @@ export default function FeudMarketplace() {
 
     navigate("/profile", { replace: true });
   }, [navigate]);
+
+  const handleCreateClick = useCallback(() => {
+    setProfileMenuOpen(false);
+    setMobileHeaderMenuOpen(false);
+    if (user) {
+      window.open("/create", "_blank", "noopener,noreferrer");
+      return;
+    }
+    // Not authenticated: open the login/signup view, then route to /create after auth.
+    pendingCreateAfterAuthRef.current = true;
+    setAuthView("login");
+  }, [user]);
   const [language, setLanguage] = useState(() => {
     const supported = new Set(LANGUAGE_OPTIONS.map((option) => option.value));
     const stored = getStoredAppLanguage("en");
@@ -2658,6 +2680,15 @@ export default function FeudMarketplace() {
 
 
             <div className="absolute right-4 top-1/2 hidden -translate-y-1/2 items-center gap-2 sm:right-6 lg:right-8 md:flex">
+              <button
+                type="button"
+                onClick={handleCreateClick}
+                aria-label={t("createAria")}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-neutral-100 pl-2.5 pr-3.5 text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-800 shadow-sm transition hover:bg-orange-500 hover:text-white"
+              >
+                <Plus className="h-4 w-4" />
+                <span>{t("createButton")}</span>
+              </button>
               <div className="relative">
                 <Globe2 className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-700" />
                 <select

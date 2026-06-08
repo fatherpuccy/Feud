@@ -20,11 +20,6 @@ export default function Signup({ onSwitchToLogin, onSuccess }) {
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
   const [country, setCountry] = useState("");
-  const [addressLine1, setAddressLine1] = useState("");
-  const [addressLine2, setAddressLine2] = useState("");
-  const [city, setCity] = useState("");
-  const [stateRegion, setStateRegion] = useState("");
-  const [postalCode, setPostalCode] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const referral = "";
@@ -69,11 +64,6 @@ export default function Signup({ onSwitchToLogin, onSuccess }) {
         last_name: String(lastName || "").trim(),
         phone: String(phone || "").trim(),
         country_of_residence: String(country || "").trim(),
-        address_line1: String(addressLine1 || "").trim(),
-        address_line2: String(addressLine2 || "").trim(),
-        city: String(city || "").trim(),
-        state_region: String(stateRegion || "").trim(),
-        postal_code: String(postalCode || "").trim(),
         referral,
         referral_code: String(username || "").trim(),
       });
@@ -245,80 +235,6 @@ export default function Signup({ onSwitchToLogin, onSuccess }) {
                       </option>
                     ))}
                   </select>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label htmlFor="address_line1" className="text-sm font-medium text-neutral-900">
-                  Address line 1
-                </label>
-                <input
-                  id="address_line1"
-                  type="text"
-                  placeholder="123 Market Street"
-                  value={addressLine1}
-                  onChange={(e) => setAddressLine1(e.target.value)}
-                  required
-                  className={inputClass}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label htmlFor="address_line2" className="text-sm font-medium text-neutral-900">
-                  Address line 2 (optional)
-                </label>
-                <input
-                  id="address_line2"
-                  type="text"
-                  placeholder="Apt, suite, unit"
-                  value={addressLine2}
-                  onChange={(e) => setAddressLine2(e.target.value)}
-                  className={inputClass}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div className="space-y-2">
-                  <label htmlFor="city" className="text-sm font-medium text-neutral-900">
-                    City
-                  </label>
-                  <input
-                    id="city"
-                    type="text"
-                    placeholder="Los Angeles"
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    required
-                    className={inputClass}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label htmlFor="state_region" className="text-sm font-medium text-neutral-900">
-                    State / region
-                  </label>
-                  <input
-                    id="state_region"
-                    type="text"
-                    placeholder="CA"
-                    value={stateRegion}
-                    onChange={(e) => setStateRegion(e.target.value)}
-                    required
-                    className={inputClass}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label htmlFor="postal_code" className="text-sm font-medium text-neutral-900">
-                    Postal code
-                  </label>
-                  <input
-                    id="postal_code"
-                    type="text"
-                    placeholder="90015"
-                    value={postalCode}
-                    onChange={(e) => setPostalCode(e.target.value)}
-                    required
-                    className={inputClass}
-                  />
                 </div>
               </div>
 

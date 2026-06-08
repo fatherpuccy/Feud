@@ -25,6 +25,65 @@ task "cron/purge_expired_feuds" {
       value = []
     }
   
+    // Privacy retention: 60 days after a feud ends, erase the winner's contact info.
+    // Non-winner contact info is erased immediately when the feud is resolved.
+    db.query winner {
+      where = $db.winner.purge_at != null && $db.winner.purge_at <= $now
+      return = {type: "list", paging: {page: 1, per_page: $limit}}
+    } as $expired_winners
+  
+    var $winner_purged_count {
+      value = 0
+    }
+  
+    foreach ($expired_winners) {
+      each as $win {
+        try_catch {
+          try {
+            // Clear the contact info stored on the winner row
+            db.edit winner {
+              field_name = "id"
+              field_value = $win.id
+              data = {
+                full_name: null
+                email    : null
+                phone    : null
+                username : null
+                purge_at : null
+              }
+            } as $win_cleared
+          
+            // Clear the contact info on the linked feud_player row
+            conditional {
+              if ($win.feud_player_id != null) {
+                db.edit feud_player {
+                  field_name = "id"
+                  field_value = $win.feud_player_id
+                  data = {
+                    full_name    : null
+                    email        : null
+                    phone        : null
+                    username     : null
+                    session_token: null
+                  }
+                } as $win_fp_cleared
+              }
+            }
+          
+            var.update $winner_purged_count {
+              value = $winner_purged_count + 1
+            }
+          }
+        
+          catch {
+            array.push $failed_ids {
+              value = $win.id
+            }
+          }
+        }
+      }
+    }
+  
     foreach ($expired_feuds) {
       each as $feud {
         try_catch {
@@ -201,11 +260,12 @@ task "cron/purge_expired_feuds" {
   
     var $out {
       value = {
-        ok        : true
-        checked   : $expired_feuds|count
-        deleted   : $deleted_count
-        failed_ids: $failed_ids
-        run_at    : $now
+        ok            : true
+        checked       : $expired_feuds|count
+        deleted       : $deleted_count
+        winners_purged: $winner_purged_count
+        failed_ids    : $failed_ids
+        run_at        : $now
       }
     }
   }

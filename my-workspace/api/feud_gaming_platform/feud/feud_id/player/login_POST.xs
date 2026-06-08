@@ -111,7 +111,6 @@ query "feud/{feud_id}/player/login" verb=POST {
                     feud_id           : $player.feud_id
                     full_name         : $player.full_name
                     email             : $player.email
-                    address           : $player.address
                     phone             : $player.phone
                     username          : $player.username
                     referral_code     : $player.referral_code
