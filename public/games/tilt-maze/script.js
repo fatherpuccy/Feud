@@ -60,6 +60,51 @@ const joystickElement = document.getElementById("joystick");
 const noteElement = document.getElementById("note");
 const timerElement = document.getElementById("timer");
 
+/**************  SOUND EFFECTS (Web Audio, subtle)  **************/
+let sfxCtx = null;
+let lastTouchSfxTime = 0;
+
+function getSfxCtx() {
+  if (!sfxCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    sfxCtx = new Ctx();
+  }
+  if (sfxCtx.state === "suspended") sfxCtx.resume();
+  return sfxCtx;
+}
+
+// Browsers require a user gesture before audio can play
+["pointerdown", "keydown", "touchstart"].forEach((evt) =>
+  window.addEventListener(evt, getSfxCtx, { once: true })
+);
+
+// Tiny soft "tick" when a ball touches a maze wall, plus a subtle vibration
+function noteWallTouch(impactSpeed) {
+  if (impactSpeed < 0.35) return; // ignore resting/grazing contact
+  const now = performance.now();
+  if (now - lastTouchSfxTime < 80) return;
+  lastTouchSfxTime = now;
+
+  const ctx = getSfxCtx();
+  if (ctx) {
+    const t = ctx.currentTime;
+    const vol = Math.min(impactSpeed / 2.5, 1) * 0.05;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(1500, t);
+    osc.frequency.exponentialRampToValueAtTime(900, t + 0.04);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.07);
+  }
+
+  if (navigator.vibrate) navigator.vibrate(8);
+}
+
 let previousTimestamp;
 let gameInProgress;
 let mouseStartX;
@@ -653,6 +698,7 @@ function main(timestamp) {
                 ball.nextY = wall.y + wallW / 2 + ballSize / 2;
               }
               ball.y = ball.nextY;
+              noteWallTouch(Math.abs(ball.velocityY));
               ball.velocityY = -ball.velocityY / 3;
 
               if (debugMode && wi > 4) console.error("crossing h line, HIT", ball);
@@ -733,6 +779,7 @@ function main(timestamp) {
                 ball.nextX = wall.x + wallW / 2 + ballSize / 2;
               }
               ball.x = ball.nextX;
+              noteWallTouch(Math.abs(ball.velocityX));
               ball.velocityX = -ball.velocityX / 3;
 
               if (debugMode && wi > 4) console.error("crossing v line, HIT", ball);

@@ -55,6 +55,47 @@
 
     var wWorld, wBall;
     var isTouchDevice = false;
+
+    /**************  SOUND EFFECTS (Web Audio, subtle)  **************/
+    var sfxCtx = null;
+    var lastBumpTime = 0;
+
+    function getSfxCtx() {
+      if (!sfxCtx) {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        sfxCtx = new Ctx();
+      }
+      if (sfxCtx.state === 'suspended') sfxCtx.resume();
+      return sfxCtx;
+    }
+
+    // Browsers require a user gesture before audio can play
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function (evt) {
+      window.addEventListener(evt, getSfxCtx, { once: true });
+    });
+
+    // Soft, low "thud" when the ball bumps a wall; volume scales with impact
+    function playWallBump(strength) {
+      var ctx = getSfxCtx();
+      if (!ctx) return;
+      var now = performance.now();
+      if (now - lastBumpTime < 90) return;
+      lastBumpTime = now;
+      var t = ctx.currentTime;
+      var vol = Math.min(strength, 1) * 0.14;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(170, t);
+      osc.frequency.exponentialRampToValueAtTime(70, t + 0.09);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.13);
+    }
+
     var hostLandscapeMode = new URLSearchParams(window.location.search).get('mobile_landscape') === '1';
     var joystickActive = false;
     var joystickCenter = { x: 0, y: 0 };
@@ -68,6 +109,16 @@
 
     function createPhysicsWorld() {
       wWorld = new b2World(new b2Vec2(0, 0), true);
+
+      // Wall impact sound
+      var contactListener = new Box2D.Dynamics.b2ContactListener();
+      contactListener.PostSolve = function (contact, impulse) {
+        var imp = impulse.normalImpulses[0];
+        // Small threshold filters out resting contact while letting
+        // normal bumps through.
+        if (imp > 0.12) playWallBump(imp * 1.2);
+      };
+      wWorld.SetContactListener(contactListener);
 
       // Create the ball
       var bodyDef = new b2BodyDef();

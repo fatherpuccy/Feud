@@ -11,6 +11,84 @@ const counterDOM = document.getElementById("counter");
 const endDOM = document.getElementById("end");
 const timerDOM = document.getElementById("timer");
 
+/**************  SOUND EFFECTS (Web Audio, no files needed)  **************/
+let audioCtx = null;
+
+function getAudioCtx() {
+  if (!audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    audioCtx = new Ctx();
+  }
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+
+// Unlock audio on first user interaction (required by browsers)
+["pointerdown", "keydown", "touchstart"].forEach((evt) =>
+  window.addEventListener(evt, getAudioCtx, { once: true })
+);
+
+// Short upward "hop" blip, like the classic Crossy Road step
+function playStepSound() {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "triangle";
+  // slight random pitch variation so chained hops don't sound robotic
+  const base = 660 + Math.random() * 80;
+  osc.frequency.setValueAtTime(base, t);
+  osc.frequency.exponentialRampToValueAtTime(base * 1.6, t + 0.07);
+  gain.gain.setValueAtTime(0.22, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(t);
+  osc.stop(t + 0.13);
+}
+
+// Descending "faahh" when you get hit by a car
+function playHitSound() {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const t = ctx.currentTime;
+
+  // Two detuned saws sliding down = comedic "faahh" wail
+  const filter = ctx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(1400, t);
+  filter.frequency.exponentialRampToValueAtTime(300, t + 0.55);
+
+  const wailGain = ctx.createGain();
+  wailGain.gain.setValueAtTime(0.28, t);
+  wailGain.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+  filter.connect(wailGain).connect(ctx.destination);
+
+  [0, 8].forEach((detune) => {
+    const osc = ctx.createOscillator();
+    osc.type = "sawtooth";
+    osc.detune.value = detune;
+    osc.frequency.setValueAtTime(420, t);
+    osc.frequency.exponentialRampToValueAtTime(110, t + 0.55);
+    osc.connect(filter);
+    osc.start(t);
+    osc.stop(t + 0.6);
+  });
+
+  // Low "thump" of the impact itself
+  const thump = ctx.createOscillator();
+  const thumpGain = ctx.createGain();
+  thump.type = "sine";
+  thump.frequency.setValueAtTime(120, t);
+  thump.frequency.exponentialRampToValueAtTime(40, t + 0.18);
+  thumpGain.gain.setValueAtTime(0.5, t);
+  thumpGain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+  thump.connect(thumpGain).connect(ctx.destination);
+  thump.start(t);
+  thump.stop(t + 0.22);
+}
+
 /**************  TIMER  **************/
 let timerInterval = null;
 let timerStartTime = null;
@@ -730,6 +808,7 @@ function move(direction) {
     if (!stepStartTimestamp) startMoving = true;
   }
   moves.push(direction);
+  playStepSound();
 }
 
 /**************  MAIN LOOP  **************/
@@ -874,6 +953,7 @@ function animate(timestamp) {
     });
 
     if (hasCollision) {
+      playHitSound();
       restoreToLastGrassCheckpoint();
     }
   }
