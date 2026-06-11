@@ -87,11 +87,11 @@ function "email/send_notify_winners" {
 
       else {
         var $htmlbody {
-          value = "<p>Congratulations! You are a winner in <strong>" ~ $feud.title ~ "</strong>.</p>"
+          value = "<p>Congratulations! You are a winner in <strong>" ~ $feud.title ~ "</strong>.</p><p>The host will contact you soon with the next steps.</p><p>The FEUD Team</p>"
         }
 
         var $textbody {
-          value = "Congratulations! You are a winner in " ~ $feud.title ~ "."
+          value = "Congratulations! You are a winner in " ~ $feud.title ~ ".\n\nThe host will contact you soon with the next steps.\n\nThe FEUD Team"
         }
       }
     }

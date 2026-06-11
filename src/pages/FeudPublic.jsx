@@ -332,6 +332,7 @@ const FEUD_PUBLIC_TEXT = {
     errorEnterPassword: "Please enter your password.",
     errorAccessFailed: "Access failed",
     errorResetFailed: "Failed to send reset email. Please try again.",
+    errorEmailNotFound: "No account found with this email.",
     sessionExpired: "Session expired. Please log out and log back in to continue playing.",
     sessionExpiredShort: "Session expired",
     askHostTitle: "Ask the host",
@@ -480,6 +481,7 @@ const FEUD_PUBLIC_TEXT = {
     errorEnterPassword: "Veuillez entrer votre mot de passe.",
     errorAccessFailed: "Acc\u00e8s refus\u00e9",
     errorResetFailed: "Impossible d'envoyer l'e-mail de r\u00e9initialisation. Veuillez r\u00e9essayer.",
+    errorEmailNotFound: "Aucun compte trouv\u00e9 avec cet e-mail.",
     sessionExpired: "Session expir\u00e9e. Veuillez vous d\u00e9connecter et vous reconnecter pour continuer \u00e0 jouer.",
     sessionExpiredShort: "Session expir\u00e9e",
     askHostTitle: "Poser une question",
@@ -628,6 +630,7 @@ const FEUD_PUBLIC_TEXT = {
     errorEnterPassword: "Introduce tu contrase\u00f1a.",
     errorAccessFailed: "Acceso fallido",
     errorResetFailed: "No se pudo enviar el correo de restablecimiento. Int\u00e9ntalo de nuevo.",
+    errorEmailNotFound: "No se encontr\u00f3 ninguna cuenta con este correo.",
     sessionExpired: "Sesi\u00f3n expirada. Cierra sesi\u00f3n y vuelve a iniciar sesi\u00f3n para seguir jugando.",
     sessionExpiredShort: "Sesi\u00f3n expirada",
     askHostTitle: "Preguntar al anfitri\u00f3n",
@@ -778,6 +781,7 @@ const FEUD_PUBLIC_TEXT = {
     errorEnterPassword: "Digite sua senha.",
     errorAccessFailed: "Falha no acesso",
     errorResetFailed: "Falha ao enviar o e-mail de redefini\u00e7\u00e3o. Tente novamente.",
+    errorEmailNotFound: "Nenhuma conta encontrada com este e-mail.",
     sessionExpired: "Sess\u00e3o expirada. Saia e entre novamente para continuar jogando.",
     sessionExpiredShort: "Sess\u00e3o expirada",
     askHostTitle: "Perguntar ao anfitri\u00e3o",
@@ -926,6 +930,7 @@ const FEUD_PUBLIC_TEXT = {
     errorEnterPassword: "Bitte gib dein Passwort ein.",
     errorAccessFailed: "Zugriff fehlgeschlagen",
     errorResetFailed: "E-Mail zum Zur\u00fccksetzen konnte nicht gesendet werden. Bitte versuche es erneut.",
+    errorEmailNotFound: "Kein Konto mit dieser E-Mail gefunden.",
     sessionExpired: "Sitzung abgelaufen. Bitte abmelden und erneut anmelden, um weiterzuspielen.",
     sessionExpiredShort: "Sitzung abgelaufen",
     askHostTitle: "Frage an den Host",
@@ -1074,6 +1079,7 @@ const FEUD_PUBLIC_TEXT = {
     errorEnterPassword: "Inserisci la tua password.",
     errorAccessFailed: "Accesso non riuscito",
     errorResetFailed: "Invio email di reset non riuscito. Riprova.",
+    errorEmailNotFound: "Nessun account trovato con questa email.",
     sessionExpired: "Sessione scaduta. Effettua il logout e accedi di nuovo per continuare a giocare.",
     sessionExpiredShort: "Sessione scaduta",
     askHostTitle: "Chiedi all'host",
@@ -1223,6 +1229,7 @@ const FEUD_PUBLIC_TEXT = {
     errorEnterPassword: "\u8bf7\u8f93\u5165\u4f60\u7684\u5bc6\u7801\u3002",
     errorAccessFailed: "\u8bbf\u95ee\u5931\u8d25",
     errorResetFailed: "\u53d1\u9001\u91cd\u7f6e\u90ae\u4ef6\u5931\u8d25\uff0c\u8bf7\u91cd\u8bd5\u3002",
+    errorEmailNotFound: "\u672a\u627e\u5230\u4f7f\u7528\u6b64\u90ae\u7bb1\u7684\u8d26\u6237\u3002",
     sessionExpired: "\u4f1a\u8bdd\u5df2\u8fc7\u671f\u3002\u8bf7\u9000\u51fa\u5e76\u91cd\u65b0\u767b\u5f55\u4ee5\u7ee7\u7eed\u6e38\u620f\u3002",
     sessionExpiredShort: "\u4f1a\u8bdd\u5df2\u8fc7\u671f",
     askHostTitle: "\u5411\u4e3b\u529e\u65b9\u63d0\u95ee",
@@ -1371,6 +1378,7 @@ const FEUD_PUBLIC_TEXT = {
     errorEnterPassword: "\u30d1\u30b9\u30ef\u30fc\u30c9\u3092\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
     errorAccessFailed: "\u30a2\u30af\u30bb\u30b9\u306b\u5931\u6557\u3057\u307e\u3057\u305f",
     errorResetFailed: "\u30ea\u30bb\u30c3\u30c8\u30e1\u30fc\u30eb\u3092\u9001\u4fe1\u3067\u304d\u307e\u305b\u3093\u3067\u3057\u305f\u3002\u3082\u3046\u4e00\u5ea6\u304a\u8a66\u3057\u304f\u3060\u3055\u3044\u3002",
+    errorEmailNotFound: "\u3053\u306e\u30e1\u30fc\u30eb\u30a2\u30c9\u30ec\u30b9\u306e\u30a2\u30ab\u30a6\u30f3\u30c8\u304c\u898b\u3064\u304b\u308a\u307e\u305b\u3093\u3002",
     sessionExpired: "\u30bb\u30c3\u30b7\u30e7\u30f3\u304c\u671f\u9650\u5207\u308c\u3067\u3059\u3002\u30ed\u30b0\u30a2\u30a6\u30c8\u3057\u3066\u518d\u5ea6\u30ed\u30b0\u30a4\u30f3\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
     sessionExpiredShort: "\u30bb\u30c3\u30b7\u30e7\u30f3\u671f\u9650\u5207\u308c",
     askHostTitle: "\u30db\u30b9\u30c8\u306b\u8cea\u554f",
@@ -2740,6 +2748,11 @@ export default function FeudPublic() {
 
   const handleForgotPasswordSubmit = async (e) => {
     e && e.preventDefault();
+    setForgotPasswordError(null);
+    if (!forgotPasswordEmail) {
+      setForgotPasswordError(t("errorEnterEmail"));
+      return;
+    }
     setForgotPasswordLoading(true);
     try {
       const res = await fetch(`${process.env.REACT_APP_XANO_APP_BASE_URL || process.env.REACT_APP_API_BASE_URL || ''}/feud/${feud?.id}/player/forgot_password`, {
@@ -2747,7 +2760,10 @@ export default function FeudPublic() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: forgotPasswordEmail }),
       });
-      if (!res.ok) throw new Error(t("errorResetFailed"));
+      if (!res.ok) {
+        if (res.status === 404) throw new Error(t("errorEmailNotFound"));
+        throw new Error(t("errorResetFailed"));
+      }
       setForgotPasswordSuccess(true);
     } catch (err) {
       setForgotPasswordError(err?.message || t("errorResetFailed"));

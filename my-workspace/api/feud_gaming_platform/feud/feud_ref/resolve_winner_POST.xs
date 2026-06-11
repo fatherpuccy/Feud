@@ -35,23 +35,42 @@ query "feud/{feud_ref}/resolve_winner" verb=POST {
       input = {feud_id: $feud.id}
     } as $resolve_result
   
-    // 3) Queue seller email — fire and forget, processor picks it up within 60s
-    db.add email_job {
-      data = {
-        type   : "send_seller_winner_selected"
-        payload: {feud_id: $feud.id}
-        status : "pending"
-      }
-    } as $seller_email_job
+    var $seller_email_job_id {
+      value = null
+    }
   
-    // 4) Queue winner notification email
-    db.add email_job {
-      data = {
-        type   : "send_notify_winners"
-        payload: {feud_id: $feud.id}
-        status : "pending"
+    var $winner_email_job_id {
+      value = null
+    }
+  
+    // 3+4) Queue seller + winner emails only when a winner was actually resolved
+    conditional {
+      if ($resolve_result.winner != null) {
+        db.add email_job {
+          data = {
+            type   : "send_seller_winner_selected"
+            payload: {feud_id: $feud.id}
+            status : "pending"
+          }
+        } as $seller_email_job
+      
+        var.update $seller_email_job_id {
+          value = $seller_email_job.id
+        }
+      
+        db.add email_job {
+          data = {
+            type   : "send_notify_winners"
+            payload: {feud_id: $feud.id}
+            status : "pending"
+          }
+        } as $winner_email_job
+      
+        var.update $winner_email_job_id {
+          value = $winner_email_job.id
+        }
       }
-    } as $winner_email_job
+    }
   
     // 5) Final response
     var $out {
@@ -59,8 +78,8 @@ query "feud/{feud_ref}/resolve_winner" verb=POST {
         ok                 : true
         feud_id            : $feud.id
         resolve_result     : $resolve_result
-        seller_email_job_id: $seller_email_job.id
-        winner_email_job_id: $winner_email_job.id
+        seller_email_job_id: $seller_email_job_id
+        winner_email_job_id: $winner_email_job_id
       }
     }
   }

@@ -27,6 +27,12 @@ task process_email_queue {
                 } as $__
               }
             
+              elseif ($job.type == "send_seller_winner_selected_free") {
+                function.run "email/send_seller_winner_selected_free" {
+                  input = {feud_id: $job.payload.feud_id}
+                } as $__
+              }
+            
               elseif ($job.type == "send_notify_winners") {
                 function.run "email/send_notify_winners" {
                   input = {feud_id: $job.payload.feud_id}

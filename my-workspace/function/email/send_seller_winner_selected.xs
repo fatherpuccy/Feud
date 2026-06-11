@@ -59,7 +59,7 @@ function "email/send_seller_winner_selected" {
     }
   
     var $subject {
-      value = "dY>' Winner selected for your FEUD"
+      value = "Winner selected for your FEUD"
     }
   
     // XS-safe: single-line string

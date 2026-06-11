@@ -24,17 +24,10 @@ query "feud/{feud_id}/player/forgot_password" verb=POST {
       return = {type: "single"}
     } as $player
   
-    // Always return ok even if player doesn't exist (security)
-    conditional {
-      if ($player == null) {
-        var $out {
-          value = {ok: true}
-        }
-      
-        return {
-          value = $out
-        }
-      }
+    // Notify the requester when no player matches this email
+    precondition ($player != null) {
+      error_type = "notfound"
+      error = "No account found with this email."
     }
   
     function.run "feud/generate_player_password_reset_token" {
