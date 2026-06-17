@@ -22,7 +22,6 @@ import { ErrorAlert } from "../components/ErrorAlert";
 import { Footer } from "../components/Footer";
 import { SearchBar } from "../components/SearchBar";
 import TextType from "../components/TextType";
-import AdSlot from "../components/AdSlot";
 import Login from "./Auth/Login";
 import Signup from "./Auth/Signup";
 import {
@@ -297,6 +296,11 @@ const MARKETPLACE_TEXT = {
     bannerGuidesBody: "Each feud is decided by one of the games in the Feud Game Library — from 3D mazes to fast hop-and-dodge races and logic puzzles. Our in-depth game guides walk through the controls on desktop and mobile, how scoring works, and the strategies that turn a good run into a winning time.",
     bannerGuidesCta: "Read the game guides",
     bannerHowCta: "How Feud works",
+    introHeading: "What is Feud?",
+    introBody1: "Feud is a free, skill-based competition marketplace. Hosts list a real item as the prize, then players compete to win it by posting the fastest valid completion time in a simple browser game. There is no entry fee, no purchase, and no random draw — the winner is always the person who plays best, not the person who pays or gets lucky. This makes Feud a game of skill, not gambling.",
+    introBody2: "Browse the live feuds below, open any listing to see its game and real-time leaderboard, then jump in and play as many free attempts as you want before the timer ends. New to a game? Our guides explain the controls and strategy for each one, and our How It Works page covers the full journey from joining a feud to receiving your prize.",
+    introHowCta: "See how it works",
+    introGuidesCta: "Browse game guides",
     footerTerms: "Terms & Conditions",
     footerCopyright: "© {year} FEUD. All rights reserved.",
     footerTagline: "The competitive gaming marketplace. Play to win exclusive items with the best time.",
@@ -3078,6 +3082,18 @@ export default function FeudMarketplace() {
               </div>
             ) : (
               <>
+              <section className="w-full px-4 sm:px-6 lg:px-8 max-w-[1440px] mx-auto mt-6">
+                <div className="rounded-2xl border border-neutral-100 bg-white p-6 sm:p-8">
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">{t("introHeading")}</h1>
+                  <p className="mt-3 max-w-3xl text-sm sm:text-base leading-relaxed text-neutral-700">{t("introBody1")}</p>
+                  <p className="mt-3 max-w-3xl text-sm sm:text-base leading-relaxed text-neutral-700">{t("introBody2")}</p>
+                  <div className="mt-5 flex flex-wrap gap-3">
+                    <Link to="/how-it-works" className="inline-flex items-center gap-1.5 rounded-full bg-orange-500 px-5 py-2.5 text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-orange-600">{t("introHowCta")}</Link>
+                    <Link to="/guides" className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-xs font-bold uppercase tracking-widest text-neutral-700 transition-colors hover:border-orange-300 hover:text-orange-600">{t("introGuidesCta")}</Link>
+                  </div>
+                </div>
+              </section>
+
               <section className="w-full px-4 sm:px-6 lg:px-8 max-w-[1440px] mx-auto">
   
                 {/* Netflix-style Top 10 row */}
@@ -3130,16 +3146,12 @@ export default function FeudMarketplace() {
                     ctaLabel={t("bannerHowCta")}
                     ctaHref="/how-it-works"
                   />
-                  {/* ADSENSE BANNER - Replace with AdSense ad unit code */}
-                  <AdSlot variant="banner" />
                   <SectionRow id="section-competitive"    title={t("sectionMostCompetitive")}   items={sections.most_competitive}         now={now} copy={cardCopy} href={getMarketplaceSectionPath("most-competitive")} />
                   <SectionRow id="section-high-value"     title={t("sectionHighValueItems")}    items={sections.high_value}               now={now} copy={cardCopy} href={getMarketplaceSectionPath("high-value")} />
                   <MarketplaceTextBanner
                     heading={t("bannerFreeHeading")}
                     body={t("bannerFreeBody")}
                   />
-                  {/* ADSENSE BANNER - Replace with AdSense ad unit code */}
-                  <AdSlot variant="banner" />
                   <SectionRow id="section-ships-country"  title={t("sectionShipsFromCountry")} items={sections.ships_from_user_country} now={now} copy={cardCopy} href={getMarketplaceSectionPath("ships-from-country")} />
                   <MarketplaceTextBanner
                     heading={t("bannerGuidesHeading")}
@@ -3147,20 +3159,17 @@ export default function FeudMarketplace() {
                     ctaLabel={t("bannerGuidesCta")}
                     ctaHref="/guides"
                   />
-                  {categorySectionGroups.map((group, idx) => (
-                    <React.Fragment key={group.category}>
-                      <SectionRow
-                        id={getCategorySectionId(group.category)}
-                        title={localizeCategory(group.category, language)}
-                        items={group.items}
-                        now={now}
-                        copy={cardCopy}
-                        href={getMarketplaceSectionPath(getCategorySectionSlug(group.category))}
-                        showWhenEmpty
-                      />
-                      {/* ADSENSE BANNER - Replace with AdSense ad unit code */}
-                      {(idx + 1) % 2 === 0 && <AdSlot variant="banner" />}
-                    </React.Fragment>
+                  {categorySectionGroups.map((group) => (
+                    <SectionRow
+                      key={group.category}
+                      id={getCategorySectionId(group.category)}
+                      title={localizeCategory(group.category, language)}
+                      items={group.items}
+                      now={now}
+                      copy={cardCopy}
+                      href={getMarketplaceSectionPath(getCategorySectionSlug(group.category))}
+                      showWhenEmpty
+                    />
                   ))}
                 </>
                 }

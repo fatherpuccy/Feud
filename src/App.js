@@ -1,7 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import AdminAuthGuard from './components/AdminAuthGuard';
-import AdBlockNotice from './components/AdBlockNotice';
 import { Loading } from './components/Loading';
 import { AuthProvider } from './hooks/useAuth';
 import { useAuth } from './hooks/useAuth';
@@ -421,7 +420,6 @@ function AppShell() {
 
   return (
     <div className="relative min-h-screen flex flex-col">
-      <AdBlockNotice exempt={isContentPage || isDisclaimer} />
       {showSidebar ? (
         <div className="flex flex-1 min-h-screen w-full">
           <div className="dark">

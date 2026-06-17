@@ -8,7 +8,6 @@ import { Loading } from "../components/Loading";
 import AskTheHost from "../components/AskTheHost";
 import { ConfettiZone } from "../components/ConfettiButton";
 import { BeanheadAvatar } from "../components/BeanheadAvatar";
-import AdSlot from "../components/AdSlot";
 import {
   feudGetByRef,
   feudGetById,
@@ -286,7 +285,7 @@ const FEUD_PUBLIC_TEXT = {
     restart: "Restart",
     exitGame: "Exit Game",
     exitGameQuestion: "Exit Game?",
-    exitTestBody: "You are in Try for Free mode. Exit now and buy an attempt when you're ready to post an official score.",
+    exitTestBody: "You are in Try for Free practice mode. Exit now and start a recorded attempt when you're ready to post an official score. Every attempt is free.",
     exitRecordedBody: "Are you sure you want to exit? You may lose your attempt if you leave before finishing the game.",
     yesExit: "Yes, Exit",
     cancel: "Cancel",
@@ -435,7 +434,7 @@ const FEUD_PUBLIC_TEXT = {
     restart: "Red\u00e9marrer",
     exitGame: "Quitter le jeu",
     exitGameQuestion: "Quitter le jeu ?",
-    exitTestBody: "Vous \u00eates en mode essai gratuit. Quittez maintenant et achetez une tentative quand vous serez pr\u00eat \u00e0 enregistrer un score officiel.",
+    exitTestBody: "Vous \u00eates en mode entra\u00eenement gratuit. Quittez maintenant et lancez une tentative enregistr\u00e9e quand vous serez pr\u00eat \u00e0 enregistrer un score officiel. Chaque tentative est gratuite.",
     exitRecordedBody: "Voulez-vous vraiment quitter ? Vous pouvez perdre votre tentative si vous partez avant la fin.",
     yesExit: "Oui, quitter",
     cancel: "Annuler",
@@ -584,7 +583,7 @@ const FEUD_PUBLIC_TEXT = {
     restart: "Reiniciar",
     exitGame: "Salir del juego",
     exitGameQuestion: "\u00bfSalir del juego?",
-    exitTestBody: "Est\u00e1s en modo prueba gratis. Sal ahora y compra un intento cuando quieras registrar una puntuaci\u00f3n oficial.",
+    exitTestBody: "Est\u00e1s en modo de pr\u00e1ctica gratis. Sal ahora e inicia un intento registrado cuando quieras registrar una puntuaci\u00f3n oficial. Cada intento es gratis.",
     exitRecordedBody: "\u00bfSeguro que quieres salir? Puedes perder tu intento si abandonas antes de terminar.",
     yesExit: "S\u00ed, salir",
     cancel: "Cancelar",
@@ -735,7 +734,7 @@ const FEUD_PUBLIC_TEXT = {
     restart: "Reiniciar",
     exitGame: "Sair do jogo",
     exitGameQuestion: "Sair do jogo?",
-    exitTestBody: "Voc\u00ea est\u00e1 no modo teste gr\u00e1tis. Saia agora e compre uma tentativa quando quiser registrar uma pontua\u00e7\u00e3o oficial.",
+    exitTestBody: "Voc\u00ea est\u00e1 no modo de pr\u00e1tica gr\u00e1tis. Saia agora e inicie uma tentativa registrada quando quiser registrar uma pontua\u00e7\u00e3o oficial. Cada tentativa \u00e9 gr\u00e1tis.",
     exitRecordedBody: "Tem certeza de que deseja sair? Voc\u00ea pode perder sua tentativa se sair antes de terminar.",
     yesExit: "Sim, sair",
     cancel: "Cancelar",
@@ -884,7 +883,7 @@ const FEUD_PUBLIC_TEXT = {
     restart: "Neu starten",
     exitGame: "Spiel verlassen",
     exitGameQuestion: "Spiel verlassen?",
-    exitTestBody: "Du bist im Gratis-Testmodus. Beende ihn jetzt und kaufe einen Versuch, wenn du einen offiziellen Score setzen willst.",
+    exitTestBody: "Du bist im kostenlosen \u00dcbungsmodus. Beende ihn jetzt und starte einen gewerteten Versuch, wenn du einen offiziellen Score setzen willst. Jeder Versuch ist kostenlos.",
     exitRecordedBody: "M\u00f6chtest du wirklich beenden? Du k\u00f6nntest deinen Versuch verlieren, wenn du vor dem Abschluss gehst.",
     yesExit: "Ja, verlassen",
     cancel: "Abbrechen",
@@ -1033,7 +1032,7 @@ const FEUD_PUBLIC_TEXT = {
     restart: "Riavvia",
     exitGame: "Esci dal gioco",
     exitGameQuestion: "Uscire dal gioco?",
-    exitTestBody: "Sei in modalit\u00e0 prova gratuita. Esci ora e acquista un tentativo quando sarai pronto a registrare un punteggio ufficiale.",
+    exitTestBody: "Sei in modalit\u00e0 allenamento gratuita. Esci ora e avvia un tentativo registrato quando sarai pronto a registrare un punteggio ufficiale. Ogni tentativo \u00e8 gratuito.",
     exitRecordedBody: "Sei sicuro di voler uscire? Potresti perdere il tentativo se lasci prima di terminare.",
     yesExit: "S\u00ec, esci",
     cancel: "Annulla",
@@ -1183,7 +1182,7 @@ const FEUD_PUBLIC_TEXT = {
     restart: "\u91cd\u65b0\u5f00\u59cb",
     exitGame: "\u9000\u51fa\u6e38\u620f",
     exitGameQuestion: "\u8981\u9000\u51fa\u6e38\u620f\u5417\uff1f",
-    exitTestBody: "\u4f60\u5f53\u524d\u5904\u4e8e\u514d\u8d39\u8bd5\u73a9\u6a21\u5f0f\u3002\u73b0\u5728\u9000\u51fa\uff0c\u51c6\u5907\u597d\u8bb0\u5f55\u6b63\u5f0f\u6210\u7ee9\u65f6\u518d\u8d2d\u4e70\u5c1d\u8bd5\u3002",
+    exitTestBody: "\u4f60\u5f53\u524d\u5904\u4e8e\u514d\u8d39\u7ec3\u4e60\u6a21\u5f0f\u3002\u73b0\u5728\u9000\u51fa\uff0c\u51c6\u5907\u597d\u8bb0\u5f55\u6b63\u5f0f\u6210\u7ee9\u65f6\u518d\u5f00\u59cb\u4e00\u6b21\u8ba1\u5206\u5c1d\u8bd5\u3002\u6bcf\u6b21\u5c1d\u8bd5\u90fd\u662f\u514d\u8d39\u7684\u3002",
     exitRecordedBody: "\u786e\u5b9a\u8981\u9000\u51fa\u5417\uff1f\u5982\u679c\u5728\u5b8c\u6210\u524d\u79bb\u5f00\uff0c\u4f60\u53ef\u80fd\u4f1a\u5931\u53bb\u672c\u6b21\u5c1d\u8bd5\u3002",
     yesExit: "\u662f\uff0c\u9000\u51fa",
     cancel: "\u53d6\u6d88",
@@ -1332,7 +1331,7 @@ const FEUD_PUBLIC_TEXT = {
     restart: "\u518d\u958b",
     exitGame: "\u30b2\u30fc\u30e0\u3092\u7d42\u4e86",
     exitGameQuestion: "\u30b2\u30fc\u30e0\u3092\u7d42\u4e86\u3057\u307e\u3059\u304b\uff1f",
-    exitTestBody: "\u73fe\u5728\u306f\u7121\u6599\u30c8\u30e9\u30a4\u30a2\u30eb\u30e2\u30fc\u30c9\u3067\u3059\u3002\u516c\u5f0f\u30b9\u30b3\u30a2\u3092\u8a18\u9332\u3057\u305f\u3044\u3068\u304d\u306b\u6311\u6226\u3092\u8cfc\u5165\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
+    exitTestBody: "\u73fe\u5728\u306f\u7121\u6599\u306e\u7df4\u7fd2\u30e2\u30fc\u30c9\u3067\u3059\u3002\u516c\u5f0f\u30b9\u30b3\u30a2\u3092\u8a18\u9332\u3057\u305f\u3044\u3068\u304d\u306b\u9000\u51fa\u3057\u3066\u8a18\u9332\u3055\u308c\u308b\u6311\u6226\u3092\u958b\u59cb\u3057\u3066\u304f\u3060\u3055\u3044\u3002\u3059\u3079\u3066\u306e\u6311\u6226\u306f\u7121\u6599\u3067\u3059\u3002",
     exitRecordedBody: "\u672c\u5f53\u306b\u7d42\u4e86\u3057\u307e\u3059\u304b\uff1f\u6700\u5f8c\u307e\u3067\u5b8c\u4e86\u3057\u306a\u3044\u3068\u6311\u6226\u3092\u5931\u3046\u53ef\u80fd\u6027\u304c\u3042\u308a\u307e\u3059\u3002",
     yesExit: "\u306f\u3044\u3001\u7d42\u4e86",
     cancel: "\u30ad\u30e3\u30f3\u30bb\u30eb",
@@ -3309,9 +3308,6 @@ export default function FeudPublic() {
              </div>
           </section>
 
-          {/* ADSENSE OUT-STREAM - Replace with AdSense Out-Stream Ad Unit code */}
-          <AdSlot variant="outstream" />
-
           {isClosedFeud ? (
             <div className="bg-white text-neutral-900">
               <div className="min-h-[60vh] flex items-center justify-center px-6 py-10">
@@ -3960,9 +3956,6 @@ export default function FeudPublic() {
 
             </div>
           </section>
-
-          {/* ADSENSE OUT-STREAM - Replace with AdSense Out-Stream Ad Unit code */}
-          <AdSlot variant="outstream" />
 
           <section id="ask-host" ref={commentSectionRef} className="relative z-10 w-full pb-24 lg:pb-32">
             <div className="max-w-6xl mx-auto px-6">

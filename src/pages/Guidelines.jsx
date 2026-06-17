@@ -47,9 +47,9 @@ export default function Guidelines() {
           </div>
 
           <div className="space-y-2 text-neutral-700 text-sm">
-            <p className="font-medium text-neutral-800">Step 3: Schedule & entry fee</p>
-            <p>Set the end time and entry fee. FEUDs go live immediately; end time can be edited later. Entry fee can be set to any amount.</p>
-            <p className="text-xs text-neutral-600">Required: end time, entry fee &gt; $0. FEUD starts immediately.</p>
+            <p className="font-medium text-neutral-800">Step 3: Schedule</p>
+            <p>Set the end time. FEUDs go live immediately; the end time can be edited later. Feud is completely free, there is no entry fee, and players can enter and replay as many times as they want at no cost.</p>
+            <p className="text-xs text-neutral-600">Required: end time. FEUD starts immediately. No purchase or entry fee is ever required.</p>
           </div>
 
           <div className="flex flex-wrap gap-4 pt-2">
@@ -75,7 +75,7 @@ export default function Guidelines() {
           <div className="space-y-2 text-neutral-700 text-sm">
             <p className="font-medium text-neutral-800">Editing a Feud</p>
             <p>
-              You can update any active FEUD: add or remove specifics, update pictures or videos, change the selected game, modify the end date, and adjust the entry fee. The same requirements and validation rules that apply when creating a FEUD also apply when editing, and all edits must comply with the Terms &amp; Conditions. A FEUD can be edited as often as needed while it remains active; edits do not apply to closed games.
+              You can update any active FEUD: add or remove specifics, update pictures or videos, change the selected game, and modify the end date. The same requirements and validation rules that apply when creating a FEUD also apply when editing, and all edits must comply with the Terms &amp; Conditions. A FEUD can be edited as often as needed while it remains active; edits do not apply to closed games.
             </p>
             <p className="text-xs text-neutral-600">
               Edits are allowed anytime while the FEUD is active, as often as needed. When editing a Feud, changing the game is not possible if there is at least one recorded attempt for the Feud. Edits do not apply to ended Feuds. Terms & Conditions still apply when editing.
@@ -85,7 +85,7 @@ export default function Guidelines() {
           <div className="space-y-2 text-neutral-700 text-sm">
             <p className="font-medium text-neutral-800">Cloning a Feud</p>
             <p>
-              Cloning a Feud allows users to duplicate an existing Feud by copying all of its information into a brand-new Feud. Both active and closed Feuds can be cloned; however, cloning a closed Feud does not reopen it, it simply creates a new copy based on its original details. All cloned information can be freely edited by the user, including specifics, media, game selection, dates, and entry fee. The same creation requirements apply to cloned Feuds, and the platform’s Terms & Conditions continue to fully apply. Any Feud can be cloned as many times as desired, giving users full flexibility to quickly recreate or iterate on past Feuds.
+              Cloning a Feud allows users to duplicate an existing Feud by copying all of its information into a brand-new Feud. Both active and closed Feuds can be cloned; however, cloning a closed Feud does not reopen it, it simply creates a new copy based on its original details. All cloned information can be freely edited by the user, including specifics, media, game selection, and dates. The same creation requirements apply to cloned Feuds, and the platform’s Terms & Conditions continue to fully apply. Any Feud can be cloned as many times as desired, giving users full flexibility to quickly recreate or iterate on past Feuds.
             </p>
             <div className="flex flex-wrap gap-4 pt-2">
               {[
@@ -116,7 +116,7 @@ export default function Guidelines() {
           <h2 className="text-2xl sm:text-3xl font-bold text-orange-500">3- Public Feuds</h2>
           <div className="space-y-2 text-neutral-700 text-sm">
             <p>
-              All Feuds are public by default and can be viewed by anyone around the world as soon as they become active and until they are closed. Each Feud page is structured into four main sections for clarity and transparency: the Item section, which displays all item information and media; the Game section, which presents the game players will compete in along with its full details; the Registration section, where players can sign up and join the Feud; and the Leaderboard section, which updates live to show the best scores achieved at any time during the Feud. Additionally, players can refer other participants using their referral code to earn free attempts, with no limit on the number of referrals or attempts that can be earned.
+              All Feuds are public by default and can be viewed by anyone around the world as soon as they become active and until they are closed. Each Feud page is structured into four main sections for clarity and transparency: the Item section, which displays all item information and media; the Game section, which presents the game players will compete in along with its full details; the Registration section, where players can sign up and join the Feud; and the Leaderboard section, which updates live to show the best scores achieved at any time during the Feud. Every player gets unlimited free attempts in every Feud, so anyone can keep practicing and improving their time at no cost until the Feud closes.
             </p>
             <div className="flex flex-wrap gap-4 pt-2">
               {publicFeudImages.map((img) => (
@@ -141,10 +141,10 @@ export default function Guidelines() {
           <h2 className="text-2xl sm:text-3xl font-bold text-orange-500">4- Winners</h2>
           <div className="space-y-2 text-neutral-700 text-sm">
             <p>
-              From the left sidebar, users can access the <Link className="text-orange-600 underline" to="/winners">Winners</Link> section by clicking the trophy icon, which redirects them to the winners table. As soon as a Feud closes, the winner is automatically listed there with all relevant information, and they are also notified of their victory via email. This tool provides sellers with the essential details needed to safely ship the item to the winner, including their name, address, and phone number. Funds generated by the Feud are held securely and are released to the seller only after the winner confirms receipt of the item through the confirmation email sent by the platform.
+              From the left sidebar, users can access the <Link className="text-orange-600 underline" to="/winners">Winners</Link> section by clicking the trophy icon, which redirects them to the winners table. As soon as a Feud closes, the winner is automatically listed there with all relevant information, and they are also notified of their victory via email. This tool provides sellers with the essential details needed to safely ship the item to the winner, including their name, address, and phone number. Because Feud is free to play, there are no entry fees or payouts to manage. The host simply ships the prize to the winner, who confirms receipt of the item through the confirmation email sent by the platform.
             </p>
             <p className="text-xs text-neutral-600">
-              <span className="font-semibold">IMPORTANT:</span> If a Feud is cancelled at any time, whether while active or after it has closed, all participating players are automatically refunded. After 7 days for domestic shipping or 14 days for international shipping, the winner will receive an email asking them to confirm receipt of the item. If the winner did not receive the item or reports any issues (item not identical to pictures, broken, or not arrived), they will be given the opportunity to start a dispute that will be reviewed and handled internally by our team. No refunds will be issued until any disputes are cleared. Automatic refunds are not issued for disputed items.
+              <span className="font-semibold">IMPORTANT:</span> If a Feud is cancelled at any time, whether while active or after it has closed, no prize is awarded for that Feud. After 7 days for domestic shipping or 14 days for international shipping, the winner will receive an email asking them to confirm receipt of the item. If the winner did not receive the item or reports any issues (item not identical to pictures, broken, or not arrived), they will be given the opportunity to start a dispute that will be reviewed and handled internally by our team.
             </p>
           </div>
           <div className="flex flex-wrap gap-4 pt-2">
