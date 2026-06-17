@@ -3,6 +3,7 @@ import { Footer } from "./Footer";
 
 const NAV_LINKS = [
   { href: "/how-it-works", label: "How It Works" },
+  { href: "/guides", label: "Game Guides" },
   { href: "/faq", label: "FAQ" },
   { href: "/about", label: "About" },
   { href: "/privacy", label: "Privacy Policy" },
@@ -12,6 +13,7 @@ const NAV_LINKS = [
 
 const MAIN_LINKS = [
   { href: "/how-it-works", label: "How It Works" },
+  { href: "/guides", label: "Game Guides" },
   { href: "/faq", label: "FAQ" },
   { href: "/about", label: "About" },
   { href: "/marketplace", label: "Giveaway Hub" },

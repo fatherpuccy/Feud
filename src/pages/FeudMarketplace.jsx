@@ -289,6 +289,14 @@ const MARKETPLACE_TEXT = {
     shippingNote: "FEUD facilitates play. Seller handles shipping.",
     newBestTime: "New best time achieved!",
     newBestTimeForItem: "{title}: New best time achieved!",
+    bannerHowHeading: "Win real items with skill, not luck",
+    bannerHowBody: "Every feud on this hub is a head-to-head competition built around a real item. Browse a listing, open the feud to see the game and the live leaderboard, then play. When the feud ends, the player holding the best valid completion time wins the item outright. There is no random draw and no advantage for spending — just skill against the clock.",
+    bannerFreeHeading: "Free to play, replay as much as you want",
+    bannerFreeBody: "Jumping into a feud is free, and you can attempt the game as many times as you like before it closes. Only your single best valid time is kept on the leaderboard, so a slow run never counts against you. Practice the route, shave off seconds, and climb the board at your own pace.",
+    bannerGuidesHeading: "New here? Learn each game first",
+    bannerGuidesBody: "Each feud is decided by one of the games in the Feud Game Library — from 3D mazes to fast hop-and-dodge races and logic puzzles. Our in-depth game guides walk through the controls on desktop and mobile, how scoring works, and the strategies that turn a good run into a winning time.",
+    bannerGuidesCta: "Read the game guides",
+    bannerHowCta: "How Feud works",
     footerTerms: "Terms & Conditions",
     footerCopyright: "© {year} FEUD. All rights reserved.",
     footerTagline: "The competitive gaming marketplace. Play to win exclusive items with the best time.",
@@ -1385,6 +1393,26 @@ function SectionRow({ id, title, items, now, copy, href, showWhenEmpty = false, 
         <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 px-6 py-10 text-sm text-neutral-500">
           {emptyMessage}
         </div>
+      )}
+    </section>
+  );
+}
+
+function MarketplaceTextBanner({ heading, body, ctaLabel, ctaHref }) {
+  return (
+    <section className="rounded-2xl border border-neutral-200 bg-neutral-50 px-6 py-7 sm:px-8 sm:py-8">
+      <h2 className="text-lg font-bold tracking-tight text-gray-900 sm:text-xl">{heading}</h2>
+      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-neutral-600 sm:text-[15px]">{body}</p>
+      {ctaLabel && ctaHref && (
+        <Link
+          to={ctaHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-orange-500 transition-colors hover:text-orange-600"
+        >
+          {ctaLabel}
+          <ChevronRight className="h-4 w-4" />
+        </Link>
       )}
     </section>
   );
@@ -3096,13 +3124,29 @@ export default function FeudMarketplace() {
                 {sectionsLoading ? <div className="py-12 text-center text-sm uppercase tracking-widest text-neutral-400">{t("loadingSections")}</div> : <>
                   <SectionRow id="section-ending-soon"    title={t("sectionEndingSoon")}        items={sections.ending_soon}              now={now} copy={cardCopy} href={getMarketplaceSectionPath("ending-soon")} />
                   <SectionRow id="section-newly-created"  title={t("sectionNewlyCreated")}      items={sections.newly_created}            now={now} copy={cardCopy} href={getMarketplaceSectionPath("newly-created")} />
+                  <MarketplaceTextBanner
+                    heading={t("bannerHowHeading")}
+                    body={t("bannerHowBody")}
+                    ctaLabel={t("bannerHowCta")}
+                    ctaHref="/how-it-works"
+                  />
                   {/* ADSENSE BANNER - Replace with AdSense ad unit code */}
                   <AdSlot variant="banner" />
                   <SectionRow id="section-competitive"    title={t("sectionMostCompetitive")}   items={sections.most_competitive}         now={now} copy={cardCopy} href={getMarketplaceSectionPath("most-competitive")} />
                   <SectionRow id="section-high-value"     title={t("sectionHighValueItems")}    items={sections.high_value}               now={now} copy={cardCopy} href={getMarketplaceSectionPath("high-value")} />
+                  <MarketplaceTextBanner
+                    heading={t("bannerFreeHeading")}
+                    body={t("bannerFreeBody")}
+                  />
                   {/* ADSENSE BANNER - Replace with AdSense ad unit code */}
                   <AdSlot variant="banner" />
                   <SectionRow id="section-ships-country"  title={t("sectionShipsFromCountry")} items={sections.ships_from_user_country} now={now} copy={cardCopy} href={getMarketplaceSectionPath("ships-from-country")} />
+                  <MarketplaceTextBanner
+                    heading={t("bannerGuidesHeading")}
+                    body={t("bannerGuidesBody")}
+                    ctaLabel={t("bannerGuidesCta")}
+                    ctaHref="/guides"
+                  />
                   {categorySectionGroups.map((group, idx) => (
                     <React.Fragment key={group.category}>
                       <SectionRow
@@ -3136,6 +3180,7 @@ export default function FeudMarketplace() {
           socialLinks={[]}
           mainLinks={[
             { href: "/how-it-works", label: "How It Works" },
+            { href: "/guides", label: "Game Guides" },
             { href: "/faq", label: "FAQ" },
             { href: "/about", label: "About" },
           ]}

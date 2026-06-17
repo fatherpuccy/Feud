@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import ContentPageLayout, { ContentSection } from "../components/ContentPageLayout";
 
 export default function HowItWorks() {
@@ -77,6 +78,47 @@ export default function HowItWorks() {
           best recorded attempt. At the scheduled end of the feud, the player at the top of the
           leaderboard with a valid time is the winner. Results are based purely on performance — there
           is no random draw.
+        </p>
+      </ContentSection>
+
+      <ContentSection heading="The games you compete in">
+        <p>
+          Every feud is built around one game from the Feud Game Library. The games are quick to learn
+          but reward practice, and each one is timed so your best run is what climbs the leaderboard.
+          We publish a detailed guide for each game with controls, scoring, and strategy:
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <Link className="text-orange-500 hover:underline" to="/guides/astray">
+              Astray
+            </Link>{" "}
+            — a 3D rolling-ball maze with eight levels.
+          </li>
+          <li>
+            <Link className="text-orange-500 hover:underline" to="/guides/crossy-road">
+              Crossy Road
+            </Link>{" "}
+            — a hop-and-dodge race across roads, rivers, and rails.
+          </li>
+          <li>
+            <Link className="text-orange-500 hover:underline" to="/guides/tilt-maze">
+              Tilt Maze
+            </Link>{" "}
+            — a puzzle where one tilt slides every ball at once.
+          </li>
+          <li>
+            <Link className="text-orange-500 hover:underline" to="/guides/hexahedral">
+              Hexahedral
+            </Link>{" "}
+            — a logic puzzle about pressing blocks flat in the fewest moves.
+          </li>
+        </ul>
+        <p>
+          New to the library? Start with the{" "}
+          <Link className="text-orange-500 hover:underline" to="/guides">
+            full game guides
+          </Link>{" "}
+          to learn the fastest way to play each one.
         </p>
       </ContentSection>
 

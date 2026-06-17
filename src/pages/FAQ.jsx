@@ -50,6 +50,18 @@ const FAQS = [
     a: "Attempts that rely on cheats, automation, exploits, or manipulation are invalid. Players or hosts who repeatedly break the rules can be disqualified, have feuds removed, and have their accounts flagged or banned.",
   },
   {
+    q: "What games can I play on Feud?",
+    a: "Feuds are built around games from the Feud Game Library, including Astray (a 3D rolling-ball maze), Crossy Road (a hop-and-dodge race), Tilt Maze (a multi-ball tilt puzzle), and Hexahedral (a block-flattening logic puzzle). Each game is timed, and we publish an in-depth guide for every game covering controls, scoring, and strategy.",
+  },
+  {
+    q: "Do I need to install anything to play?",
+    a: "No. Every game runs directly in your web browser on desktop, tablet, and mobile. There is nothing to download or install — open a feud, start an attempt, and play.",
+  },
+  {
+    q: "How do I get a better time?",
+    a: "Practice and route knowledge matter more than raw speed. Because only your best valid time counts, early attempts are for learning the layout and later attempts are for posting a clean, fast run. Each game guide breaks down the specific techniques that save the most time.",
+  },
+  {
     q: "How do I contact Feud?",
     a: "You can reach the team at lamine.diouf@feuds.ca for support or general questions.",
   },

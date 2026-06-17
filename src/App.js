@@ -41,6 +41,11 @@ const FAQ = lazy(() => import('./pages/FAQ'));
 const About = lazy(() => import('./pages/About'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const Terms = lazy(() => import('./pages/Terms'));
+const GameGuides = lazy(() => import('./pages/GameGuides'));
+const AstrayGuide = lazy(() => import('./pages/guides/AstrayGuide'));
+const CrossyRoadGuide = lazy(() => import('./pages/guides/CrossyRoadGuide'));
+const TiltMazeGuide = lazy(() => import('./pages/guides/TiltMazeGuide'));
+const HexahedralGuide = lazy(() => import('./pages/guides/HexahedralGuide'));
 
 const WINNER_BADGE_FETCH_STATUSES = ["completed", "disputed", "cancelled"];
 const WINNER_BADGE_DISPLAY_STATUSES = new Set(["completed", "disputed"]);
@@ -278,7 +283,9 @@ function AppShell() {
   const isPublicFeud = location.pathname.startsWith('/feud') || location.pathname.startsWith('/host');
   const isMarketplace = location.pathname === '/' || location.pathname.startsWith('/marketplace');
   const isDisclaimer = location.pathname === '/disclaimer';
-  const isContentPage = ['/how-it-works', '/faq', '/about', '/privacy', '/terms'].includes(location.pathname);
+  const isContentPage = ['/how-it-works', '/faq', '/about', '/privacy', '/terms'].includes(location.pathname)
+    || location.pathname === '/guides'
+    || location.pathname.startsWith('/guides/');
   const showSidebar = !hideNav && !isPublicFeud && !isMarketplace && !isDisclaimer && !isContentPage;
   const navigate = useNavigate();
 
@@ -312,6 +319,11 @@ function AppShell() {
       <Route path="/disclaimer" element={<Disclaimer />} />
       <Route path="/how-it-works" element={<HowItWorks />} />
       <Route path="/faq" element={<FAQ />} />
+      <Route path="/guides" element={<GameGuides />} />
+      <Route path="/guides/astray" element={<AstrayGuide />} />
+      <Route path="/guides/crossy-road" element={<CrossyRoadGuide />} />
+      <Route path="/guides/tilt-maze" element={<TiltMazeGuide />} />
+      <Route path="/guides/hexahedral" element={<HexahedralGuide />} />
       <Route path="/about" element={<About />} />
       <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="/terms" element={<Terms />} />

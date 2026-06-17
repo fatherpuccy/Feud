@@ -5,6 +5,7 @@ import { Button } from '../components/ui/button';
 // Informational/legal pages that should open in a new browser tab.
 const NEW_TAB_ROUTES = new Set([
   "/how-it-works",
+  "/guides",
   "/faq",
   "/about",
   "/privacy",
