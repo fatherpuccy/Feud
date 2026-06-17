@@ -26,7 +26,7 @@ export default function MobileNotice() {
           <h1 className="text-2xl font-bold">Feud runs best on laptop</h1>
           <p className="text-sm text-neutral-600">
             For the smoothest experience, open Feud on a desktop or laptop browser. The full app is optimized for larger
-            screen to keep analytics, creation, and payouts clear and responsive.
+            scren to keep analytics, creation, and payouts clear and responsive.
           </p>
           <p className="text-xs text-neutral-500">
             If you're on a phone, please switch to a laptop or desktop and log in there for the complete experience.
