@@ -234,7 +234,11 @@ const FEUD_PUBLIC_TEXT = {
     startAttempt: "Start Attempt",
     registrationRequired: "Registration Required",
     howToPlay: "How to Play",
-    registration: "Registration",
+    howItWorksTitle: "How it works",
+    howItWorksBody1: "Register for this Feud, then play the game as many times as you want before the countdown ends \u2014 it is completely free and only your best valid time counts. When the timer reaches zero, the player holding the fastest valid completion time wins the item. There is no entry fee, no purchase, and no random draw: the winner is simply the most skilled player.",
+    howItWorksBody2: "If you finish with the best time, your registration details are shared with the host so they can get in touch with you and arrange delivery of the prize. The host is the only person who receives this information, and only if you win.",
+    howItWorksBody3: "Your personal information is kept only for as long as it is needed to run this Feud and arrange delivery, and is automatically deleted afterwards. See our {privacyLink} for full details on how your data is handled.",
+    privacyPolicyLinkLabel: "Privacy Policy",
     registrationIntro: "Secure your spot in the competition. All entries are verified and monitored for fair play.",
     benefits: [
       { title: "Fair Play Verified", desc: "Anti-cheat monitoring active" },
@@ -3561,6 +3565,31 @@ export default function FeudPublic() {
                </div>
              </div>
           </motion.section>
+
+          {/* HOW IT WORKS */}
+          <section className="relative z-10 w-full bg-white border-y border-black/5">
+            <div className="max-w-4xl mx-auto px-6 py-16 lg:py-20">
+              <h2 className="text-3xl sm:text-4xl font-light text-neutral-900 mb-6">{t("howItWorksTitle")}</h2>
+              <div className="space-y-4 text-base leading-relaxed text-neutral-700">
+                <p>{t("howItWorksBody1")}</p>
+                <p>{t("howItWorksBody2")}</p>
+                <p>
+                  {(() => {
+                    const parts = t("howItWorksBody3").split("{privacyLink}");
+                    return (
+                      <>
+                        {parts[0]}
+                        <Link to="/privacy" className="text-orange-600 underline hover:text-orange-500">
+                          {t("privacyPolicyLinkLabel")}
+                        </Link>
+                        {parts[1]}
+                      </>
+                    );
+                  })()}
+                </p>
+              </div>
+            </div>
+          </section>
 
           {/* REGISTRATION & LEADERBOARD */}
           <section className="relative z-10 w-full py-24 lg:py-32 bg-[#f7f7f4] overflow-x-hidden">
