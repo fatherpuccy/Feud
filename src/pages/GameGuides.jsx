@@ -6,6 +6,7 @@ export default function GameGuides() {
   return (
     <ContentPageLayout
       title="Feud Game Guides"
+      documentTitle="Game Guides"
       subtitle="Every feud is decided by skill in one of the games from the Feud Game Library. These in-depth guides explain how each game works, the controls on desktop and mobile, and the strategies that turn a good run into a winning leaderboard time."
     >
       <ContentSection heading="Why these guides exist">

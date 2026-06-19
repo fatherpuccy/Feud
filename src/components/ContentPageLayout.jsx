@@ -1,9 +1,12 @@
+import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Footer } from "./Footer";
+import { getPostsSortedByDate } from "../lib/blogPosts";
 
 const NAV_LINKS = [
   { href: "/how-it-works", label: "How It Works" },
   { href: "/guides", label: "Game Guides" },
+  { href: "/blog", label: "Strategy & News" },
   { href: "/faq", label: "FAQ" },
   { href: "/about", label: "About" },
   { href: "/privacy", label: "Privacy Policy" },
@@ -14,6 +17,7 @@ const NAV_LINKS = [
 const MAIN_LINKS = [
   { href: "/how-it-works", label: "How It Works" },
   { href: "/guides", label: "Game Guides" },
+  { href: "/blog", label: "Strategy & News" },
   { href: "/faq", label: "FAQ" },
   { href: "/about", label: "About" },
   { href: "/marketplace", label: "Giveaway Hub" },
@@ -26,6 +30,7 @@ const LEGAL_LINKS = [
 ];
 
 function PageMenu({ pathname }) {
+  const posts = getPostsSortedByDate();
   return (
     <nav aria-label="Pages" className="text-sm">
       <p className="mb-3 px-3 text-[11px] font-bold uppercase tracking-widest text-neutral-400">
@@ -60,17 +65,53 @@ function PageMenu({ pathname }) {
           </Link>
         </li>
       </ul>
+
+      <hr className="my-4 border-t border-neutral-200" />
+
+      <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-widest text-neutral-400">
+        Strategy &amp; News
+      </p>
+      <ul className="flex flex-col gap-1">
+        {posts.map((post) => {
+          const active = pathname === post.path;
+          return (
+            <li key={post.slug}>
+              <Link
+                to={post.path}
+                aria-current={active ? "page" : undefined}
+                className={[
+                  "block rounded-lg px-3 py-1.5 text-[13px] leading-snug transition-colors",
+                  active
+                    ? "bg-orange-50 font-medium text-orange-600"
+                    : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900",
+                ].join(" ")}
+              >
+                {post.title}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </nav>
   );
 }
 
-export default function ContentPageLayout({ title, subtitle, children }) {
+export default function ContentPageLayout({ title, subtitle, documentTitle, children }) {
   const { pathname } = useLocation();
+
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = documentTitle || title;
+    return () => {
+      document.title = previousTitle;
+    };
+  }, [documentTitle, title]);
+
   return (
     <div className="flex min-h-screen w-full flex-col bg-white text-neutral-900">
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-14 lg:flex-row lg:gap-12 lg:px-8">
         <aside className="lg:w-56 lg:shrink-0">
-          <div className="lg:sticky lg:top-10">
+          <div className="lg:sticky lg:top-10 lg:max-h-[calc(100vh-4rem)] lg:overflow-y-auto lg:pr-1">
             <PageMenu pathname={pathname} />
           </div>
         </aside>

@@ -9,18 +9,23 @@ import {
   ChevronRight,
   Clock3,
   Flame,
+  Gamepad2,
+  Gift,
   Globe2,
   MapPin,
   Plus,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  Trophy,
   User,
   X,
 } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Footer } from "../components/Footer";
 import { SearchBar } from "../components/SearchBar";
+import FloatingPrizeShowcase from "../components/FloatingPrizeShowcase";
 import TextType from "../components/TextType";
 import Login from "./Auth/Login";
 import Signup from "./Auth/Signup";
@@ -301,6 +306,15 @@ const MARKETPLACE_TEXT = {
     introBody2: "Browse the live feuds below, open any listing to see its game and real-time leaderboard, then jump in and play as many free attempts as you want before the timer ends. New to a game? Our guides explain the controls and strategy for each one, and our How It Works page covers the full journey from joining a feud to receiving your prize.",
     introHowCta: "See how it works",
     introGuidesCta: "Browse game guides",
+    trustNotGambling: "Skill-based — not gambling",
+    trustFree: "Free to enter · No purchase",
+    trustAge: "18+ only",
+    stepsBrowseTitle: "1. Browse",
+    stepsBrowseBody: "Find a real item worth competing for on the giveaway hub.",
+    stepsPlayTitle: "2. Play",
+    stepsPlayBody: "Open a feud and play a quick skill game — free, with unlimited attempts.",
+    stepsWinTitle: "3. Win",
+    stepsWinBody: "Hold the best valid completion time when the feud ends and the item is yours.",
     footerTerms: "Terms & Conditions",
     footerCopyright: "© {year} FEUD. All rights reserved.",
     footerTagline: "The competitive gaming marketplace. Play to win exclusive items with the best time.",
@@ -2992,7 +3006,23 @@ export default function FeudMarketplace() {
               </div>
             </div>
 
-
+            {/* Trust ribbon — keeps the "skill-based, not gambling / free / 18+" framing
+                in the first viewport on every hero slide. Hidden in search/section results. */}
+            {!isResultsMode && (
+              <div className="-mt-8 mb-8 w-full bg-neutral-900 text-white">
+                <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-center gap-x-6 gap-y-1.5 px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider sm:text-xs">
+                  <span className="inline-flex items-center gap-1.5">
+                    <ShieldCheck className="h-4 w-4 text-emerald-400" />{t("trustNotGambling")}
+                  </span>
+                  <span className="hidden h-3 w-px bg-white/20 sm:inline-block" />
+                  <span className="inline-flex items-center gap-1.5">
+                    <Gift className="h-4 w-4 text-orange-400" />{t("trustFree")}
+                  </span>
+                  <span className="hidden h-3 w-px bg-white/20 sm:inline-block" />
+                  <span className="inline-flex items-center gap-1.5">{t("trustAge")}</span>
+                </div>
+              </div>
+            )}
 
           <div className="w-full flex-1">
             {isResultsMode ? (
@@ -3084,10 +3114,51 @@ export default function FeudMarketplace() {
               <>
               <section className="w-full px-4 sm:px-6 lg:px-8 max-w-[1440px] mx-auto mt-6">
                 <div className="rounded-2xl border border-neutral-100 bg-white p-6 sm:p-8">
-                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">{t("introHeading")}</h1>
-                  <p className="mt-3 max-w-3xl text-sm sm:text-base leading-relaxed text-neutral-700">{t("introBody1")}</p>
-                  <p className="mt-3 max-w-3xl text-sm sm:text-base leading-relaxed text-neutral-700">{t("introBody2")}</p>
-                  <div className="mt-5 flex flex-wrap gap-3">
+                  <div className="grid items-center gap-8 lg:grid-cols-2">
+                    <div>
+                      <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">{t("introHeading")}</h1>
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                          <ShieldCheck className="h-3.5 w-3.5" />{t("trustNotGambling")}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-orange-700">
+                          <Gift className="h-3.5 w-3.5" />{t("trustFree")}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-neutral-700">
+                          {t("trustAge")}
+                        </span>
+                      </div>
+                      <p className="mt-4 text-sm sm:text-base leading-relaxed text-neutral-700">{t("introBody1")}</p>
+                      <p className="mt-3 text-sm sm:text-base leading-relaxed text-neutral-700">{t("introBody2")}</p>
+                    </div>
+                    <div className="hidden lg:block">
+                      <FloatingPrizeShowcase />
+                    </div>
+                  </div>
+                  <div className="mt-6 grid gap-3 sm:grid-cols-3">
+                    <div className="rounded-xl border border-neutral-100 bg-neutral-50 p-4">
+                      <div className="flex items-center gap-2 text-gray-900">
+                        <Search className="h-4 w-4 text-orange-500" />
+                        <span className="text-sm font-bold">{t("stepsBrowseTitle")}</span>
+                      </div>
+                      <p className="mt-1.5 text-sm leading-relaxed text-neutral-600">{t("stepsBrowseBody")}</p>
+                    </div>
+                    <div className="rounded-xl border border-neutral-100 bg-neutral-50 p-4">
+                      <div className="flex items-center gap-2 text-gray-900">
+                        <Gamepad2 className="h-4 w-4 text-orange-500" />
+                        <span className="text-sm font-bold">{t("stepsPlayTitle")}</span>
+                      </div>
+                      <p className="mt-1.5 text-sm leading-relaxed text-neutral-600">{t("stepsPlayBody")}</p>
+                    </div>
+                    <div className="rounded-xl border border-neutral-100 bg-neutral-50 p-4">
+                      <div className="flex items-center gap-2 text-gray-900">
+                        <Trophy className="h-4 w-4 text-orange-500" />
+                        <span className="text-sm font-bold">{t("stepsWinTitle")}</span>
+                      </div>
+                      <p className="mt-1.5 text-sm leading-relaxed text-neutral-600">{t("stepsWinBody")}</p>
+                    </div>
+                  </div>
+                  <div className="mt-6 flex flex-wrap gap-3">
                     <Link to="/how-it-works" className="inline-flex items-center gap-1.5 rounded-full bg-orange-500 px-5 py-2.5 text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-orange-600">{t("introHowCta")}</Link>
                     <Link to="/guides" className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-xs font-bold uppercase tracking-widest text-neutral-700 transition-colors hover:border-orange-300 hover:text-orange-600">{t("introGuidesCta")}</Link>
                   </div>
@@ -3190,6 +3261,7 @@ export default function FeudMarketplace() {
           mainLinks={[
             { href: "/how-it-works", label: "How It Works" },
             { href: "/guides", label: "Game Guides" },
+            { href: "/blog", label: "Strategy & News" },
             { href: "/faq", label: "FAQ" },
             { href: "/about", label: "About" },
           ]}

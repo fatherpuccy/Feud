@@ -5,6 +5,7 @@ export default function HowItWorks() {
   return (
     <ContentPageLayout
       title="How Feud Works"
+      documentTitle="How It Works"
       subtitle="Feud is a skill-based competitive giveaway hub. Hosts list real items as prizes, choose a game, and host a feud. Players compete head-to-head and the best performance wins the item."
     >
       <ContentSection heading="The basics">

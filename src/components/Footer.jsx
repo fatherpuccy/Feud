@@ -6,6 +6,7 @@ import { Button } from '../components/ui/button';
 const NEW_TAB_ROUTES = new Set([
   "/how-it-works",
   "/guides",
+  "/blog",
   "/faq",
   "/about",
   "/privacy",

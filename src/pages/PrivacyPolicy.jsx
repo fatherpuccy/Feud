@@ -6,6 +6,7 @@ export default function PrivacyPolicy() {
   return (
     <ContentPageLayout
       title="Privacy Policy"
+      documentTitle="Privacy Policy"
       subtitle={`Last updated: ${lastUpdated}`}
     >
       <ContentSection>

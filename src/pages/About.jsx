@@ -4,6 +4,7 @@ export default function About() {
   return (
     <ContentPageLayout
       title="About Feud"
+      documentTitle="About"
       subtitle="Feud is a competitive giveaway hub that turns winning real items into a game of skill."
     >
       <ContentSection heading="What we are building">

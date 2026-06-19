@@ -46,6 +46,46 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://feuds.ca/blog</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://feuds.ca/blog/fair-play-valid-attempts</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://feuds.ca/blog/how-to-win-your-first-feud</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://feuds.ca/blog/astray-speedrun-tactics</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://feuds.ca/blog/crossy-road-competitive-tactics</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://feuds.ca/blog/hosting-a-great-feud</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://feuds.ca/blog/skill-vs-chance</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://feuds.ca/blog/reading-the-leaderboard</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://feuds.ca/about</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>

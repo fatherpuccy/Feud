@@ -41,6 +41,8 @@ const About = lazy(() => import('./pages/About'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const Terms = lazy(() => import('./pages/Terms'));
 const GameGuides = lazy(() => import('./pages/GameGuides'));
+const Blog = lazy(() => import('./pages/Blog'));
+const BlogPost = lazy(() => import('./pages/BlogPost'));
 const AstrayGuide = lazy(() => import('./pages/guides/AstrayGuide'));
 const CrossyRoadGuide = lazy(() => import('./pages/guides/CrossyRoadGuide'));
 const TiltMazeGuide = lazy(() => import('./pages/guides/TiltMazeGuide'));
@@ -284,7 +286,9 @@ function AppShell() {
   const isDisclaimer = location.pathname === '/disclaimer';
   const isContentPage = ['/how-it-works', '/faq', '/about', '/privacy', '/terms'].includes(location.pathname)
     || location.pathname === '/guides'
-    || location.pathname.startsWith('/guides/');
+    || location.pathname.startsWith('/guides/')
+    || location.pathname === '/blog'
+    || location.pathname.startsWith('/blog/');
   const showSidebar = !hideNav && !isPublicFeud && !isMarketplace && !isDisclaimer && !isContentPage;
   const navigate = useNavigate();
 
@@ -323,6 +327,8 @@ function AppShell() {
       <Route path="/guides/crossy-road" element={<CrossyRoadGuide />} />
       <Route path="/guides/tilt-maze" element={<TiltMazeGuide />} />
       <Route path="/guides/hexahedral" element={<HexahedralGuide />} />
+      <Route path="/blog" element={<Blog />} />
+      <Route path="/blog/:slug" element={<BlogPost />} />
       <Route path="/about" element={<About />} />
       <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="/terms" element={<Terms />} />

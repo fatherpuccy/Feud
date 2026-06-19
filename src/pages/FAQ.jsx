@@ -71,6 +71,7 @@ export default function FAQ() {
   return (
     <ContentPageLayout
       title="Frequently Asked Questions"
+      documentTitle="FAQ"
       subtitle="Answers to the most common questions about playing, hosting, and winning on Feud."
     >
       {FAQS.map((item) => (

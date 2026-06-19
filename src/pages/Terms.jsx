@@ -4,7 +4,7 @@ export default function Terms() {
   const lastUpdated = "June 6, 2026";
 
   return (
-    <ContentPageLayout title="Terms & Conditions" subtitle={`Last updated: ${lastUpdated}`}>
+    <ContentPageLayout title="Terms & Conditions" documentTitle="Terms & Conditions" subtitle={`Last updated: ${lastUpdated}`}>
       <ContentSection>
         <p>
           These Terms &amp; Conditions (&quot;Terms&quot;) govern your access to and use of Feud
