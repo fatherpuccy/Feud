@@ -78,9 +78,6 @@ export default function FloatingPrizeShowcase() {
       style={{ perspective: 1100 }}
       aria-hidden="true"
     >
-      {/* Soft ambient glow behind the cards */}
-      <div className="pointer-events-none absolute inset-6 rounded-[2rem] bg-[radial-gradient(circle_at_50%_40%,rgba(249,115,22,0.18),transparent_70%)] blur-xl" />
-
       <motion.div
         className="absolute inset-0"
         style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
@@ -96,12 +93,8 @@ export default function FloatingPrizeShowcase() {
               transformStyle: "preserve-3d",
             }}
             initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1, y: [0, -10, 0] }}
-            transition={{
-              opacity: { duration: 0.5 },
-              scale: { duration: 0.5 },
-              y: { duration: card.float, repeat: Infinity, ease: "easeInOut" },
-            }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5 }}
           >
             <img
               src={card.src}

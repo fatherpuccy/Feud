@@ -9,16 +9,12 @@ import {
   ChevronRight,
   Clock3,
   Flame,
-  Gamepad2,
-  Gift,
   Globe2,
   MapPin,
   Plus,
   Search,
-  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
-  Trophy,
   User,
   X,
 } from "lucide-react";
@@ -3011,15 +3007,11 @@ export default function FeudMarketplace() {
             {!isResultsMode && (
               <div className="-mt-8 mb-8 w-full bg-neutral-900 text-white">
                 <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-center gap-x-6 gap-y-1.5 px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider sm:text-xs">
-                  <span className="inline-flex items-center gap-1.5">
-                    <ShieldCheck className="h-4 w-4 text-emerald-400" />{t("trustNotGambling")}
-                  </span>
+                  <span>{t("trustNotGambling")}</span>
                   <span className="hidden h-3 w-px bg-white/20 sm:inline-block" />
-                  <span className="inline-flex items-center gap-1.5">
-                    <Gift className="h-4 w-4 text-orange-400" />{t("trustFree")}
-                  </span>
+                  <span>{t("trustFree")}</span>
                   <span className="hidden h-3 w-px bg-white/20 sm:inline-block" />
-                  <span className="inline-flex items-center gap-1.5">{t("trustAge")}</span>
+                  <span>{t("trustAge")}</span>
                 </div>
               </div>
             )}
@@ -3118,13 +3110,13 @@ export default function FeudMarketplace() {
                     <div>
                       <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">{t("introHeading")}</h1>
                       <div className="mt-4 flex flex-wrap gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                          <ShieldCheck className="h-3.5 w-3.5" />{t("trustNotGambling")}
+                        <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                          {t("trustNotGambling")}
                         </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-orange-700">
-                          <Gift className="h-3.5 w-3.5" />{t("trustFree")}
+                        <span className="rounded-full bg-orange-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-orange-700">
+                          {t("trustFree")}
                         </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-neutral-700">
+                        <span className="rounded-full bg-neutral-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-neutral-700">
                           {t("trustAge")}
                         </span>
                       </div>
@@ -3137,22 +3129,19 @@ export default function FeudMarketplace() {
                   </div>
                   <div className="mt-6 grid gap-3 sm:grid-cols-3">
                     <div className="rounded-xl border border-neutral-100 bg-neutral-50 p-4">
-                      <div className="flex items-center gap-2 text-gray-900">
-                        <Search className="h-4 w-4 text-orange-500" />
+                      <div className="text-gray-900">
                         <span className="text-sm font-bold">{t("stepsBrowseTitle")}</span>
                       </div>
                       <p className="mt-1.5 text-sm leading-relaxed text-neutral-600">{t("stepsBrowseBody")}</p>
                     </div>
                     <div className="rounded-xl border border-neutral-100 bg-neutral-50 p-4">
-                      <div className="flex items-center gap-2 text-gray-900">
-                        <Gamepad2 className="h-4 w-4 text-orange-500" />
+                      <div className="text-gray-900">
                         <span className="text-sm font-bold">{t("stepsPlayTitle")}</span>
                       </div>
                       <p className="mt-1.5 text-sm leading-relaxed text-neutral-600">{t("stepsPlayBody")}</p>
                     </div>
                     <div className="rounded-xl border border-neutral-100 bg-neutral-50 p-4">
-                      <div className="flex items-center gap-2 text-gray-900">
-                        <Trophy className="h-4 w-4 text-orange-500" />
+                      <div className="text-gray-900">
                         <span className="text-sm font-bold">{t("stepsWinTitle")}</span>
                       </div>
                       <p className="mt-1.5 text-sm leading-relaxed text-neutral-600">{t("stepsWinBody")}</p>
