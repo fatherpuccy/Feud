@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import ContentPageLayout, { ContentSection } from "../components/ContentPageLayout";
+import EligibilityBanner from "../components/EligibilityBanner";
 
 export default function HowItWorks() {
   return (
@@ -8,6 +9,8 @@ export default function HowItWorks() {
       documentTitle="How It Works"
       subtitle="Feud is a skill-based competitive giveaway hub. Hosts list real items as prizes, choose a game, and host a feud. Players compete head-to-head and the best performance wins the item."
     >
+      <EligibilityBanner />
+
       <ContentSection heading="The basics">
         <p>
           A <strong>feud</strong> is a head-to-head competition built around a real item. A host puts

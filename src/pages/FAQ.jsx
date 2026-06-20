@@ -1,9 +1,14 @@
 import ContentPageLayout, { ContentSection } from "../components/ContentPageLayout";
+import EligibilityBanner from "../components/EligibilityBanner";
 
 const FAQS = [
   {
     q: "What is Feud?",
     a: "Feud is a skill-based competitive giveaway hub. Hosts list real items as prizes, choose a game, and host a feud. Players compete head-to-head, and the player with the best valid completion time when the feud ends wins the item.",
+  },
+  {
+    q: "Does it cost anything to enter? Is Feud free?",
+    a: "Feud is completely free for all participants. No purchase is necessary to enter any feud, there are no entry fees, and every attempt is free and unlimited. Because no payment is ever required to compete, Feud is a skill-based competition, not a gambling service.",
   },
   {
     q: "Is Feud gambling?",
@@ -74,6 +79,8 @@ export default function FAQ() {
       documentTitle="FAQ"
       subtitle="Answers to the most common questions about playing, hosting, and winning on Feud."
     >
+      <EligibilityBanner />
+
       {FAQS.map((item) => (
         <ContentSection key={item.q} heading={item.q}>
           <p>{item.a}</p>

@@ -51,6 +51,7 @@ const ROUTES = [
   "/about",
   "/privacy",
   "/terms",
+  "/disclaimer",
   "/guides",
   "/guides/astray",
   "/guides/crossy-road",

@@ -283,13 +283,12 @@ function AppShell() {
   const { isAuthenticated } = useAuth();
   const isPublicFeud = location.pathname.startsWith('/feud') || location.pathname.startsWith('/host');
   const isMarketplace = location.pathname === '/' || location.pathname.startsWith('/marketplace');
-  const isDisclaimer = location.pathname === '/disclaimer';
-  const isContentPage = ['/how-it-works', '/faq', '/about', '/privacy', '/terms'].includes(location.pathname)
+  const isContentPage = ['/how-it-works', '/faq', '/about', '/privacy', '/terms', '/disclaimer'].includes(location.pathname)
     || location.pathname === '/guides'
     || location.pathname.startsWith('/guides/')
     || location.pathname === '/blog'
     || location.pathname.startsWith('/blog/');
-  const showSidebar = !hideNav && !isPublicFeud && !isMarketplace && !isDisclaimer && !isContentPage;
+  const showSidebar = !hideNav && !isPublicFeud && !isMarketplace && !isContentPage;
   const navigate = useNavigate();
 
   useEffect(() => {
