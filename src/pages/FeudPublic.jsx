@@ -1,7 +1,7 @@
 // ...existing code...
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, Check, RotateCcw, BadgeCheck } from "lucide-react";
+import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, Check, RotateCcw, BadgeCheck, Lightbulb, BookOpen } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
@@ -3576,6 +3576,7 @@ export default function FeudPublic() {
                 aria-expanded={howItWorksOpen}
                 className="group flex w-full items-center justify-center gap-2.5 text-neutral-900"
               >
+                <Lightbulb className="h-6 w-6 shrink-0 text-orange-500" aria-hidden="true" />
                 <h2 className="text-2xl sm:text-3xl font-light">{t("howItWorksTitle")}</h2>
                 <ChevronDown
                   className={`h-6 w-6 shrink-0 text-neutral-500 transition-transform duration-300 ${howItWorksOpen ? "rotate-180" : ""}`}
@@ -3693,6 +3694,26 @@ export default function FeudPublic() {
                       </div>
                     )}
                   </div>
+
+                  <ul className="mt-6 space-y-3">
+                    {[
+                      { href: "/blog/how-to-win-your-first-feud", label: "How to win your first feud: a beginner's guide to skill-based giveaways" },
+                      { href: "/blog/fair-play-valid-attempts", label: "Fair play on Feud: what counts as a valid attempt (and what gets you flagged)" },
+                      { href: "/blog/reading-the-leaderboard", label: "Reading a leaderboard: how 'best valid time' decides winners" },
+                    ].map((article) => (
+                      <li key={article.href}>
+                        <a
+                          href={article.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-start gap-1.5 text-xs font-medium text-orange-500 transition-colors hover:text-orange-600"
+                        >
+                          <BookOpen className="h-3.5 w-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                          <span className="hover:underline">{article.label}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
 
                 <div className="order-1 xl:order-2">
