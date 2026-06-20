@@ -1,7 +1,7 @@
-import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Footer } from "./Footer";
 import { getPostsSortedByDate } from "../lib/blogPosts";
+import usePageSeo from "../lib/usePageSeo";
 
 const NAV_LINKS = [
   { href: "/how-it-works", label: "How It Works" },
@@ -96,16 +96,16 @@ function PageMenu({ pathname }) {
   );
 }
 
-export default function ContentPageLayout({ title, subtitle, documentTitle, children }) {
+export default function ContentPageLayout({ title, subtitle, documentTitle, description, children }) {
   const { pathname } = useLocation();
 
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = documentTitle || title;
-    return () => {
-      document.title = previousTitle;
-    };
-  }, [documentTitle, title]);
+  // Derive the meta description from an explicit `description` prop, falling back
+  // to the subtitle when it is plain text. Some pages pass JSX as the subtitle
+  // (e.g. blog post meta), so we only use it when it is a string.
+  const metaDescription =
+    description || (typeof subtitle === "string" ? subtitle : undefined);
+
+  usePageSeo({ title: documentTitle || title, description: metaDescription });
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-white text-neutral-900">

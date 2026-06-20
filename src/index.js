@@ -15,14 +15,24 @@ try {
   document.documentElement.classList.remove('dark-mode');
 }
 
-const root = ReactDOM.createRoot(document.getElementById('root'));
-root.render(
+const container = document.getElementById('root');
+const app = (
   <React.StrictMode>
     <App />
     <Analytics />
     <SpeedInsights />
   </React.StrictMode>
 );
+
+// Informational routes are pre-rendered to static HTML at build time (see
+// scripts/prerender.js) so crawlers receive real, unique content per page. When
+// that pre-rendered markup is present, hydrate it instead of throwing it away
+// and re-rendering from scratch.
+if (container.hasChildNodes()) {
+  ReactDOM.hydrateRoot(container, app);
+} else {
+  ReactDOM.createRoot(container).render(app);
+}
 
 // If you want to start measuring performance in your app, pass a function
 // to log results (for example: reportWebVitals(console.log))

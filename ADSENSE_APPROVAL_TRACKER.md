@@ -5,13 +5,16 @@
 >
 > **STATUS: ✅ All action items resolved.** The high-leverage content fixes (#1, #2, #3), the
 > hard-blocker `ads.txt` fix (#4), the trust framing (#6), and the doc-surfaced ad-placement/IP items
-> (#7, #8) are done/confirmed. **#5 (pre-render): decision finalized — react-snap dropped** (it only
-> handled 4/18 routes on CRA5); the site relies on Googlebot JS rendering + the `<noscript>` fallback.
-> `npm run build` compiles cleanly as a normal SPA (verified 2026-06-18).
+> (#7, #8) are done/confirmed. **#5 (pre-render): now IMPLEMENTED via a jsdom build-time prerender**
+> (2026-06-19) after an AdSense reviewer found every route served identical homepage HTML — see the
+> updated #5 below. `npm run build` compiles cleanly **and** writes a unique, self-canonical static
+> HTML file per content route.
 >
-> **Diagnosis (recap):** The dedicated content pages were already strong. The risk was
-> concentrated in **(a)** the homepage being inventory-dependent/empty at crawl time and
-> **(b)** thin overall content volume. Both are now addressed.
+> **Diagnosis (recap):** The dedicated content pages were already strong, but as a CRA SPA every URL
+> returned the same homepage shell with `canonical=https://feuds.ca/`, so the crawler never saw the
+> per-route content and treated linked pages as duplicates / under-construction. The earlier decision
+> to drop pre-rendering (relying on Googlebot JS rendering + `<noscript>`) was the root cause of the
+> latest rejection. Pre-rendering is now in place, alongside the content/homepage fixes.
 
 **Status legend:** `[ ]` not started · `[~]` in progress · `[x]` done
 
@@ -175,50 +178,50 @@ all linked from nav/footer and present in the sitemap. ✅
 ## Priority 2 — De-risking
 
 ### 5. Pre-render the content/guide/blog routes (so crawlers get HTML, not a JS shell)
-**Status:** `[x]` — **decision made: react-snap dropped.** It only pre-rendered 4/18 routes before
-aborting on a CRA5/webpack-5 chunk error (`SyntaxError: Unexpected token '<'`), so it was removed
-entirely. We rely instead on the existing `<noscript>` SEO fallback + Googlebot's JS rendering.
+**Status:** `[x]` — **IMPLEMENTED (2026-06-19) via a jsdom build-time prerender.** Each public
+content route is now written to its own static `build/<route>/index.html` with unique content and a
+self-referencing canonical. This was reopened and fixed after an AdSense reviewer confirmed every URL
+(`/how-it-works`, `/faq`, `/guides/astray`, …) returned byte-for-byte the homepage with
+`canonical=https://feuds.ca/` — the previous "rely on Googlebot JS rendering + `<noscript>`" decision
+was the root cause of the rejection.
 
-**Why this is fine for AdSense / indexing:**
-- Googlebot (and the AdSense crawler) **execute JavaScript** and index SPA-rendered content. The
-  content pages (#3 blog, guides, How It Works, etc.) render real text on load.
-- [public/index.html](public/index.html) ships a substantive `<noscript>` block with the core copy
-  and links, so even non-JS crawlers get meaningful HTML.
-- The "low informative value" rejection is about **content**, which is addressed by #1–#3 — not about
-  pre-rendering. Pre-rendering was only ever a de-risking nice-to-have.
-
-**What was reverted (clean):**
-- [x] `npm uninstall react-snap` (removed from `package.json` + lockfile).
-- [x] Removed the `postbuild` script and the `reactSnap` config block from [package.json](package.json).
-- [x] Reverted [src/index.js](src/index.js) to `ReactDOM.createRoot(...).render(...)` (no hydrate).
-- [x] Next `react-scripts build` empties `build/` so the stale partial pre-render is gone; output is a
-      normal SPA build again.
-
-**If pre-rendering is ever wanted later (lowest-risk path on Vercel):** use a host-level / bots-only
-prerender service rather than react-snap — no code or build-pipeline risk. Or migrate the content
-routes to a framework with SSG (e.g. Next.js) as a larger project.
+**Why jsdom instead of react-snap / puppeteer:**
+- react-snap broke on the CRA5/webpack-5 chunk rewrite (`Unexpected token '<'`, only 4/18 routes).
+- A headless Chrome (puppeteer) prerender works on a Linux host but added a heavy Chromium dependency
+  to the build and could not be run/verified in the local dev environment.
+- **jsdom** is a pure-JS DOM: it executes the *real* built app bundle (so the captured markup matches
+  what the client hydrates) with **no browser binary** — identical behavior on any CI/host, and
+  fully runnable/verifiable locally.
 
 **What was implemented:**
-- [x] Installed `react-snap` as a devDependency ([package.json](package.json)).
-- [x] React-18 conditional hydrate in [src/index.js](src/index.js): `hydrateRoot` when a
-      pre-rendered snapshot exists, else `createRoot().render()`.
-- [x] `postbuild` runs react-snap, made **non-fatal** so a prerender failure never breaks the deploy:
-      `react-snap || echo "[react-snap] prerender skipped (non-fatal)…"`.
-- [x] Scoped `reactSnap` config in [package.json](package.json):
-  - `"crawl": false` → pre-renders **only** the explicit `include` routes; does **not** follow links
-    into the dynamic marketplace, `/feud/*`, or auth routes.
-  - `include` = the 18 static content routes only: `/how-it-works`, `/faq`, `/about`, `/privacy`,
-    `/terms`, `/guides` + 4 guides, `/blog` + 7 articles.
-  - `"skipThirdPartyRequests": true`, `"puppeteerArgs": ["--no-sandbox","--disable-setuid-sandbox"]`,
-    `"fixWebpackChunksIssue": "CRA2"`.
+- [x] Per-route SEO hook [src/lib/usePageSeo.js](src/lib/usePageSeo.js): sets `<title>`, meta
+      description, **self-referencing `<link rel="canonical">`**, and OG/Twitter tags from the current
+      route. Wired into [src/components/ContentPageLayout.jsx](src/components/ContentPageLayout.jsx),
+      so all 13 content pages get it automatically (explicit descriptions added for Blog posts,
+      Privacy, Terms).
+- [x] React-18 conditional hydrate in [src/index.js](src/index.js): `hydrateRoot` when a pre-rendered
+      snapshot is present, else `createRoot().render()`.
+- [x] [scripts/prerender.js](scripts/prerender.js): boots an express static server over `build/`,
+      loads each route in jsdom (external scripts/fonts blocked, browser-API polyfills installed),
+      waits until React has rendered and `usePageSeo` has rewritten the canonical, then writes
+      `build/<route>/index.html`. One retry per route; fails the build if any route can't render.
+- [x] `build` script = `react-scripts build && node scripts/prerender.js`
+      ([package.json](package.json)); `build:csr` and `prerender` provided separately. Dropped
+      `puppeteer`; added `jsdom` + `express` as devDependencies.
+- [x] Routes pre-rendered (18): `/how-it-works`, `/faq`, `/about`, `/privacy`, `/terms`, `/guides`
+      + 4 guides, `/blog` + 7 articles. Dynamic/auth routes (`/`, `/marketplace`, `/feud/*`, etc.)
+      intentionally excluded and continue to serve the SPA shell.
 
-**Verification of the revert (`npm run build`, 2026-06-18):**
-- [x] `Compiled successfully` / `The build folder is ready to be deployed` — app builds clean without react-snap.
-- [x] No `postbuild` / react-snap step runs; no react-snap in `package.json` or output.
-- [x] `build/` is a normal SPA build — stale partial pre-render gone (`200.html` absent, no route dirs).
+**Verification (2026-06-19):**
+- [x] `node scripts/prerender.js` reports `ok` for all 18 routes (2,700–5,000 chars of real content each).
+- [x] Each `build/<route>/index.html` has a **distinct** self-canonical and `<title>` (13/13 unique
+      checked) and the route's own body content in `#root` — e.g. `build/faq/index.html` carries
+      `canonical=https://feuds.ca/faq`, `<title>FAQ | Feud</title>`, and all 16 Q&As.
+- [x] On a static host the concrete `/<route>/index.html` files are served before the
+      `/* /index.html 200` (non-forced) SPA fallback, so crawlers get the unique HTML.
 
-**Resolution:** react-snap removed. Indexing relies on Googlebot JS rendering + the `<noscript>`
-fallback. Acceptance for this item is intentionally **not** pursued (pre-rendering dropped by choice).
+**Acceptance:** Fetching each content URL returns its own unique, self-canonical HTML rather than the
+homepage shell. ✅ (Confirm post-deploy with GSC URL Inspection → "View crawled page" per the reviewer.)
 
 ### 6. Keep the "skill-based, not gambling, 18+" framing above the fold on the homepage
 **Status:** `[x]` — full-width trust ribbon under the hero banner (every slide); verified desktop + mobile.
@@ -276,8 +279,8 @@ license/attribution basis and original surrounding content. ✅
 - [x] **#2** Real active feuds are live and remain active through the review window.
 - [x] **#3** `/blog` has 7 original articles, linked in nav + footer + sitemap.
 - [x] **#6** Trust framing ("skill-based, not gambling, free, 18+") is above the fold on `/`.
-- [x] **#5** Pre-render decision finalized: react-snap **dropped**; rely on Googlebot JS rendering +
-      `<noscript>` fallback. App builds clean as a normal SPA.
+- [x] **#5** Pre-render **implemented** (jsdom): every content route writes a unique, self-canonical
+      `build/<route>/index.html`; `npm run build` compiles **and** pre-renders all 18 routes.
 - [x] **#7** No ad units on thin/navigation/form/empty screens; ad density < content density everywhere.
 - [x] **#8** Every embedded game has a license/attribution basis; trademarked names resolved.
 - [x] Every page in [public/sitemap.xml](public/sitemap.xml) loads (200), including `/blog*` URLs.
@@ -285,8 +288,9 @@ license/attribution basis and original surrounding content. ✅
 - [x] The four guides + Privacy + Terms render full content end-to-end (no placeholders).
 - [x] No broken links; footer + side nav reach every content page.
 
-**→ Ready to re-submit for AdSense review.** All items resolved. #5 was intentionally dropped (not a
-content blocker) — the `<noscript>` fallback + Googlebot JS rendering expose the content.
+**→ Ready to re-submit for AdSense review** once the new build is deployed. All items resolved,
+including #5 (pre-render now implemented). After deploy, confirm with GSC URL Inspection that a few
+deep URLs ("View crawled page") show their own content, not the homepage.
 
 ---
 
@@ -299,11 +303,12 @@ content blocker) — the `<noscript>` fallback + Googlebot JS rendering expose t
   [PrivacyPolicy](src/pages/PrivacyPolicy.jsx), [Terms](src/pages/Terms.jsx),
   [Disclaimer](src/pages/Disclaimer.jsx).
 - **Shared layout:** [ContentPageLayout.jsx](src/components/ContentPageLayout.jsx)
-  (per-page `document.title` via `documentTitle`).
+  (per-page SEO — title/description/canonical/OG — via [usePageSeo.js](src/lib/usePageSeo.js)).
 - **Homepage:** [FeudMarketplace.jsx](src/pages/FeudMarketplace.jsx) — hero intro card (~3095),
   trust ribbon (~3008), `MarketplaceTextBanner` (~1405), `<Footer>`.
 - **SEO/crawler files:** [index.html](public/index.html) (meta, OG, JSON-LD, `<noscript>`),
   [sitemap.xml](public/sitemap.xml), [robots.txt](public/robots.txt), [ads.txt](public/ads.txt).
-- **Pre-render:** react-snap via `postbuild` + `reactSnap` config in [package.json](package.json);
-  hydrate in [src/index.js](src/index.js).
+- **Pre-render:** jsdom build-time prerender — [scripts/prerender.js](scripts/prerender.js) run after
+  `react-scripts build` (see `build` script in [package.json](package.json)); conditional hydrate in
+  [src/index.js](src/index.js). Writes `build/<route>/index.html` per content route.
 - **Routing:** [src/App.js](src/App.js).

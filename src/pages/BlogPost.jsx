@@ -41,6 +41,7 @@ export default function BlogPost() {
     <ContentPageLayout
       title={post.title}
       documentTitle={post.title}
+      description={post.excerpt}
       subtitle={
         <span className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-orange-600">

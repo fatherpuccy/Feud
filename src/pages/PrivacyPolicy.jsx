@@ -7,6 +7,7 @@ export default function PrivacyPolicy() {
     <ContentPageLayout
       title="Privacy Policy"
       documentTitle="Privacy Policy"
+      description="How Feud collects, uses, and protects your personal information when you play, host, or browse the skill-based giveaway hub."
       subtitle={`Last updated: ${lastUpdated}`}
     >
       <ContentSection>
