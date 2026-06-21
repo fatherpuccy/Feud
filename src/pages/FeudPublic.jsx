@@ -57,8 +57,8 @@ const fillTemplate = (template, vars = {}) => {
 // registration phone selector. ISO label helps disambiguate shared codes
 // (e.g. +1 covers US/CA, +7 covers RU/KZ).
 const PHONE_COUNTRY_CODES = [
-  { iso: "US", code: "+1" },
   { iso: "CA", code: "+1" },
+  { iso: "US", code: "+1" },
   { iso: "EG", code: "+20" },
   { iso: "ZA", code: "+27" },
   { iso: "GR", code: "+30" },
@@ -1633,7 +1633,7 @@ export default function FeudPublic() {
     name: "",
     email: "",
     phone: "",
-    phone_country: "+1",
+    phone_country: "CA",
     username: "",
     password: "",
     referral_code: "",
@@ -1803,7 +1803,7 @@ export default function FeudPublic() {
       name: "",
       email: "",
       phone: "",
-      phone_country: "+1",
+      phone_country: "CA",
       username: "",
       password: "",
       referral_code: "",
@@ -2649,7 +2649,8 @@ export default function FeudPublic() {
 
     setRegistrationSubmitting(true);
     try {
-      const fullPhone = `${registration.phone_country} ${String(registration.phone || "").trim()}`.trim();
+      const dialCode = (PHONE_COUNTRY_CODES.find((c) => c.iso === registration.phone_country) ?? PHONE_COUNTRY_CODES[0]).code;
+      const fullPhone = `${dialCode} ${String(registration.phone || "").trim()}`.trim();
       const playerRes = await feudGamingPlatformFeudFeudIdRegisterPlayerPOST({
         pathParams: { feud_id: feud?.id },
         data: {
@@ -3864,7 +3865,7 @@ export default function FeudPublic() {
                               className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none"
                             >
                               {PHONE_COUNTRY_CODES.map((c) => (
-                                <option key={c.code + c.iso} value={c.code}>{`${c.iso} ${c.code}`}</option>
+                                <option key={c.iso} value={c.iso}>{`${c.iso} ${c.code}`}</option>
                               ))}
                             </select>
                           </div>
