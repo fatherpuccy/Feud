@@ -123,6 +123,24 @@ query "feud/{feud_id}/register_player" verb=POST {
       field_value = $player.id
       data = {session_token: $session_token}
     } as $__
+
+    // Send registration confirmation email — wrapped so delivery failure
+    // never prevents a successful registration response.
+    try_catch {
+      try {
+        function.run "email/send_player_registration_confirm" {
+          input = {
+            player_name : $input.full_name
+            player_email: $input.email
+            feud_title  : $feud.title
+          }
+        } as $_email
+      }
+
+      catch {
+        // Non-fatal — registration is already committed above.
+      }
+    }
   }
 
   response = {
