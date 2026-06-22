@@ -109,13 +109,13 @@ export default function ContentPageLayout({ title, subtitle, documentTitle, desc
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-white text-neutral-900">
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-14 lg:flex-row lg:gap-12 lg:px-8">
+      <div className="flex w-full flex-1 flex-col gap-8 px-4 sm:px-6 lg:flex-row lg:gap-12 lg:px-8">
         <aside className="lg:w-56 lg:shrink-0">
           <div className="lg:sticky lg:top-10 lg:max-h-[calc(100vh-4rem)] lg:overflow-y-auto lg:pr-1">
             <PageMenu pathname={pathname} />
           </div>
         </aside>
-        <main className="min-w-0 max-w-3xl flex-1">
+        <main className="min-w-0 flex-1">
           <header className="mb-8 space-y-3">
             <h1 className="text-2xl font-bold text-orange-500 sm:text-4xl">{title}</h1>
             {subtitle && <p className="text-sm text-neutral-600 sm:text-base">{subtitle}</p>}
