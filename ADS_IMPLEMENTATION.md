@@ -12,7 +12,7 @@ Three ad types are being introduced:
 
 | # | Ad type            | Where it appears                                                | Status |
 |---|--------------------|-----------------------------------------------------------------|--------|
-| 1 | **Banner**         | Marketplace — after every two category rows                     | ✅ done |
+| 1 | **Baner**         | Marketplace — after every two category rows                     | ✅ done |
 | 2 | **Rewarded Video** | Start Attempt flow on a Feud's public page                      | ✅ done |
 | 3 | **Out-Stream**     | FeudPublic — below item picture/specs and below the leaderboard | ✅ done |
 
