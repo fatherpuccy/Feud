@@ -23,6 +23,7 @@ import {
   feudGamingPlatformFeudFeudIdPlayerPlayerIdCommentsPOST,
   feudGamingPlatformFeudFeudIdRegisterPlayerPOST,
   feudGamingPlatformFeudFeudIdPlayerLoginPOST,
+  feudGamingPlatformFeudFeudIdPlayerGooglePOST,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdGET,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptPOST,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptStartPOST,
@@ -30,6 +31,7 @@ import {
   feudGamingPlatformFeudFeudRefCommentsGET,
 } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
+import GoogleAuthButton from "../components/auth/GoogleAuthButton";
 import { APP_LANGUAGE_EVENT, getStoredAppLanguage } from "../lib/appLanguage";
 import { useAuth } from "../hooks/useAuth";
 import { useDominantColor } from "../hooks/useDominantColor";
@@ -252,6 +254,14 @@ const FEUD_PUBLIC_TEXT = {
     stepOneOfTwo: "Step 1 of 2",
     registerNewPlayer: "Register New Player",
     alreadyRegistered: "Already Registered?",
+    orDivider: "or",
+    googleCompleteTitle: "Complete Your Registration",
+    googleSignedInAs: "Signed in with Google as {email}",
+    googleCompleteIntro: "Choose a username and enter your phone number to finish registering. You'll only be asked for this once.",
+    completeRegistration: "Complete Registration",
+    errorEnterUsername: "Please choose a username.",
+    errorEnterPhone: "Please enter your phone number.",
+    errorGoogleFailed: "Google sign-in failed. Please try again.",
     yourEmail: "Your Email",
     password: "Password",
     accessEntry: "Access Entry",
@@ -401,6 +411,14 @@ const FEUD_PUBLIC_TEXT = {
     stepOneOfTwo: "\u00c9tape 1 sur 2",
     registerNewPlayer: "Inscrire un nouveau joueur",
     alreadyRegistered: "D\u00e9j\u00e0 inscrit ?",
+    orDivider: "ou",
+    googleCompleteTitle: "Terminez votre inscription",
+    googleSignedInAs: "Connect\u00e9 avec Google en tant que {email}",
+    googleCompleteIntro: "Choisissez un nom d'utilisateur et entrez votre num\u00e9ro de t\u00e9l\u00e9phone pour terminer l'inscription. Cela ne vous sera demand\u00e9 qu'une seule fois.",
+    completeRegistration: "Terminer l'inscription",
+    errorEnterUsername: "Veuillez choisir un nom d'utilisateur.",
+    errorEnterPhone: "Veuillez entrer votre num\u00e9ro de t\u00e9l\u00e9phone.",
+    errorGoogleFailed: "\u00c9chec de la connexion Google. Veuillez r\u00e9essayer.",
     yourEmail: "Votre e-mail",
     password: "Mot de passe",
     accessEntry: "Acc\u00e9der \u00e0 l'entr\u00e9e",
@@ -550,6 +568,14 @@ const FEUD_PUBLIC_TEXT = {
     stepOneOfTwo: "Paso 1 de 2",
     registerNewPlayer: "Registrar nuevo jugador",
     alreadyRegistered: "\u00bfYa est\u00e1s registrado?",
+    orDivider: "o",
+    googleCompleteTitle: "Completa tu registro",
+    googleSignedInAs: "Sesi\u00f3n iniciada con Google como {email}",
+    googleCompleteIntro: "Elige un nombre de usuario e introduce tu n\u00famero de tel\u00e9fono para terminar el registro. Solo se te pedir\u00e1 una vez.",
+    completeRegistration: "Completar registro",
+    errorEnterUsername: "Elige un nombre de usuario.",
+    errorEnterPhone: "Introduce tu n\u00famero de tel\u00e9fono.",
+    errorGoogleFailed: "Error al iniciar sesi\u00f3n con Google. Int\u00e9ntalo de nuevo.",
     yourEmail: "Tu correo",
     password: "Contrase\u00f1a",
     accessEntry: "Acceder",
@@ -701,6 +727,14 @@ const FEUD_PUBLIC_TEXT = {
     stepOneOfTwo: "Etapa 1 de 2",
     registerNewPlayer: "Registrar novo jogador",
     alreadyRegistered: "J\u00e1 registrado?",
+    orDivider: "ou",
+    googleCompleteTitle: "Conclua seu registro",
+    googleSignedInAs: "Conectado com o Google como {email}",
+    googleCompleteIntro: "Escolha um nome de usu\u00e1rio e informe seu telefone para concluir o registro. Isso ser\u00e1 solicitado apenas uma vez.",
+    completeRegistration: "Concluir registro",
+    errorEnterUsername: "Escolha um nome de usu\u00e1rio.",
+    errorEnterPhone: "Digite seu n\u00famero de telefone.",
+    errorGoogleFailed: "Falha no login com o Google. Tente novamente.",
     yourEmail: "Seu e-mail",
     password: "Senha",
     accessEntry: "Acessar entrada",
@@ -850,6 +884,14 @@ const FEUD_PUBLIC_TEXT = {
     stepOneOfTwo: "Schritt 1 von 2",
     registerNewPlayer: "Neuen Spieler registrieren",
     alreadyRegistered: "Bereits registriert?",
+    orDivider: "oder",
+    googleCompleteTitle: "Registrierung abschließen",
+    googleSignedInAs: "Mit Google angemeldet als {email}",
+    googleCompleteIntro: "Wähle einen Benutzernamen und gib deine Telefonnummer ein, um die Registrierung abzuschließen. Du wirst nur einmal danach gefragt.",
+    completeRegistration: "Registrierung abschließen",
+    errorEnterUsername: "Bitte wähle einen Benutzernamen.",
+    errorEnterPhone: "Bitte gib deine Telefonnummer ein.",
+    errorGoogleFailed: "Google-Anmeldung fehlgeschlagen. Bitte versuche es erneut.",
     yourEmail: "Deine E-Mail",
     password: "Passwort",
     accessEntry: "Zugang \u00f6ffnen",
@@ -999,6 +1041,14 @@ const FEUD_PUBLIC_TEXT = {
     stepOneOfTwo: "Passo 1 di 2",
     registerNewPlayer: "Registra nuovo giocatore",
     alreadyRegistered: "Gi\u00e0 registrato?",
+    orDivider: "oppure",
+    googleCompleteTitle: "Completa la registrazione",
+    googleSignedInAs: "Accesso effettuato con Google come {email}",
+    googleCompleteIntro: "Scegli uno username e inserisci il tuo numero di telefono per completare la registrazione. Ti verr\u00e0 chiesto solo una volta.",
+    completeRegistration: "Completa registrazione",
+    errorEnterUsername: "Scegli uno username.",
+    errorEnterPhone: "Inserisci il tuo numero di telefono.",
+    errorGoogleFailed: "Accesso con Google non riuscito. Riprova.",
     yourEmail: "La tua email",
     password: "Password",
     accessEntry: "Accedi",
@@ -1149,6 +1199,14 @@ const FEUD_PUBLIC_TEXT = {
     stepOneOfTwo: "\u7b2c 1 \u6b65\uff0c\u5171 2 \u6b65",
     registerNewPlayer: "\u6ce8\u518c\u65b0\u73a9\u5bb6",
     alreadyRegistered: "\u5df2\u7ecf\u6ce8\u518c\u8fc7\uff1f",
+    orDivider: "\u6216",
+    googleCompleteTitle: "\u5b8c\u6210\u6ce8\u518c",
+    googleSignedInAs: "\u5df2\u901a\u8fc7 Google \u767b\u5f55\uff1a{email}",
+    googleCompleteIntro: "\u8bf7\u9009\u62e9\u7528\u6237\u540d\u5e76\u8f93\u5165\u624b\u673a\u53f7\u7801\u4ee5\u5b8c\u6210\u6ce8\u518c\u3002\u53ea\u9700\u586b\u5199\u4e00\u6b21\u3002",
+    completeRegistration: "\u5b8c\u6210\u6ce8\u518c",
+    errorEnterUsername: "\u8bf7\u9009\u62e9\u7528\u6237\u540d\u3002",
+    errorEnterPhone: "\u8bf7\u8f93\u5165\u624b\u673a\u53f7\u7801\u3002",
+    errorGoogleFailed: "Google \u767b\u5f55\u5931\u8d25\uff0c\u8bf7\u91cd\u8bd5\u3002",
     yourEmail: "\u4f60\u7684\u90ae\u7bb1",
     password: "\u5bc6\u7801",
     accessEntry: "\u8fdb\u5165\u53c2\u8d5b\u4fe1\u606f",
@@ -1298,6 +1356,14 @@ const FEUD_PUBLIC_TEXT = {
     stepOneOfTwo: "\u30b9\u30c6\u30c3\u30d7 1 / 2",
     registerNewPlayer: "\u65b0\u3057\u3044\u30d7\u30ec\u30a4\u30e4\u30fc\u3092\u767b\u9332",
     alreadyRegistered: "\u3059\u3067\u306b\u767b\u9332\u6e08\u307f\u3067\u3059\u304b\uff1f",
+    orDivider: "\u307e\u305f\u306f",
+    googleCompleteTitle: "\u767b\u9332\u3092\u5b8c\u4e86\u3059\u308b",
+    googleSignedInAs: "Google \u3067\u30ed\u30b0\u30a4\u30f3\u4e2d: {email}",
+    googleCompleteIntro: "\u30e6\u30fc\u30b6\u30fc\u540d\u3092\u9078\u3073\u3001\u96fb\u8a71\u756a\u53f7\u3092\u5165\u529b\u3057\u3066\u767b\u9332\u3092\u5b8c\u4e86\u3057\u3066\u304f\u3060\u3055\u3044\u3002\u5165\u529b\u306f\u521d\u56de\u306e\u307f\u3067\u3059\u3002",
+    completeRegistration: "\u767b\u9332\u3092\u5b8c\u4e86",
+    errorEnterUsername: "\u30e6\u30fc\u30b6\u30fc\u540d\u3092\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
+    errorEnterPhone: "\u96fb\u8a71\u756a\u53f7\u3092\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
+    errorGoogleFailed: "Google \u30ed\u30b0\u30a4\u30f3\u306b\u5931\u6557\u3057\u307e\u3057\u305f\u3002\u3082\u3046\u4e00\u5ea6\u304a\u8a66\u3057\u304f\u3060\u3055\u3044\u3002",
     yourEmail: "\u30e1\u30fc\u30eb\u30a2\u30c9\u30ec\u30b9",
     password: "\u30d1\u30b9\u30ef\u30fc\u30c9",
     accessEntry: "\u53c2\u52a0\u60c5\u5831\u3078\u30a2\u30af\u30bb\u30b9",
@@ -1650,6 +1716,14 @@ export default function FeudPublic() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [returningLoading, setReturningLoading] = useState(false);
+  // Google Sign-In for players: pending credential + completion step (first-time only)
+  const [googleIdToken, setGoogleIdToken] = useState(null);
+  const [googleProfile, setGoogleProfile] = useState(null);
+  const [googleUsername, setGoogleUsername] = useState("");
+  const [googlePhone, setGooglePhone] = useState("");
+  const [googlePhoneCountry, setGooglePhoneCountry] = useState("CA");
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
+  const [googleError, setGoogleError] = useState(null);
   const [returningError, setReturningError] = useState(null);
   const [chatEmail, setChatEmail] = useState("");
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
@@ -2707,6 +2781,11 @@ export default function FeudPublic() {
     fetchedPlayerRef.current = null;
     setShowSpamNotice(false);
     setBestTimeMs(null);
+    setGoogleIdToken(null);
+    setGoogleProfile(null);
+    setGoogleUsername("");
+    setGooglePhone("");
+    setGoogleError(null);
   };
 
   const closeGameWindow = useCallback(() => {
@@ -2748,6 +2827,94 @@ export default function FeudPublic() {
       setReturningError(err?.message || t("errorAccessFailed"));
     } finally {
       setReturningLoading(false);
+    }
+  };
+
+  const resetGoogleFlow = useCallback(() => {
+    setGoogleIdToken(null);
+    setGoogleProfile(null);
+    setGoogleUsername("");
+    setGooglePhone("");
+    setGoogleError(null);
+  }, []);
+
+  const applyGooglePlayerSession = useCallback((res) => {
+    const payload = res?.player || res?.result || res;
+    if (!payload?.id) throw new Error(res?.message || t("errorAccessFailed"));
+    loggedOutRef.current = false;
+    setSessionExpired(false);
+    const summary = {
+      player_id: payload.id,
+      username: payload.username || payload.full_name || payload.email,
+      email: payload.email,
+      phone: payload.phone,
+      session_token: payload.session_token || res?.session_token || null,
+      referral_code_self: payload.referral_code || null,
+      attempts_available: payload.attempts_available ?? 0,
+    };
+    setRegistrationSummary(summary);
+    setShowReturningAccess(false);
+    setRegistrationError(null);
+    setReturningError(null);
+    resetGoogleFlow();
+  }, [t, resetGoogleFlow]);
+
+  const handleGoogleCredential = useCallback(async (credential) => {
+    if (!feud?.id) return;
+    setGoogleError(null);
+    setPlayNotice("");
+    const res = await feudGamingPlatformFeudFeudIdPlayerGooglePOST({
+      pathParams: { feud_id: feud.id },
+      data: { id_token: credential },
+    });
+    if (res?.success === false) throw new Error(res?.message || t("errorGoogleFailed"));
+    if (res?.needs_phone) {
+      // First-time registration: hold the credential and collect username + phone.
+      setGoogleIdToken(credential);
+      setGoogleProfile({ email: res?.email || "", full_name: res?.full_name || "" });
+      setGoogleUsername("");
+      setGooglePhone("");
+      return;
+    }
+    applyGooglePlayerSession(res);
+  }, [feud?.id, t, applyGooglePlayerSession]);
+
+  const handleGoogleCompleteSubmit = async (e) => {
+    e && e.preventDefault();
+    setGoogleError(null);
+    const username = String(googleUsername || "").trim();
+    const phone = String(googlePhone || "").trim();
+    if (!username) return setGoogleError(t("errorEnterUsername"));
+    if (!phone) return setGoogleError(t("errorEnterPhone"));
+    const desired = username.toLowerCase();
+    if (leaderboard.some((entry) => String(entry.username || "").toLowerCase() === desired)) {
+      return setGoogleError(t("errorUsernameTaken"));
+    }
+    setGoogleSubmitting(true);
+    try {
+      try {
+        const check = await feudGamingPlatformCheckUsernamePOST({ data: { username, feud_id: feud?.id } });
+        if (check && check.available === false) {
+          setGoogleError(t("errorUsernameTaken"));
+          return;
+        }
+      } catch (_) {
+        // Fallback — the register endpoint enforces uniqueness server-side.
+      }
+      const dialCode = (PHONE_COUNTRY_CODES.find((c) => c.iso === googlePhoneCountry) ?? PHONE_COUNTRY_CODES[0]).code;
+      const fullPhone = `${dialCode} ${phone}`.trim();
+      const res = await feudGamingPlatformFeudFeudIdPlayerGooglePOST({
+        pathParams: { feud_id: feud?.id },
+        data: { id_token: googleIdToken, username, phone: fullPhone },
+      });
+      if (res?.success === false || res?.needs_phone) {
+        throw new Error(res?.message || t("errorRegistrationFailed"));
+      }
+      applyGooglePlayerSession(res);
+    } catch (err) {
+      setGoogleError(err?.message || t("errorRegistrationFailed"));
+    } finally {
+      setGoogleSubmitting(false);
     }
   };
 
@@ -3740,7 +3907,7 @@ export default function FeudPublic() {
                     </div>
                   )}
 
-                  {!registrationSummary && (
+                  {!registrationSummary && !googleIdToken && (
                     <div className="mb-6 flex justify-end">
                       <button
                         type="button"
@@ -3752,8 +3919,85 @@ export default function FeudPublic() {
                     </div>
                   )}
 
-                  {showReturningAccess && (
+                  {!registrationSummary && googleIdToken && (
+                    <form onSubmit={handleGoogleCompleteSubmit} className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300" autoComplete="off">
+                      <div>
+                        <h4 className="text-neutral-900 text-lg">{t("googleCompleteTitle")}</h4>
+                        {googleProfile?.email && (
+                          <p className="mt-1 text-xs text-neutral-500">{t("googleSignedInAs", { email: googleProfile.email })}</p>
+                        )}
+                        <p className="mt-3 text-sm text-neutral-600">{t("googleCompleteIntro")}</p>
+                      </div>
+                      <div className="space-y-4">
+                        <div>
+                          <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("username")}</label>
+                          <input
+                            type="text"
+                            autoComplete="off"
+                            value={googleUsername}
+                            onChange={(e) => setGoogleUsername(e.target.value)}
+                            className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
+                            required
+                          />
+                        </div>
+                        <div className="flex gap-3">
+                          <div className="w-28">
+                            <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("code")}</label>
+                            <select
+                              value={googlePhoneCountry}
+                              onChange={(e) => setGooglePhoneCountry(e.target.value)}
+                              className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none"
+                            >
+                              {PHONE_COUNTRY_CODES.map((c) => (
+                                <option key={c.iso} value={c.iso}>{`${c.iso} ${c.code}`}</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="flex-1">
+                            <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("phone")}</label>
+                            <input
+                              type="tel"
+                              autoComplete="off"
+                              value={googlePhone}
+                              onChange={(e) => setGooglePhone(e.target.value)}
+                              className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
+                              required
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      {googleError && (
+                        <div className="px-4 py-3 bg-red-100 border border-red-300 text-red-700 text-xs">
+                          {String(googleError?.message || googleError)}
+                        </div>
+                      )}
+                      <button
+                        type="submit"
+                        disabled={googleSubmitting}
+                        className="w-full py-4 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors disabled:opacity-50"
+                      >
+                        {googleSubmitting ? t("processing") : t("completeRegistration")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={resetGoogleFlow}
+                        className="w-full text-center text-xs text-neutral-500 transition hover:text-neutral-900"
+                      >
+                        {t("cancel")}
+                      </button>
+                    </form>
+                  )}
+
+                  {!registrationSummary && showReturningAccess && !googleIdToken && (
                     <form onSubmit={handleReturningAccessSubmit} className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300" autoComplete="off">
+                      <GoogleAuthButton onCredential={handleGoogleCredential} text="signin_with" disabled={returningLoading} />
+
+                      <div className="flex items-center gap-3">
+                        <div className="h-px flex-1 bg-black/10" />
+                        <span className="text-[10px] uppercase tracking-widest text-neutral-400">{t("orDivider")}</span>
+                        <div className="h-px flex-1 bg-black/10" />
+                      </div>
+
                       <div className="space-y-4">
                         <div>
                           <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("yourEmail")}</label>
@@ -3817,8 +4061,16 @@ export default function FeudPublic() {
                     </form>
                   )}
 
-                  {!registrationSummary && !showReturningAccess && (
+                  {!registrationSummary && !showReturningAccess && !googleIdToken && (
                     <form onSubmit={handleRegistrationSubmit} className="space-y-6" autoComplete="off">
+                      <GoogleAuthButton onCredential={handleGoogleCredential} text="signup_with" disabled={registrationSubmitting} />
+
+                      <div className="flex items-center gap-3">
+                        <div className="h-px flex-1 bg-black/10" />
+                        <span className="text-[10px] uppercase tracking-widest text-neutral-400">{t("orDivider")}</span>
+                        <div className="h-px flex-1 bg-black/10" />
+                      </div>
+
                       <div className="grid grid-cols-2 gap-4">
                         <div className="col-span-2">
                           <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("fullName")}</label>
