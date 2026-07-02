@@ -2165,7 +2165,12 @@ export default function FeudMarketplace() {
     const fallback = allLive
       .filter((item) => !used.has(item.id))
       .sort(sortByMomentum);
-    return [...weekTop, ...fallback].slice(0, TRENDING_MAX_ITEMS);
+    // Rank the final displayed list strictly by player count (most players = #1)
+    // so the fallback older feuds don't always sit below week feuds regardless
+    // of how many players each has.
+    return [...weekTop, ...fallback]
+      .slice(0, TRENDING_MAX_ITEMS)
+      .sort(sortByMomentum);
   }, [items, now, pool, sections]);
 
   const personalCards = useMemo(() => {
