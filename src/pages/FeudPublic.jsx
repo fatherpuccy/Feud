@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import AskTheHost from "../components/AskTheHost";
+import AdsterraBanner from "../components/AdsterraBanner";
 import { ConfettiZone } from "../components/ConfettiButton";
 import { BeanheadAvatar } from "../components/BeanheadAvatar";
 import {
@@ -2553,7 +2554,28 @@ export default function FeudPublic() {
     setPendingPlay(true);
   };
 
+  // Adsterra popunder: activated on the Start Attempt action (and replays).
+  // Adsterra enforces its own per-user frequency cap server-side, so it will
+  // NOT open on literally every click — that throttling is controlled by the
+  // network and the browser, not by us. Re-injecting a fresh script per
+  // attempt re-arms it so it fires as often as Adsterra permits.
+  // Independent of Google AdSense — does not touch or depend on it.
+  const firePopunder = () => {
+    try {
+      document
+        .querySelectorAll('script[data-adsterra-popunder="1"]')
+        .forEach((el) => el.remove());
+      const s = document.createElement("script");
+      s.src =
+        "https://pl30207124.effectivecpmnetwork.com/cd/c6/b3/cdc6b3befc2e8a8223114d9d19ea8fb9.js";
+      s.async = true;
+      s.setAttribute("data-adsterra-popunder", "1");
+      document.body.appendChild(s);
+    } catch (_) {}
+  };
+
   const handlePlayNowClick = () => {
+    firePopunder();
     openWarningForRecordedPlay();
   };
 
@@ -2614,6 +2636,7 @@ export default function FeudPublic() {
   // Replay handler used by the "New Attempt" button on the result modal.
   // Obtains a fresh nonce BEFORE restarting so the replay submission is valid.
   const handleNewAttempt = async () => {
+    firePopunder();
     try {
       setPlayNotice("");
       await acquireAttemptNonce();
@@ -3640,6 +3663,9 @@ export default function FeudPublic() {
             </div>
           ) : (
             <>
+          {/* Adsterra banners: between the listing and the game (mobile 320x50 / desktop 728x90) */}
+          <AdsterraBanner adKey="d92bd8799882f0506673ef3f3d5ea091" width={320} height={50} mobileOnly />
+          <AdsterraBanner adKey="d18cb2ed8cfd47ed56af84cfcbdd1579" width={728} height={90} desktopOnly />
           {/* GAME PREVIEW (Full Width) */}
           <motion.section
             initial={{ opacity: 0 }}
@@ -4255,6 +4281,10 @@ export default function FeudPublic() {
 
             </div>
           </section>
+
+          {/* Adsterra banners: between the game and the comments (mobile 320x50 / desktop 728x90) */}
+          <AdsterraBanner adKey="d92bd8799882f0506673ef3f3d5ea091" width={320} height={50} mobileOnly />
+          <AdsterraBanner adKey="d18cb2ed8cfd47ed56af84cfcbdd1579" width={728} height={90} desktopOnly />
 
           <section id="ask-host" ref={commentSectionRef} className="relative z-10 w-full pb-24 lg:pb-32">
             <div className="max-w-6xl mx-auto px-6">

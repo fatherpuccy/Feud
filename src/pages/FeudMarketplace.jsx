@@ -24,6 +24,7 @@ import { SearchBar } from "../components/SearchBar";
 import FloatingPrizeShowcase from "../components/FloatingPrizeShowcase";
 import TextType from "../components/TextType";
 import AdsterraNativeBanner from "../components/AdsterraNativeBanner";
+import AdsterraBanner from "../components/AdsterraBanner";
 import Login from "./Auth/Login";
 import Signup from "./Auth/Signup";
 import {
@@ -1410,6 +1411,19 @@ function SectionRow({ id, title, items, now, copy, href, showWhenEmpty = false, 
         </div>
       )}
     </section>
+  );
+}
+
+// Adsterra banner pair — 320x50 on mobile, 728x90 on desktop. Only the one
+// matching the viewport renders/loads (see AdsterraBanner). Each instance is
+// iframe-isolated, so repeating the same unit down the page is safe.
+// Independent of Google AdSense.
+function AdsterraBannerPair() {
+  return (
+    <>
+      <AdsterraBanner adKey="d92bd8799882f0506673ef3f3d5ea091" width={320} height={50} mobileOnly />
+      <AdsterraBanner adKey="d18cb2ed8cfd47ed56af84cfcbdd1579" width={728} height={90} desktopOnly />
+    </>
   );
 }
 
@@ -3207,6 +3221,7 @@ export default function FeudMarketplace() {
                   <AdsterraNativeBanner />
                   <SectionRow id="section-ending-soon"    title={t("sectionEndingSoon")}        items={sections.ending_soon}              now={now} copy={cardCopy} href={getMarketplaceSectionPath("ending-soon")} />
                   <SectionRow id="section-newly-created"  title={t("sectionNewlyCreated")}      items={sections.newly_created}            now={now} copy={cardCopy} href={getMarketplaceSectionPath("newly-created")} />
+                  <AdsterraBannerPair />
                   <MarketplaceTextBanner
                     heading={t("bannerHowHeading")}
                     body={t("bannerHowBody")}
@@ -3215,6 +3230,7 @@ export default function FeudMarketplace() {
                   />
                   <SectionRow id="section-competitive"    title={t("sectionMostCompetitive")}   items={sections.most_competitive}         now={now} copy={cardCopy} href={getMarketplaceSectionPath("most-competitive")} />
                   <SectionRow id="section-high-value"     title={t("sectionHighValueItems")}    items={sections.high_value}               now={now} copy={cardCopy} href={getMarketplaceSectionPath("high-value")} />
+                  <AdsterraBannerPair />
                   <MarketplaceTextBanner
                     heading={t("bannerFreeHeading")}
                     body={t("bannerFreeBody")}
@@ -3226,17 +3242,27 @@ export default function FeudMarketplace() {
                     ctaLabel={t("bannerGuidesCta")}
                     ctaHref="/guides"
                   />
-                  {categorySectionGroups.map((group) => (
-                    <SectionRow
-                      key={group.category}
-                      id={getCategorySectionId(group.category)}
-                      title={localizeCategory(group.category, language)}
-                      items={group.items}
-                      now={now}
-                      copy={cardCopy}
-                      href={getMarketplaceSectionPath(getCategorySectionSlug(group.category))}
-                    />
-                  ))}
+                  {(() => {
+                    // Ad pair after every 2 visible sections. Empty category rows
+                    // render nothing, so count only non-empty groups. Ships From
+                    // Country (when visible) counts as the 1st section of its pair.
+                    const visibleGroups = categorySectionGroups.filter((group) => group.items?.length > 0);
+                    const shipsVisible = (sections.ships_from_user_country || []).length > 0;
+                    const pairOffset = shipsVisible ? 0 : 1;
+                    return visibleGroups.map((group, idx) => (
+                      <React.Fragment key={group.category}>
+                        <SectionRow
+                          id={getCategorySectionId(group.category)}
+                          title={localizeCategory(group.category, language)}
+                          items={group.items}
+                          now={now}
+                          copy={cardCopy}
+                          href={getMarketplaceSectionPath(getCategorySectionSlug(group.category))}
+                        />
+                        {idx % 2 === pairOffset && <AdsterraBannerPair />}
+                      </React.Fragment>
+                    ));
+                  })()}
                 </>
                 }
               </section>
