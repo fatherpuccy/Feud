@@ -3235,7 +3235,6 @@ export default function FeudMarketplace() {
                       now={now}
                       copy={cardCopy}
                       href={getMarketplaceSectionPath(getCategorySectionSlug(group.category))}
-                      showWhenEmpty
                     />
                   ))}
                 </>
