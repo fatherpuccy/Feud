@@ -7,6 +7,7 @@ import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import AskTheHost from "../components/AskTheHost";
 import AdsterraBanner from "../components/AdsterraBanner";
+import AdsterraSocialBar from "../components/AdsterraSocialBar";
 import { ConfettiZone } from "../components/ConfettiButton";
 import { BeanheadAvatar } from "../components/BeanheadAvatar";
 import {
@@ -2554,28 +2555,7 @@ export default function FeudPublic() {
     setPendingPlay(true);
   };
 
-  // Adsterra popunder: activated on the Start Attempt action (and replays).
-  // Adsterra enforces its own per-user frequency cap server-side, so it will
-  // NOT open on literally every click — that throttling is controlled by the
-  // network and the browser, not by us. Re-injecting a fresh script per
-  // attempt re-arms it so it fires as often as Adsterra permits.
-  // Independent of Google AdSense — does not touch or depend on it.
-  const firePopunder = () => {
-    try {
-      document
-        .querySelectorAll('script[data-adsterra-popunder="1"]')
-        .forEach((el) => el.remove());
-      const s = document.createElement("script");
-      s.src =
-        "https://pl30207124.effectivecpmnetwork.com/cd/c6/b3/cdc6b3befc2e8a8223114d9d19ea8fb9.js";
-      s.async = true;
-      s.setAttribute("data-adsterra-popunder", "1");
-      document.body.appendChild(s);
-    } catch (_) {}
-  };
-
   const handlePlayNowClick = () => {
-    firePopunder();
     openWarningForRecordedPlay();
   };
 
@@ -2636,7 +2616,6 @@ export default function FeudPublic() {
   // Replay handler used by the "New Attempt" button on the result modal.
   // Obtains a fresh nonce BEFORE restarting so the replay submission is valid.
   const handleNewAttempt = async () => {
-    firePopunder();
     try {
       setPlayNotice("");
       await acquireAttemptNonce();
@@ -3078,6 +3057,8 @@ export default function FeudPublic() {
 
   return (
     <div className="relative min-h-screen overflow-x-hidden text-neutral-900 selection:bg-neutral-900 selection:text-white font-sans antialiased">
+      {/* Adsterra Social Bar — floating overlay, script-managed (no container) */}
+      <AdsterraSocialBar />
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
         .relative.min-h-screen, .relative.min-h-screen * {
