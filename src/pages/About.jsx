@@ -66,7 +66,9 @@ export default function About() {
             Feud blog
           </a>
           . Everything on this site, from how a valid attempt is verified to how each game is tuned
-          for competition, comes from building and playing the platform first-hand.
+          for competition, comes from building and playing the platform first-hand. Articles are
+          written and fact-checked against the platform&apos;s actual code by Lamine, with drafting
+          assistance from writing tools.
         </p>
       </ContentSection>
 

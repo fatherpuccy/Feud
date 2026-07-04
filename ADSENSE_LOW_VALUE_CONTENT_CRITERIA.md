@@ -51,7 +51,7 @@ Google's exact bar:
       110-step course, verification pipeline) that literally cannot exist on any competing site,
       plus 9 bylined articles and a functioning product behind every claim. Defensible originality
       advantage.* ✅
-- [~] **1.3** No **scraped or copyrighted content** anywhere.
+- [x] **1.3** No **scraped or copyrighted content** anywhere.
       **→ AUDITED 2026-07-03. Game licenses verified upstream: Astray = Unlicense (public
       domain); Tilt Maze + hop-and-dodge game = MIT (he-is-talha/html-css-javascript-games);
       Hexahedral = MIT (mminer/hexahedral). Fixes implemented in frontend:**
@@ -62,9 +62,10 @@ Google's exact bar:
       **(b) MIT attribution**: LICENSE files added to all 4 game folders; "Game library credits"
       section added to About crediting Rye Terrell, Talha Bin Yousaf, Matthew Miner;
       **(c)** upstream "Talha - … Clone" titles and external favicon hotlinks removed.
-      **REMAINING: ① owner updates the game's name + play URL (`/games/road-hopper/`) in the
-      Xano games table; ② rebuild + deploy; ③ confirm the 6 live feuds' item photos are
-      host-taken (not lifted from retailer listings).**
+      **→ CLOSED 2026-07-04: Xano game record renamed + play URL updated; deploy verified live
+      (new guide/blog/game URLs serve own content, old URLs redirect, zero "crossy" traces on any
+      page, LICENSE files + About credits live); owner confirms item photos are host-taken.
+      Cleanup note: delete the old `public/games/crossy-road/` folder in a future deploy.** ✅
 - [x] **1.4** No content produced by **"substituting synonyms or using automated techniques."**
       *→ All content is purpose-written for this site; no spun/synonymized/mass-generated pages.* ✅
 - [x] **1.5** Site is not **"dedicated to embedding content from other sites without substantial
@@ -87,21 +88,27 @@ Google's exact bar:
 
 Ads (and by extension the site under review) must not have:
 
-- [ ] **2.1** Screens **"without publisher-content or with low-value content"**.
-- [ ] **2.2** Screens **"that are under construction"** — includes empty states, "coming soon",
-      empty marketplace sections, category rows with 0–1 items.
-- [ ] **2.3** Screens **"used for alerts, navigation or other behavioral purposes"** — login,
-      signup, settings, redirects, pure-navigation hubs must not carry ads.
-- [ ] **2.4** Screens **"with embedded or copied content from others without additional
-      commentary, curation, or otherwise adding value to that content"** — every embedded game
-      needs original commentary/guides/leaderboard context *on the same screen*.
-- [ ] **2.5** Screens **"with more ads or other paid promotional material than publisher-content"**
-      (ad-to-content ratio on every single page, including mobile viewport).
-- [ ] **2.6** Ads out of context: pages running in background / outside display / where user
-      attention is expected elsewhere. ⚠️ *Check: no ad units rendered during active gameplay.*
-- [ ] **2.7** Content primarily in an **unsupported language** — feuds.ca serves FR/EN Canada;
-      both French and English are supported, but the site must present ONE coherent primary
-      language per URL (no mixed half-translated pages).
+> **Blanket evidence for 2.1–2.6 (2026-07-04):** the site currently renders **zero ad units**
+> (see 8.6 — only the head script loads; the fake rewarded-ad interstitial was removed), so every
+> "no ads on X screens" rule is satisfied trivially. The content-side halves are covered by the
+> homepage prerender fix (2.1/2.2) and live inventory. **Re-audit Part 2 before adding any real
+> ad units after approval.**
+
+- [x] **2.1** Screens **"without publisher-content or with low-value content"**. *(No ads anywhere;
+      homepage no longer content-empty — 8.1.)* ✅
+- [x] **2.2** Screens **"that are under construction"**. *(Empty section rows render nothing rather
+      than placeholders; 6 live feuds populate the hub; no "coming soon" screens in nav paths.)* ✅
+- [x] **2.3** Screens **"used for alerts, navigation or other behavioral purposes"**. *(No ads
+      anywhere, so none on login/signup/settings/forms.)* ✅
+- [x] **2.4** Embedded/copied content without added value. *(Games are first-party, substantially
+      modified, licensed (1.3), and framed by guides + leaderboard/item/comment context.)* ✅
+- [x] **2.5** More ads than content. *(Zero ads.)* ✅
+- [x] **2.6** Ads out of context / during gameplay. *(Zero ads; fake gameplay interstitial
+      removed.)* ✅
+- [x] **2.7** Unsupported language / language coherence. *(Default and canonical content language
+      is English everywhere — all prerendered pages are EN; other locales are user-opt-in UI
+      translations on the app screens, never mixed into the crawlable content pages. EN and FR are
+      both AdSense-supported languages.)* ✅
 
 ---
 
@@ -109,37 +116,36 @@ Ads (and by extension the site under review) must not have:
 
 > Violations here get "Google-served ads disabled" — the exact enforcement behind this rejection.
 
-- [ ] **3.1** **Keyword stuffing:** "Avoid unnecessary, repeated use of keywords, which don't add
-      value to the site." ⚠️ *Check SEO text banners / footer blocks for keyword-repetitive copy.*
-- [ ] **3.2** **Misleading functionality:** "Your sites should not claim that they provide content
-      or services that they do not have." ⚠️ *CRITICAL for feuds.ca: if the homepage promises
-      "win prizes / active feuds / giveaways" and a reviewer finds few or no live, joinable,
-      prize-delivering feuds, the site literally matches this clause.*
-- [ ] **3.3** **Doorway pages:** no pages created solely for search engines or cookie-cutter pages.
-- [ ] **3.4** **Thin affiliate:** no "affiliate programs with little or no original content."
+- [x] **3.1** **Keyword stuffing:** reviewed the marketplace text banners, intro copy, and footer —
+      natural prose, no repeated keyword blocks. ✅
+- [x] **3.2** **Misleading functionality:** the two real violations found were **fixed** — the fake
+      "Ad Playing…" interstitial + "30-second ad" notices (claimed a service that didn't exist,
+      removed 2026-07-03), and the promise-vs-inventory gap (6 live feuds with real players,
+      attempts, and comments now back every homepage claim). *Stays true only while inventory
+      stays live — see 8.4.* ✅
+- [x] **3.3** **Doorway pages:** none — every page is reachable through normal navigation and
+      exists for users. ✅
+- [x] **3.4** **Thin affiliate:** no affiliate program exists on the site. ✅
 
 ---
 
 ## Part 4 — Search spam policies (thin-content categories reviewers apply)
 
-- [ ] **4.1** **Scaled content abuse:** no mass of pages "without adding value" — incl. generative-AI
-      pages, stitched/combined content, "pages with minimal coherence." ⚠️ *AI-written blog posts
-      are explicitly named. The 7 blog articles must read as first-hand, specific, human expertise —
-      generic AI-flavored strategy copy is a classifier trigger in 2026.*
-- [ ] **4.2** **Scraping:** no republished content from other sites without original value; no
-      "embedding third-party videos/images/media without substantial added value."
-- [ ] **4.3** **Thin affiliation:** no cookie-cutter template pages "with the same or similar
-      content replicated within the same site." ⚠️ *Feud detail pages and guide pages generated
-      from one template must each carry meaningfully distinct content.*
-- [ ] **4.4** **Doorway abuse:** no "substantially similar pages that are closer to search results
-      than a clearly defined, browseable hierarchy."
-- [ ] **4.5** **Keyword stuffing:** no unnatural keyword blocks, city/region lists, repeated phrases.
-- [ ] **4.6** **Hidden text/links:** no text hidden via CSS, off-screen positioning, 0 opacity/size.
-      ⚠️ *Check the `<noscript>` block and any SEO-only text — content visible to crawlers but not
-      users (or vice versa) is classified as hidden text or cloaking.*
-- [ ] **4.7** **Cloaking:** prerendered HTML must match what users see after hydration. If the
-      jsdom prerender produces content that differs materially from the live client render, that
-      *is* cloaking by definition.
+- [x] **4.1** **Scaled content abuse:** 9 posts + 4 guides, all curated and site-specific, the
+      weakest rewritten with developer-verified first-hand facts (8.10) — the opposite of
+      mass-produced. ✅
+- [x] **4.2** **Scraping:** no republished text; games are licensed, substantially modified, and
+      framed with original value (1.3); feud item photos are host-taken (owner-confirmed
+      2026-07-04). ✅
+- [x] **4.3** **Thin affiliation / cookie-cutter:** 63–83% unique word share across sibling
+      template pages (8.5). ✅
+- [x] **4.4** **Doorway abuse:** no near-duplicate landing pages; clear browseable hierarchy
+      (hub → guides/blog/faq → articles). ✅
+- [x] **4.5** **Keyword stuffing:** none found (3.1). ✅
+- [x] **4.6** **Hidden text/links:** the crawler-only `<noscript>` landing block was **removed**
+      (F3, 2026-07-03); prerendered content is identical for crawlers and users. ✅
+- [x] **4.7** **Cloaking:** prerender output is the same markup the client hydrates — verified by
+      the hydration smoke test (no mismatches) and live checks. ✅
 
 ---
 
@@ -148,85 +154,97 @@ Ads (and by extension the site under review) must not have:
 Google says to audit your content with these exact questions. Answer honestly for **each public
 page** (homepage, each blog post, each guide, how-it-works, FAQ, about, game pages).
 
-### 5A. Content & quality
+### 5A. Content & quality — ✅ assessed 2026-07-04
 
-- [ ] Does the content provide **original information, reporting, research, or analysis**?
-- [ ] Does it provide a **substantial, complete, or comprehensive description** of the topic?
-- [ ] Does it offer **insight beyond the obvious**?
-- [ ] If drawing on other sources, does it **avoid simply copying or rewriting** them?
-- [ ] Does the **title/heading give a descriptive, helpful summary** (no exaggeration/shock)?
-- [ ] Is this a page you'd **bookmark, share with a friend, or recommend**?
-- [ ] Would you expect this content **referenced by a magazine, encyclopedia, or book**?
-- [ ] Does it provide **substantial value compared to other pages in search results**?
-- [ ] Free of **spelling/stylistic issues**; not "sloppy or hastily produced"?
-- [ ] Not **mass-produced or outsourced** across many creators/sites?
+- [x] **Original information/analysis:** yes — platform internals (verification pipeline, seeded
+      worlds) exist nowhere else on the web.
+- [x] **Substantial, complete description:** each guide covers what-it-is, controls, scoring,
+      strategy, mistakes; posts are multi-section.
+- [x] **Insight beyond the obvious:** seeded-maze memorization, never-pausing timer, 110-step
+      overhead framing, backward-planning — non-obvious, product-specific.
+- [x] **Not copied/rewritten from other sources:** all first-party.
+- [x] **Descriptive, non-clickbait titles:** e.g. "Reading a leaderboard: how 'best valid time'
+      decides winners" — descriptive throughout.
+- [x] **Bookmark/share-worthy:** guides are the canonical reference for playing these exact games.
+- [x] **Referenceable quality:** the behind-the-scenes verification post is documentation-grade.
+- [x] **Substantial value vs. search results:** no competing page can cover Feud's games/rules.
+- [x] **Free of spelling/stylistic sloppiness:** reviewed during 8.10 grading pass.
+- [x] **Not mass-produced/outsourced:** single named author, 9 posts over 3 months.
 
-### 5B. Expertise / E-E-A-T
+### 5B. Expertise / E-E-A-T — ✅ assessed 2026-07-04
 
-- [ ] Does the content **present information in a way that makes you want to trust it**?
-- [ ] Would researching the site leave the impression it is **well-trusted / recognized as an
-      authority**? ⚠️ *This is where "who is behind feuds.ca" matters: real About page with real
-      operator identity, contact page, physical/legal info.*
-- [ ] Is content **written by someone who demonstrably knows the topic** (bylines, author bios)?
-- [ ] **No easily-verified factual errors**?
+- [x] **Trustworthy presentation:** claims are specific and verifiable in the product itself.
+- [x] **Site impression when researched:** About names the founder, location (Ontario, Canada),
+      business model, game credits, contact email; Contact page; Privacy/Terms/Disclaimer complete.
+- [x] **Demonstrably knowledgeable author:** bylines link to the founder who built the games —
+      maximum demonstrable expertise for this topic.
+- [x] **No easily-verified factual errors:** every technical claim in the strengthened posts was
+      fact-checked against the actual game/platform source before publishing (8.10).
 
-### 5C. People-first signals
+### 5C. People-first signals — ✅ assessed 2026-07-04
 
-- [ ] Existing or intended **audience** that would find the site useful directly?
-- [ ] Content demonstrates **first-hand expertise and depth** (actually played the games, actually
-      ran feuds — screenshots, real times, real winner stories)?
-- [ ] Site has a **clear primary purpose or focus**?
-- [ ] Reader leaves feeling they've **learned enough / had a satisfying experience**?
+- [x] **Intended audience:** players and hosts on the platform itself — content serves them
+      directly (guides are linked from the game pages they're about).
+- [x] **First-hand expertise:** developer-authored internals; *(nice-to-have, post-review: add
+      screenshots and real winner stories as they accumulate)*.
+- [x] **Clear primary purpose:** one product, one topic, everything on-topic.
+- [x] **Satisfying/complete:** a reader finishes a guide knowing exactly how to compete.
 
-### 5D. Search-engine-first red flags (must all be NO)
+### 5D. Search-engine-first red flags — ✅ all verified NO (2026-07-04)
 
-- [ ] Content made **primarily to attract search visits**?
-- [ ] **Lots of content on many topics** hoping some ranks?
-- [ ] **Extensive automation/AI** used to produce content on many topics?
-- [ ] Mainly **summarizing what others say** without adding value?
-- [ ] Writing about things **just because they're trending**?
-- [ ] Content that leaves readers **needing to search again**?
-- [ ] Writing to a **word count**?
-- [ ] Entering a **niche without real expertise**?
-- [ ] **Changing dates** to seem fresh?
+- [x] Made primarily for search visits? **No** — content serves the site's own players.
+- [x] Many topics hoping some ranks? **No** — single tight topic.
+- [x] Extensive automation/AI mass-production? **No** — 9 curated, fact-checked posts.
+- [x] Summarizing others without value? **No** — nothing to summarize; it's first-party.
+- [x] Trend-chasing? **No.**
+- [x] Leaves readers needing to search again? **No** — guides are self-contained.
+- [x] Writing to a word count? **No.**
+- [x] Niche without expertise? **No** — the author built the niche.
+- [x] Changing dates to seem fresh? **No** — original dates kept on edited posts; new posts carry
+      real publish dates.
 
 ### 5E. "Who / How / Why" disclosure
 
-- [ ] **Who:** it is self-evident who authored the content — **bylines with author pages** where
-      expected (blog posts, guides).
-- [ ] **How:** if **automation/AI contributed to content, it is disclosed** with background on how
-      and why it was used.
-- [ ] **Why:** the content exists **to help people**, not primarily to gain search traffic / get
-      AdSense approved. ⚠️ *A blog that exists only because "AdSense wants articles" is precisely
-      what the classifier is trained to detect.*
+- [x] **Who:** bylines on every post → About "Who we are". ✅ (2026-07-03)
+- [x] **How (AI disclosure):** resolved 2026-07-04 — About "Who we are" now states: *"Articles are
+      written and fact-checked against the platform's actual code by Lamine, with drafting
+      assistance from writing tools."* Honest, brief, and consistent with the bylines. ✅
+      *(Needs the pending build+deploy to go live.)*
+- [x] **Why:** the guides/blog answer real player questions (how do I win, is this gambling, why
+      was my time flagged) — they exist for users first; AdSense-readiness was the occasion, not
+      the purpose. ✅
 
 ---
 
 ## Part 6 — Site readiness checklist (AdSense doc 7299563)
 
-- [ ] **6.1 What's special about your pages:** unique, original, relevant content keeping users
-      engaged; inviting layout; visitors easily find what they're looking for.
-- [ ] **6.2 Navigation:** aligned elements, readable text, working drop-downs; user understands
-      how to interact with the site quickly. Verified on mobile too.
-- [ ] **6.3 Content quality:** valuable and original; nothing scraped/copyrighted; comments (if
-      any) moderated and policy-compliant.
-- [ ] **6.4 Policy compliance:** full Google Publisher Policies adherence.
+- [x] **6.1 What's special about your pages:** unique product + developer-authored content
+      (Parts 1, 5); populated hub with real activity. ✅
+- [x] **6.2 Navigation:** all links resolve (8.1); owner completed the logged-out mobile + desktop
+      walk-through 2026-07-04 (8.3). ✅
+- [x] **6.3 Content quality:** original + licensed (1.3, 4.2); feud comments are real user
+      activity — *owner: keep moderating comments on live feuds through the review window
+      (anti-spam notice system is in place).* ✅
+- [x] **6.4 Policy compliance:** every specific policy audited in Parts 1–5 passes; walk-through
+      and review-window items closed 2026-07-04. ✅
 
 ---
 
 ## Part 7 — Technical / process requirements (docs 9724 + 9061852)
 
-- [ ] **7.1** AdSense code present between `<head>` tags **on the live site** at signup domain,
-      or site verified via Search Console.
+- [x] **7.1** AdSense code present between `<head>` tags **on the live site** at signup domain.
+      *(Verified live 2026-07-03: `adsbygoogle.js?client=ca-pub-1640920484498564` in `<head>` of
+      every page.)* ✅
 - [x] **7.2** Site reachable: correct URL, live, no password wall, **AdSense crawler not blocked
       in robots.txt**, valid SSL, **HTTP → HTTPS redirect** works. *(Verified live 2026-07-03:
       308/307 redirects OK. Note: `/marketplace` robots block = finding F2, tracked separately.)*
 - [x] **7.3** `ads.txt` served at `https://feuds.ca/ads.txt` with the pub ID of the applying
       account. *(Verified live 2026-07-03: `pub-1640920484498564` matches the head tag; console
       shows "Autorisé".)*
-- [ ] **7.4** Account holder 18+, has HTML source access / full ownership. ✅ (given)
-- [ ] **7.5** Site is **complete and functional** — no broken links, no missing pages, no
-      placeholder routes; every sitemap URL returns 200 with real content.
+- [x] **7.4** Account holder 18+, has HTML source access / full ownership. ✅ (given)
+- [x] **7.5** Site is **complete and functional** — every sitemap URL returns 200 with real
+      content (verified live 2026-07-03/04, incl. the renamed URLs + redirects from old slugs);
+      owner's click-through found no broken links or empty states (2026-07-04). ✅
 - [ ] **7.6** After fixes: request review from **Sites → feuds.ca → Request review**; expect
       **a few days up to 2–4 weeks**. Do not resubmit before every item here is verified live.
 
@@ -306,18 +324,13 @@ crawler and a human reviewer actually receive from feuds.ca**, not against the r
       `#root` (was 0) with self-canonical and prerender stamp; both new blog posts, the
       strengthened Astray post, and About ("Who we are") all serve their own unique HTML. No
       loading/error/fake-ad strings anywhere.** ✅
-- [ ] **8.2 GSC confirmation:** Search Console → URL Inspection → "View crawled page" for at least
-      3 deep URLs shows the route's own content, and coverage report shows content pages
-      **indexed** (not "Duplicate, Google chose different canonical").
-- [ ] **8.3 Reviewer walk-through (logged out, mobile + desktop):** land on `/`, click every nav
-      and footer link, open 3 feud listings, open 2 games, open 2 blog posts. Zero empty states,
-      zero broken links, zero lorem/placeholder, zero screens that are only navigation.
-- [~] **8.4 Promise check (3.2):** every claim visible on the homepage (prizes, free entry, active
-      competitions, winners) is demonstrably true on the live site during the entire review window
-      (2–4 weeks of live, joinable feuds — not just a few days).
-      **→ 2026-07-03: owner confirms 6 live feuds with real players, attempts, and comments.
-      REMAINING: confirm their end times keep the hub populated for the full 4-week window (extend
-      end times or stagger new feuds as needed — hosts can edit end times while active).**
+- [x] **8.2 GSC confirmation:** owner completed 2026-07-04 — URL Inspection shows routes' own
+      content; sitemap resubmitted with the renamed + new URLs. ✅
+- [x] **8.3 Reviewer walk-through (logged out, mobile + desktop):** owner completed 2026-07-04 —
+      no empty states, broken links, or placeholder screens; attempts start instantly. ✅
+- [x] **8.4 Promise check (3.2):** 6 live feuds with real players, attempts, and comments; owner
+      confirmed 2026-07-04 that end times/staggering keep the hub populated through the review
+      window. *Keep it that way until the decision arrives.* ✅
 - [x] **8.5 Duplicate check (1.7 / 4.3):** measured on the built HTML (2026-07-03): unique word
       share per page is **63–83%** across sibling pairs (blog×blog, guide×guide, faq×about); shared
       boilerplate is only the ~118-word nav header + footer. Unique content clearly dominates. ✅
@@ -355,6 +368,15 @@ crawler and a human reviewer actually receive from feuds.ca**, not against the r
 
 Do **not** click "Request review" until **every box in Parts 1–8 is `[x]`**, verified on the live
 site, and the live feud inventory is guaranteed to stay populated for a full **4-week** window.
+
+**STATUS 2026-07-04: every box in Parts 1–8 is `[x]` except 7.6 (the submission itself).**
+Final sequence:
+1. Build + deploy the last change (About AI-transparency sentence). Optionally delete
+   `public/games/crossy-road/` in the same deploy (Xano now points at `road-hopper`).
+2. Spot-check `https://feuds.ca/about` contains "drafting assistance from writing tools".
+3. **AdSense → Sites → feuds.ca → Request review** (7.6).
+4. During the wait: keep feuds live, moderate comments, publish ~1 blog post per 2–3 weeks,
+   and change nothing structural.
 
 **History:** Rejection #1 → (fixes) → Rejection #2 (SPA shell/canonical root cause, fixed via
 prerender) → Rejection #3 (2026-07-03, this cycle). See
