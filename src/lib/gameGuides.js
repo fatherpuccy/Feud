@@ -19,10 +19,10 @@ export const GAME_GUIDES = [
     bestFor: "Players who like precision steering and reading a maze ahead of time.",
   },
   {
-    slug: "crossy-road",
-    path: "/guides/crossy-road",
-    title: "Crossy Road Guide",
-    game: "Crossy Road",
+    slug: "road-hopper",
+    path: "/guides/road-hopper",
+    title: "Road Hopper Guide",
+    game: "Road Hopper",
     tagline: "Cross traffic, rivers, and rails without losing momentum.",
     summary:
       "A fast hop-and-dodge race across roads, rivers, and train tracks. We break down lane reading, safe-hop timing, and how to keep moving forward for the lowest possible finish time.",

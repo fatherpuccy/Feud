@@ -56,7 +56,7 @@ const FAQS = [
   },
   {
     q: "What games can I play on Feud?",
-    a: "Feuds are built around games from the Feud Game Library, including Astray (a 3D rolling-ball maze), Crossy Road (a hop-and-dodge race), Tilt Maze (a multi-ball tilt puzzle), and Hexahedral (a block-flattening logic puzzle). Each game is timed, and we publish an in-depth guide for every game covering controls, scoring, and strategy.",
+    a: "Feuds are built around games from the Feud Game Library, including Astray (a 3D rolling-ball maze), Road Hopper (a hop-and-dodge race), Tilt Maze (a multi-ball tilt puzzle), and Hexahedral (a block-flattening logic puzzle). Each game is timed, and we publish an in-depth guide for every game covering controls, scoring, and strategy.",
   },
   {
     q: "Do I need to install anything to play?",

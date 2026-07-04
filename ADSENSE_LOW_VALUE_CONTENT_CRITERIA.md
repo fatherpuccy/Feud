@@ -42,26 +42,44 @@ Google's exact bar:
 > Ask whether your content **"provides substantial value and originality when compared to other
 > sites covering similar subjects."**
 
-- [ ] **1.1** Enough unique text content that a reviewer landing on any indexed page can tell what
+- [x] **1.1** Enough unique text content that a reviewer landing on any indexed page can tell what
       the site is about *without JavaScript executing perfectly*.
-- [ ] **1.2** Content provides **substantial value AND originality vs. competing sites** on the
-      same subject (skill-gaming / giveaway / competition sites). "As good as" is not enough —
-      Google's wording demands a comparison advantage.
-- [ ] **1.3** No **scraped or copyrighted content** anywhere (including game assets, product
-      images, item photos on feud listings).
-- [ ] **1.4** No content produced by **"substituting synonyms or using automated techniques."**
-- [ ] **1.5** Site is not **"dedicated to embedding content such as video, images, or other media
-      from other sites without substantial added value."** ⚠️ *Directly targets sites built around
-      embedded HTML5 games — every game page MUST carry substantial original content around it.*
-- [ ] **1.6** No cloaking, no doorway pages, no **"pages with little to no content, or pages
-      optimized for specific keywords or phrases."**
-- [ ] **1.7** **No duplicate content within the site**: "the same content is not duplicated in the
-      same page or across multiple pages." Consolidate or differentiate similar pages. ⚠️ *Check:
-      do multiple feud listings / game pages / prerendered routes share near-identical copy? The
-      reviewer previously saw identical HTML on every route.*
-- [ ] **1.8** **Regular updates**: "update your site regularly. Continually adding new and unique
-      content will keep your site fresh." ⚠️ *Blog dates stop at Jun 2026 — a site frozen for weeks
-      before review reads as stale.*
+      *→ Verified live 2026-07-03 (see 8.1): all 22 routes serve 3k–6k chars of unique prerendered
+      HTML, including the homepage.* ✅
+- [x] **1.2** Content provides **substantial value AND originality vs. competing sites**.
+      *→ 2026-07-03: the guides + blog now contain developer-first-hand facts (seeded mazes,
+      110-step course, verification pipeline) that literally cannot exist on any competing site,
+      plus 9 bylined articles and a functioning product behind every claim. Defensible originality
+      advantage.* ✅
+- [~] **1.3** No **scraped or copyrighted content** anywhere.
+      **→ AUDITED 2026-07-03. Game licenses verified upstream: Astray = Unlicense (public
+      domain); Tilt Maze + hop-and-dodge game = MIT (he-is-talha/html-css-javascript-games);
+      Hexahedral = MIT (mminer/hexahedral). Fixes implemented in frontend:**
+      **(a) 🔴 "Crossy Road" was Hipster Whale's TRADEMARK on a clone — fully renamed to
+      "Road Hopper"**: new guide `/guides/road-hopper` (+ redirect from old URL), blog slug
+      `road-hopper-competitive-tactics` (+ redirect), FAQ/HowItWorks copy, sitemap, prerender,
+      new game folder `public/games/road-hopper/` (old folder kept until Xano play URL updated);
+      **(b) MIT attribution**: LICENSE files added to all 4 game folders; "Game library credits"
+      section added to About crediting Rye Terrell, Talha Bin Yousaf, Matthew Miner;
+      **(c)** upstream "Talha - … Clone" titles and external favicon hotlinks removed.
+      **REMAINING: ① owner updates the game's name + play URL (`/games/road-hopper/`) in the
+      Xano games table; ② rebuild + deploy; ③ confirm the 6 live feuds' item photos are
+      host-taken (not lifted from retailer listings).**
+- [x] **1.4** No content produced by **"substituting synonyms or using automated techniques."**
+      *→ All content is purpose-written for this site; no spun/synonymized/mass-generated pages.* ✅
+- [x] **1.5** Site is not **"dedicated to embedding content from other sites without substantial
+      added value."** *→ Games are hosted first-party, substantially modified (seeding, timing,
+      anti-cheat), each framed by an in-depth guide + feud pages carry item, leaderboard, comments,
+      and how-it-works context. Added value is the entire product.* ✅
+- [x] **1.6** No cloaking, no doorway pages, no thin keyword pages.
+      *→ Prerendered HTML = hydrated content (verified by hydration smoke test); no
+      keyword-stuffed or search-only pages exist; every route serves real content (8.1).* ✅
+- [x] **1.7** **No duplicate content within the site.**
+      *→ Measured 2026-07-03 (see 8.5): 63–83% unique word share across sibling pages; boilerplate
+      is just the shared nav/footer.* ✅
+- [x] **1.8** **Regular updates.**
+      *→ 9 posts spanning Apr–Jul 2026, two published 2026-07-03. Cadence plan: ~1 post per 2–3
+      weeks through and after the review window.* ✅
 
 ---
 
@@ -280,22 +298,26 @@ page** (homepage, each blog post, each guide, how-it-works, FAQ, about, game pag
 **The lesson from rejections 1–3:** every criterion must be checked against **what Google's
 crawler and a human reviewer actually receive from feuds.ca**, not against the repo.
 
-- [~] **8.1 Crawl truth:** For every content route (`/`, `/how-it-works`, `/faq`, `/about`,
+- [x] **8.1 Crawl truth:** For every content route (`/`, `/how-it-works`, `/faq`, `/about`,
       `/guides/*`, `/blog`, `/blog/*`, `/privacy`, `/terms`): fetch the **live deployed URL** with
       a plain HTTP client (no JS) and confirm it returns that route's own unique HTML, unique
-      `<title>`, unique meta description, and **self-referencing canonical**. (Rejection #2's root
-      cause — must re-verify on the *current* deploy, since prerender only exists in the build.)
-      **→ 2026-07-03: 19/20 routes PASS. `/` FAILS — empty `#root`, content in noscript/JS only
-      (finding F1). Re-verify after the homepage prerender fix, then flip to `[x]`.**
+      `<title>`, unique meta description, and **self-referencing canonical**.
+      **→ VERIFIED LIVE 2026-07-03 post-deploy: `/` now serves 5,975 chars of real content in
+      `#root` (was 0) with self-canonical and prerender stamp; both new blog posts, the
+      strengthened Astray post, and About ("Who we are") all serve their own unique HTML. No
+      loading/error/fake-ad strings anywhere.** ✅
 - [ ] **8.2 GSC confirmation:** Search Console → URL Inspection → "View crawled page" for at least
       3 deep URLs shows the route's own content, and coverage report shows content pages
       **indexed** (not "Duplicate, Google chose different canonical").
 - [ ] **8.3 Reviewer walk-through (logged out, mobile + desktop):** land on `/`, click every nav
       and footer link, open 3 feud listings, open 2 games, open 2 blog posts. Zero empty states,
       zero broken links, zero lorem/placeholder, zero screens that are only navigation.
-- [ ] **8.4 Promise check (3.2):** every claim visible on the homepage (prizes, free entry, active
+- [~] **8.4 Promise check (3.2):** every claim visible on the homepage (prizes, free entry, active
       competitions, winners) is demonstrably true on the live site during the entire review window
       (2–4 weeks of live, joinable feuds — not just a few days).
+      **→ 2026-07-03: owner confirms 6 live feuds with real players, attempts, and comments.
+      REMAINING: confirm their end times keep the hub populated for the full 4-week window (extend
+      end times or stagger new feuds as needed — hosts can edit end times while active).**
 - [x] **8.5 Duplicate check (1.7 / 4.3):** measured on the built HTML (2026-07-03): unique word
       share per page is **63–83%** across sibling pairs (blog×blog, guide×guide, faq×about); shared
       boilerplate is only the ~118-word nav header + footer. Unique content clearly dominates. ✅

@@ -70,6 +70,34 @@ export default function About() {
         </p>
       </ContentSection>
 
+      <ContentSection heading="Game library credits">
+        <p>
+          The games in the Feud Game Library are built on open-source foundations, substantially
+          adapted by us for fair competition — seeded levels so every player faces identical
+          conditions, millisecond timing, and leaderboard and anti-cheat integration. Credit where
+          it is due:
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <strong>Astray</strong> is based on the public-domain WebGL maze by Rye Terrell.
+          </li>
+          <li>
+            <strong>Road Hopper</strong> and <strong>Tilt Maze</strong> are adapted from
+            MIT-licensed games by Talha Bin Yousaf.
+          </li>
+          <li>
+            <strong>Hexahedral</strong> is adapted from the MIT-licensed puzzle by Matthew Miner.
+          </li>
+        </ul>
+        <p>
+          Full license texts ship with each game (for example{" "}
+          <a className="text-orange-500 hover:underline" href="/games/road-hopper/LICENSE">
+            Road Hopper&apos;s license
+          </a>
+          ).
+        </p>
+      </ContentSection>
+
       <ContentSection heading="Get in touch">
         <p>
           Questions, feedback, partnership ideas, or support requests are always welcome. Reach us at{" "}

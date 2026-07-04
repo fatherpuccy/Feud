@@ -99,8 +99,8 @@ export default function HowItWorks() {
             — a 3D rolling-ball maze with eight levels.
           </li>
           <li>
-            <Link className="text-orange-500 hover:underline" to="/guides/crossy-road">
-              Crossy Road
+            <Link className="text-orange-500 hover:underline" to="/guides/road-hopper">
+              Road Hopper
             </Link>{" "}
             — a hop-and-dodge race across roads, rivers, and rails.
           </li>

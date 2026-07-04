@@ -1,6 +1,6 @@
 import { Link, Navigate, useParams } from "react-router-dom";
 import ContentPageLayout, { ContentSection } from "../components/ContentPageLayout";
-import { BLOG_AUTHOR, getPostBySlug, getPostsSortedByDate, formatPostDate } from "../lib/blogPosts";
+import { BLOG_AUTHOR, BLOG_SLUG_REDIRECTS, getPostBySlug, getPostsSortedByDate, formatPostDate } from "../lib/blogPosts";
 
 function Block({ block }) {
   if (block.type === "ul") {
@@ -27,6 +27,11 @@ function Block({ block }) {
 export default function BlogPost() {
   const { slug } = useParams();
   const post = getPostBySlug(slug);
+
+  // Renamed slug: permanent redirect to the article's current URL.
+  if (!post && BLOG_SLUG_REDIRECTS[slug]) {
+    return <Navigate to={BLOG_SLUG_REDIRECTS[slug]} replace />;
+  }
 
   // Unknown slug: send readers back to the blog index rather than a dead page.
   if (!post) {

@@ -64,7 +64,7 @@ export const BLOG_POSTS = [
         blocks: [
           {
             type: "p",
-            text: "Each game in the library runs in its own sandbox and measures your run in milliseconds, from the true start of play to the completion condition — touching the exit of Astray's eighth maze, reaching the finish line 110 steps out in Crossy Road, bringing the last ball home in Tilt Maze. When you finish, the game reports that elapsed time to the platform, which pairs it with your attempt ticket and submits the two together for verification.",
+            text: "Each game in the library runs in its own sandbox and measures your run in milliseconds, from the true start of play to the completion condition — touching the exit of Astray's eighth maze, reaching the finish line 110 steps out in Road Hopper, bringing the last ball home in Tilt Maze. When you finish, the game reports that elapsed time to the platform, which pairs it with your attempt ticket and submits the two together for verification.",
           },
           {
             type: "p",
@@ -110,7 +110,7 @@ export const BLOG_POSTS = [
     readingTime: "6 min read",
     tag: "Strategy",
     lead:
-      "Astray and Crossy Road reward execution — clean inputs under momentum. Feud's other two games are different animals. Tilt Maze and Hexahedral are puzzle games: the clock is still running, but the fastest players are not the ones with the quickest hands. They are the ones who waste the fewest moves. Having built both into the platform, I can tell you the times at the top of these boards are won in the planning, not the scramble.",
+      "Astray and Road Hopper reward execution — clean inputs under momentum. Feud's other two games are different animals. Tilt Maze and Hexahedral are puzzle games: the clock is still running, but the fastest players are not the ones with the quickest hands. They are the ones who waste the fewest moves. Having built both into the platform, I can tell you the times at the top of these boards are won in the planning, not the scramble.",
     sections: [
       {
         heading: "One skill, two games: move efficiency",
@@ -474,11 +474,11 @@ export const BLOG_POSTS = [
     ],
   },
   {
-    slug: "crossy-road-competitive-tactics",
-    path: "/blog/crossy-road-competitive-tactics",
-    title: "Crossy Road for competition: momentum, lane-timing, and clean lines",
+    slug: "road-hopper-competitive-tactics",
+    path: "/blog/road-hopper-competitive-tactics",
+    title: "Road Hopper for competition: momentum, lane-timing, and clean lines",
     excerpt:
-      "Casually, Crossy Road is about survival. Competitively, it is about never stopping. Here is how to keep forward momentum and post a low finish time.",
+      "Casually, Road Hopper is about survival. Competitively, it is about never stopping. Here is how to keep forward momentum and post a low finish time.",
     date: "2026-06-02",
     readingTime: "7 min read",
     tag: "Strategy",
@@ -490,7 +490,7 @@ export const BLOG_POSTS = [
         blocks: [
           {
             type: "p",
-            text: "The Feud version of Crossy Road is not randomly generated per run. I built it on a fixed seed, so the world is identical for every player on every attempt: the same sequence of roads, rivers, and rail lines, with the same lane speeds and directions, every single time. The finish line sits exactly 110 steps from the start. Two things follow from that.",
+            text: "Road Hopper is not randomly generated per run. I built it on a fixed seed, so the world is identical for every player on every attempt: the same sequence of roads, rivers, and rail lines, with the same lane speeds and directions, every single time. The finish line sits exactly 110 steps from the start. Two things follow from that.",
           },
           {
             type: "ul",
@@ -748,6 +748,12 @@ export const BLOG_POSTS = [
     ],
   },
 ];
+
+// Old slugs → current paths (the hop-and-dodge game was renamed to Road Hopper
+// in July 2026). Keeps previously indexed/shared URLs working via redirect.
+export const BLOG_SLUG_REDIRECTS = {
+  "crossy-road-competitive-tactics": "/blog/road-hopper-competitive-tactics",
+};
 
 export const getPostBySlug = (slug) =>
   BLOG_POSTS.find((post) => post.slug === slug) || null;

@@ -44,7 +44,7 @@ const GameGuides = lazy(() => import('./pages/GameGuides'));
 const Blog = lazy(() => import('./pages/Blog'));
 const BlogPost = lazy(() => import('./pages/BlogPost'));
 const AstrayGuide = lazy(() => import('./pages/guides/AstrayGuide'));
-const CrossyRoadGuide = lazy(() => import('./pages/guides/CrossyRoadGuide'));
+const RoadHopperGuide = lazy(() => import('./pages/guides/RoadHopperGuide'));
 const TiltMazeGuide = lazy(() => import('./pages/guides/TiltMazeGuide'));
 const HexahedralGuide = lazy(() => import('./pages/guides/HexahedralGuide'));
 
@@ -323,7 +323,9 @@ function AppShell() {
       <Route path="/faq" element={<FAQ />} />
       <Route path="/guides" element={<GameGuides />} />
       <Route path="/guides/astray" element={<AstrayGuide />} />
-      <Route path="/guides/crossy-road" element={<CrossyRoadGuide />} />
+      <Route path="/guides/road-hopper" element={<RoadHopperGuide />} />
+      {/* Game renamed 2026-07: permanent client-side redirect from the old guide URL. */}
+      <Route path="/guides/crossy-road" element={<Navigate to="/guides/road-hopper" replace />} />
       <Route path="/guides/tilt-maze" element={<TiltMazeGuide />} />
       <Route path="/guides/hexahedral" element={<HexahedralGuide />} />
       <Route path="/blog" element={<Blog />} />
