@@ -23,6 +23,7 @@ import { Footer } from "../components/Footer";
 import { SearchBar } from "../components/SearchBar";
 import FloatingPrizeShowcase from "../components/FloatingPrizeShowcase";
 import TextType from "../components/TextType";
+import AdsterraNativeBanner from "../components/AdsterraNativeBanner";
 import Login from "./Auth/Login";
 import Signup from "./Auth/Signup";
 import {
@@ -3203,6 +3204,7 @@ export default function FeudMarketplace() {
   
               <section className="w-full space-y-12 px-4 pb-12 sm:px-6 lg:px-8 max-w-[1440px] mx-auto mt-6">
                 {sectionsLoading ? <div className="py-12 text-center text-sm uppercase tracking-widest text-neutral-400">{t("loadingSections")}</div> : <>
+                  <AdsterraNativeBanner />
                   <SectionRow id="section-ending-soon"    title={t("sectionEndingSoon")}        items={sections.ending_soon}              now={now} copy={cardCopy} href={getMarketplaceSectionPath("ending-soon")} />
                   <SectionRow id="section-newly-created"  title={t("sectionNewlyCreated")}      items={sections.newly_created}            now={now} copy={cardCopy} href={getMarketplaceSectionPath("newly-created")} />
                   <MarketplaceTextBanner
