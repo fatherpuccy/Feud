@@ -43,16 +43,10 @@ export default function AdsterraNativeBanner({ className = "" }) {
       className={`w-full my-6 ${className}`}
       aria-label="Sponsored content"
     >
-      {/* TEMPORARY DEBUG: dashed box + label so we can confirm the component
-          mounts on the deployed site even before an ad fills. Remove once
-          the Adsterra native banner is confirmed rendering. */}
-      <div
-        className="mx-auto flex min-h-[90px] w-full max-w-[728px] items-center justify-center text-xs font-semibold uppercase tracking-widest text-neutral-500"
-        style={{ border: "1px dashed #bbb" }}
-      >
-        <div id={`container-${NATIVE_BANNER_KEY}`} className="w-full" />
-        <span className="pointer-events-none">Advertisement</span>
-      </div>
+      {/* The Adsterra invoke.js fills this container. When there's no fill
+          (or an ad-blocker is active) it stays empty and collapses to zero
+          height, so no placeholder or gap is shown. */}
+      <div id={`container-${NATIVE_BANNER_KEY}`} className="mx-auto w-full max-w-[728px]" />
     </div>
   );
 }
