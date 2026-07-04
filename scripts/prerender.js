@@ -36,6 +36,8 @@ const SITE_ORIGIN = "https://feuds.ca";
 // public/sitemap.xml. (Auth-gated and data-driven routes — marketplace, feud
 // pages, profile, etc. — are intentionally excluded.)
 const BLOG_SLUGS = [
+  "how-feud-verifies-a-valid-attempt",
+  "tilt-maze-hexahedral-thinking-in-moves",
   "fair-play-valid-attempts",
   "how-to-win-your-first-feud",
   "astray-speedrun-tactics",
@@ -59,7 +61,26 @@ const ROUTES = [
   "/guides/hexahedral",
   "/blog",
   ...BLOG_SLUGS.map((slug) => `/blog/${slug}`),
+  // The homepage MUST come last: it overwrites build/index.html, which every
+  // other route loads as its SPA shell while pre-rendering. Its feud listings
+  // are data-driven (the API is unreachable from jsdom, so loading settles into
+  // the zero-inventory state), but the hero, trust ribbon, "What is Feud?"
+  // intro, 3-step strip, and evergreen text banners all render unconditionally
+  // — that always-on content is what gets baked into the static HTML, fixing
+  // the "empty #root on /" AdSense low-value-content failure. Live listings
+  // hydrate on top client-side.
+  "/",
 ];
+
+// Per-route markers that must appear in #root's text before the route counts as
+// rendered. The homepage's canonical matches the shell from the very first
+// parse, so canonical-rewrite alone can't tell us React has finished there —
+// instead we wait for copy that only renders once the marketplace has settled:
+// the intro heading (renders in non-results mode) and the first evergreen text
+// banner (renders only after sectionsLoading flips false).
+const ROUTE_READY_TEXT = {
+  "/": ["What is Feud?", "Win real items with skill, not luck"],
+};
 
 // Only let jsdom load resources from our own build server. External scripts
 // (AdSense, Vercel analytics) and web fonts are skipped — they add nothing to
@@ -122,13 +143,16 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // (which only happens after the route's React component has mounted), or after
 // the timeout. Polling the live jsdom document is what tells us the SPA has
 // actually rendered the page rather than the Suspense fallback.
-async function waitForRender(window, expectedCanonical, timeoutMs = 30000) {
+async function waitForRender(window, expectedCanonical, readyText = [], timeoutMs = 60000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     const link = window.document.querySelector('link[rel="canonical"]');
     const main = window.document.querySelector("#root main");
     if (link && link.getAttribute("href") === expectedCanonical && main) {
-      return true;
+      const text = window.document.querySelector("#root").textContent || "";
+      if (readyText.every((marker) => text.includes(marker))) {
+        return true;
+      }
     }
     await delay(100);
   }
@@ -137,7 +161,7 @@ async function waitForRender(window, expectedCanonical, timeoutMs = 30000) {
 
 async function prerenderRoute(route) {
   const url = `${ORIGIN}${route}`;
-  const expectedCanonical = `${SITE_ORIGIN}${route}`;
+  const expectedCanonical = route === "/" ? `${SITE_ORIGIN}/` : `${SITE_ORIGIN}${route}`;
 
   const virtualConsole = new VirtualConsole();
   // Swallow the app's own console noise (failed API calls in this headless
@@ -153,12 +177,22 @@ async function prerenderRoute(route) {
   });
 
   try {
-    const rendered = await waitForRender(dom.window, expectedCanonical);
+    const rendered = await waitForRender(
+      dom.window,
+      expectedCanonical,
+      ROUTE_READY_TEXT[route] || []
+    );
     if (!rendered) {
       throw new Error(
         `route did not render (no self-canonical <link> for ${expectedCanonical})`
       );
     }
+
+    // Stamp the snapshot with the route it was rendered for. src/index.js only
+    // hydrates when this matches location.pathname; on any other URL (the SPA
+    // fallback serving build/index.html for /marketplace, /feud/*, etc.) it
+    // discards the snapshot and client-renders, avoiding hydration mismatches.
+    dom.window.document.getElementById("root").setAttribute("data-prerender-path", route);
 
     const html = "<!DOCTYPE html>\n" + dom.window.document.documentElement.outerHTML;
     const outPath = path.join(BUILD_DIR, route, "index.html");

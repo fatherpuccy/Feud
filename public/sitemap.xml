@@ -46,6 +46,16 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://feuds.ca/blog/how-feud-verifies-a-valid-attempt</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://feuds.ca/blog/tilt-maze-hexahedral-thinking-in-moves</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://feuds.ca/blog/fair-play-valid-attempts</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>

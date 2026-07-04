@@ -10,7 +10,171 @@
 //   block.type: "p" (paragraph) | "ul" (bullet list) | "ol" (numbered list)
 //   "ul"/"ol" blocks carry an `items: string[]`.
 
+// Author shown in the byline of every post. Linking the byline to /about (which
+// introduces the founder and gives a direct contact address) is part of the
+// site's E-E-A-T signals: Google's helpful-content guidance asks that pages
+// carry a byline and that bylines lead to further information about the author.
+export const BLOG_AUTHOR = {
+  name: "Lamine Diouf",
+  role: "Founder of Feud",
+  href: "/about",
+};
+
 export const BLOG_POSTS = [
+  {
+    slug: "how-feud-verifies-a-valid-attempt",
+    path: "/blog/how-feud-verifies-a-valid-attempt",
+    title: "Behind the scenes: how Feud decides a time is real",
+    excerpt:
+      "I built Feud's attempt-verification pipeline, and this is how it works: what happens when you press Start Attempt, what the game actually reports, and why impossibly fast runs never reach the leaderboard.",
+    date: "2026-07-03",
+    readingTime: "6 min read",
+    tag: "How Feud works",
+    lead:
+      "Every claim Feud makes — skill decides, everyone competes on equal terms, the best valid time wins — depends on one thing: the leaderboard being real. I am the developer behind the platform, and in this post I want to open the hood a little and show what actually happens between you pressing Start Attempt and a time appearing on the board. Not because you need to know it to play, but because a competition is easier to trust when you can see how it protects itself.",
+    sections: [
+      {
+        heading: "What happens when you press Start Attempt",
+        blocks: [
+          {
+            type: "p",
+            text: "A recorded attempt does not simply open the game. First, the platform verifies your player session for that specific feud. Then the server issues a one-time start credential — think of it as a single-use ticket — that is bound to you, to the feud, and to that one attempt. The server also records when the ticket was issued. Only after that does the game actually open.",
+          },
+          {
+            type: "p",
+            text: "That one-time ticket is the backbone of verification. It is consumed when your run is submitted, and a fresh one is required for every attempt — including replays from the results screen. A submission that arrives without a valid ticket, or with one that was already used, is rejected before it ever touches the leaderboard.",
+          },
+        ],
+      },
+      {
+        heading: "Why 'impossibly fast' runs never rank",
+        blocks: [
+          {
+            type: "p",
+            text: "Because the server knows when your attempt started, it also knows the earliest moment a genuine completion could possibly arrive. A submission that claims a finish faster than the game can physically be finished — or one that arrives suspiciously instantly after the start ticket was issued — fails verification. This is also what makes replaying an old submission pointless: the ticket it was tied to is already spent.",
+          },
+          {
+            type: "p",
+            text: "The same design protects honest players from a subtler failure: if your connection drops mid-submission, nothing half-counted is left on the board. A run either verifies completely or it does not count at all.",
+          },
+        ],
+      },
+      {
+        heading: "What the game actually reports",
+        blocks: [
+          {
+            type: "p",
+            text: "Each game in the library runs in its own sandbox and measures your run in milliseconds, from the true start of play to the completion condition — touching the exit of Astray's eighth maze, reaching the finish line 110 steps out in Crossy Road, bringing the last ball home in Tilt Maze. When you finish, the game reports that elapsed time to the platform, which pairs it with your attempt ticket and submits the two together for verification.",
+          },
+          {
+            type: "p",
+            text: "The leaderboard then keeps exactly one number per player: your fastest verified time. A slower run changes nothing, and a faster one replaces your previous best. This is why replaying can never hurt you — a principle worth internalizing, and one I covered in more depth in the leaderboard guide.",
+          },
+        ],
+      },
+      {
+        heading: "Test Play: practice without recording",
+        blocks: [
+          {
+            type: "p",
+            text: "Every feud also offers a test-play mode that skips all of this: no ticket, no submission, nothing recorded. It is the same game with the same timer, so it is ideal for the scouting and drilling runs described in the game guides. When your route feels ready, switch to a recorded attempt and post it for real.",
+          },
+        ],
+      },
+      {
+        heading: "What this means for how you play",
+        blocks: [
+          {
+            type: "ul",
+            items: [
+              "Play normally and verification is invisible — the overwhelming majority of runs verify without you ever noticing the machinery.",
+              "There is no percentage in shortcuts. Tampered or automated submissions do not just get invalidated; repeated attempts get accounts flagged and banned.",
+              "Your effort is protected. The strictness exists so that when you finally hold the top time, nobody can take it from you with a tool instead of a run.",
+            ],
+          },
+          {
+            type: "p",
+            text: "Fair play on Feud is not an honor system — it is engineering. If you want the player-facing rules that sit on top of this machinery, the fair-play article covers what counts as a valid attempt, what gets a time thrown out, and what gets an account banned.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "tilt-maze-hexahedral-thinking-in-moves",
+    path: "/blog/tilt-maze-hexahedral-thinking-in-moves",
+    title: "Tilt Maze and Hexahedral: winning with moves, not reflexes",
+    excerpt:
+      "Feud's two puzzle games are won before your hands do anything. Here is how to think in whole-board moves in Tilt Maze, plan backward in Hexahedral, and turn planning into fast times.",
+    date: "2026-07-03",
+    readingTime: "6 min read",
+    tag: "Strategy",
+    lead:
+      "Astray and Crossy Road reward execution — clean inputs under momentum. Feud's other two games are different animals. Tilt Maze and Hexahedral are puzzle games: the clock is still running, but the fastest players are not the ones with the quickest hands. They are the ones who waste the fewest moves. Having built both into the platform, I can tell you the times at the top of these boards are won in the planning, not the scramble.",
+    sections: [
+      {
+        heading: "One skill, two games: move efficiency",
+        blocks: [
+          {
+            type: "p",
+            text: "In a reflex game, time is lost in fumbled inputs. In a puzzle game, time is lost in wasted moves — moves that have to be undone, or that never advanced the position at all. Both Tilt Maze and Hexahedral give you an effectively unlimited move rate; what they punish is churn. The core competitive habit for both is the same: pause, read the position, commit to a line, execute it crisply. Three seconds of reading that saves six moves is always a winning trade.",
+          },
+        ],
+      },
+      {
+        heading: "Tilt Maze: every tilt moves every ball",
+        blocks: [
+          {
+            type: "p",
+            text: "Tilt Maze's defining rule is that you never move one ball — a tilt slides every ball on the board simultaneously until each hits a wall. Beginners fight this: they pick a favorite ball, steer it home, and discover their other balls have scattered into awful positions. Strong players think in whole-board states: not 'where does this tilt send my lead ball' but 'what does the entire board look like after this tilt.'",
+          },
+          {
+            type: "ul",
+            items: [
+              "Use walls as brakes. A ball only stops when it hits something, so the wall layout is your steering — pick tilts whose stopping points improve several balls at once.",
+              "Park balls deliberately. A ball resting in a pocket where the next tilt cannot disturb it is a solved sub-problem; reduce the puzzle one ball at a time.",
+              "Watch for free progress: the best tilts advance two or three balls toward the center while parking another. Those are the moves that separate a clean solve from a churned one.",
+            ],
+          },
+          {
+            type: "p",
+            text: "Like Astray, Tilt Maze's eight levels are generated from fixed per-level seeds — I set it up so every player solves the identical boards, with later levels growing larger and adding balls. That means a solution you work out is permanent knowledge. If you find an eight-tilt line for a board tonight, it is still the board — and still your line — on every future attempt.",
+          },
+        ],
+      },
+      {
+        heading: "Hexahedral: plan backward from the goal",
+        blocks: [
+          {
+            type: "p",
+            text: "Hexahedral asks you to press 3D blocks flat across a grid in the fewest moves, and it is the purest planning game in the library. The forward-looking approach — press something and see what happens — burns moves and time. The winning approach runs the puzzle in reverse: look at the final flattened state, ask which block must be pressed last, and walk backward to the move that must come first. Reverse-reading prunes the options dramatically, because while many moves are possible at each step, very few lead to positions the ending can be reached from.",
+          },
+          {
+            type: "p",
+            text: "On the clock, this means the strongest Hexahedral runs look strange: a long, still pause at the start, then a burst of confident presses. Do not let the running timer bait you into moving early. The pause is where the run is won.",
+          },
+        ],
+      },
+      {
+        heading: "Practicing puzzles for a feud",
+        blocks: [
+          {
+            type: "ol",
+            items: [
+              "Use test-play for the reading phase. Work out lines with nothing recorded, then switch to recorded attempts to execute them.",
+              "Drill the execution separately. Once you know the line, the remaining time is pure input crispness — practice the sequence until it flows without checking.",
+              "Bank a safe solve early in the feud, then optimize. A recorded clean solve puts you on the board; refinement passes shave the seconds that win it.",
+              "Remember only your best valid time counts — an experimental line that collapses costs you nothing but the attempt.",
+            ],
+          },
+          {
+            type: "p",
+            text: "If you are choosing your first feud and reflex games are not your strength, these two are your home ground. Read the full game guides for the controls and scoring details, find a feud using either game on the hub, and put a plan on the board.",
+          },
+        ],
+      },
+    ],
+  },
   {
     slug: "fair-play-valid-attempts",
     path: "/blog/fair-play-valid-attempts",
@@ -222,17 +386,39 @@ export const BLOG_POSTS = [
     excerpt:
       "The Astray maze rewards anticipation over reflexes. Here is how top players read the board ahead of the ball and turn a careful run into a fast one.",
     date: "2026-06-10",
-    readingTime: "6 min read",
+    readingTime: "8 min read",
     tag: "Strategy",
     lead:
-      "Astray looks simple — roll a ball to the exit, eight times — but the fast times all share one habit: the player is never looking at the ball. They are looking at where the ball is about to be. This is the difference between reacting and anticipating, and it is the core of every good Astray run.",
+      "Astray looks simple — roll a ball to the exit, eight times — but the fast times all share one habit: the player is never looking at the ball. They are looking at where the ball is about to be. This is the difference between reacting and anticipating, and it is the core of every good Astray run. Before we get to tactics, though, there is something about how I built the Feud version of Astray that changes how you should practice it.",
     sections: [
+      {
+        heading: "The same eight mazes, every run — and that's deliberate",
+        blocks: [
+          {
+            type: "p",
+            text: "When I set Astray up for Feud, I made one decision that matters more than any tactic in this article: the maze generator is seeded by level number. Level 1 always produces the same 11×11 maze, level 2 the same 13×13 maze, and so on up to the 25×25 maze on level 8 — for every player, on every attempt. Nobody ever gets an easier or harder layout than you. That is what makes it a fair, pure test of skill, and it has a huge practical consequence:",
+          },
+          {
+            type: "p",
+            text: "Every second you spend learning a level is banked permanently. The route you find on attempt three is still the route on attempt thirty. Astray on Feud is not a reaction game with random courses — it is a memorization-and-execution game, closer to a speedrun category than to an arcade run. Treat it that way and your times drop fast.",
+          },
+        ],
+      },
+      {
+        heading: "The clock starts once — and never pauses",
+        blocks: [
+          {
+            type: "p",
+            text: "One more thing worth knowing about the implementation: the timer starts when you begin level 1 and runs continuously to the moment you touch the exit of level 8. It does not pause between levels. Your recorded time is one number for the whole eight-maze gauntlet, measured to the hundredth of a second. That means hesitation at the start of a new level — the two seconds you spend getting your bearings — is exactly as expensive as hesitation mid-maze. Players who pre-learn each level's opening moves flow into new levels without that orientation pause, and it is worth several seconds across a full run.",
+          },
+        ],
+      },
       {
         heading: "Why look-ahead beats reaction time",
         blocks: [
           {
             type: "p",
-            text: "The ball in Astray carries momentum. By the time you see it reach a junction, it is already too late to turn cleanly — you overshoot, slap a wall, and bleed speed recovering. If instead your eyes are a corridor or two ahead, your hands turn before the ball arrives, and the ball flows through the gap without losing pace. Reaction time is fixed; anticipation is a skill you can train.",
+            text: "The ball in Astray carries momentum. By the time you see it reach a junction, it is already too late to turn cleanly — you overshoot, slap a wall, and bleed speed recovering. If instead your eyes are a corridor or two ahead, your hands turn before the ball arrives, and the ball flows through the gap without losing pace. Reaction time is fixed; anticipation is a skill you can train — and because the mazes never change, you can train it on the exact corridors you will race.",
           },
         ],
       },
@@ -241,7 +427,7 @@ export const BLOG_POSTS = [
         blocks: [
           {
             type: "p",
-            text: "Spend your first attempts on each level mapping it, not racing it. You are looking for the through-line: the shortest route that you can actually execute, not the theoretically shortest one. Note the two or three junctions where you keep hesitating — those are where the time is hiding.",
+            text: "Spend your first attempts on each level mapping it, not racing it. You are looking for the through-line: the shortest route that you can actually execute, not the theoretically shortest one. Note the two or three junctions where you keep hesitating — those are where the time is hiding. And remember the exit always sits in the far corner of the maze from where you start, so your route always has an overall diagonal direction; junctions that move you toward that corner are usually the right guess even before you have the level memorized.",
           },
           {
             type: "ul",
@@ -294,11 +480,31 @@ export const BLOG_POSTS = [
     excerpt:
       "Casually, Crossy Road is about survival. Competitively, it is about never stopping. Here is how to keep forward momentum and post a low finish time.",
     date: "2026-06-02",
-    readingTime: "6 min read",
+    readingTime: "7 min read",
     tag: "Strategy",
     lead:
-      "Played casually, the hop-and-dodge game is about not dying. Played for a feud, it is about something subtly different: finishing the course as fast as possible. Survival and speed pull in opposite directions, and learning to lean toward speed — safely — is what separates a competitive time from a comfortable one.",
+      "Played casually, the hop-and-dodge game is about not dying. Played for a feud, it is about something subtly different: finishing the course as fast as possible. Survival and speed pull in opposite directions, and learning to lean toward speed — safely — is what separates a competitive time from a comfortable one. And as with Astray, there is a design decision in the Feud version that should shape how you practice.",
     sections: [
+      {
+        heading: "It is the same road for everyone — 110 steps of it",
+        blocks: [
+          {
+            type: "p",
+            text: "The Feud version of Crossy Road is not randomly generated per run. I built it on a fixed seed, so the world is identical for every player on every attempt: the same sequence of roads, rivers, and rail lines, with the same lane speeds and directions, every single time. The finish line sits exactly 110 steps from the start. Two things follow from that.",
+          },
+          {
+            type: "ul",
+            items: [
+              "First, the leaderboard is a pure skill comparison — nobody's run was easier than yours, so the only way past a rival's time is to play the same course better.",
+              "Second, the course is learnable. The stretch that keeps ending your runs today will be in the same place tomorrow, which means you can practice it specifically until it stops being a problem.",
+            ],
+          },
+          {
+            type: "p",
+            text: "The 110-step figure also gives you a concrete way to think about cost: a perfect run is 110 forward hops. Every sideways shuffle and every second spent waiting on a square is overhead on top of that fixed minimum. Competitive play is the art of keeping that overhead near zero.",
+          },
+        ],
+      },
       {
         heading: "Adopt the competitive mindset: forward bias",
         blocks: [

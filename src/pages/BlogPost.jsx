@@ -1,6 +1,6 @@
 import { Link, Navigate, useParams } from "react-router-dom";
 import ContentPageLayout, { ContentSection } from "../components/ContentPageLayout";
-import { getPostBySlug, getPostsSortedByDate, formatPostDate } from "../lib/blogPosts";
+import { BLOG_AUTHOR, getPostBySlug, getPostsSortedByDate, formatPostDate } from "../lib/blogPosts";
 
 function Block({ block }) {
   if (block.type === "ul") {
@@ -50,6 +50,14 @@ export default function BlogPost() {
           <span>{formatPostDate(post.date)}</span>
           <span aria-hidden="true">·</span>
           <span>{post.readingTime}</span>
+          <span aria-hidden="true">·</span>
+          <span>
+            By{" "}
+            <Link className="font-medium text-neutral-700 underline decoration-neutral-300 underline-offset-2 hover:text-orange-600" to={BLOG_AUTHOR.href}>
+              {BLOG_AUTHOR.name}
+            </Link>
+            , {BLOG_AUTHOR.role}
+          </span>
         </span>
       }
     >
