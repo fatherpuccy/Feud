@@ -22,6 +22,7 @@ import React, { useEffect, useMemo, useState } from "react";
  *   height     - ad height in px
  *   mobileOnly  - when true, only renders (and only loads) below 768px
  *   desktopOnly - when true, only renders (and only loads) at 768px and up
+ *   query       - custom media query; overrides mobileOnly/desktopOnly
  */
 const MOBILE_QUERY = "(max-width: 767px)";
 const DESKTOP_QUERY = "(min-width: 768px)";
@@ -32,9 +33,10 @@ export default function AdsterraBanner({
   height,
   mobileOnly = false,
   desktopOnly = false,
+  query = null,
   className = "",
 }) {
-  const mediaQuery = mobileOnly ? MOBILE_QUERY : desktopOnly ? DESKTOP_QUERY : null;
+  const mediaQuery = query || (mobileOnly ? MOBILE_QUERY : desktopOnly ? DESKTOP_QUERY : null);
 
   const [show, setShow] = useState(() => {
     if (!mediaQuery) return true;
@@ -82,7 +84,7 @@ export default function AdsterraBanner({
 
   return (
     <div
-      className={`flex w-full justify-center my-4 ${className}`}
+      className={`flex w-full justify-center ${className || "my-4"}`}
       aria-label="Sponsored content"
     >
       <iframe
