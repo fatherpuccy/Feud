@@ -90,6 +90,13 @@ export default function AdsterraBanner({
       <iframe
         title="Advertisement"
         srcDoc={srcDoc}
+        // Without a sandbox, srcDoc iframes are SAME-ORIGIN with the page:
+        // the ad script could read localStorage (player session tokens),
+        // intercept top-level clicks, and rewrite the URL bar via
+        // history.pushState (decoy-tab tricks). The sandbox gives the ad an
+        // opaque origin — scripts still run and ad clicks still open in new
+        // tabs, but the page itself is out of reach.
+        sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms"
         width={width}
         height={height}
         scrolling="no"
