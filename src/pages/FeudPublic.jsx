@@ -2616,6 +2616,7 @@ export default function FeudPublic() {
   // Replay handler used by the "New Attempt" button on the result modal.
   // Obtains a fresh nonce BEFORE restarting so the replay submission is valid.
   const handleNewAttempt = async () => {
+    firePopunder();
     try {
       setPlayNotice("");
       await acquireAttemptNonce();
@@ -2630,7 +2631,28 @@ export default function FeudPublic() {
     setPlayVisible(true);
   };
 
+  // Adsterra popunder — armed only when the player clicks "I understand,
+  // start attempt" in the warning modal. A popunder opens the ad in a NEW
+  // tab; the feud page itself is never redirected. Whether that tab lands
+  // behind or in front is decided by the browser's anti-popunder policies.
+  // Adsterra also applies its own per-visitor frequency cap server-side.
+  // Independent of Google AdSense — does not touch or depend on it.
+  const firePopunder = () => {
+    try {
+      document
+        .querySelectorAll('script[data-adsterra-popunder="1"]')
+        .forEach((el) => el.remove());
+      const s = document.createElement("script");
+      s.src =
+        "https://pl30207124.effectivecpmnetwork.com/cd/c6/b3/cdc6b3befc2e8a8223114d9d19ea8fb9.js";
+      s.async = true;
+      s.setAttribute("data-adsterra-popunder", "1");
+      document.body.appendChild(s);
+    } catch (_) {}
+  };
+
   const handleConfirmStartGame = async () => {
+    firePopunder();
     if (pendingPlayType === "attempt") {
       try {
         setPlayNotice("");
