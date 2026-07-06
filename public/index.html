@@ -86,6 +86,26 @@
       </p>
     </noscript>
     <div id="root"></div>
+    <script>
+      // The homepage's pre-rendered snapshot doubles as the SPA fallback for
+      // non-pre-rendered routes (/feud/*, /marketplace, …). Without this,
+      // its marketplace markup stays painted until the React bundle loads
+      // and discards it — a visible flash of the wrong page. Runs
+      // synchronously during parse, so a stale snapshot is cleared before
+      // first paint. Mirrors the snapshot check in src/index.js.
+      (function () {
+        var root = document.getElementById("root");
+        if (!root || !root.hasChildNodes()) return;
+        var norm = function (p) {
+          p = (p || "/").replace(/\/+$/, "");
+          return p === "" ? "/" : p;
+        };
+        var stamp = root.getAttribute("data-prerender-path");
+        if (!stamp || norm(stamp) !== norm(window.location.pathname)) {
+          root.replaceChildren();
+        }
+      })();
+    </script>
   </body>
 
 </html>
