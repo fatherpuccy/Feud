@@ -3526,7 +3526,7 @@ export default function FeudPublic() {
                       <button
                         type="button"
                         onClick={() => {
-                          document.getElementById("similar-feuds-scroll")?.scrollBy({ left: -300, behavior: "smooth" });
+                          document.getElementById("suggested-feuds-scroll")?.scrollBy({ left: -300, behavior: "smooth" });
                         }}
                         className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/10 bg-white shadow-sm transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-500"
                         aria-label="Scroll left"
@@ -3536,7 +3536,7 @@ export default function FeudPublic() {
                       <button
                         type="button"
                         onClick={() => {
-                          document.getElementById("similar-feuds-scroll")?.scrollBy({ left: 300, behavior: "smooth" });
+                          document.getElementById("suggested-feuds-scroll")?.scrollBy({ left: 300, behavior: "smooth" });
                         }}
                         className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/10 bg-white shadow-sm transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-500"
                         aria-label="Scroll right"
@@ -3557,77 +3557,15 @@ export default function FeudPublic() {
                       No active Feuds at this time.
                     </div>
                   ) : (
-                    <div
-                      id="similar-feuds-scroll"
-                      className="overflow-x-auto pb-4 pt-1 px-1 -mx-1 scroll-smooth"
-                      style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-                    >
-                      <div className="flex min-w-max gap-5">
-                        {similarFeuds.map((raw) => {
-                          const itemImage = resolveImageUrl(raw.primary_image || raw.item_media || raw.image) || "";
-                          const itemTitle = raw.title || "Untitled";
-                          const itemSlug = raw.slug || raw.ref || raw.id;
-                          const itemStatus = String(raw.status || "").toLowerCase();
-                          const isLive = itemStatus === "active" || itemStatus === "live";
-                          const sellerName = raw.seller_name || raw?.seller?.username || raw?.user?.username || "";
-                          const sellerAvatar = resolveImageUrl(raw.seller_profile_picture || raw?.seller?.profile_picture) || "";
-                          const bestMs = Number(raw.best_completion_time ?? raw.best_time_ms ?? 0) || null;
-                          const bestLabel = bestMs ? `${Math.floor(bestMs / 60000)}m ${String(Math.floor((bestMs % 60000) / 1000)).padStart(2, "0")}s` : "--";
-                          return (
-                            <div key={raw.id} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[300px]">
-                              <Link to={`/feud/${encodeURIComponent(itemSlug)}`} className="group block focus:outline-none">
-                                <motion.article
-                                  initial={{ opacity: 0, scale: 0.98 }}
-                                  whileInView={{ opacity: 1, scale: 1 }}
-                                  viewport={{ once: true, margin: "-40px" }}
-                                  whileHover={{ y: -5, scale: 1.02 }}
-                                  transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                                  className="relative flex flex-col overflow-hidden rounded-2xl bg-white border border-neutral-200 shadow-lg group-focus-visible:ring-2 group-focus-visible:ring-orange-500"
-                                >
-                                  <div className="relative w-full h-44 sm:h-52 overflow-hidden bg-neutral-50">
-                                    {itemImage ? (
-                                      <img src={itemImage} alt={itemTitle} className="h-full w-full object-cover" />
-                                    ) : (
-                                      <div className="flex h-full items-center justify-center text-[10px] font-bold uppercase tracking-widest text-neutral-400">No image</div>
-                                    )}
-                                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
-                                    <div className="absolute left-3 top-3">
-                                      <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest backdrop-blur-md border shadow-sm ${isLive ? "bg-emerald-500/90 text-white border-emerald-400/30" : "bg-black/60 text-white border-white/10"}`}>
-                                        {isLive ? "Live" : "Ended"}
-                                      </span>
-                                    </div>
-                                    <div className="absolute bottom-0 left-0 w-full p-4">
-                                      <h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-white drop-shadow">
-                                        {itemTitle}
-                                      </h3>
-                                    </div>
-                                  </div>
-                                  <div className="p-4">
-                                    <div className="flex items-center gap-2 mb-3">
-                                      {sellerAvatar ? (
-                                        <img src={sellerAvatar} alt={sellerName} className="h-6 w-6 rounded-full object-cover border border-neutral-200" />
-                                      ) : (
-                                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-neutral-100 text-[10px] font-medium text-neutral-500 border border-neutral-200">
-                                          {(sellerName || "?").charAt(0).toUpperCase()}
-                                        </div>
-                                      )}
-                                      <span className="text-[11px] font-medium text-neutral-700 truncate max-w-[120px]">@{sellerName || "seller"}</span>
-                                    </div>
-                                    <div className="h-px w-full bg-neutral-100 mb-3" />
-                                    <div className="flex justify-between">
-                                      <div className="flex flex-col items-end">
-                                        <span className="text-[14px] font-semibold text-gray-900">{bestLabel}</span>
-                                        <span className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500">Best time</span>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </motion.article>
-                              </Link>
-                            </div>
-                          );
-                        })}
+                    <Suspense fallback={(
+                      <div className="flex gap-5 overflow-hidden">
+                        {[...Array(4)].map((_, i) => (
+                          <div key={i} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[300px] rounded-2xl bg-neutral-100 animate-pulse" style={{ height: 320 }} />
+                        ))}
                       </div>
-                    </div>
+                    )}>
+                      <SimilarFeudsCarousel similarFeuds={similarFeuds} copy={copy} />
+                    </Suspense>
                   )}
                 </div>
               )}
