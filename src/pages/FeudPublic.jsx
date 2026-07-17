@@ -7,7 +7,6 @@ import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import AskTheHost from "../components/AskTheHost";
 import AdsterraBanner from "../components/AdsterraBanner";
-import AdsterraSocialBar from "../components/AdsterraSocialBar";
 import { ConfettiZone } from "../components/ConfettiButton";
 import { BeanheadAvatar } from "../components/BeanheadAvatar";
 import {
@@ -3057,8 +3056,6 @@ export default function FeudPublic() {
 
   return (
     <div className="relative min-h-screen overflow-x-hidden text-neutral-900 selection:bg-neutral-900 selection:text-white font-sans antialiased">
-      {/* Adsterra Social Bar — floating overlay, script-managed (no container) */}
-      <AdsterraSocialBar />
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
         .relative.min-h-screen, .relative.min-h-screen * {
