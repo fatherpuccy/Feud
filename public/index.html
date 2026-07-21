@@ -29,22 +29,6 @@
       })();
     </script>
 
-    <!-- Monetag Onclick / Popunder (zone 11368299 - https://al5sm.com/tag.min.js).
-         Opens the ad in a background tab on a user click; the current page is
-         never redirected. Same two guards as the In-Page Push above:
-           1. Skip the gameplay screen (/feud/:slug/play).
-           2. Skip jsdom so it is never baked into the pre-rendered snapshot. -->
-    <script>
-      (function () {
-        if (/jsdom/i.test(navigator.userAgent)) return;
-        if (/^\/feud\/[^/]+\/play\/?$/.test(location.pathname)) return;
-        var s = document.createElement('script');
-        s.dataset.zone = '11368299';
-        s.src = 'https://al5sm.com/tag.min.js';
-        (document.body || document.documentElement).appendChild(s);
-      })();
-    </script>
-
     <!-- Primary Meta Tags -->
     <title>Feud - Don't Pay for it, Play for it! | Feuds.ca</title>
     <meta name="title" content="Feud - Don't Pay for it, Play for it! | Feuds.ca" />
