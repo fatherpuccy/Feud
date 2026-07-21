@@ -10,37 +10,6 @@
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1640920484498564"
          crossorigin="anonymous"></script>
 
-    <!-- Monetag In-Page Push (zone 11368065 - https://nap5k.com/tag.min.js).
-         DISABLED FOR NOW - set to true to re-enable.
-         In the <head> so Monetag's installation check finds it in the raw HTML.
-         Click-only unit: it never redirects the whole page. Guards below keep
-         it OFF the pages where ads don't belong:
-           1. jsdom (scripts/prerender.js runs with runScripts:dangerously) so
-              the tag is never baked into the pre-rendered homepage snapshot
-              that also serves as the SPA fallback for /feud/*/play.
-           2. The gameplay screen (/feud/:slug/play) - no banner over a game.
-           3. Auth + admin (/login, /signup, /reset-password, /admin/*).
-           4. The host portal / dashboard (/create, /profile, /settings,
-              /design, /winners, /notifications, /guidelines, /contact) - the
-              creator-facing back office must stay ad-free.
-         Ads still show on the public surface: home/marketplace, public feud
-         pages, host public profiles, and the informational/blog pages. -->
-    <script>
-      (function () {
-        var MONETAG_ENABLED = false;
-        if (!MONETAG_ENABLED) return;
-        var p = location.pathname;
-        if (/jsdom/i.test(navigator.userAgent)) return;
-        if (/^\/feud\/[^/]+\/play\/?$/.test(p)) return;
-        if (/^\/(login|signup|reset-password|admin)(\/|$)/.test(p)) return;
-        if (/^\/(create|profile|settings|design|winners|notifications|guidelines|contact)(\/|$)/.test(p)) return;
-        var s = document.createElement('script');
-        s.dataset.zone = '11368065';
-        s.src = 'https://nap5k.com/tag.min.js';
-        (document.body || document.documentElement).appendChild(s);
-      })();
-    </script>
-
     <!-- Primary Meta Tags -->
     <title>Feud - Don't Pay for it, Play for it! | Feuds.ca</title>
     <meta name="title" content="Feud - Don't Pay for it, Play for it! | Feuds.ca" />
