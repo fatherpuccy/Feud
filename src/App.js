@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import AdminAuthGuard from './components/AdminAuthGuard';
+import MonetagInPagePush from './components/MonetagInPagePush';
 import { Loading } from './components/Loading';
 import { AuthProvider } from './hooks/useAuth';
 import { useAuth } from './hooks/useAuth';
@@ -282,6 +283,9 @@ function AppShell() {
   const hideNav = location.pathname === '/login' || location.pathname === '/signup' || location.pathname === '/reset-password' || isAdminRoute;
   const { isAuthenticated } = useAuth();
   const isPublicFeud = location.pathname.startsWith('/feud') || location.pathname.startsWith('/host');
+  // Monetag In-Page Push loads everywhere EXCEPT the gameplay screen and the
+  // auth/admin pages, so it never floats over a running game or a login form.
+  const isPlayPage = /^\/feud\/[^/]+\/play\/?$/.test(location.pathname);
   const isMarketplace = location.pathname === '/' || location.pathname.startsWith('/marketplace');
   const isContentPage = ['/how-it-works', '/faq', '/about', '/privacy', '/terms', '/disclaimer'].includes(location.pathname)
     || location.pathname === '/guides'
@@ -427,6 +431,7 @@ function AppShell() {
 
   return (
     <div className="relative min-h-screen flex flex-col">
+      {!hideNav && !isPlayPage && <MonetagInPagePush />}
       {showSidebar ? (
         <div className="flex flex-1 min-h-screen w-full">
           <div className="dark">
