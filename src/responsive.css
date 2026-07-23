@@ -71,6 +71,13 @@
     min-width: 44px !important;
   }
 
+  /* Toggle switches have their own fixed dimensions — the 44px tap-target
+     minimum above would inflate the small track into a large circle. */
+  [role="switch"] {
+    min-height: 0 !important;
+    min-width: 0 !important;
+  }
+
   /* Increase tap target size for small icons */
   .icon-button {
     padding: 0.5rem !important;
