@@ -6,7 +6,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import AskTheHost from "../components/AskTheHost";
-import AdsterraBanner from "../components/AdsterraBanner";
 import { ConfettiZone } from "../components/ConfettiButton";
 import { BeanheadAvatar } from "../components/BeanheadAvatar";
 import {
@@ -3579,9 +3578,6 @@ export default function FeudPublic() {
             </div>
           ) : (
             <>
-          {/* Adsterra banners: between the listing and the game (mobile 320x50 / desktop 728x90) */}
-          <AdsterraBanner adKey="d92bd8799882f0506673ef3f3d5ea091" width={320} height={50} mobileOnly />
-          <AdsterraBanner adKey="d18cb2ed8cfd47ed56af84cfcbdd1579" width={728} height={90} desktopOnly />
           {/* GAME PREVIEW (Full Width) */}
           <motion.section
             initial={{ opacity: 0 }}
@@ -4198,10 +4194,6 @@ export default function FeudPublic() {
             </div>
           </section>
 
-          {/* Adsterra banners: between the game and the comments (mobile 320x50 / desktop 728x90) */}
-          <AdsterraBanner adKey="d92bd8799882f0506673ef3f3d5ea091" width={320} height={50} mobileOnly />
-          <AdsterraBanner adKey="d18cb2ed8cfd47ed56af84cfcbdd1579" width={728} height={90} desktopOnly />
-
           <section id="ask-host" ref={commentSectionRef} className="relative z-10 w-full pb-24 lg:pb-32">
             <div className="max-w-6xl mx-auto px-6">
               <AskTheHost
@@ -4530,34 +4522,6 @@ export default function FeudPublic() {
               }}
             />
           </div>
-          {/* In-game Adsterra banners — anchored at the player's bottom-left,
-              away from the game's on-screen controls (bottom-right). 320x50
-              below 1024px, 728x90 from 1024px up (a 728 banner on tablet
-              widths would reach into the joystick zone). In rotated-portrait
-              mode the banner is rotated with the game so it reads upright at
-              the player's bottom-left. */}
-          {shouldRotateGameForMobile ? (
-            <div
-              className="absolute z-[160] w-[320px]"
-              style={{
-                top: 16,
-                left: 8,
-                transform: "rotate(90deg) translateY(-100%)",
-                transformOrigin: "top left",
-              }}
-            >
-              <AdsterraBanner adKey="d92bd8799882f0506673ef3f3d5ea091" width={320} height={50} query="(max-width: 1023px)" className="my-0" />
-            </div>
-          ) : (
-            <>
-              <div className="absolute bottom-2 left-2 z-[160] w-[320px]">
-                <AdsterraBanner adKey="d92bd8799882f0506673ef3f3d5ea091" width={320} height={50} query="(max-width: 1023px)" className="my-0" />
-              </div>
-              <div className="absolute bottom-4 left-4 z-[160] w-[728px]">
-                <AdsterraBanner adKey="d18cb2ed8cfd47ed56af84cfcbdd1579" width={728} height={90} query="(min-width: 1024px)" className="my-0" />
-              </div>
-            </>
-          )}
           {/* Exit Game Confirmation Modal */}
           {showExitConfirm && (
             <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 px-4" onClick={() => setShowExitConfirm(false)}>
