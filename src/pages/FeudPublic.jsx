@@ -47,10 +47,10 @@ import {
 // down every public-feud page load.
 const SimilarFeudsCarousel = lazy(() => import("../components/SimilarFeudsCarousel"));
 
-// Monetag direct link. Opened in a background tab from the post-attempt result
-// modal's OK button ONLY — it must not fire from any other control on the page.
-// Failure (pop-up blocker, etc.) is swallowed so the button's real job of
-// closing the game and refreshing the leaderboard always runs.
+// Monetag direct link. Opened in a background tab from the buttons that leave a
+// game — the result modal's OK / Exit and the "Yes, exit" confirmation — and
+// from nowhere else on the page. Failure (pop-up blocker, etc.) is swallowed so
+// the button's real job of closing the game always runs.
 const MONETAG_DIRECT_LINK = "https://omg10.com/4/11464351";
 
 const openMonetagDirectLink = () => {
@@ -4581,6 +4581,7 @@ export default function FeudPublic() {
                   <button
                     className="px-6 py-2 rounded-full bg-white text-black font-bold uppercase tracking-widest text-xs hover:bg-neutral-200 transition-colors"
                     onClick={() => {
+                      openMonetagDirectLink();
                       setShowExitConfirm(false);
                       setPlayVisible(false);
                       setIsTestPlay(false);
