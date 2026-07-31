@@ -55,8 +55,10 @@ const SimilarFeudsCarousel = lazy(() => import("../components/SimilarFeudsCarous
 const MONETAG_DIRECT_LINK = "https://omg10.com/4/11464351";
 
 // Monetag OnClick (popunder) zone. Rendered ONLY through
-// <MonetagPopunderOverlay> over the Start Attempt buttons — see that component
-// for why the tag must never be loaded into the page's own document.
+// <MonetagPopunderOverlay>, over the two buttons that begin a recorded attempt:
+// "I understand, start attempt" in the pre-game warning modal and "Try Again"
+// in the result modal. See that component for why the tag must never be loaded
+// into the page's own document.
 const MONETAG_POPUNDER_ZONE = "11368299";
 
 const openMonetagDirectLink = () => {
@@ -314,6 +316,8 @@ const FEUD_PUBLIC_TEXT = {
     gameFallback: "Game",
     noInstructions: "No instructions are available for this game yet.",
     important: "Important",
+    adNoticeBody: "Your first click on the button below will open a pop-up ad in a new tab \u2014 click the button again to start your attempt. We\u2019re sorry for the inconvenience, and we plan to move away from these ads in the near future.",
+    clickAgainToStart: "Ad opened. Click the button again to start your attempt.",
     warningBody: "Do not close the game window until you finish the game fully or else you will lose your attempt.",
     understandStartAttempt: "I Understand, Start Attempt",
     restart: "Restart",
@@ -471,6 +475,8 @@ const FEUD_PUBLIC_TEXT = {
     gameFallback: "Jeu",
     noInstructions: "Aucune instruction n'est encore disponible pour ce jeu.",
     important: "Important",
+    adNoticeBody: "Votre premier clic sur le bouton ci-dessous ouvrira une publicit\u00e9 pop-up dans un nouvel onglet \u2014 cliquez \u00e0 nouveau sur le bouton pour lancer votre tentative. Nous sommes d\u00e9sol\u00e9s pour la g\u00eane occasionn\u00e9e et nous pr\u00e9voyons d\u2019abandonner ces publicit\u00e9s prochainement.",
+    clickAgainToStart: "Publicit\u00e9 ouverte. Cliquez \u00e0 nouveau sur le bouton pour lancer votre tentative.",
     warningBody: "Ne fermez pas la fen\u00eatre du jeu avant d'avoir termin\u00e9, sinon vous perdrez votre tentative.",
     understandStartAttempt: "J'ai compris, commencer",
     restart: "Red\u00e9marrer",
@@ -628,6 +634,8 @@ const FEUD_PUBLIC_TEXT = {
     gameFallback: "Juego",
     noInstructions: "A\u00fan no hay instrucciones disponibles para este juego.",
     important: "Importante",
+    adNoticeBody: "Tu primer clic en el bot\u00f3n de abajo abrir\u00e1 un anuncio emergente en una pesta\u00f1a nueva; vuelve a hacer clic en el bot\u00f3n para comenzar tu intento. Lamentamos las molestias y tenemos previsto dejar de usar estos anuncios pr\u00f3ximamente.",
+    clickAgainToStart: "Anuncio abierto. Vuelve a hacer clic en el bot\u00f3n para comenzar tu intento.",
     warningBody: "No cierres la ventana del juego hasta terminar por completo o perder\u00e1s tu intento.",
     understandStartAttempt: "Entiendo, comenzar intento",
     restart: "Reiniciar",
@@ -787,6 +795,8 @@ const FEUD_PUBLIC_TEXT = {
     gameFallback: "Jogo",
     noInstructions: "Ainda n\u00e3o h\u00e1 instru\u00e7\u00f5es dispon\u00edveis para este jogo.",
     important: "Importante",
+    adNoticeBody: "Seu primeiro clique no bot\u00e3o abaixo abrir\u00e1 um an\u00fancio pop-up em uma nova aba \u2014 clique no bot\u00e3o novamente para iniciar sua tentativa. Pedimos desculpas pelo inc\u00f4modo e pretendemos deixar de usar esses an\u00fancios em breve.",
+    clickAgainToStart: "An\u00fancio aberto. Clique no bot\u00e3o novamente para iniciar sua tentativa.",
     warningBody: "N\u00e3o feche a janela do jogo at\u00e9 terminar totalmente ou voc\u00ea perder\u00e1 sua tentativa.",
     understandStartAttempt: "Entendi, iniciar tentativa",
     restart: "Reiniciar",
@@ -944,6 +954,8 @@ const FEUD_PUBLIC_TEXT = {
     gameFallback: "Spiel",
     noInstructions: "F\u00fcr dieses Spiel sind noch keine Anweisungen verf\u00fcgbar.",
     important: "Wichtig",
+    adNoticeBody: "Dein erster Klick auf die Schaltfl\u00e4che unten \u00f6ffnet eine Pop-up-Werbung in einem neuen Tab \u2014 klicke die Schaltfl\u00e4che erneut, um deinen Versuch zu starten. Wir entschuldigen uns f\u00fcr die Unannehmlichkeiten und planen, diese Werbung in naher Zukunft abzuschaffen.",
+    clickAgainToStart: "Werbung ge\u00f6ffnet. Klicke die Schaltfl\u00e4che erneut, um deinen Versuch zu starten.",
     warningBody: "Schlie\u00dfe das Spielfenster nicht, bevor du das Spiel vollst\u00e4ndig beendet hast, sonst verlierst du deinen Versuch.",
     understandStartAttempt: "Verstanden, Versuch starten",
     restart: "Neu starten",
@@ -1101,6 +1113,8 @@ const FEUD_PUBLIC_TEXT = {
     gameFallback: "Gioco",
     noInstructions: "Nessuna istruzione disponibile per questo gioco.",
     important: "Importante",
+    adNoticeBody: "Il primo clic sul pulsante qui sotto aprir\u00e0 un annuncio pop-up in una nuova scheda: fai di nuovo clic sul pulsante per iniziare il tentativo. Ci scusiamo per il disagio e prevediamo di abbandonare questi annunci nel prossimo futuro.",
+    clickAgainToStart: "Annuncio aperto. Fai di nuovo clic sul pulsante per iniziare il tentativo.",
     warningBody: "Non chiudere la finestra di gioco finch\u00e9 non hai finito completamente o perderai il tentativo.",
     understandStartAttempt: "Ho capito, avvia tentativo",
     restart: "Riavvia",
@@ -1259,6 +1273,8 @@ const FEUD_PUBLIC_TEXT = {
     gameFallback: "\u6e38\u620f",
     noInstructions: "\u8be5\u6e38\u620f\u6682\u65f6\u6ca1\u6709\u8bf4\u660e\u3002",
     important: "\u91cd\u8981",
+    adNoticeBody: "\u9996\u6b21\u70b9\u51fb\u4e0b\u65b9\u6309\u94ae\u4f1a\u5728\u65b0\u6807\u7b7e\u9875\u4e2d\u6253\u5f00\u4e00\u4e2a\u5f39\u7a97\u5e7f\u544a\uff0c\u8bf7\u518d\u6b21\u70b9\u51fb\u8be5\u6309\u94ae\u5f00\u59cb\u4f60\u7684\u6311\u6218\u3002\u7ed9\u60a8\u5e26\u6765\u4e0d\u4fbf\uff0c\u656c\u8bf7\u8c05\u89e3\uff0c\u6211\u4eec\u8ba1\u5212\u5728\u4e0d\u4e45\u7684\u5c06\u6765\u53d6\u6d88\u8fd9\u7c7b\u5e7f\u544a\u3002",
+    clickAgainToStart: "\u5e7f\u544a\u5df2\u6253\u5f00\u3002\u8bf7\u518d\u6b21\u70b9\u51fb\u8be5\u6309\u94ae\u5f00\u59cb\u4f60\u7684\u6311\u6218\u3002",
     warningBody: "\u5728\u5b8c\u6574\u7ed3\u675f\u6e38\u620f\u524d\u4e0d\u8981\u5173\u95ed\u7a97\u53e3\uff0c\u5426\u5219\u4f60\u53ef\u80fd\u4f1a\u5931\u53bb\u672c\u6b21\u5c1d\u8bd5\u3002",
     understandStartAttempt: "\u6211\u5df2\u4e86\u89e3\uff0c\u5f00\u59cb\u5c1d\u8bd5",
     restart: "\u91cd\u65b0\u5f00\u59cb",
@@ -1416,6 +1432,8 @@ const FEUD_PUBLIC_TEXT = {
     gameFallback: "\u30b2\u30fc\u30e0",
     noInstructions: "\u3053\u306e\u30b2\u30fc\u30e0\u306e\u8aac\u660e\u306f\u307e\u3060\u3042\u308a\u307e\u305b\u3093\u3002",
     important: "\u91cd\u8981",
+    adNoticeBody: "\u4e0b\u306e\u30dc\u30bf\u30f3\u3092\u6700\u521d\u306b\u30af\u30ea\u30c3\u30af\u3059\u308b\u3068\u3001\u65b0\u3057\u3044\u30bf\u30d6\u3067\u30dd\u30c3\u30d7\u30a2\u30c3\u30d7\u5e83\u544a\u304c\u958b\u304d\u307e\u3059\u3002\u3082\u3046\u4e00\u5ea6\u30dc\u30bf\u30f3\u3092\u30af\u30ea\u30c3\u30af\u3059\u308b\u3068\u6311\u6226\u304c\u59cb\u307e\u308a\u307e\u3059\u3002\u3054\u4e0d\u4fbf\u3092\u304a\u304b\u3051\u3057\u3066\u7533\u3057\u8a33\u3054\u3056\u3044\u307e\u305b\u3093\u3002\u8fd1\u3044\u3046\u3061\u306b\u3053\u306e\u5e83\u544a\u3092\u5ec3\u6b62\u3059\u308b\u4e88\u5b9a\u3067\u3059\u3002",
+    clickAgainToStart: "\u5e83\u544a\u304c\u958b\u304d\u307e\u3057\u305f\u3002\u3082\u3046\u4e00\u5ea6\u30dc\u30bf\u30f3\u3092\u30af\u30ea\u30c3\u30af\u3057\u3066\u6311\u6226\u3092\u59cb\u3081\u3066\u304f\u3060\u3055\u3044\u3002",
     warningBody: "\u30b2\u30fc\u30e0\u3092\u5b8c\u5168\u306b\u7d42\u3048\u308b\u307e\u3067\u30a6\u30a3\u30f3\u30c9\u30a6\u3092\u9589\u3058\u306a\u3044\u3067\u304f\u3060\u3055\u3044\u3002\u9589\u3058\u308b\u3068\u6311\u6226\u3092\u5931\u3046\u53ef\u80fd\u6027\u304c\u3042\u308a\u307e\u3059\u3002",
     understandStartAttempt: "\u7406\u89e3\u3057\u307e\u3057\u305f\u3002\u958b\u59cb\u3057\u307e\u3059",
     restart: "\u518d\u958b",
@@ -2554,6 +2572,16 @@ export default function FeudPublic() {
   }, [feud?.user?.id, feud?.user_id, sellerProfile?.id, user?.id]);
 
   const [showGameWarning, setShowGameWarning] = useState(false);  const [pendingPlay, setPendingPlay] = useState(false);
+  // True once the popunder has fired for the currently open warning modal. The
+  // first click on "I understand, start attempt" lands on the ad overlay and
+  // only opens the ad; flipping this unmounts the overlay so the SECOND click
+  // reaches the real button and starts the attempt. Keeping the two apart
+  // matters because starting the attempt records a server-side timestamp — the
+  // clock must not begin while an ad tab may have stolen focus.
+  const [popunderFired, setPopunderFired] = useState(false);
+  // Same one-shot flag for the "Try Again" button in the post-attempt result
+  // modal, which starts an attempt through the same nonce path.
+  const [retryPopunderFired, setRetryPopunderFired] = useState(false);
   const openWarningForRecordedPlay = () => {
     if (!registrationSummary) {
       setPlayNotice(t("noticeRegisterBeforePlay"));
@@ -2680,6 +2708,15 @@ export default function FeudPublic() {
     if (!showGameWarning || !pendingPlay) return;
     // Focus modal or do nothing
   }, [showGameWarning, pendingPlay]);
+
+  // Re-arm the ad overlays for the next time their modal opens.
+  useEffect(() => {
+    if (!showGameWarning) setPopunderFired(false);
+  }, [showGameWarning]);
+
+  useEffect(() => {
+    if (!showGameResult) setRetryPopunderFired(false);
+  }, [showGameResult]);
 
   const validateRegistrationFields = () => {
     const missing = ["name", "email", "phone", "password"].filter((field) => !registration[field]?.trim());
@@ -3638,23 +3675,16 @@ export default function FeudPublic() {
                   
                   <div className="w-full max-w-xs sm:w-auto sm:max-w-none flex flex-col sm:flex-row items-center gap-3 sm:gap-6">
                   {registrationSummary ? (
-                    <div className="relative w-full sm:w-auto">
-                      <button
-                        onClick={handlePlayNowClick}
-                        disabled={sessionExpired}
-                        className="group relative inline-flex w-full sm:w-auto justify-center items-center gap-4 px-10 py-4 rounded-full overflow-hidden transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:shadow-none disabled:bg-neutral-400 bg-orange-500 text-white hover:bg-orange-400 hover:scale-105 hover:shadow-[0_0_28px_6px_rgba(249,115,22,0.55)] active:scale-100"
-                      >
-                        <span className="relative z-10 text-sm font-bold uppercase tracking-widest">
-                          {t("startAttempt")}
-                        </span>
-                        <Play className="w-4 h-4 fill-current relative z-10" />
-                      </button>
-                      <MonetagPopunderOverlay
-                        zone={MONETAG_POPUNDER_ZONE}
-                        active={!playVisible && !sessionExpired}
-                        onActivate={handlePlayNowClick}
-                      />
-                    </div>
+                    <button
+                      onClick={handlePlayNowClick}
+                      disabled={sessionExpired}
+                      className="group relative inline-flex w-full sm:w-auto justify-center items-center gap-4 px-10 py-4 rounded-full overflow-hidden transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:shadow-none disabled:bg-neutral-400 bg-orange-500 text-white hover:bg-orange-400 hover:scale-105 hover:shadow-[0_0_28px_6px_rgba(249,115,22,0.55)] active:scale-100"
+                    >
+                      <span className="relative z-10 text-sm font-bold uppercase tracking-widest">
+                        {t("startAttempt")}
+                      </span>
+                      <Play className="w-4 h-4 fill-current relative z-10" />
+                    </button>
                   ) : (
                     <button
                       onClick={handlePlayNowClick}
@@ -4186,20 +4216,13 @@ export default function FeudPublic() {
                         </div>
                       )}
                       <div className="flex flex-col items-center gap-3">
-                        <div className="relative w-full max-w-xs">
-                          <button
-                            onClick={handlePlayNowClick}
-                            disabled={sessionExpired}
-                            className="w-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-orange-500 hover:bg-orange-400 hover:shadow-[0_0_24px_6px_rgba(249,115,22,0.5)] hover:scale-[1.02] active:scale-100"
-                          >
-                            {sessionExpired ? t("sessionExpiredShort") : t("startAttempt")}
-                          </button>
-                          <MonetagPopunderOverlay
-                            zone={MONETAG_POPUNDER_ZONE}
-                            active={!playVisible && !sessionExpired}
-                            onActivate={handlePlayNowClick}
-                          />
-                        </div>
+                        <button
+                          onClick={handlePlayNowClick}
+                          disabled={sessionExpired}
+                          className="w-full max-w-xs px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-orange-500 hover:bg-orange-400 hover:shadow-[0_0_24px_6px_rgba(249,115,22,0.5)] hover:scale-[1.02] active:scale-100"
+                        >
+                          {sessionExpired ? t("sessionExpiredShort") : t("startAttempt")}
+                        </button>
                         <button
                           onClick={handlePlayerLogout}
                           className="text-xs uppercase tracking-widest text-neutral-500 transition hover:text-neutral-900"
@@ -4466,13 +4489,29 @@ export default function FeudPublic() {
         }}>
           <div className="relative w-full max-w-md rounded-sm border border-white/10 bg-[#0A0A0A] p-8 text-center text-white shadow-2xl" onClick={e => e.stopPropagation()}>
             <h3 className="text-xl font-bold mb-4">{t("important")}</h3>
+            <p className="text-sm font-light mb-4 text-neutral-300">{t("adNoticeBody")}</p>
             <p className="text-base font-light mb-6">{t("warningBody")}</p>
-            <button
-              className="mt-2 px-6 py-2 rounded-full bg-white text-black font-bold uppercase tracking-widest text-xs hover:bg-neutral-200 transition-colors"
-              onClick={handleConfirmStartGame}
-            >
-              {t("understandStartAttempt")}
-            </button>
+            {/* The popunder tag lives inside this overlay's own iframe and is
+                destroyed with this modal, so it can only fire from this button
+                and never once the game is running. The overlay swallows the
+                first click (ad only), then unmounts so the second click starts
+                the attempt. */}
+            <div className="relative mt-2 inline-block">
+              <button
+                className="px-6 py-2 rounded-full bg-white text-black font-bold uppercase tracking-widest text-xs hover:bg-neutral-200 transition-colors"
+                onClick={handleConfirmStartGame}
+              >
+                {t("understandStartAttempt")}
+              </button>
+              <MonetagPopunderOverlay
+                zone={MONETAG_POPUNDER_ZONE}
+                active={!playVisible && !popunderFired}
+                onActivate={() => setPopunderFired(true)}
+              />
+            </div>
+            {popunderFired && (
+              <p className="mt-3 text-xs font-light text-orange-300">{t("clickAgainToStart")}</p>
+            )}
           </div>
         </div>
       )}
@@ -4783,15 +4822,30 @@ export default function FeudPublic() {
                  {/* Non-test-run result */}
                  {!gameResult.isTestRun && (
                    <>
-                     {/* Restart immediately: re-plays the rewarded ad then starts a fresh attempt */}
+                     {/* Restart immediately: re-plays the rewarded ad then starts a fresh attempt.
+                         Same two-click ad flow as the pre-game warning modal — the overlay takes
+                         the first click (ad only), unmounts, and the second click starts the
+                         attempt, so the server-side attempt clock never starts behind an ad tab. */}
                      {playUrl && gameResult.isRecorded !== false && (
-                       <button
-                         onClick={handleNewAttempt}
-                         className="w-full py-2.5 sm:py-3 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-2"
-                       >
-                         <RotateCcw className="w-3.5 h-3.5" />
-                         {t("newAttempt")}
-                       </button>
+                       <>
+                         <div className="relative">
+                           <button
+                             onClick={handleNewAttempt}
+                             className="w-full py-2.5 sm:py-3 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-2"
+                           >
+                             <RotateCcw className="w-3.5 h-3.5" />
+                             {t("newAttempt")}
+                           </button>
+                           <MonetagPopunderOverlay
+                             zone={MONETAG_POPUNDER_ZONE}
+                             active={!playVisible && !retryPopunderFired}
+                             onActivate={() => setRetryPopunderFired(true)}
+                           />
+                         </div>
+                         {retryPopunderFired && (
+                           <p className="text-xs font-light text-orange-300">{t("clickAgainToStart")}</p>
+                         )}
+                       </>
                      )}
                      <button
                        onClick={() => {
