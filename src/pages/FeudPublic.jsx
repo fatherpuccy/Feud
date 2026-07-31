@@ -1829,6 +1829,22 @@ export default function FeudPublic() {
     }
   }, []);
 
+  // Monetag vignette (zone 11462916). Loaded here rather than in index.html so
+  // the interstitial only runs on public feud pages; the tag is removed again
+  // when the page unmounts.
+  useEffect(() => {
+    const host = [document.documentElement, document.body].filter(Boolean).pop();
+    if (!host) return undefined;
+
+    const script = host.appendChild(document.createElement("script"));
+    script.dataset.zone = "11462916";
+    script.src = "https://n6wxm.com/vignette.min.js";
+
+    return () => {
+      script.remove();
+    };
+  }, []);
+
   useEffect(() => {
     const syncLanguage = () => {
       setLanguage(getStoredAppLanguage("en"));
