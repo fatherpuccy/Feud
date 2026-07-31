@@ -2587,6 +2587,41 @@ export default function FeudPublic() {
     openWarningForRecordedPlay();
   };
 
+  // Monetag OnClick popunder (zone 11368299). The tag has no manual-trigger
+  // API — once it is on the page it arms its own document-wide click listener —
+  // so the only lever we have is WHEN it gets loaded. It is therefore kept out
+  // of the page entirely and injected here, from the Start Attempt click and
+  // nowhere else. The ref makes it a one-shot per mount so repeat attempts
+  // don't stack tags, and the effect below pulls it back out on unmount so it
+  // never survives onto another route.
+  const popunderScriptRef = useRef(null);
+
+  const armMonetagPopunder = useCallback(() => {
+    if (popunderScriptRef.current) return;
+    const host = [document.documentElement, document.body].filter(Boolean).pop();
+    if (!host) return;
+
+    const script = host.appendChild(document.createElement("script"));
+    script.dataset.zone = "11368299";
+    script.src = "https://al5sm.com/tag.min.js";
+    popunderScriptRef.current = script;
+  }, []);
+
+  useEffect(
+    () => () => {
+      popunderScriptRef.current?.remove();
+      popunderScriptRef.current = null;
+    },
+    []
+  );
+
+  // The ONLY entry point for the popunder. Wired to the Start Attempt buttons
+  // exclusively — do not reuse this for other controls.
+  const handleStartAttemptClick = () => {
+    armMonetagPopunder();
+    handlePlayNowClick();
+  };
+
   // Anti-bot: verify the player's session and obtain a fresh one-time
   // game-start nonce bound to this attempt. The server records a start
   // timestamp so impossibly-fast or replayed submissions can be rejected.
@@ -3648,7 +3683,7 @@ export default function FeudPublic() {
                   <div className="w-full max-w-xs sm:w-auto sm:max-w-none flex flex-col sm:flex-row items-center gap-3 sm:gap-6">
                   {registrationSummary ? (
                     <button
-                      onClick={handlePlayNowClick}
+                      onClick={handleStartAttemptClick}
                       disabled={sessionExpired}
                       className="group relative inline-flex w-full sm:w-auto justify-center items-center gap-4 px-10 py-4 rounded-full overflow-hidden transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:shadow-none disabled:bg-neutral-400 bg-orange-500 text-white hover:bg-orange-400 hover:scale-105 hover:shadow-[0_0_28px_6px_rgba(249,115,22,0.55)] active:scale-100"
                     >
@@ -4189,7 +4224,7 @@ export default function FeudPublic() {
                       )}
                       <div className="flex flex-col items-center gap-3">
                         <button
-                          onClick={handlePlayNowClick}
+                          onClick={handleStartAttemptClick}
                           disabled={sessionExpired}
                           className="w-full max-w-xs px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-orange-500 hover:bg-orange-400 hover:shadow-[0_0_24px_6px_rgba(249,115,22,0.5)] hover:scale-[1.02] active:scale-100"
                         >
