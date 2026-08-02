@@ -1,0 +1,10 @@
+﻿goto warning: Navigation timeout of 20000 ms exceeded
+t=2000ms {"timer":"138.60s","delivery":"Delivery 1/5","slices":"6"}
+t=12000ms {"timer":"152.91s","delivery":"Delivery 1/5","slices":"6"}
+t=26000ms {"timer":"167.56s","delivery":"Delivery 1/5","slices":"1"}
+t=44000ms {"timer":"187.86s","delivery":"Delivery 2/5","slices":"1"}
+completion: undefined
+problems: [
+  "error: Failed to load resource: net::ERR_NAME_NOT_RESOLVED"
+]
+shots in: C:\Users\abdou\AppData\Local\Temp\panic-pizza-shots

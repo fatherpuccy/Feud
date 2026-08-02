@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Panic Pizza</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <script>
+      // The Feud host rotates portrait games on mobile and flags it with a query param.
+      (function () {
+        try {
+          var params = new URLSearchParams(window.location.search);
+          if (params.get("mobile_landscape") === "1") {
+            document.documentElement.classList.add("host-landscape");
+            document.body.classList.add("host-landscape");
+          }
+        } catch (e) {}
+      })();
+    </script>
+
+    <canvas id="stage"></canvas>
+
+    <div id="hud">
+      <div id="timer">0.00s</div>
+      <div id="delivery">Delivery 1/5</div>
+      <div id="slices"><span id="slice-count">6</span> slices left</div>
+      <div id="heat">
+        <div id="heat-label">HEAT</div>
+        <div id="heat-track"><div id="heat-fill"></div></div>
+      </div>
+    </div>
+
+    <div id="hint">
+      <strong>Deliver the pizza!</strong>
+      <span>Steer with your finger, mouse or &larr; &rarr;</span>
+    </div>
+
+    <div id="flash"></div>
+
+    <div id="result">
+      <div class="result-card">
+        <div class="result-title">ALL DELIVERED!</div>
+        <div class="result-time" id="result-time">0.00s</div>
+        <div class="result-sub" id="result-sub">6 slices survived</div>
+      </div>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
