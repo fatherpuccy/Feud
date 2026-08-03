@@ -16,6 +16,9 @@ table feud_player {
   
     // Legacy SHA-256 password storage kept only for migration of older rows.
     text password_hash?
+
+    // Google account subject id when the player registered/logs in via Google Sign-In
+    text google_sub?
   
     text referral_code?
     text referrer_code_used?

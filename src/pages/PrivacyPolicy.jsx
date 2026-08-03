@@ -6,6 +6,8 @@ export default function PrivacyPolicy() {
   return (
     <ContentPageLayout
       title="Privacy Policy"
+      documentTitle="Privacy Policy"
+      description="How Feud collects, uses, and protects your personal information when you play, host, or browse the skill-based giveaway hub."
       subtitle={`Last updated: ${lastUpdated}`}
     >
       <ContentSection>
@@ -52,37 +54,13 @@ export default function PrivacyPolicy() {
 
       <ContentSection heading="Cookies and advertising">
         <p>
-          We use cookies and similar technologies to keep you signed in, remember preferences, measure
-          traffic, and display advertising.
+          We use cookies and similar technologies to keep you signed in, remember preferences, and
+          measure traffic.
         </p>
         <p>
-          We use <strong>Google AdSense</strong>, a third-party advertising service, to serve ads on
-          the Platform. Third-party vendors, including Google, use cookies to serve ads based on a
-          user's prior visits to this and other websites. Google's use of advertising cookies enables
-          it and its partners to serve ads to you based on your visit to our site and/or other sites on
-          the Internet.
-        </p>
-        <p>
-          You may opt out of personalized advertising by visiting{" "}
-          <a
-            className="text-orange-500 hover:underline"
-            href="https://www.google.com/settings/ads"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Google Ads Settings
-          </a>
-          . You can also opt out of some third-party vendors' use of cookies for personalized
-          advertising at{" "}
-          <a
-            className="text-orange-500 hover:underline"
-            href="https://www.aboutads.info/choices/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            aboutads.info/choices
-          </a>
-          . Most browsers also let you refuse or delete cookies through their settings.
+          <strong>We do not run third-party advertising on the Platform.</strong> No ad network is
+          loaded, no advertising cookies are set, and no pop-ups, pop-unders, or push notifications
+          are served. Most browsers also let you refuse or delete cookies through their settings.
         </p>
       </ContentSection>
 
@@ -90,8 +68,8 @@ export default function PrivacyPolicy() {
         <p>
           We do not sell your personal information. We share information only as needed to operate the
           Platform: with hosts to identify and award winners, with service providers who help us run
-          the Platform (such as hosting, analytics, email, and advertising partners), and where
-          required by law or to protect the rights and safety of Feud and its users.
+          the Platform (such as hosting, analytics, and email), and where required by law or to
+          protect the rights and safety of Feud and its users.
         </p>
       </ContentSection>
 

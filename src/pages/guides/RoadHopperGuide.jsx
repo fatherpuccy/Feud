@@ -1,25 +1,25 @@
 import { ContentSection } from "../../components/ContentPageLayout";
 import GuideLayout from "./GuideLayout";
 
-export default function CrossyRoadGuide() {
+export default function RoadHopperGuide() {
   return (
     <GuideLayout
-      slug="crossy-road"
-      title="Crossy Road Guide: Cross Fast, Finish Faster"
-      subtitle="Crossy Road on Feud is a hop-and-dodge race across roads, rivers, and rails. This guide explains the controls, how the course is timed, and the lane-reading rhythm that keeps you moving forward."
+      slug="road-hopper"
+      title="Road Hopper Guide: Cross Fast, Finish Faster"
+      subtitle="Road Hopper on Feud is a hop-and-dodge race across roads, rivers, and rails. This guide explains the controls, how the course is timed, and the lane-reading rhythm that keeps you moving forward."
     >
-      <ContentSection heading="What Crossy Road is">
+      <ContentSection heading="What Road Hopper is">
         <p>
-          Crossy Road is a fast forward-racing game. You guide a character hop by hop across a stream of
+          Road Hopper is a fast forward-racing game. You guide a character hop by hop across a stream of
           obstacles — busy roads with moving cars, rivers you cross by hopping on floating logs, and
-          train tracks that fire across the screen. The course is a fixed run of roughly 110 steps, and
+          train tracks that fire across the screen. The course is a fixed run of 110 steps, and
           a timer counts the whole way. Reach the end without getting hit, swept off, or run over, and
           your finishing time goes to the leaderboard.
         </p>
         <p>
-          Unlike the endless mobile version, the Feud course has a defined finish line, so this is a
-          sprint rather than a survival game. The winning skill is keeping forward momentum: every
-          fraction of a second you spend hesitating on a safe tile is time added to your run.
+          The course has a defined finish line, so this is a sprint rather than a survival game. The
+          winning skill is keeping forward momentum: every fraction of a second you spend hesitating on
+          a safe tile is time added to your run.
         </p>
       </ContentSection>
 

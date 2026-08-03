@@ -4,7 +4,12 @@ export default function Terms() {
   const lastUpdated = "June 6, 2026";
 
   return (
-    <ContentPageLayout title="Terms & Conditions" subtitle={`Last updated: ${lastUpdated}`}>
+    <ContentPageLayout
+      title="Terms & Conditions"
+      documentTitle="Terms & Conditions"
+      description="The terms governing use of Feud, the skill-based competitive giveaway hub — eligibility, fair play, hosting rules, and winner determination."
+      subtitle={`Last updated: ${lastUpdated}`}
+    >
       <ContentSection>
         <p>
           These Terms &amp; Conditions (&quot;Terms&quot;) govern your access to and use of Feud

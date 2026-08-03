@@ -41,8 +41,10 @@ const About = lazy(() => import('./pages/About'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const Terms = lazy(() => import('./pages/Terms'));
 const GameGuides = lazy(() => import('./pages/GameGuides'));
+const Blog = lazy(() => import('./pages/Blog'));
+const BlogPost = lazy(() => import('./pages/BlogPost'));
 const AstrayGuide = lazy(() => import('./pages/guides/AstrayGuide'));
-const CrossyRoadGuide = lazy(() => import('./pages/guides/CrossyRoadGuide'));
+const RoadHopperGuide = lazy(() => import('./pages/guides/RoadHopperGuide'));
 const TiltMazeGuide = lazy(() => import('./pages/guides/TiltMazeGuide'));
 const HexahedralGuide = lazy(() => import('./pages/guides/HexahedralGuide'));
 
@@ -281,11 +283,12 @@ function AppShell() {
   const { isAuthenticated } = useAuth();
   const isPublicFeud = location.pathname.startsWith('/feud') || location.pathname.startsWith('/host');
   const isMarketplace = location.pathname === '/' || location.pathname.startsWith('/marketplace');
-  const isDisclaimer = location.pathname === '/disclaimer';
-  const isContentPage = ['/how-it-works', '/faq', '/about', '/privacy', '/terms'].includes(location.pathname)
+  const isContentPage = ['/how-it-works', '/faq', '/about', '/privacy', '/terms', '/disclaimer'].includes(location.pathname)
     || location.pathname === '/guides'
-    || location.pathname.startsWith('/guides/');
-  const showSidebar = !hideNav && !isPublicFeud && !isMarketplace && !isDisclaimer && !isContentPage;
+    || location.pathname.startsWith('/guides/')
+    || location.pathname === '/blog'
+    || location.pathname.startsWith('/blog/');
+  const showSidebar = !hideNav && !isPublicFeud && !isMarketplace && !isContentPage;
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -320,9 +323,13 @@ function AppShell() {
       <Route path="/faq" element={<FAQ />} />
       <Route path="/guides" element={<GameGuides />} />
       <Route path="/guides/astray" element={<AstrayGuide />} />
-      <Route path="/guides/crossy-road" element={<CrossyRoadGuide />} />
+      <Route path="/guides/road-hopper" element={<RoadHopperGuide />} />
+      {/* Game renamed 2026-07: permanent client-side redirect from the old guide URL. */}
+      <Route path="/guides/crossy-road" element={<Navigate to="/guides/road-hopper" replace />} />
       <Route path="/guides/tilt-maze" element={<TiltMazeGuide />} />
       <Route path="/guides/hexahedral" element={<HexahedralGuide />} />
+      <Route path="/blog" element={<Blog />} />
+      <Route path="/blog/:slug" element={<BlogPost />} />
       <Route path="/about" element={<About />} />
       <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="/terms" element={<Terms />} />

@@ -851,7 +851,7 @@ export default function Profile() {
                   gameTitleMap.get(Number(feud.game_id)) ||
                   "Game title unavailable";
                 return (
-                  <div key={feud.id} className="rounded-xl bg-white p-4 shadow-sm hover:shadow-md transition-shadow relative group">
+                  <div key={feud.id} className="min-w-0 rounded-xl bg-white p-4 shadow-sm hover:shadow-md transition-shadow relative group">
                     <div className="flex gap-3 items-start">
                       <div className="flex gap-3 items-start flex-1 min-w-0">
                         <div className="h-20 w-24 flex-shrink-0 overflow-hidden rounded-lg bg-gray-100">

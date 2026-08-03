@@ -1,5 +1,26 @@
 # Google AdSense — Ad Placements Implementation
 
+> **⚠️ STATUS 2026-07-03: ALL PLACEHOLDER PLACEMENTS REMOVED.** During the
+> AdSense low-value-content remediation (see
+> [ADSENSE_LOW_VALUE_CONTENT_CRITERIA.md](ADSENSE_LOW_VALUE_CONTENT_CRITERIA.md))
+> every fake/placeholder ad surface was removed from the app:
+>
+> - **Rewarded Video interstitial** (FeudPublic "Start Attempt" flow) — REMOVED.
+>   It showed a fake, non-dismissable "Sponsored / Ad Playing…" countdown, which
+>   (a) is *misleading functionality* (simulating an ad that doesn't exist),
+>   (b) would be a banned prestitial-with-countdown format under the Better Ads
+>   Standards even if real, and (c) can't be filled by AdSense for web anyway
+>   (rewarded units are AdMob/Ad Manager products). The "A 30-second ad will
+>   play before each attempt" notices were removed with it. Attempts now start
+>   immediately.
+> - **Banner / Out-Stream placeholders** — no `<AdSlot>` is rendered anywhere;
+>   the component ([src/components/AdSlot.jsx](src/components/AdSlot.jsx)) is
+>   kept unused for a future compliant rollout.
+>
+> Real ad units should only be added **after** AdSense approval, as standard
+> display units on content-rich screens, never on gameplay/form/empty screens.
+> The sections below are kept as historical reference only.
+
 This document tracks the rollout of Google AdSense ad placements across the
 Feud web app. It is updated **as work progresses** — each checklist item below
 flips from `[ ]` to `✅` the moment the corresponding change lands in the code.
@@ -12,7 +33,7 @@ Three ad types are being introduced:
 
 | # | Ad type            | Where it appears                                                | Status |
 |---|--------------------|-----------------------------------------------------------------|--------|
-| 1 | **Banner**         | Marketplace — after every two category rows                     | ✅ done |
+| 1 | **Baner**         | Marketplace — after every two category rows                     | ✅ done |
 | 2 | **Rewarded Video** | Start Attempt flow on a Feud's public page                      | ✅ done |
 | 3 | **Out-Stream**     | FeudPublic — below item picture/specs and below the leaderboard | ✅ done |
 

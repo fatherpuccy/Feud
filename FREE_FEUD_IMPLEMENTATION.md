@@ -291,6 +291,6 @@
 | `src/pages/Winners.jsx` | Removed `entry_fee`/`revenue_amount` display, `is_free` guard on Send Order |
 | `src/pages/Profile.jsx` | Removed revenue analytics, `PayoutStatusBanner`, payout computed values |
 | `src/pages/PublicHostProfile.jsx` | Removed local `formatMoney`, `priceLabel`, price display in feud cards |
-| `src/pages/Settings.jsx` | Removed `PayoutStatusBanner` import and usage |
+| `src/pages/Settings.jsx` | Remved `PayoutStatusBanner` import and usage |
 | `src/App.js` | Removed `PayoutSetup` route, payout sidebar link, `missingPayoutSetupCount` |
 | `src/pages/Admin/AdminResolveToPlatform.jsx` | Removed `formatMoney` import; `total_fund` now plain numeric |

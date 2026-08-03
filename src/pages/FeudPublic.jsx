@@ -1,11 +1,12 @@
 // ...existing code...
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, Check, RotateCcw, BadgeCheck } from "lucide-react";
+import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, Check, RotateCcw, BadgeCheck, Lightbulb, BookOpen } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import AskTheHost from "../components/AskTheHost";
+import MonetagPopunderOverlay from "../components/MonetagPopunderOverlay";
 import { ConfettiZone } from "../components/ConfettiButton";
 import { BeanheadAvatar } from "../components/BeanheadAvatar";
 import {
@@ -23,6 +24,7 @@ import {
   feudGamingPlatformFeudFeudIdPlayerPlayerIdCommentsPOST,
   feudGamingPlatformFeudFeudIdRegisterPlayerPOST,
   feudGamingPlatformFeudFeudIdPlayerLoginPOST,
+  feudGamingPlatformFeudFeudIdPlayerGooglePOST,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdGET,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptPOST,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptStartPOST,
@@ -30,6 +32,7 @@ import {
   feudGamingPlatformFeudFeudRefCommentsGET,
 } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
+import GoogleAuthButton from "../components/auth/GoogleAuthButton";
 import { APP_LANGUAGE_EVENT, getStoredAppLanguage } from "../lib/appLanguage";
 import { useAuth } from "../hooks/useAuth";
 import { useDominantColor } from "../hooks/useDominantColor";
@@ -45,6 +48,27 @@ import {
 // down every public-feud page load.
 const SimilarFeudsCarousel = lazy(() => import("../components/SimilarFeudsCarousel"));
 
+// Monetag direct link. Opened in a background tab from the buttons that leave a
+// game — the result modal's OK / Exit and the "Yes, exit" confirmation — and
+// from nowhere else on the page. Failure (pop-up blocker, etc.) is swallowed so
+// the button's real job of closing the game always runs.
+const MONETAG_DIRECT_LINK = "https://omg10.com/4/11464351";
+
+// Monetag OnClick (popunder) zone. Rendered ONLY through
+// <MonetagPopunderOverlay>, over the two buttons that begin a recorded attempt:
+// "I understand, start attempt" in the pre-game warning modal and "Try Again"
+// in the result modal. See that component for why the tag must never be loaded
+// into the page's own document.
+const MONETAG_POPUNDER_ZONE = "11368299";
+
+const openMonetagDirectLink = () => {
+  try {
+    window.open(MONETAG_DIRECT_LINK, "_blank", "noopener,noreferrer");
+  } catch (_) {
+    // ignore — never block closing the result modal
+  }
+};
+
 const fillTemplate = (template, vars = {}) => {
   let out = String(template ?? "");
   Object.entries(vars).forEach(([key, value]) => {
@@ -57,8 +81,8 @@ const fillTemplate = (template, vars = {}) => {
 // registration phone selector. ISO label helps disambiguate shared codes
 // (e.g. +1 covers US/CA, +7 covers RU/KZ).
 const PHONE_COUNTRY_CODES = [
-  { iso: "US", code: "+1" },
   { iso: "CA", code: "+1" },
+  { iso: "US", code: "+1" },
   { iso: "EG", code: "+20" },
   { iso: "ZA", code: "+27" },
   { iso: "GR", code: "+30" },
@@ -235,7 +259,7 @@ const FEUD_PUBLIC_TEXT = {
     registrationRequired: "Registration Required",
     howToPlay: "How to Play",
     howItWorksTitle: "How it works",
-    howItWorksBody1: "Register for this Feud, then play the game as many times as you want before the countdown ends \u2014 it is completely free and only your best valid time counts. When the timer reaches zero, the player holding the fastest valid completion time wins the item. There is no entry fee, no purchase, and no random draw: the winner is simply the most skilled player.",
+    howItWorksBody1: "Register below for this Feud, then play the game as many times as you want before the countdown ends \u2014 it is completely free and only your best valid time counts. When the timer reaches zero, the player holding the fastest valid completion time wins the item. There is no entry fee, no purchase, and no random draw: the winner is simply the most skilled player.",
     howItWorksBody2: "If you finish with the best time, your registration details are shared with the host so they can get in touch with you and arrange delivery of the prize. The host is the only person who receives this information, and only if you win.",
     howItWorksBody3: "Your personal information is kept only for as long as it is needed to run this Feud and arrange delivery, and is automatically deleted afterwards. See our {privacyLink} for full details on how your data is handled.",
     privacyPolicyLinkLabel: "Privacy Policy",
@@ -252,6 +276,14 @@ const FEUD_PUBLIC_TEXT = {
     stepOneOfTwo: "Step 1 of 2",
     registerNewPlayer: "Register New Player",
     alreadyRegistered: "Already Registered?",
+    orDivider: "or",
+    googleCompleteTitle: "Complete Your Registration",
+    googleSignedInAs: "Signed in with Google as {email}",
+    googleCompleteIntro: "Choose a username and enter your phone number to finish registering. You'll only be asked for this once.",
+    completeRegistration: "Complete Registration",
+    errorEnterUsername: "Please choose a username.",
+    errorEnterPhone: "Please enter your phone number.",
+    errorGoogleFailed: "Google sign-in failed. Please try again.",
     yourEmail: "Your Email",
     password: "Password",
     accessEntry: "Access Entry",
@@ -284,6 +316,8 @@ const FEUD_PUBLIC_TEXT = {
     gameFallback: "Game",
     noInstructions: "No instructions are available for this game yet.",
     important: "Important",
+    adNoticeBody: "Your first click on the button below will open a pop-up ad in a new tab \u2014 click the button again to start your attempt. We\u2019re sorry for the inconvenience, and we plan to move away from these ads in the near future.",
+    clickAgainToStart: "Ad opened. Click the button again to start your attempt.",
     warningBody: "Do not close the game window until you finish the game fully or else you will lose your attempt.",
     understandStartAttempt: "I Understand, Start Attempt",
     restart: "Restart",
@@ -401,6 +435,14 @@ const FEUD_PUBLIC_TEXT = {
     stepOneOfTwo: "\u00c9tape 1 sur 2",
     registerNewPlayer: "Inscrire un nouveau joueur",
     alreadyRegistered: "D\u00e9j\u00e0 inscrit ?",
+    orDivider: "ou",
+    googleCompleteTitle: "Terminez votre inscription",
+    googleSignedInAs: "Connect\u00e9 avec Google en tant que {email}",
+    googleCompleteIntro: "Choisissez un nom d'utilisateur et entrez votre num\u00e9ro de t\u00e9l\u00e9phone pour terminer l'inscription. Cela ne vous sera demand\u00e9 qu'une seule fois.",
+    completeRegistration: "Terminer l'inscription",
+    errorEnterUsername: "Veuillez choisir un nom d'utilisateur.",
+    errorEnterPhone: "Veuillez entrer votre num\u00e9ro de t\u00e9l\u00e9phone.",
+    errorGoogleFailed: "\u00c9chec de la connexion Google. Veuillez r\u00e9essayer.",
     yourEmail: "Votre e-mail",
     password: "Mot de passe",
     accessEntry: "Acc\u00e9der \u00e0 l'entr\u00e9e",
@@ -433,6 +475,8 @@ const FEUD_PUBLIC_TEXT = {
     gameFallback: "Jeu",
     noInstructions: "Aucune instruction n'est encore disponible pour ce jeu.",
     important: "Important",
+    adNoticeBody: "Votre premier clic sur le bouton ci-dessous ouvrira une publicit\u00e9 pop-up dans un nouvel onglet \u2014 cliquez \u00e0 nouveau sur le bouton pour lancer votre tentative. Nous sommes d\u00e9sol\u00e9s pour la g\u00eane occasionn\u00e9e et nous pr\u00e9voyons d\u2019abandonner ces publicit\u00e9s prochainement.",
+    clickAgainToStart: "Publicit\u00e9 ouverte. Cliquez \u00e0 nouveau sur le bouton pour lancer votre tentative.",
     warningBody: "Ne fermez pas la fen\u00eatre du jeu avant d'avoir termin\u00e9, sinon vous perdrez votre tentative.",
     understandStartAttempt: "J'ai compris, commencer",
     restart: "Red\u00e9marrer",
@@ -550,6 +594,14 @@ const FEUD_PUBLIC_TEXT = {
     stepOneOfTwo: "Paso 1 de 2",
     registerNewPlayer: "Registrar nuevo jugador",
     alreadyRegistered: "\u00bfYa est\u00e1s registrado?",
+    orDivider: "o",
+    googleCompleteTitle: "Completa tu registro",
+    googleSignedInAs: "Sesi\u00f3n iniciada con Google como {email}",
+    googleCompleteIntro: "Elige un nombre de usuario e introduce tu n\u00famero de tel\u00e9fono para terminar el registro. Solo se te pedir\u00e1 una vez.",
+    completeRegistration: "Completar registro",
+    errorEnterUsername: "Elige un nombre de usuario.",
+    errorEnterPhone: "Introduce tu n\u00famero de tel\u00e9fono.",
+    errorGoogleFailed: "Error al iniciar sesi\u00f3n con Google. Int\u00e9ntalo de nuevo.",
     yourEmail: "Tu correo",
     password: "Contrase\u00f1a",
     accessEntry: "Acceder",
@@ -582,6 +634,8 @@ const FEUD_PUBLIC_TEXT = {
     gameFallback: "Juego",
     noInstructions: "A\u00fan no hay instrucciones disponibles para este juego.",
     important: "Importante",
+    adNoticeBody: "Tu primer clic en el bot\u00f3n de abajo abrir\u00e1 un anuncio emergente en una pesta\u00f1a nueva; vuelve a hacer clic en el bot\u00f3n para comenzar tu intento. Lamentamos las molestias y tenemos previsto dejar de usar estos anuncios pr\u00f3ximamente.",
+    clickAgainToStart: "Anuncio abierto. Vuelve a hacer clic en el bot\u00f3n para comenzar tu intento.",
     warningBody: "No cierres la ventana del juego hasta terminar por completo o perder\u00e1s tu intento.",
     understandStartAttempt: "Entiendo, comenzar intento",
     restart: "Reiniciar",
@@ -701,6 +755,14 @@ const FEUD_PUBLIC_TEXT = {
     stepOneOfTwo: "Etapa 1 de 2",
     registerNewPlayer: "Registrar novo jogador",
     alreadyRegistered: "J\u00e1 registrado?",
+    orDivider: "ou",
+    googleCompleteTitle: "Conclua seu registro",
+    googleSignedInAs: "Conectado com o Google como {email}",
+    googleCompleteIntro: "Escolha um nome de usu\u00e1rio e informe seu telefone para concluir o registro. Isso ser\u00e1 solicitado apenas uma vez.",
+    completeRegistration: "Concluir registro",
+    errorEnterUsername: "Escolha um nome de usu\u00e1rio.",
+    errorEnterPhone: "Digite seu n\u00famero de telefone.",
+    errorGoogleFailed: "Falha no login com o Google. Tente novamente.",
     yourEmail: "Seu e-mail",
     password: "Senha",
     accessEntry: "Acessar entrada",
@@ -733,6 +795,8 @@ const FEUD_PUBLIC_TEXT = {
     gameFallback: "Jogo",
     noInstructions: "Ainda n\u00e3o h\u00e1 instru\u00e7\u00f5es dispon\u00edveis para este jogo.",
     important: "Importante",
+    adNoticeBody: "Seu primeiro clique no bot\u00e3o abaixo abrir\u00e1 um an\u00fancio pop-up em uma nova aba \u2014 clique no bot\u00e3o novamente para iniciar sua tentativa. Pedimos desculpas pelo inc\u00f4modo e pretendemos deixar de usar esses an\u00fancios em breve.",
+    clickAgainToStart: "An\u00fancio aberto. Clique no bot\u00e3o novamente para iniciar sua tentativa.",
     warningBody: "N\u00e3o feche a janela do jogo at\u00e9 terminar totalmente ou voc\u00ea perder\u00e1 sua tentativa.",
     understandStartAttempt: "Entendi, iniciar tentativa",
     restart: "Reiniciar",
@@ -850,6 +914,14 @@ const FEUD_PUBLIC_TEXT = {
     stepOneOfTwo: "Schritt 1 von 2",
     registerNewPlayer: "Neuen Spieler registrieren",
     alreadyRegistered: "Bereits registriert?",
+    orDivider: "oder",
+    googleCompleteTitle: "Registrierung abschließen",
+    googleSignedInAs: "Mit Google angemeldet als {email}",
+    googleCompleteIntro: "Wähle einen Benutzernamen und gib deine Telefonnummer ein, um die Registrierung abzuschließen. Du wirst nur einmal danach gefragt.",
+    completeRegistration: "Registrierung abschließen",
+    errorEnterUsername: "Bitte wähle einen Benutzernamen.",
+    errorEnterPhone: "Bitte gib deine Telefonnummer ein.",
+    errorGoogleFailed: "Google-Anmeldung fehlgeschlagen. Bitte versuche es erneut.",
     yourEmail: "Deine E-Mail",
     password: "Passwort",
     accessEntry: "Zugang \u00f6ffnen",
@@ -882,6 +954,8 @@ const FEUD_PUBLIC_TEXT = {
     gameFallback: "Spiel",
     noInstructions: "F\u00fcr dieses Spiel sind noch keine Anweisungen verf\u00fcgbar.",
     important: "Wichtig",
+    adNoticeBody: "Dein erster Klick auf die Schaltfl\u00e4che unten \u00f6ffnet eine Pop-up-Werbung in einem neuen Tab \u2014 klicke die Schaltfl\u00e4che erneut, um deinen Versuch zu starten. Wir entschuldigen uns f\u00fcr die Unannehmlichkeiten und planen, diese Werbung in naher Zukunft abzuschaffen.",
+    clickAgainToStart: "Werbung ge\u00f6ffnet. Klicke die Schaltfl\u00e4che erneut, um deinen Versuch zu starten.",
     warningBody: "Schlie\u00dfe das Spielfenster nicht, bevor du das Spiel vollst\u00e4ndig beendet hast, sonst verlierst du deinen Versuch.",
     understandStartAttempt: "Verstanden, Versuch starten",
     restart: "Neu starten",
@@ -999,6 +1073,14 @@ const FEUD_PUBLIC_TEXT = {
     stepOneOfTwo: "Passo 1 di 2",
     registerNewPlayer: "Registra nuovo giocatore",
     alreadyRegistered: "Gi\u00e0 registrato?",
+    orDivider: "oppure",
+    googleCompleteTitle: "Completa la registrazione",
+    googleSignedInAs: "Accesso effettuato con Google come {email}",
+    googleCompleteIntro: "Scegli uno username e inserisci il tuo numero di telefono per completare la registrazione. Ti verr\u00e0 chiesto solo una volta.",
+    completeRegistration: "Completa registrazione",
+    errorEnterUsername: "Scegli uno username.",
+    errorEnterPhone: "Inserisci il tuo numero di telefono.",
+    errorGoogleFailed: "Accesso con Google non riuscito. Riprova.",
     yourEmail: "La tua email",
     password: "Password",
     accessEntry: "Accedi",
@@ -1031,6 +1113,8 @@ const FEUD_PUBLIC_TEXT = {
     gameFallback: "Gioco",
     noInstructions: "Nessuna istruzione disponibile per questo gioco.",
     important: "Importante",
+    adNoticeBody: "Il primo clic sul pulsante qui sotto aprir\u00e0 un annuncio pop-up in una nuova scheda: fai di nuovo clic sul pulsante per iniziare il tentativo. Ci scusiamo per il disagio e prevediamo di abbandonare questi annunci nel prossimo futuro.",
+    clickAgainToStart: "Annuncio aperto. Fai di nuovo clic sul pulsante per iniziare il tentativo.",
     warningBody: "Non chiudere la finestra di gioco finch\u00e9 non hai finito completamente o perderai il tentativo.",
     understandStartAttempt: "Ho capito, avvia tentativo",
     restart: "Riavvia",
@@ -1149,6 +1233,14 @@ const FEUD_PUBLIC_TEXT = {
     stepOneOfTwo: "\u7b2c 1 \u6b65\uff0c\u5171 2 \u6b65",
     registerNewPlayer: "\u6ce8\u518c\u65b0\u73a9\u5bb6",
     alreadyRegistered: "\u5df2\u7ecf\u6ce8\u518c\u8fc7\uff1f",
+    orDivider: "\u6216",
+    googleCompleteTitle: "\u5b8c\u6210\u6ce8\u518c",
+    googleSignedInAs: "\u5df2\u901a\u8fc7 Google \u767b\u5f55\uff1a{email}",
+    googleCompleteIntro: "\u8bf7\u9009\u62e9\u7528\u6237\u540d\u5e76\u8f93\u5165\u624b\u673a\u53f7\u7801\u4ee5\u5b8c\u6210\u6ce8\u518c\u3002\u53ea\u9700\u586b\u5199\u4e00\u6b21\u3002",
+    completeRegistration: "\u5b8c\u6210\u6ce8\u518c",
+    errorEnterUsername: "\u8bf7\u9009\u62e9\u7528\u6237\u540d\u3002",
+    errorEnterPhone: "\u8bf7\u8f93\u5165\u624b\u673a\u53f7\u7801\u3002",
+    errorGoogleFailed: "Google \u767b\u5f55\u5931\u8d25\uff0c\u8bf7\u91cd\u8bd5\u3002",
     yourEmail: "\u4f60\u7684\u90ae\u7bb1",
     password: "\u5bc6\u7801",
     accessEntry: "\u8fdb\u5165\u53c2\u8d5b\u4fe1\u606f",
@@ -1181,6 +1273,8 @@ const FEUD_PUBLIC_TEXT = {
     gameFallback: "\u6e38\u620f",
     noInstructions: "\u8be5\u6e38\u620f\u6682\u65f6\u6ca1\u6709\u8bf4\u660e\u3002",
     important: "\u91cd\u8981",
+    adNoticeBody: "\u9996\u6b21\u70b9\u51fb\u4e0b\u65b9\u6309\u94ae\u4f1a\u5728\u65b0\u6807\u7b7e\u9875\u4e2d\u6253\u5f00\u4e00\u4e2a\u5f39\u7a97\u5e7f\u544a\uff0c\u8bf7\u518d\u6b21\u70b9\u51fb\u8be5\u6309\u94ae\u5f00\u59cb\u4f60\u7684\u6311\u6218\u3002\u7ed9\u60a8\u5e26\u6765\u4e0d\u4fbf\uff0c\u656c\u8bf7\u8c05\u89e3\uff0c\u6211\u4eec\u8ba1\u5212\u5728\u4e0d\u4e45\u7684\u5c06\u6765\u53d6\u6d88\u8fd9\u7c7b\u5e7f\u544a\u3002",
+    clickAgainToStart: "\u5e7f\u544a\u5df2\u6253\u5f00\u3002\u8bf7\u518d\u6b21\u70b9\u51fb\u8be5\u6309\u94ae\u5f00\u59cb\u4f60\u7684\u6311\u6218\u3002",
     warningBody: "\u5728\u5b8c\u6574\u7ed3\u675f\u6e38\u620f\u524d\u4e0d\u8981\u5173\u95ed\u7a97\u53e3\uff0c\u5426\u5219\u4f60\u53ef\u80fd\u4f1a\u5931\u53bb\u672c\u6b21\u5c1d\u8bd5\u3002",
     understandStartAttempt: "\u6211\u5df2\u4e86\u89e3\uff0c\u5f00\u59cb\u5c1d\u8bd5",
     restart: "\u91cd\u65b0\u5f00\u59cb",
@@ -1298,6 +1392,14 @@ const FEUD_PUBLIC_TEXT = {
     stepOneOfTwo: "\u30b9\u30c6\u30c3\u30d7 1 / 2",
     registerNewPlayer: "\u65b0\u3057\u3044\u30d7\u30ec\u30a4\u30e4\u30fc\u3092\u767b\u9332",
     alreadyRegistered: "\u3059\u3067\u306b\u767b\u9332\u6e08\u307f\u3067\u3059\u304b\uff1f",
+    orDivider: "\u307e\u305f\u306f",
+    googleCompleteTitle: "\u767b\u9332\u3092\u5b8c\u4e86\u3059\u308b",
+    googleSignedInAs: "Google \u3067\u30ed\u30b0\u30a4\u30f3\u4e2d: {email}",
+    googleCompleteIntro: "\u30e6\u30fc\u30b6\u30fc\u540d\u3092\u9078\u3073\u3001\u96fb\u8a71\u756a\u53f7\u3092\u5165\u529b\u3057\u3066\u767b\u9332\u3092\u5b8c\u4e86\u3057\u3066\u304f\u3060\u3055\u3044\u3002\u5165\u529b\u306f\u521d\u56de\u306e\u307f\u3067\u3059\u3002",
+    completeRegistration: "\u767b\u9332\u3092\u5b8c\u4e86",
+    errorEnterUsername: "\u30e6\u30fc\u30b6\u30fc\u540d\u3092\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
+    errorEnterPhone: "\u96fb\u8a71\u756a\u53f7\u3092\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
+    errorGoogleFailed: "Google \u30ed\u30b0\u30a4\u30f3\u306b\u5931\u6557\u3057\u307e\u3057\u305f\u3002\u3082\u3046\u4e00\u5ea6\u304a\u8a66\u3057\u304f\u3060\u3055\u3044\u3002",
     yourEmail: "\u30e1\u30fc\u30eb\u30a2\u30c9\u30ec\u30b9",
     password: "\u30d1\u30b9\u30ef\u30fc\u30c9",
     accessEntry: "\u53c2\u52a0\u60c5\u5831\u3078\u30a2\u30af\u30bb\u30b9",
@@ -1330,6 +1432,8 @@ const FEUD_PUBLIC_TEXT = {
     gameFallback: "\u30b2\u30fc\u30e0",
     noInstructions: "\u3053\u306e\u30b2\u30fc\u30e0\u306e\u8aac\u660e\u306f\u307e\u3060\u3042\u308a\u307e\u305b\u3093\u3002",
     important: "\u91cd\u8981",
+    adNoticeBody: "\u4e0b\u306e\u30dc\u30bf\u30f3\u3092\u6700\u521d\u306b\u30af\u30ea\u30c3\u30af\u3059\u308b\u3068\u3001\u65b0\u3057\u3044\u30bf\u30d6\u3067\u30dd\u30c3\u30d7\u30a2\u30c3\u30d7\u5e83\u544a\u304c\u958b\u304d\u307e\u3059\u3002\u3082\u3046\u4e00\u5ea6\u30dc\u30bf\u30f3\u3092\u30af\u30ea\u30c3\u30af\u3059\u308b\u3068\u6311\u6226\u304c\u59cb\u307e\u308a\u307e\u3059\u3002\u3054\u4e0d\u4fbf\u3092\u304a\u304b\u3051\u3057\u3066\u7533\u3057\u8a33\u3054\u3056\u3044\u307e\u305b\u3093\u3002\u8fd1\u3044\u3046\u3061\u306b\u3053\u306e\u5e83\u544a\u3092\u5ec3\u6b62\u3059\u308b\u4e88\u5b9a\u3067\u3059\u3002",
+    clickAgainToStart: "\u5e83\u544a\u304c\u958b\u304d\u307e\u3057\u305f\u3002\u3082\u3046\u4e00\u5ea6\u30dc\u30bf\u30f3\u3092\u30af\u30ea\u30c3\u30af\u3057\u3066\u6311\u6226\u3092\u59cb\u3081\u3066\u304f\u3060\u3055\u3044\u3002",
     warningBody: "\u30b2\u30fc\u30e0\u3092\u5b8c\u5168\u306b\u7d42\u3048\u308b\u307e\u3067\u30a6\u30a3\u30f3\u30c9\u30a6\u3092\u9589\u3058\u306a\u3044\u3067\u304f\u3060\u3055\u3044\u3002\u9589\u3058\u308b\u3068\u6311\u6226\u3092\u5931\u3046\u53ef\u80fd\u6027\u304c\u3042\u308a\u307e\u3059\u3002",
     understandStartAttempt: "\u7406\u89e3\u3057\u307e\u3057\u305f\u3002\u958b\u59cb\u3057\u307e\u3059",
     restart: "\u518d\u958b",
@@ -1633,7 +1737,7 @@ export default function FeudPublic() {
     name: "",
     email: "",
     phone: "",
-    phone_country: "+1",
+    phone_country: "CA",
     username: "",
     password: "",
     referral_code: "",
@@ -1641,6 +1745,7 @@ export default function FeudPublic() {
   const [registrationError, setRegistrationError] = useState(null);
   const [registrationSubmitting, setRegistrationSubmitting] = useState(false);
   const [registrationSummary, setRegistrationSummary] = useState(null);
+  const [howItWorksOpen, setHowItWorksOpen] = useState(false);
   const [showReturningAccess, setShowReturningAccess] = useState(false);
   const [returningEmail, setReturningEmail] = useState("");
   const [returningPassword, setReturningPassword] = useState("");
@@ -1649,6 +1754,14 @@ export default function FeudPublic() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [returningLoading, setReturningLoading] = useState(false);
+  // Google Sign-In for players: pending credential + completion step (first-time only)
+  const [googleIdToken, setGoogleIdToken] = useState(null);
+  const [googleProfile, setGoogleProfile] = useState(null);
+  const [googleUsername, setGoogleUsername] = useState("");
+  const [googlePhone, setGooglePhone] = useState("");
+  const [googlePhoneCountry, setGooglePhoneCountry] = useState("CA");
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
+  const [googleError, setGoogleError] = useState(null);
   const [returningError, setReturningError] = useState(null);
   const [chatEmail, setChatEmail] = useState("");
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
@@ -1802,7 +1915,7 @@ export default function FeudPublic() {
       name: "",
       email: "",
       phone: "",
-      phone_country: "+1",
+      phone_country: "CA",
       username: "",
       password: "",
       referral_code: "",
@@ -2459,22 +2572,16 @@ export default function FeudPublic() {
   }, [feud?.user?.id, feud?.user_id, sellerProfile?.id, user?.id]);
 
   const [showGameWarning, setShowGameWarning] = useState(false);  const [pendingPlay, setPendingPlay] = useState(false);
-  // Rewarded video ad placeholder state — see ADS_IMPLEMENTATION.md
-  const REWARDED_AD_SECONDS = 5;
-  const [showRewardedAd, setShowRewardedAd] = useState(false);
-  const [rewardedSecondsRemaining, setRewardedSecondsRemaining] = useState(REWARDED_AD_SECONDS);
-  useEffect(() => {
-    if (!showRewardedAd) return undefined;
-    if (rewardedSecondsRemaining <= 0) {
-      setShowRewardedAd(false);
-      setPlayVisible(true);
-      return undefined;
-    }
-    const timer = setTimeout(() => {
-      setRewardedSecondsRemaining((s) => s - 1);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, [showRewardedAd, rewardedSecondsRemaining]);
+  // True once the popunder has fired for the currently open warning modal. The
+  // first click on "I understand, start attempt" lands on the ad overlay and
+  // only opens the ad; flipping this unmounts the overlay so the SECOND click
+  // reaches the real button and starts the attempt. Keeping the two apart
+  // matters because starting the attempt records a server-side timestamp — the
+  // clock must not begin while an ad tab may have stolen focus.
+  const [popunderFired, setPopunderFired] = useState(false);
+  // Same one-shot flag for the "Try Again" button in the post-attempt result
+  // modal, which starts an attempt through the same nonce path.
+  const [retryPopunderFired, setRetryPopunderFired] = useState(false);
   const openWarningForRecordedPlay = () => {
     if (!registrationSummary) {
       setPlayNotice(t("noticeRegisterBeforePlay"));
@@ -2497,6 +2604,7 @@ export default function FeudPublic() {
   const handlePlayNowClick = () => {
     openWarningForRecordedPlay();
   };
+
 
   // Anti-bot: verify the player's session and obtain a fresh one-time
   // game-start nonce bound to this attempt. The server records a start
@@ -2566,8 +2674,7 @@ export default function FeudPublic() {
     setShowGameResult(false);
     setIsTestPlay(false);
     setGameKey((k) => k + 1);
-    setRewardedSecondsRemaining(REWARDED_AD_SECONDS);
-    setShowRewardedAd(true);
+    setPlayVisible(true);
   };
 
   const handleConfirmStartGame = async () => {
@@ -2581,10 +2688,7 @@ export default function FeudPublic() {
         setShowGameWarning(false);
         setPendingPlay(false);
         setPendingPlayType(null);
-        // Play the rewarded video ad before the game starts.
-        // The overlay's countdown effect will call setPlayVisible(true) when it ends.
-        setRewardedSecondsRemaining(REWARDED_AD_SECONDS);
-        setShowRewardedAd(true);
+        setPlayVisible(true);
       } catch (err) {
         setPlayNotice(err?.message || t("errorRegistrationFailed"));
         setShowGameWarning(false);
@@ -2604,6 +2708,15 @@ export default function FeudPublic() {
     if (!showGameWarning || !pendingPlay) return;
     // Focus modal or do nothing
   }, [showGameWarning, pendingPlay]);
+
+  // Re-arm the ad overlays for the next time their modal opens.
+  useEffect(() => {
+    if (!showGameWarning) setPopunderFired(false);
+  }, [showGameWarning]);
+
+  useEffect(() => {
+    if (!showGameResult) setRetryPopunderFired(false);
+  }, [showGameResult]);
 
   const validateRegistrationFields = () => {
     const missing = ["name", "email", "phone", "password"].filter((field) => !registration[field]?.trim());
@@ -2648,7 +2761,8 @@ export default function FeudPublic() {
 
     setRegistrationSubmitting(true);
     try {
-      const fullPhone = `${registration.phone_country} ${String(registration.phone || "").trim()}`.trim();
+      const dialCode = (PHONE_COUNTRY_CODES.find((c) => c.iso === registration.phone_country) ?? PHONE_COUNTRY_CODES[0]).code;
+      const fullPhone = `${dialCode} ${String(registration.phone || "").trim()}`.trim();
       const playerRes = await feudGamingPlatformFeudFeudIdRegisterPlayerPOST({
         pathParams: { feud_id: feud?.id },
         data: {
@@ -2705,6 +2819,11 @@ export default function FeudPublic() {
     fetchedPlayerRef.current = null;
     setShowSpamNotice(false);
     setBestTimeMs(null);
+    setGoogleIdToken(null);
+    setGoogleProfile(null);
+    setGoogleUsername("");
+    setGooglePhone("");
+    setGoogleError(null);
   };
 
   const closeGameWindow = useCallback(() => {
@@ -2746,6 +2865,94 @@ export default function FeudPublic() {
       setReturningError(err?.message || t("errorAccessFailed"));
     } finally {
       setReturningLoading(false);
+    }
+  };
+
+  const resetGoogleFlow = useCallback(() => {
+    setGoogleIdToken(null);
+    setGoogleProfile(null);
+    setGoogleUsername("");
+    setGooglePhone("");
+    setGoogleError(null);
+  }, []);
+
+  const applyGooglePlayerSession = useCallback((res) => {
+    const payload = res?.player || res?.result || res;
+    if (!payload?.id) throw new Error(res?.message || t("errorAccessFailed"));
+    loggedOutRef.current = false;
+    setSessionExpired(false);
+    const summary = {
+      player_id: payload.id,
+      username: payload.username || payload.full_name || payload.email,
+      email: payload.email,
+      phone: payload.phone,
+      session_token: payload.session_token || res?.session_token || null,
+      referral_code_self: payload.referral_code || null,
+      attempts_available: payload.attempts_available ?? 0,
+    };
+    setRegistrationSummary(summary);
+    setShowReturningAccess(false);
+    setRegistrationError(null);
+    setReturningError(null);
+    resetGoogleFlow();
+  }, [t, resetGoogleFlow]);
+
+  const handleGoogleCredential = useCallback(async (credential) => {
+    if (!feud?.id) return;
+    setGoogleError(null);
+    setPlayNotice("");
+    const res = await feudGamingPlatformFeudFeudIdPlayerGooglePOST({
+      pathParams: { feud_id: feud.id },
+      data: { id_token: credential },
+    });
+    if (res?.success === false) throw new Error(res?.message || t("errorGoogleFailed"));
+    if (res?.needs_phone) {
+      // First-time registration: hold the credential and collect username + phone.
+      setGoogleIdToken(credential);
+      setGoogleProfile({ email: res?.email || "", full_name: res?.full_name || "" });
+      setGoogleUsername("");
+      setGooglePhone("");
+      return;
+    }
+    applyGooglePlayerSession(res);
+  }, [feud?.id, t, applyGooglePlayerSession]);
+
+  const handleGoogleCompleteSubmit = async (e) => {
+    e && e.preventDefault();
+    setGoogleError(null);
+    const username = String(googleUsername || "").trim();
+    const phone = String(googlePhone || "").trim();
+    if (!username) return setGoogleError(t("errorEnterUsername"));
+    if (!phone) return setGoogleError(t("errorEnterPhone"));
+    const desired = username.toLowerCase();
+    if (leaderboard.some((entry) => String(entry.username || "").toLowerCase() === desired)) {
+      return setGoogleError(t("errorUsernameTaken"));
+    }
+    setGoogleSubmitting(true);
+    try {
+      try {
+        const check = await feudGamingPlatformCheckUsernamePOST({ data: { username, feud_id: feud?.id } });
+        if (check && check.available === false) {
+          setGoogleError(t("errorUsernameTaken"));
+          return;
+        }
+      } catch (_) {
+        // Fallback — the register endpoint enforces uniqueness server-side.
+      }
+      const dialCode = (PHONE_COUNTRY_CODES.find((c) => c.iso === googlePhoneCountry) ?? PHONE_COUNTRY_CODES[0]).code;
+      const fullPhone = `${dialCode} ${phone}`.trim();
+      const res = await feudGamingPlatformFeudFeudIdPlayerGooglePOST({
+        pathParams: { feud_id: feud?.id },
+        data: { id_token: googleIdToken, username, phone: fullPhone },
+      });
+      if (res?.success === false || res?.needs_phone) {
+        throw new Error(res?.message || t("errorRegistrationFailed"));
+      }
+      applyGooglePlayerSession(res);
+    } catch (err) {
+      setGoogleError(err?.message || t("errorRegistrationFailed"));
+    } finally {
+      setGoogleSubmitting(false);
     }
   };
 
@@ -3373,7 +3580,7 @@ export default function FeudPublic() {
                       <button
                         type="button"
                         onClick={() => {
-                          document.getElementById("similar-feuds-scroll")?.scrollBy({ left: -300, behavior: "smooth" });
+                          document.getElementById("suggested-feuds-scroll")?.scrollBy({ left: -300, behavior: "smooth" });
                         }}
                         className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/10 bg-white shadow-sm transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-500"
                         aria-label="Scroll left"
@@ -3383,7 +3590,7 @@ export default function FeudPublic() {
                       <button
                         type="button"
                         onClick={() => {
-                          document.getElementById("similar-feuds-scroll")?.scrollBy({ left: 300, behavior: "smooth" });
+                          document.getElementById("suggested-feuds-scroll")?.scrollBy({ left: 300, behavior: "smooth" });
                         }}
                         className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/10 bg-white shadow-sm transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-500"
                         aria-label="Scroll right"
@@ -3404,77 +3611,15 @@ export default function FeudPublic() {
                       No active Feuds at this time.
                     </div>
                   ) : (
-                    <div
-                      id="similar-feuds-scroll"
-                      className="overflow-x-auto pb-4 pt-1 px-1 -mx-1 scroll-smooth"
-                      style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-                    >
-                      <div className="flex min-w-max gap-5">
-                        {similarFeuds.map((raw) => {
-                          const itemImage = resolveImageUrl(raw.primary_image || raw.item_media || raw.image) || "";
-                          const itemTitle = raw.title || "Untitled";
-                          const itemSlug = raw.slug || raw.ref || raw.id;
-                          const itemStatus = String(raw.status || "").toLowerCase();
-                          const isLive = itemStatus === "active" || itemStatus === "live";
-                          const sellerName = raw.seller_name || raw?.seller?.username || raw?.user?.username || "";
-                          const sellerAvatar = resolveImageUrl(raw.seller_profile_picture || raw?.seller?.profile_picture) || "";
-                          const bestMs = Number(raw.best_completion_time ?? raw.best_time_ms ?? 0) || null;
-                          const bestLabel = bestMs ? `${Math.floor(bestMs / 60000)}m ${String(Math.floor((bestMs % 60000) / 1000)).padStart(2, "0")}s` : "--";
-                          return (
-                            <div key={raw.id} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[300px]">
-                              <Link to={`/feud/${encodeURIComponent(itemSlug)}`} className="group block focus:outline-none">
-                                <motion.article
-                                  initial={{ opacity: 0, scale: 0.98 }}
-                                  whileInView={{ opacity: 1, scale: 1 }}
-                                  viewport={{ once: true, margin: "-40px" }}
-                                  whileHover={{ y: -5, scale: 1.02 }}
-                                  transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                                  className="relative flex flex-col overflow-hidden rounded-2xl bg-white border border-neutral-200 shadow-lg group-focus-visible:ring-2 group-focus-visible:ring-orange-500"
-                                >
-                                  <div className="relative w-full h-44 sm:h-52 overflow-hidden bg-neutral-50">
-                                    {itemImage ? (
-                                      <img src={itemImage} alt={itemTitle} className="h-full w-full object-cover" />
-                                    ) : (
-                                      <div className="flex h-full items-center justify-center text-[10px] font-bold uppercase tracking-widest text-neutral-400">No image</div>
-                                    )}
-                                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
-                                    <div className="absolute left-3 top-3">
-                                      <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest backdrop-blur-md border shadow-sm ${isLive ? "bg-emerald-500/90 text-white border-emerald-400/30" : "bg-black/60 text-white border-white/10"}`}>
-                                        {isLive ? "Live" : "Ended"}
-                                      </span>
-                                    </div>
-                                    <div className="absolute bottom-0 left-0 w-full p-4">
-                                      <h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-white drop-shadow">
-                                        {itemTitle}
-                                      </h3>
-                                    </div>
-                                  </div>
-                                  <div className="p-4">
-                                    <div className="flex items-center gap-2 mb-3">
-                                      {sellerAvatar ? (
-                                        <img src={sellerAvatar} alt={sellerName} className="h-6 w-6 rounded-full object-cover border border-neutral-200" />
-                                      ) : (
-                                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-neutral-100 text-[10px] font-medium text-neutral-500 border border-neutral-200">
-                                          {(sellerName || "?").charAt(0).toUpperCase()}
-                                        </div>
-                                      )}
-                                      <span className="text-[11px] font-medium text-neutral-700 truncate max-w-[120px]">@{sellerName || "seller"}</span>
-                                    </div>
-                                    <div className="h-px w-full bg-neutral-100 mb-3" />
-                                    <div className="flex justify-between">
-                                      <div className="flex flex-col items-end">
-                                        <span className="text-[14px] font-semibold text-gray-900">{bestLabel}</span>
-                                        <span className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500">Best time</span>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </motion.article>
-                              </Link>
-                            </div>
-                          );
-                        })}
+                    <Suspense fallback={(
+                      <div className="flex gap-5 overflow-hidden">
+                        {[...Array(4)].map((_, i) => (
+                          <div key={i} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[300px] rounded-2xl bg-neutral-100 animate-pulse" style={{ height: 320 }} />
+                        ))}
                       </div>
-                    </div>
+                    )}>
+                      <SimilarFeudsCarousel similarFeuds={similarFeuds} copy={copy} />
+                    </Suspense>
                   )}
                 </div>
               )}
@@ -3539,7 +3684,7 @@ export default function FeudPublic() {
                         {t("startAttempt")}
                       </span>
                       <Play className="w-4 h-4 fill-current relative z-10" />
-                   </button>
+                    </button>
                   ) : (
                     <button
                       onClick={handlePlayNowClick}
@@ -3557,37 +3702,56 @@ export default function FeudPublic() {
                      {t("howToPlay")}
                   </button>
                  </div>
-                  {registrationSummary && (
-                    <p className="mt-3 text-[11px] italic text-neutral-500">
-                      A 30-second ad will play before each attempt
-                    </p>
-                  )}
                </div>
              </div>
           </motion.section>
 
           {/* HOW IT WORKS */}
-          <section className="relative z-10 w-full bg-white border-y border-black/5">
-            <div className="max-w-4xl mx-auto px-6 py-16 lg:py-20">
-              <h2 className="text-3xl sm:text-4xl font-light text-neutral-900 mb-6">{t("howItWorksTitle")}</h2>
-              <div className="space-y-4 text-base leading-relaxed text-neutral-700">
-                <p>{t("howItWorksBody1")}</p>
-                <p>{t("howItWorksBody2")}</p>
-                <p>
-                  {(() => {
-                    const parts = t("howItWorksBody3").split("{privacyLink}");
-                    return (
-                      <>
-                        {parts[0]}
-                        <Link to="/privacy" className="text-orange-600 underline hover:text-orange-500">
-                          {t("privacyPolicyLinkLabel")}
-                        </Link>
-                        {parts[1]}
-                      </>
-                    );
-                  })()}
-                </p>
-              </div>
+          <section className="relative z-10 w-full bg-[#f7f7f4]">
+            <div className="max-w-4xl mx-auto px-6 py-10 lg:py-12">
+              <button
+                type="button"
+                onClick={() => setHowItWorksOpen((prev) => !prev)}
+                aria-expanded={howItWorksOpen}
+                className="group flex w-full items-center justify-center gap-2.5 text-neutral-900"
+              >
+                <Lightbulb className="h-6 w-6 shrink-0 text-orange-500" aria-hidden="true" />
+                <h2 className="text-2xl sm:text-3xl font-light">{t("howItWorksTitle")}</h2>
+                <ChevronDown
+                  className={`h-6 w-6 shrink-0 text-neutral-500 transition-transform duration-300 ${howItWorksOpen ? "rotate-180" : ""}`}
+                />
+              </button>
+              <AnimatePresence initial={false}>
+                {howItWorksOpen && (
+                  <motion.div
+                    key="how-it-works-body"
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.3, ease: "easeInOut" }}
+                    className="overflow-hidden"
+                  >
+                    <div className="space-y-4 pt-5 text-sm sm:text-base leading-relaxed text-neutral-700 text-center">
+                      <p>{t("howItWorksBody1")}</p>
+                      <p>{t("howItWorksBody2")}</p>
+                      <p>
+                        {(() => {
+                          const parts = t("howItWorksBody3").split("{privacyLink}");
+                          return (
+                            <>
+                              {parts[0]}
+                              <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-orange-600 underline hover:text-orange-500">
+                                {t("privacyPolicyLinkLabel")}
+                              </Link>
+                              {parts[1]}
+                            </>
+                          );
+                        })()}
+                      </p>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </section>
 
@@ -3669,6 +3833,26 @@ export default function FeudPublic() {
                       </div>
                     )}
                   </div>
+
+                  <ul className="mt-6 space-y-3">
+                    {[
+                      { href: "/blog/how-to-win-your-first-feud", label: "How to win your first feud: a beginner's guide to skill-based giveaways" },
+                      { href: "/blog/fair-play-valid-attempts", label: "Fair play on Feud: what counts as a valid attempt (and what gets you flagged)" },
+                      { href: "/blog/reading-the-leaderboard", label: "Reading a leaderboard: how 'best valid time' decides winners" },
+                    ].map((article) => (
+                      <li key={article.href}>
+                        <a
+                          href={article.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-start gap-1.5 text-xs font-medium text-orange-500 transition-colors hover:text-orange-600"
+                        >
+                          <BookOpen className="h-3.5 w-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                          <span className="hover:underline">{article.label}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
 
                 <div className="order-1 xl:order-2">
@@ -3694,7 +3878,7 @@ export default function FeudPublic() {
                     </div>
                   )}
 
-                  {!registrationSummary && (
+                  {!registrationSummary && !googleIdToken && (
                     <div className="mb-6 flex justify-end">
                       <button
                         type="button"
@@ -3706,8 +3890,85 @@ export default function FeudPublic() {
                     </div>
                   )}
 
-                  {showReturningAccess && (
+                  {!registrationSummary && googleIdToken && (
+                    <form onSubmit={handleGoogleCompleteSubmit} className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300" autoComplete="off">
+                      <div>
+                        <h4 className="text-neutral-900 text-lg">{t("googleCompleteTitle")}</h4>
+                        {googleProfile?.email && (
+                          <p className="mt-1 text-xs text-neutral-500">{t("googleSignedInAs", { email: googleProfile.email })}</p>
+                        )}
+                        <p className="mt-3 text-sm text-neutral-600">{t("googleCompleteIntro")}</p>
+                      </div>
+                      <div className="space-y-4">
+                        <div>
+                          <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("username")}</label>
+                          <input
+                            type="text"
+                            autoComplete="off"
+                            value={googleUsername}
+                            onChange={(e) => setGoogleUsername(e.target.value)}
+                            className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
+                            required
+                          />
+                        </div>
+                        <div className="flex gap-3">
+                          <div className="w-28">
+                            <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("code")}</label>
+                            <select
+                              value={googlePhoneCountry}
+                              onChange={(e) => setGooglePhoneCountry(e.target.value)}
+                              className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none"
+                            >
+                              {PHONE_COUNTRY_CODES.map((c) => (
+                                <option key={c.iso} value={c.iso}>{`${c.iso} ${c.code}`}</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="flex-1">
+                            <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("phone")}</label>
+                            <input
+                              type="tel"
+                              autoComplete="off"
+                              value={googlePhone}
+                              onChange={(e) => setGooglePhone(e.target.value)}
+                              className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
+                              required
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      {googleError && (
+                        <div className="px-4 py-3 bg-red-100 border border-red-300 text-red-700 text-xs">
+                          {String(googleError?.message || googleError)}
+                        </div>
+                      )}
+                      <button
+                        type="submit"
+                        disabled={googleSubmitting}
+                        className="w-full py-4 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors disabled:opacity-50"
+                      >
+                        {googleSubmitting ? t("processing") : t("completeRegistration")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={resetGoogleFlow}
+                        className="w-full text-center text-xs text-neutral-500 transition hover:text-neutral-900"
+                      >
+                        {t("cancel")}
+                      </button>
+                    </form>
+                  )}
+
+                  {!registrationSummary && showReturningAccess && !googleIdToken && (
                     <form onSubmit={handleReturningAccessSubmit} className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300" autoComplete="off">
+                      <GoogleAuthButton onCredential={handleGoogleCredential} text="signin_with" disabled={returningLoading} />
+
+                      <div className="flex items-center gap-3">
+                        <div className="h-px flex-1 bg-black/10" />
+                        <span className="text-[10px] uppercase tracking-widest text-neutral-400">{t("orDivider")}</span>
+                        <div className="h-px flex-1 bg-black/10" />
+                      </div>
+
                       <div className="space-y-4">
                         <div>
                           <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("yourEmail")}</label>
@@ -3771,8 +4032,16 @@ export default function FeudPublic() {
                     </form>
                   )}
 
-                  {!registrationSummary && !showReturningAccess && (
+                  {!registrationSummary && !showReturningAccess && !googleIdToken && (
                     <form onSubmit={handleRegistrationSubmit} className="space-y-6" autoComplete="off">
+                      <GoogleAuthButton onCredential={handleGoogleCredential} text="signup_with" disabled={registrationSubmitting} />
+
+                      <div className="flex items-center gap-3">
+                        <div className="h-px flex-1 bg-black/10" />
+                        <span className="text-[10px] uppercase tracking-widest text-neutral-400">{t("orDivider")}</span>
+                        <div className="h-px flex-1 bg-black/10" />
+                      </div>
+
                       <div className="grid grid-cols-2 gap-4">
                         <div className="col-span-2">
                           <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("fullName")}</label>
@@ -3819,7 +4088,7 @@ export default function FeudPublic() {
                               className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none"
                             >
                               {PHONE_COUNTRY_CODES.map((c) => (
-                                <option key={c.code + c.iso} value={c.code}>{`${c.iso} ${c.code}`}</option>
+                                <option key={c.iso} value={c.iso}>{`${c.iso} ${c.code}`}</option>
                               ))}
                             </select>
                           </div>
@@ -3954,9 +4223,6 @@ export default function FeudPublic() {
                         >
                           {sessionExpired ? t("sessionExpiredShort") : t("startAttempt")}
                         </button>
-                        <p className="text-[11px] italic text-neutral-500 -mt-1">
-                          A 30-second ad will play before each attempt
-                        </p>
                         <button
                           onClick={handlePlayerLogout}
                           className="text-xs uppercase tracking-widest text-neutral-500 transition hover:text-neutral-900"
@@ -4223,45 +4489,29 @@ export default function FeudPublic() {
         }}>
           <div className="relative w-full max-w-md rounded-sm border border-white/10 bg-[#0A0A0A] p-8 text-center text-white shadow-2xl" onClick={e => e.stopPropagation()}>
             <h3 className="text-xl font-bold mb-4">{t("important")}</h3>
+            <p className="text-sm font-light mb-4 text-neutral-300">{t("adNoticeBody")}</p>
             <p className="text-base font-light mb-6">{t("warningBody")}</p>
-            <button
-              className="mt-2 px-6 py-2 rounded-full bg-white text-black font-bold uppercase tracking-widest text-xs hover:bg-neutral-200 transition-colors"
-              onClick={handleConfirmStartGame}
-            >
-              {t("understandStartAttempt")}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ADSENSE REWARDED VIDEO - Replace placeholder with AdSense Rewarded Ad Unit code */}
-      {showRewardedAd && (
-        <div
-          className="fixed inset-0 z-[210] flex items-center justify-center bg-black/95 px-4"
-          // Non-dismissable: no onClick / no Escape handler / no close button.
-          role="dialog"
-          aria-modal="true"
-          aria-label="Advertisement"
-        >
-          <div className="w-full max-w-2xl rounded-sm border border-white/10 bg-[#0A0A0A] p-10 text-center text-white shadow-2xl">
-            <div className="text-[10px] uppercase tracking-[0.3em] text-neutral-400 mb-3">
-              Sponsored
+            {/* The popunder tag lives inside this overlay's own iframe and is
+                destroyed with this modal, so it can only fire from this button
+                and never once the game is running. The overlay swallows the
+                first click (ad only), then unmounts so the second click starts
+                the attempt. */}
+            <div className="relative mt-2 inline-block">
+              <button
+                className="px-6 py-2 rounded-full bg-white text-black font-bold uppercase tracking-widest text-xs hover:bg-neutral-200 transition-colors"
+                onClick={handleConfirmStartGame}
+              >
+                {t("understandStartAttempt")}
+              </button>
+              <MonetagPopunderOverlay
+                zone={MONETAG_POPUNDER_ZONE}
+                active={!playVisible && !popunderFired}
+                onActivate={() => setPopunderFired(true)}
+              />
             </div>
-            <div className="text-2xl font-light mb-6">
-              Ad Playing... [{Math.max(0, rewardedSecondsRemaining)} seconds remaining]
-            </div>
-            <div
-              className="mx-auto flex items-center justify-center text-xs font-medium uppercase tracking-widest text-neutral-600
-                         w-full max-w-[320px] h-[180px]
-                         md:max-w-[468px] md:h-[260px]
-                         lg:max-w-[640px] lg:h-[360px]"
-              style={{ backgroundColor: "#e0e0e0" }}
-            >
-              Advertisement
-            </div>
-            <div className="mt-6 text-[11px] uppercase tracking-widest text-neutral-500">
-              Your attempt will start automatically when the ad finishes.
-            </div>
+            {popunderFired && (
+              <p className="mt-3 text-xs font-light text-orange-300">{t("clickAgainToStart")}</p>
+            )}
           </div>
         </div>
       )}
@@ -4346,15 +4596,6 @@ export default function FeudPublic() {
               }}
             />
           </div>
-          <div className="pointer-events-none absolute bottom-2 left-2 sm:bottom-3 sm:left-3 md:bottom-4 md:left-4 z-[160] select-none">
-            <img
-              src="/feud-logo.png"
-              alt="Feud"
-              className="h-7 sm:h-9 md:h-11 lg:h-14 xl:h-16 w-auto opacity-25 sm:opacity-35 md:opacity-40"
-              draggable={false}
-              aria-hidden="true"
-            />
-          </div>
           {/* Exit Game Confirmation Modal */}
           {showExitConfirm && (
             <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 px-4" onClick={() => setShowExitConfirm(false)}>
@@ -4384,6 +4625,7 @@ export default function FeudPublic() {
                   <button
                     className="px-6 py-2 rounded-full bg-white text-black font-bold uppercase tracking-widest text-xs hover:bg-neutral-200 transition-colors"
                     onClick={() => {
+                      openMonetagDirectLink();
                       setShowExitConfirm(false);
                       setPlayVisible(false);
                       setIsTestPlay(false);
@@ -4565,6 +4807,7 @@ export default function FeudPublic() {
                      {/* 2. Exit */}
                      <button
                        onClick={() => {
+                         openMonetagDirectLink();
                          closeGameWindow();
                          fetchLeaderboard();
                        }}
@@ -4579,18 +4822,34 @@ export default function FeudPublic() {
                  {/* Non-test-run result */}
                  {!gameResult.isTestRun && (
                    <>
-                     {/* Restart immediately: re-plays the rewarded ad then starts a fresh attempt */}
+                     {/* Restart immediately: re-plays the rewarded ad then starts a fresh attempt.
+                         Same two-click ad flow as the pre-game warning modal — the overlay takes
+                         the first click (ad only), unmounts, and the second click starts the
+                         attempt, so the server-side attempt clock never starts behind an ad tab. */}
                      {playUrl && gameResult.isRecorded !== false && (
-                       <button
-                         onClick={handleNewAttempt}
-                         className="w-full py-2.5 sm:py-3 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-2"
-                       >
-                         <RotateCcw className="w-3.5 h-3.5" />
-                         {t("newAttempt")}
-                       </button>
+                       <>
+                         <div className="relative">
+                           <button
+                             onClick={handleNewAttempt}
+                             className="w-full py-2.5 sm:py-3 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-400 transition-colors flex items-center justify-center gap-2"
+                           >
+                             <RotateCcw className="w-3.5 h-3.5" />
+                             {t("newAttempt")}
+                           </button>
+                           <MonetagPopunderOverlay
+                             zone={MONETAG_POPUNDER_ZONE}
+                             active={!playVisible && !retryPopunderFired}
+                             onActivate={() => setRetryPopunderFired(true)}
+                           />
+                         </div>
+                         {retryPopunderFired && (
+                           <p className="text-xs font-light text-orange-300">{t("clickAgainToStart")}</p>
+                         )}
+                       </>
                      )}
                      <button
                        onClick={() => {
+                         openMonetagDirectLink();
                          closeGameWindow();
                          fetchLeaderboard();
                        }}

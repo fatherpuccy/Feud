@@ -4,6 +4,7 @@ export default function About() {
   return (
     <ContentPageLayout
       title="About Feud"
+      documentTitle="About"
       subtitle="Feud is a competitive giveaway hub that turns winning real items into a game of skill."
     >
       <ContentSection heading="What we are building">
@@ -53,6 +54,49 @@ export default function About() {
           Feud is operated from Ontario, Canada. We are focused on building a competitive giveaway hub
           that is fair, fun, and trustworthy for both hosts and players. We continue to expand the game
           library, improve the experience, and add features that make hosting and winning feuds better.
+        </p>
+      </ContentSection>
+
+      <ContentSection heading="Who we are">
+        <p>
+          Feud was founded and is run by <strong>Lamine Diouf</strong>, an Ontario-based developer
+          who designed and built the platform — the giveaway hub, the game library, the leaderboard
+          and anti-cheat systems — and who writes the strategy guides and articles published on the{" "}
+          <a className="text-orange-500 hover:underline" href="/blog">
+            Feud blog
+          </a>
+          . Everything on this site, from how a valid attempt is verified to how each game is tuned
+          for competition, comes from building and playing the platform first-hand. Articles are
+          written and fact-checked against the platform&apos;s actual code by Lamine, with drafting
+          assistance from writing tools.
+        </p>
+      </ContentSection>
+
+      <ContentSection heading="Game library credits">
+        <p>
+          The games in the Feud Game Library are built on open-source foundations, substantially
+          adapted by us for fair competition — seeded levels so every player faces identical
+          conditions, millisecond timing, and leaderboard and anti-cheat integration. Credit where
+          it is due:
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <strong>Astray</strong> is based on the public-domain WebGL maze by Rye Terrell.
+          </li>
+          <li>
+            <strong>Road Hopper</strong> and <strong>Tilt Maze</strong> are adapted from
+            MIT-licensed games by Talha Bin Yousaf.
+          </li>
+          <li>
+            <strong>Hexahedral</strong> is adapted from the MIT-licensed puzzle by Matthew Miner.
+          </li>
+        </ul>
+        <p>
+          Full license texts ship with each game (for example{" "}
+          <a className="text-orange-500 hover:underline" href="/games/road-hopper/LICENSE">
+            Road Hopper&apos;s license
+          </a>
+          ).
         </p>
       </ContentSection>
 
