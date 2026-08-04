@@ -9,6 +9,7 @@ function "feud/create_feud" {
     int game_id
     timestamp end_time
     bool is_private?=false
+    int winners_count?=1 filters=min:1|max:10
   }
 
   stack {
@@ -106,6 +107,7 @@ function "feud/create_feud" {
         status            : "active"
         is_free           : true
         is_private        : $input.is_private
+        winners_count     : ($input.winners_count|first_notnull:1)|to_int
         slug              : $slug
       }
     } as $feud

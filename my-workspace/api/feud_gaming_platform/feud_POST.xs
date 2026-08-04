@@ -21,6 +21,9 @@ query feud verb=POST {
     // Whether this feud is private (not listed on the Marketplace)
     bool is_private?=false
   
+    // How many top players win this feud
+    int winners_count?=1 filters=min:1|max:10
+  
     // Optional item specifics
     json item_specifics?
   
@@ -39,6 +42,7 @@ query feud verb=POST {
         game_id           : $input.game_id
         end_time          : $input.end_time
         is_private        : $input.is_private
+        winners_count     : $input.winners_count
       }
     } as $feud
   }

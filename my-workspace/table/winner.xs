@@ -23,6 +23,9 @@ table winner {
     text phone?
     text username?
     int best_time_ms?
+
+    // 1-based leaderboard position of this winner
+    int rank?
   
     // Timestamp after which the winner's contact info is purged (feud end + 60 days)
     timestamp purge_at?

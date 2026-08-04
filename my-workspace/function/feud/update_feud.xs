@@ -18,6 +18,9 @@ function "feud/update_feud" {
 
     // Whether this feud is private (not listed on the Marketplace)
     bool is_private?
+
+    // How many top players win this feud
+    int winners_count? filters=min:1|max:10
   }
 
   stack {
@@ -236,6 +239,18 @@ function "feud/update_feud" {
       }
     }
 
+    var $next_winners_count {
+      value = ($feud.winners_count|first_notnull:1)|to_int
+    }
+
+    conditional {
+      if ($input.winners_count != null) {
+        var.update $next_winners_count {
+          value = $input.winners_count|to_int
+        }
+      }
+    }
+
     db.edit feud {
       field_name = "id"
       field_value = $feud_id
@@ -251,6 +266,7 @@ function "feud/update_feud" {
         slug              : $slug
         delete_at         : $next_delete_at
         is_private        : $next_is_private
+        winners_count     : $next_winners_count
       }
     } as $updated
   }

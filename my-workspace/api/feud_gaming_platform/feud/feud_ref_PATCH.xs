@@ -45,6 +45,9 @@ query "feud/{feud_ref}" verb=PATCH {
 
     // Whether this feud is private (not listed on the Marketplace)
     bool is_private?
+
+    // How many top players win this feud
+    int winners_count? filters=min:1|max:10
   }
 
   stack {
@@ -65,6 +68,7 @@ query "feud/{feud_ref}" verb=PATCH {
         status            : $input.status
         delete_at         : $input.delete_at
         is_private        : $input.is_private
+        winners_count     : $input.winners_count
       }
     } as $feud
   }

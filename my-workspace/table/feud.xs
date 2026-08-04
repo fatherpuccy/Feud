@@ -65,6 +65,9 @@ table feud {
 
     // Whether this feud is hidden from the Marketplace (accessible via direct link only)
     bool is_private?=false
+
+    // How many top players the host awards when the feud ends
+    int winners_count?=1 filters=min:1|max:10
   }
 
   index = [

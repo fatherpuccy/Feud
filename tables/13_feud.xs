@@ -49,6 +49,9 @@ table feud {
   
     int winner_time_ms?
 
+    // How many top players the host awards when the feud ends
+    int winners_count?=1 filters=min:1|max:10
+
     // Scheduled deletion timestamp (30 days after closure)
     timestamp delete_at?
   }

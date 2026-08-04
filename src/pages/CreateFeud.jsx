@@ -24,6 +24,14 @@ const FEUD_MAX_DURATION_DAYS = 60;
 const FEUD_MAX_DURATION_MS = FEUD_MAX_DURATION_DAYS * 24 * 60 * 60 * 1000;
 const FEUD_MIN_DURATION_HOURS = 72;
 const FEUD_MIN_DURATION_MS = FEUD_MIN_DURATION_HOURS * 60 * 60 * 1000;
+const FEUD_MIN_WINNERS = 1;
+const FEUD_MAX_WINNERS = 10;
+
+const clampWinnersCount = (value) => {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return FEUD_MIN_WINNERS;
+  return Math.min(FEUD_MAX_WINNERS, Math.max(FEUD_MIN_WINNERS, Math.round(parsed)));
+};
 
 const buildEndTimestamp = (dateValue) => {
   if (!dateValue) return null;
@@ -232,6 +240,7 @@ export default function CreateFeud() {
   const [endDate, setEndDate] = useState('');
   const [initialEndDate, setInitialEndDate] = useState('');
   const [isPrivateFeud, setIsPrivateFeud] = useState(false);
+  const [winnersCount, setWinnersCount] = useState(FEUD_MIN_WINNERS);
 
   // Step 3: (Template selection removed)
 
@@ -288,6 +297,7 @@ export default function CreateFeud() {
     setImageFiles([]);
     setVideoFiles([]);
     setIsPrivateFeud(false);
+    setWinnersCount(clampWinnersCount(data?.winners_count ?? FEUD_MIN_WINNERS));
     
     setStep(0);
   }, [cloneFrom, isEditing]);
@@ -316,6 +326,7 @@ export default function CreateFeud() {
         setEndDate(endValue);
         setInitialEndDate(endValue);
         setIsPrivateFeud(Boolean(data?.is_private));
+        setWinnersCount(clampWinnersCount(data?.winners_count ?? FEUD_MIN_WINNERS));
         setImageFiles([]);
         setVideoFiles([]);
 
@@ -620,6 +631,7 @@ export default function CreateFeud() {
         description: description,
         game_id: Number(gameId),
         is_private: isPrivateFeud,
+        winners_count: clampWinnersCount(winnersCount),
         item_specifics: itemSpecifics.map((item) => ({
           label: item.label.trim(),
           value: item.value.trim(),
@@ -1140,6 +1152,25 @@ export default function CreateFeud() {
                   </p>
                 )}
               </div>
+            </div>
+
+            <div>
+              <label className='block text-sm font-medium text-gray-700'>Number of winners</label>
+              <select
+                value={winnersCount}
+                onChange={(e) => setWinnersCount(clampWinnersCount(e.target.value))}
+                className='mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 sm:max-w-xs'
+              >
+                {Array.from({ length: FEUD_MAX_WINNERS }, (_, index) => index + FEUD_MIN_WINNERS).map((count) => (
+                  <option key={count} value={count}>
+                    {count === 1 ? '1 winner' : `${count} winners`}
+                  </option>
+                ))}
+              </select>
+              <p className='mt-1 text-xs text-gray-500'>
+                When the feud ends, the top {winnersCount === 1 ? 'player' : `${winnersCount} players`} on the
+                leaderboard {winnersCount === 1 ? 'wins' : 'win'}. You can change this at any time before the feud ends.
+              </p>
             </div>
 
             <div>

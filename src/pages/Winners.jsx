@@ -17,6 +17,7 @@ import { useAuth } from "../hooks/useAuth";
 // Fetch these statuses, but only render completed/disputed
 const FETCH_STATUSES = ["completed", "disputed", "cancelled"];
 const DISPLAY_STATUSES = ["completed", "disputed"];
+const MAX_WINNERS = 10;
 
 
 const getEndTimeMs = (feud) => {
@@ -87,22 +88,66 @@ const extractWinnerFromFeud = (feud) => {
   return hasMeaningfulWinnerData(snapshot) ? snapshot : null;
 };
 
-const buildWinnersLookup = (feuds = []) => {
-  const lookup = {};
+// Number of top leaderboard players the host chose to award when creating the feud.
+const getWinnersCount = (feud) => {
+  const parsed = Number(feud?.winners_count);
+  if (!Number.isFinite(parsed) || parsed < 1) return 1;
+  return Math.min(MAX_WINNERS, Math.round(parsed));
+};
 
-  feuds.forEach((feud) => {
-    const winner = extractWinnerFromFeud(feud);
-    const feudId = Number(feud?.id);
-    if (!winner || !Number.isFinite(feudId)) return;
+// The public top_players leaderboard omits contact details, so each winner is
+// re-fetched through the per-player endpoint to fill in email/phone/address.
+const loadFeudWinners = async (feud) => {
+  const feudId = Number(feud?.id);
+  if (!Number.isFinite(feudId)) return [];
 
-    const playerId = Number(winner.feud_player_id ?? winner.player_id ?? feud?.winner_feud_player_id);
-    if (Number.isFinite(playerId)) {
-      lookup[`${feudId}:${playerId}`] = winner;
+  const limit = getWinnersCount(feud);
+  let players = [];
+  try {
+    const payload = await feudGetTopPlayers(String(feud.slug ?? feud.id), { limit });
+    const list = Array.isArray(payload) ? payload : payload?.items ?? payload?.data ?? [];
+    if (Array.isArray(list)) players = list;
+  } catch (_) {
+    players = [];
+  }
+
+  if (players.length === 0) {
+    const fallback = extractWinnerFromFeud(feud);
+    const fallbackId = Number(feud?.winner_feud_player_id ?? fallback?.feud_player_id);
+    if (Number.isFinite(fallbackId) && fallbackId > 0) {
+      players = [{ ...(fallback || {}), id: fallbackId }];
     }
-    lookup[`feud:${feudId}`] = winner;
-  });
+  }
 
-  return lookup;
+  const top = players.slice(0, limit);
+  if (top.length === 0) return [];
+
+  const details = await Promise.allSettled(
+    top.map((player) => feudGetPlayer(feudId, Number(player.id ?? player.feud_player_id)))
+  );
+
+  return top
+    .map((player, index) => {
+      const detail = details[index];
+      const record =
+        detail?.status === "fulfilled" ? detail.value?.data ?? detail.value : null;
+      const merged = {
+        ...(player || {}),
+        ...(record && typeof record === "object" ? record : {}),
+      };
+      const playerId = Number(merged.id ?? merged.feud_player_id);
+      return {
+        rank: index + 1,
+        feud_player_id: Number.isFinite(playerId) && playerId > 0 ? playerId : null,
+        full_name: merged.full_name ?? null,
+        username: merged.username ?? null,
+        email: merged.email ?? null,
+        phone: merged.phone ?? null,
+        address: merged.address ?? null,
+        best_time_ms: merged.score_time_ms ?? merged.best_time_ms ?? null,
+      };
+    })
+    .filter(hasMeaningfulWinnerData);
 };
 
 const getFeudPlayerCount = (feud) => {
@@ -402,140 +447,15 @@ export default function Winners() {
           return endB - endA;
         });
 
-        const winnersLookup = buildWinnersLookup(sorted);
-
-        // For feuds with a winner_feud_player_id but no actual contact details,
-        // fetch the feud_player record directly via GET /feud/{id}/player/{pid}
-        const hasContactDetails = (w) => {
-          if (!w || typeof w !== "object") return false;
-          const fields = [w.full_name, w.username, w.email, w.phone, w.address];
-          return fields.some((v) => String(v ?? "").trim() !== "");
-        };
-        const feudsMissingWinner = sorted.filter((feud) => {
-          const feudId = Number(feud.id);
-          const pid = Number(feud.winner_feud_player_id);
-          if (!Number.isFinite(pid) || pid <= 0) return false;
-          const existing = winnersLookup[`${feudId}:${pid}`] ?? winnersLookup[`feud:${feudId}`];
-          return !existing || !hasContactDetails(existing);
+        // Resolve the top N players for each feud, where N is the winners count
+        // the host configured on the feud.
+        const winnersLookup = {};
+        const winnersResults = await Promise.allSettled(sorted.map(loadFeudWinners));
+        winnersResults.forEach((result, index) => {
+          const feudId = Number(sorted[index]?.id);
+          if (!Number.isFinite(feudId)) return;
+          winnersLookup[feudId] = result.status === "fulfilled" ? result.value : [];
         });
-
-        if (feudsMissingWinner.length) {
-          const playerResults = await Promise.allSettled(
-            feudsMissingWinner.map((feud) =>
-              feudGetPlayer(feud.id, feud.winner_feud_player_id)
-            )
-          );
-          playerResults.forEach((result, index) => {
-            if (result.status !== "fulfilled" || !result.value) return;
-            const feud = feudsMissingWinner[index];
-            const player = result.value?.data ?? result.value;
-            if (!player || typeof player !== "object") return;
-            const feudId = Number(feud.id);
-            const pid = Number(feud.winner_feud_player_id);
-            const enriched = {
-              feud_player_id: pid,
-              full_name: player.full_name ?? null,
-              username: player.username ?? null,
-              email: player.email ?? null,
-              phone: player.phone ?? null,
-              address: player.address ?? null,
-              best_time_ms: player.score_time_ms ?? player.best_time_ms ?? null,
-            };
-            winnersLookup[`feud:${feudId}`] = enriched;
-            if (Number.isFinite(pid) && pid > 0) {
-              winnersLookup[`${feudId}:${pid}`] = enriched;
-            }
-          });
-        }
-
-        // Final fallback: for any displayed feud that still has no usable
-        // winner (e.g. resolve_winner never ran, or ran but didn't write
-        // winner_feud_player_id back to the feud row), derive the winner from
-        // the public top_players leaderboard. The fastest player with a valid
-        // score_time_ms is treated as the winner so the dashboard can show
-        // their contact details to the seller.
-        const feudsNeedingLeaderboardFallback = sorted.filter((feud) => {
-          const feudId = Number(feud?.id);
-          if (!Number.isFinite(feudId)) return false;
-          const existing = winnersLookup[`feud:${feudId}`];
-          return !existing || !hasContactDetails(existing);
-        });
-
-        if (feudsNeedingLeaderboardFallback.length) {
-          const leaderboardResults = await Promise.allSettled(
-            feudsNeedingLeaderboardFallback.map((feud) =>
-              feudGetTopPlayers(String(feud.slug ?? feud.id), { limit: 1 })
-            )
-          );
-          // The public top_players leaderboard intentionally omits contact
-          // details (email/phone) for privacy. Identify the fastest player here,
-          // then fetch their full contact record via the per-player endpoint so
-          // the seller dashboard can still display winner contact info.
-          const leaderboardWinners = [];
-          leaderboardResults.forEach((result, index) => {
-            if (result.status !== "fulfilled" || !result.value) return;
-            const feud = feudsNeedingLeaderboardFallback[index];
-            const payload = result.value;
-            const players = Array.isArray(payload)
-              ? payload
-              : payload?.items ?? payload?.data ?? [];
-            const topPlayer = Array.isArray(players) ? players[0] : null;
-            if (!topPlayer || typeof topPlayer !== "object") return;
-            const feudId = Number(feud.id);
-            const pid = Number(topPlayer.id ?? topPlayer.feud_player_id);
-            const enriched = {
-              feud_player_id: Number.isFinite(pid) && pid > 0 ? pid : null,
-              full_name: topPlayer.full_name ?? null,
-              username: topPlayer.username ?? null,
-              email: topPlayer.email ?? null,
-              phone: topPlayer.phone ?? null,
-              address: topPlayer.address ?? null,
-              best_time_ms:
-                topPlayer.score_time_ms ?? topPlayer.best_time_ms ?? null,
-            };
-            if (!hasMeaningfulWinnerData(enriched)) return;
-            winnersLookup[`feud:${feudId}`] = enriched;
-            if (Number.isFinite(pid) && pid > 0) {
-              winnersLookup[`${feudId}:${pid}`] = enriched;
-              leaderboardWinners.push({ feudId, pid });
-            }
-          });
-
-          // Backfill contact details (email/phone) for the leaderboard-derived
-          // winners, since the public leaderboard no longer returns them.
-          if (leaderboardWinners.length) {
-            const contactResults = await Promise.allSettled(
-              leaderboardWinners.map(({ feudId, pid }) =>
-                feudGetPlayer(feudId, pid)
-              )
-            );
-            contactResults.forEach((result, index) => {
-              if (result.status !== "fulfilled" || !result.value) return;
-              const { feudId, pid } = leaderboardWinners[index];
-              const player = result.value?.data ?? result.value;
-              if (!player || typeof player !== "object") return;
-              const existing =
-                winnersLookup[`${feudId}:${pid}`] ??
-                winnersLookup[`feud:${feudId}`] ??
-                {};
-              const merged = {
-                ...existing,
-                full_name: player.full_name ?? existing.full_name ?? null,
-                username: player.username ?? existing.username ?? null,
-                email: player.email ?? existing.email ?? null,
-                phone: player.phone ?? existing.phone ?? null,
-                address: player.address ?? existing.address ?? null,
-                best_time_ms:
-                  player.score_time_ms ??
-                  player.best_time_ms ??
-                  existing.best_time_ms ??
-                  null,
-              };
-              winnersLookup[`feud:${feudId}`] = merged;
-              winnersLookup[`${feudId}:${pid}`] = merged;
-            });
-          }
-        }
 
         if (!cancelled) {
           setFeuds(sorted);
@@ -577,9 +497,8 @@ export default function Winners() {
           const firstMedia = media.find(Boolean);
           const mediaUrl = firstMedia ? resolveImageUrl(firstMedia) : null;
           const feudIdNum = Number(feud.id);
-          const winnerPidNum = feud.winner_feud_player_id != null ? Number(feud.winner_feud_player_id) : null;
-          const winnerKey = `${feudIdNum}:${winnerPidNum ?? ""}`;
-          const winner = winnersMap[winnerKey] ?? winnersMap[`feud:${feudIdNum}`] ?? null;
+          const winnersCount = getWinnersCount(feud);
+          const winners = winnersMap[feudIdNum] ?? [];
           const remaining = (() => {
             try {
               return feud?.delete_at ? Date.parse(feud.delete_at) - now : null;
@@ -587,7 +506,7 @@ export default function Winners() {
               return null;
             }
           })();
-          const hasWinner = Boolean(winner);
+          const hasWinner = winners.length > 0;
 
           return (
             <div key={feud.id} className="rounded-xl bg-white p-4 shadow-sm hover:shadow-md transition-shadow relative group">
@@ -618,7 +537,9 @@ export default function Winners() {
                     </div>
                     <div className="mt-1 flex flex-wrap gap-4 text-xs font-medium">
                       <span className="text-blue-700">Players: {getFeudPlayerCount(feud)}</span>
-
+                      <span className="text-orange-700">
+                        Winners: {winners.length}/{winnersCount}
+                      </span>
                     </div>
                     <div className="mt-2 text-xs text-gray-500">
                       {remaining != null && remaining > 0
@@ -627,43 +548,55 @@ export default function Winners() {
                         ? "Pending removal"
                         : "No removal scheduled"}
                     </div>
-                    {hasWinner && feud.winner_feud_player_id != null && (
-                      <div className="mt-1 text-xs text-gray-600">
-                        Winner Player ID: <span className="font-semibold text-gray-800">{feud.winner_feud_player_id}</span>
-                      </div>
-                    )}
                     <div className="my-4 border-t border-gray-200" />
                     {!hasWinner && (
                       <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
                         No winner found
                       </div>
                     )}
-                    {winner && (
-                      <div className="mt-4 grid gap-3 text-sm text-gray-700 sm:grid-cols-2">
-                        <div>
-                          <span className="font-semibold text-gray-800">Winner Name:</span>{" "}
-                          <span className="text-gray-900">{winner.full_name || "N/A"}</span>
-                        </div>
-                        <div>
-                          <span className="font-semibold text-gray-800">Username:</span>{" "}
-                          <span className="text-gray-900">{winner.username || "N/A"}</span>
-                        </div>
-                        <div>
-                          <span className="font-semibold text-gray-800">Email:</span>{" "}
-                          <span className="text-gray-900">{winner.email || "N/A"}</span>
-                        </div>
-                        <div>
-                          <span className="font-semibold text-gray-800">Phone:</span>{" "}
-                          <span className="text-gray-900">{winner.phone || "N/A"}</span>
-                        </div>
-                        <div className="sm:col-span-2">
-                          <span className="font-semibold text-gray-800">Address:</span>{" "}
-                          <span className="text-gray-900">{winner.address || "N/A"}</span>
-                        </div>
-                        <div>
-                          <span className="font-semibold text-gray-800">Best Time:</span>{" "}
-                          <span className="text-gray-900">{winner.best_time_ms ?? "N/A"}</span>
-                        </div>
+                    {hasWinner && (
+                      <div className="mt-4 space-y-4">
+                        {winners.map((winner) => (
+                          <div
+                            key={winner.feud_player_id ?? winner.rank}
+                            className="rounded-lg border border-gray-200 p-3"
+                          >
+                            <div className="flex items-center justify-between text-xs font-semibold">
+                              <span className="text-orange-700">
+                                {winnersCount > 1 ? `Winner #${winner.rank}` : "Winner"}
+                              </span>
+                              {winner.feud_player_id != null && (
+                                <span className="text-gray-500">Player ID: {winner.feud_player_id}</span>
+                              )}
+                            </div>
+                            <div className="mt-2 grid gap-3 text-sm text-gray-700 sm:grid-cols-2">
+                              <div>
+                                <span className="font-semibold text-gray-800">Winner Name:</span>{" "}
+                                <span className="text-gray-900">{winner.full_name || "N/A"}</span>
+                              </div>
+                              <div>
+                                <span className="font-semibold text-gray-800">Username:</span>{" "}
+                                <span className="text-gray-900">{winner.username || "N/A"}</span>
+                              </div>
+                              <div>
+                                <span className="font-semibold text-gray-800">Email:</span>{" "}
+                                <span className="text-gray-900">{winner.email || "N/A"}</span>
+                              </div>
+                              <div>
+                                <span className="font-semibold text-gray-800">Phone:</span>{" "}
+                                <span className="text-gray-900">{winner.phone || "N/A"}</span>
+                              </div>
+                              <div className="sm:col-span-2">
+                                <span className="font-semibold text-gray-800">Address:</span>{" "}
+                                <span className="text-gray-900">{winner.address || "N/A"}</span>
+                              </div>
+                              <div>
+                                <span className="font-semibold text-gray-800">Best Time:</span>{" "}
+                                <span className="text-gray-900">{winner.best_time_ms ?? "N/A"}</span>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     )}
                   </div>

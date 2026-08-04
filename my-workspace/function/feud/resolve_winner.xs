@@ -62,6 +62,19 @@ function "feud/resolve_winner" {
       value = $winner_player == null ? null : $winner_player.id
     }
   
+    // Host-configured number of winners: the top N players by fastest time all win
+    var $winners_count {
+      value = ($feud.winners_count|first_notnull:1)|to_int
+    }
+  
+    conditional {
+      if ($winners_count == null || $winners_count < 1) {
+        var.update $winners_count {
+          value = 1
+        }
+      }
+    }
+  
     conditional {
       if ($winner_player == null) {
         db.edit feud {
@@ -84,8 +97,13 @@ function "feud/resolve_winner" {
       }
     }
   
-    // Build standings with rank numbers
+    // Build standings, persist the top `winners_count` players as winners,
+    // and demote everyone below the cutoff
     var $ranked_results {
+      value = []
+    }
+  
+    var $winners_list {
       value = []
     }
   
@@ -108,96 +126,92 @@ function "feud/resolve_winner" {
           }
         }
       
+        conditional {
+          if ($position <= $winners_count) {
+            db.query winner {
+              where = $db.winner.feud_id == $input.feud_id && $db.winner.feud_player_id == $row.id
+              return = {type: "list"}
+            } as $existing_win
+          
+            conditional {
+              if (($existing_win|count) == 0) {
+                db.add winner {
+                  data = {
+                    feud_id       : $input.feud_id
+                    feud_slug     : $feud.slug
+                    feud_id_int   : $input.feud_id
+                    feud_player_id: $row.id
+                    rank          : $position
+                    best_time_ms  : $row.score_time_ms
+                    full_name     : $row.full_name
+                    email         : $row.email
+                    phone         : $row.phone
+                    username      : $row.username
+                    purge_at      : $winner_purge_at
+                  }
+                } as $winner_record
+              }
+            }
+          
+            array.push $winners_list {
+              value = {
+                feud_id       : $input.feud_id
+                feud_player_id: $row.id
+                rank          : $position
+                best_time_ms  : $row.score_time_ms
+                username      : $row.username
+                full_name     : $row.full_name
+                email         : $row.email
+                phone         : $row.phone
+              }
+            }
+          
+            db.edit feud_player {
+              field_name = "id"
+              field_value = $row.id
+              data = {status: "winner"}
+            } as $fp_winner
+          }
+        
+          else {
+            db.edit feud_player {
+              field_name = "id"
+              field_value = $row.id
+              data = {status: "disqualified"}
+            } as $fp_loser
+          }
+        }
+      
         var.update $position {
           value = $position + 1
         }
       }
     }
   
-    // Persist winner row if missing
     var $winner_details {
-      value = null
+      value = $winners_list|first
     }
   
-    conditional {
-      if ($winner_player != null) {
-        db.query winner {
-          where = $db.winner.feud_id == $input.feud_id && $db.winner.feud_player_id == $winner_id
-          return = {type: "list"}
-        } as $existing_win
-      
-        conditional {
-          if (($existing_win|count) == 0) {
-            db.add winner {
-              data = {
-                feud_id       : $input.feud_id
-                feud_slug     : $feud.slug
-                feud_id_int   : $input.feud_id
-                feud_player_id: $winner_id
-                rank          : 1
-                best_time_ms  : $winner_player.score_time_ms
-                full_name     : $winner_player.full_name
-                email         : $winner_player.email
-                phone         : $winner_player.phone
-                username      : $winner_player.username
-                purge_at      : $winner_purge_at
-              }
-            } as $winner_record
-          }
-        }
-      
-        var.update $winner_details {
-          value = {
-            feud_id       : $input.feud_id
-            feud_player_id: $winner_id
-            rank          : 1
-            best_time_ms  : $winner_player.score_time_ms
-            username      : $winner_player.username
-            full_name     : $winner_player.full_name
-            email         : $winner_player.email
-            phone         : $winner_player.phone
-          }
-        }
-      }
-    }
+    // Privacy: erase the contact info of every player who missed the winners cutoff.
+    // Winner contact info is preserved here and on the winner rows for 60 days (purge_at).
+    db.query feud_player {
+      where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.status != "winner"
+      return = {type: "list"}
+    } as $non_winner_players
   
-    // Update player statuses: winner -> "winner", others -> "disqualified"
-    foreach ($players) {
-      each as $row {
+    foreach ($non_winner_players) {
+      each as $fp_row {
         db.edit feud_player {
           field_name = "id"
-          field_value = $row.id
+          field_value = $fp_row.id
           data = {
-            status: ($row.id == $winner_id) ? "winner" : "disqualified"
+            full_name    : null
+            email        : null
+            phone        : null
+            username     : null
+            session_token: null
           }
-        } as $fp_update
-      }
-    }
-  
-    // Privacy: erase the contact info of every player who did not win.
-    // The winner's contact info is preserved here and on the winner row for 60 days (purge_at).
-    db.query feud_player {
-      where = $db.feud_player.feud_id == $input.feud_id
-      return = {type: "list"}
-    } as $all_feud_players
-  
-    foreach ($all_feud_players) {
-      each as $fp_row {
-        conditional {
-          if ($fp_row.id != $winner_id) {
-            db.edit feud_player {
-              field_name = "id"
-              field_value = $fp_row.id
-              data = {
-                full_name    : null
-                email        : null
-                phone        : null
-                username     : null
-                session_token: null
-              }
-            } as $fp_purged
-          }
-        }
+        } as $fp_purged
       }
     }
   
@@ -277,12 +291,22 @@ function "feud/resolve_winner" {
         }
       }
     }
+  
+    conditional {
+      if (($winners_list|count) == 0 && $winner_details != null) {
+        array.push $winners_list {
+          value = $winner_details
+        }
+      }
+    }
   }
 
   response = {
-    feud     : $feud
-    winner   : $winner_details
-    standings: $ranked_results
+    feud         : $feud
+    winner       : $winner_details
+    winners      : $winners_list
+    winners_count: $winners_count
+    standings    : $ranked_results
   }
 
   guid = "vNnweiqeluXyReNQfIYVo3-1TWA"
