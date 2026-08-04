@@ -30,3 +30,14 @@ yarn-error.log*
 .xano/objects.json
 objects.json
 .xano
+
+# scratch command output captured to files (regenerable, not source)
+build_*.txt
+push_*.txt
+git_*.txt
+.git_*.txt
+xano_*.txt
+eslint_*.txt
+eslint_*.json
+pp*.txt
+syntax_check.txt
