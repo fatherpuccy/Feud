@@ -17,9 +17,9 @@ Three boosts, each sold in packs of 4 — never singly:
 
 | Boost | `boost_key` | Effect | Pack |
 |---|---|---|---|
-| Transparent Boost | `transparent` | The chicken turns translucent and passes through cars, trucks and trees for 5 seconds. | $8.00 |
+| Transparent Boost | `transparent` | The chicken turns translucent and passes through cars, trucks and trees for 5 seconds. | $6.00 |
 | Jet Pack Boost | `jetpack` | The chicken flies forward on its own at 1.5× the normal step rate for 5 seconds, phasing through everything. Every lane flown over counts toward the 110. | $10.00 |
-| Skip Boost | `skip` | Instant teleport over the next road/river block onto the grass on the far side. Every lane jumped counts toward the 110. | $9.00 |
+| Skip Boost | `skip` | Instant teleport over the next road/river block onto the grass on the far side. Every lane jumped counts toward the 110. | $8.00 |
 
 Packs are bought **before** entering the game, from the registered-player panel
 on the feud page (next to Start Attempt). Each boost gets its own card there,
@@ -64,6 +64,22 @@ Nothing in that chain reads a client-supplied "was this boosted?" field, so
 dropping a request or editing a payload cannot hide a star. The one bias is
 deliberate: a boost fired on an abandoned run binds to the player's next
 completed run, which over-discloses rather than under-discloses.
+
+## Welcome grant
+
+Every newly registered player receives **one free Boost of each kind** the
+feud's game offers. `functions/feud/41_boost_grant_welcome.xs` is called from
+both registration paths — `232_feud_feud_id_register_player_POST.xs` (email +
+password) and `311_feud_feud_id_player_google_POST.xs` (Google Sign-In, new
+registrant branch only) — inside a `try_catch`, so a Boost failure can never
+cost a player a successful registration.
+
+The grant is a no-op when the game has `boost_enabled` off or has no enabled
+`boost_type` rows, so it is safe to call for every feud regardless of game.
+Re-running it grants nothing: it first counts the player's `feud_boost_ledger`
+rows with `reason = "welcome_grant"` and exits if any exist. Those credits go
+through the normal `payment/boost_credit` path, so they are ledgered like any
+other change and show up in support the same way.
 
 ## Money flow
 
@@ -166,9 +182,9 @@ Price, pack size and currency are **not** env vars — they live on the
 
 | `boost_key` | `name` | `bundle_size` | `bundle_price_cents` | `duration_ms` | `sort_order` |
 |---|---|---|---|---|---|
-| `transparent` | Transparent Boost | 4 | 800 | 5000 | 0 |
+| `transparent` | Transparent Boost | 4 | 600 | 5000 | 0 |
 | `jetpack` | Jet Pack Boost | 4 | 1000 | 5000 | 1 |
-| `skip` | Skip Boost | 4 | 900 | 1 | 2 |
+| `skip` | Skip Boost | 4 | 800 | 1 | 2 |
 
 Skip is instant, so its `duration_ms` is `1` rather than a real window — the
 smallest value `feud_boost_activation.duration_ms`'s `min:1` filter accepts.

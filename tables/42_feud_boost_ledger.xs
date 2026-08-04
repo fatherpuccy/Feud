@@ -24,7 +24,7 @@ table feud_boost_ledger {
     int delta
 
     enum reason {
-      values = ["purchase", "activation", "refund", "admin_grant"]
+      values = ["purchase", "activation", "refund", "admin_grant", "welcome_grant"]
     }
 
     int purchase_id? {
