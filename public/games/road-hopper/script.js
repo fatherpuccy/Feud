@@ -646,6 +646,116 @@ function Chicken() {
 const chicken = new Chicken();
 scene.add(chicken);
 
+/**************  BOOST  **************/
+// Paid power-up: for a few seconds the chicken turns translucent and stops
+// interacting with traffic and trees.
+//
+// This file never decides whether the player may have a boost. The star button
+// lives in the parent page and only sends "feud_boost_activate" after the
+// server has already debited one from the player's wallet, so everything here
+// is presentation plus two collision bypasses.
+const BOOST_DEFAULT_MS = 5000;
+const BOOST_OPACITY = 0.32;
+
+let boostUntil = 0;
+let boostBadgeDOM = null;
+
+function isBoostActive() {
+  return performance.now() < boostUntil;
+}
+
+function tellParent(type, payload) {
+  if (!window.parent || window.parent === window) return;
+  window.parent.postMessage(Object.assign({ type: type, game: "road-hopper" }, payload || {}), "*");
+}
+
+function ensureBoostBadge() {
+  if (boostBadgeDOM) return boostBadgeDOM;
+  boostBadgeDOM = document.createElement("div");
+  boostBadgeDOM.id = "boostBadge";
+  boostBadgeDOM.style.cssText = [
+    "position:fixed",
+    "top:12px",
+    "left:50%",
+    "transform:translateX(-50%)",
+    "z-index:60",
+    "display:none",
+    "padding:6px 14px",
+    "border-radius:999px",
+    "background:rgba(0,0,0,0.55)",
+    "border:1px solid rgba(250,204,21,0.55)",
+    "color:#facc15",
+    "font-family:inherit",
+    "font-size:12px",
+    "font-weight:700",
+    "letter-spacing:0.14em",
+    "text-transform:uppercase",
+    "pointer-events:none",
+    "white-space:nowrap"
+  ].join(";");
+  document.body.appendChild(boostBadgeDOM);
+  return boostBadgeDOM;
+}
+
+// Walks every mesh under the chicken group because the body and the rowel use
+// different material types.
+function setChickenGhosted(ghosted) {
+  chicken.traverse((node) => {
+    const isMesh = node.isMesh || node instanceof THREE.Mesh;
+    if (!isMesh || !node.material) return;
+    const materials = Array.isArray(node.material) ? node.material : [node.material];
+    materials.forEach((material) => {
+      material.transparent = ghosted;
+      material.opacity = ghosted ? BOOST_OPACITY : 1;
+      material.depthWrite = !ghosted;
+      material.needsUpdate = true;
+    });
+    // A ghost shouldn't cast a solid shadow.
+    node.castShadow = !ghosted;
+  });
+}
+
+function startBoost(durationMs) {
+  const requested = Number(durationMs);
+  const ms = Number.isFinite(requested) && requested > 0 ? requested : BOOST_DEFAULT_MS;
+
+  // Re-activating while already boosted extends from now rather than stacking.
+  boostUntil = performance.now() + ms;
+  setChickenGhosted(true);
+  ensureBoostBadge().style.display = "block";
+  tellParent("feud_boost_started", { duration_ms: ms });
+}
+
+function endBoost(notifyParent) {
+  const wasActive = boostUntil > 0;
+  boostUntil = 0;
+  setChickenGhosted(false);
+  if (boostBadgeDOM) boostBadgeDOM.style.display = "none";
+  if (wasActive && notifyParent !== false) tellParent("feud_boost_ended", {});
+}
+
+function updateBoost() {
+  if (boostUntil <= 0) return;
+
+  if (!isBoostActive()) {
+    endBoost(true);
+    return;
+  }
+
+  const remaining = Math.max(0, boostUntil - performance.now());
+  if (boostBadgeDOM) {
+    boostBadgeDOM.textContent = "★ Boost " + (remaining / 1000).toFixed(1) + "s";
+  }
+}
+
+window.addEventListener("message", (event) => {
+  const data = event && event.data;
+  if (!data || typeof data !== "object") return;
+  if (data.type === "feud_boost_activate") {
+    startBoost(data.duration_ms || data.durationMs);
+  }
+});
+
 hemiLight = new THREE.HemisphereLight(0xffffff, 0xffffff, 0.6);
 scene.add(hemiLight);
 
@@ -678,6 +788,9 @@ function initaliseValues() {
 
   gameOver = false;
   endDOM.style.visibility = "hidden";
+
+  // A restart abandons any boost still running on the previous run.
+  endBoost(true);
 
   if (lanes) {
     lanes.forEach((lane) => scene.remove(lane.mesh));
@@ -747,10 +860,20 @@ window.addEventListener("keydown", (event) => {
   else if (event.keyCode == "40") move("backward");
   else if (event.keyCode == "37") move("left");
   else if (event.keyCode == "39") move("right");
+  else if (event.code === "Space" || event.keyCode === 32) {
+    // The iframe holds focus for the whole run, so the parent page never sees
+    // this keypress. Relay it out and let the parent decide whether the player
+    // actually has a boost to spend — this file grants nothing on its own.
+    event.preventDefault();
+    tellParent("feud_boost_requested", {});
+  }
 });
 
 function move(direction) {
   if (gameOver) return;
+
+  // While boosted the chicken walks straight through trees.
+  const phasing = isBoostActive();
 
   const finalPositions = moves.reduce(
     (position, move) => {
@@ -768,6 +891,7 @@ function move(direction) {
 
   if (direction === "forward") {
     if (
+      !phasing &&
       lanes[finalPositions.lane + 1].type === "forest" &&
       lanes[finalPositions.lane + 1].occupiedPositions.has(
         finalPositions.column
@@ -779,6 +903,7 @@ function move(direction) {
   } else if (direction === "backward") {
     if (finalPositions.lane === 0) return;
     if (
+      !phasing &&
       lanes[finalPositions.lane - 1].type === "forest" &&
       lanes[finalPositions.lane - 1].occupiedPositions.has(
         finalPositions.column
@@ -789,6 +914,7 @@ function move(direction) {
   } else if (direction === "left") {
     if (finalPositions.column === 0) return;
     if (
+      !phasing &&
       lanes[finalPositions.lane].type === "forest" &&
       lanes[finalPositions.lane].occupiedPositions.has(
         finalPositions.column - 1
@@ -799,6 +925,7 @@ function move(direction) {
   } else if (direction === "right") {
     if (finalPositions.column === columns - 1) return;
     if (
+      !phasing &&
       lanes[finalPositions.lane].type === "forest" &&
       lanes[finalPositions.lane].occupiedPositions.has(
         finalPositions.column + 1
@@ -818,6 +945,8 @@ function animate(timestamp) {
   if (!previousTimestamp) previousTimestamp = timestamp;
   const delta = timestamp - previousTimestamp;
   previousTimestamp = timestamp;
+
+  updateBoost();
 
   // Move cars/trucks
   lanes.forEach((lane) => {
@@ -940,6 +1069,8 @@ function animate(timestamp) {
   // Hit test: if hit, auto-restart (timer now keeps running)
   if (
     !gameOver &&
+    // Boosted chickens pass straight through traffic.
+    !isBoostActive() &&
     (lanes[currentLane].type === "car" ||
       lanes[currentLane].type === "truck")
   ) {

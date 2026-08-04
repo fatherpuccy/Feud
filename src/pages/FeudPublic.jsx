@@ -1,7 +1,7 @@
 // ...existing code...
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, Check, RotateCcw, BadgeCheck, Lightbulb, BookOpen } from "lucide-react";
+import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, Check, RotateCcw, BadgeCheck, Lightbulb, BookOpen, Star } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
@@ -30,12 +30,19 @@ import {
   feudGamingPlatformFeudFeudIdPlayerPlayerIdVerifySessionPOST,
   feudGamingPlatformFeudFeudRefCommentsGET,
 } from "../api/feudgamingplatformService";
+import {
+  boostActivate,
+  boostConfirmCheckout,
+  boostCreateCheckout,
+  boostGetBalance,
+  boostGetLeaderboardFlags,
+} from "../api/boostService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import GoogleAuthButton from "../components/auth/GoogleAuthButton";
 import { APP_LANGUAGE_EVENT, getStoredAppLanguage } from "../lib/appLanguage";
 import { useAuth } from "../hooks/useAuth";
 import { useDominantColor } from "../hooks/useDominantColor";
-import { getPlayUrl } from "../lib/gamePlayUrl";
+import { getGameSlug, getPlayUrl } from "../lib/gamePlayUrl";
 import {
   localizeKnownMarketplaceValue,
   localizeMarketplaceSpecLabel,
@@ -299,6 +306,20 @@ const FEUD_PUBLIC_TEXT = {
     restart: "Restart",
     exitGame: "Exit Game",
     exitGameQuestion: "Exit Game?",
+    boostLabel: "Boost",
+    boostOwned: "Boosts: {count}",
+    boostGetCta: "Get a Boost",
+    boostPanelHint: "A Boost gives you a temporary advantage for {seconds} seconds during your run. Tap the star at the top of the game to use one. Boosts are completely optional — every feud is free to play.",
+    boostReady: "Use a Boost — {count} left",
+    boostBuyHint: "Buy a Boost for {price}: a {seconds} second advantage during your run.",
+    boostRunning: "Boost active",
+    boostSpaceHint: "Press space to activate Boost",
+    boostOnePerAttempt: "Boost already used this attempt",
+    boostNeedSession: "Sign in to this feud before using a Boost.",
+    boostCheckoutFailed: "Could not open checkout. Please try again.",
+    boostActivateFailed: "Could not activate your Boost. Please try again.",
+    boostPurchaseComplete: "Boost added. Tap the star during your run to use it.",
+    boostedRunTooltip: "Best time set on a boosted run",
     exitTestBody: "You are in Try for Free practice mode. Exit now and start a recorded attempt when you're ready to post an official score. Every attempt is free.",
     exitRecordedBody: "Are you sure you want to exit? You may lose your attempt if you leave before finishing the game.",
     yesExit: "Yes, Exit",
@@ -1794,6 +1815,319 @@ export default function FeudPublic() {
     return "";
   }, [feud?.id, slug]);
 
+  /* ------------------------------------------------------------------ *
+   * Boost — optional paid power-up. Playing a feud stays free.
+   *
+   * The button below never decides anything on its own: it asks the server
+   * to spend a boost, and only forwards the effect to the game if the server
+   * says the wallet was debited. Balance, price and effect duration are all
+   * server-owned values.
+   * ------------------------------------------------------------------ */
+  const [boostBalance, setBoostBalance] = useState(0);
+  const [boostPriceCents, setBoostPriceCents] = useState(300);
+  const [boostCurrency, setBoostCurrency] = useState("usd");
+  const [boostDurationMs, setBoostDurationMs] = useState(5000);
+  const [boostActive, setBoostActive] = useState(false);
+  const [boostBusy, setBoostBusy] = useState(false);
+
+  // One Boost per attempt. Mirrors the server rule so the star greys out
+  // immediately instead of the player discovering the limit via an error.
+  // Reset whenever a new attempt nonce is issued.
+  const [boostUsedThisAttempt, setBoostUsedThisAttempt] = useState(false);
+  const [boostNotice, setBoostNotice] = useState("");
+  const [boostedPlayerIds, setBoostedPlayerIds] = useState(() => new Set());
+
+  // "Has a mouse and a keyboard" — the signal for offering a space-bar
+  // shortcut and the hint bubble that advertises it. A touch device has no
+  // space bar, so both stay hidden there and the star is tapped instead.
+  const [isDesktopPointer, setIsDesktopPointer] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const query = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const update = () => setIsDesktopPointer(query.matches);
+    update();
+    if (query.addEventListener) {
+      query.addEventListener("change", update);
+      return () => query.removeEventListener("change", update);
+    }
+    query.addListener(update);
+    return () => query.removeListener(update);
+  }, []);
+
+  const gameSlug = useMemo(() => getGameSlug(game), [game]);
+
+  // Boosts are designed per game, so everything about them comes from the game
+  // library record rather than being hardcoded here. Turning a new game's Boost
+  // on is a data change, not a deploy.
+  const boostSupported = Boolean(game?.boost_enabled);
+
+  // Effect length: the game's own value wins, otherwise the platform default
+  // reported by the balance endpoint.
+  const effectiveBoostDurationMs = useMemo(() => {
+    const perGame = Number(game?.boost_duration_ms);
+    if (Number.isFinite(perGame) && perGame > 0) return perGame;
+    return boostDurationMs;
+  }, [game?.boost_duration_ms, boostDurationMs]);
+
+  // Host-written copy for this game's Boost, with generic wording as a
+  // fallback so an unfilled column never leaves the panel blank.
+  const boostDescription = useMemo(() => {
+    const written = String(game?.boost_description || "").trim();
+    if (written) return written;
+    return t("boostPanelHint", { seconds: Math.round(effectiveBoostDurationMs / 1000) });
+  }, [game?.boost_description, effectiveBoostDurationMs, t]);
+
+  const boostPriceLabel = useMemo(() => {
+    const amount = Number(boostPriceCents);
+    if (!Number.isFinite(amount) || amount <= 0) return "";
+    try {
+      return new Intl.NumberFormat(language === "en" ? "en-US" : language, {
+        style: "currency",
+        currency: String(boostCurrency || "usd").toUpperCase(),
+      }).format(amount / 100);
+    } catch (_) {
+      return `$${(amount / 100).toFixed(2)}`;
+    }
+  }, [boostPriceCents, boostCurrency, language]);
+
+  // The session token lives in up to three places depending on how the player
+  // arrived (fresh registration, restored session, or another tab).
+  const getPlayerToken = useCallback(() => {
+    const playerId = registrationSummary?.player_id;
+    if (!playerId) return null;
+    let token = registrationSummary?.session_token || null;
+    if (!token) {
+      try { token = localStorage.getItem(`feud_st_${playerId}`) || null; } catch (_) {}
+    }
+    if (!token) {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        token = raw ? JSON.parse(raw)?.session_token : null;
+      } catch (_) {}
+    }
+    return token;
+  }, [registrationSummary, storageKey]);
+
+  const refreshBoostBalance = useCallback(async () => {
+    const playerId = registrationSummary?.player_id;
+    const token = getPlayerToken();
+    if (!feud?.id || !playerId || !token) return;
+    try {
+      const res = await boostGetBalance({ feudId: feud.id, playerId, playerToken: token });
+      if (res && typeof res === "object" && !res.status) {
+        setBoostBalance(Number(res.balance) || 0);
+        if (Number(res.unit_amount_cents) > 0) setBoostPriceCents(Number(res.unit_amount_cents));
+        if (res.currency) setBoostCurrency(String(res.currency));
+        if (Number(res.duration_ms) > 0) setBoostDurationMs(Number(res.duration_ms));
+      }
+    } catch (_) {
+      // A balance we can't read just leaves the button in its "buy" state.
+    }
+  }, [feud?.id, registrationSummary?.player_id, getPlayerToken]);
+
+  // Which leaderboard entries were set on a boosted run. Server-derived, so
+  // this is a disclosure the player cannot opt out of.
+  const refreshBoostFlags = useCallback(async (refOverride) => {
+    const feudRef = refOverride ?? feud?.slug ?? slug;
+    if (!feudRef) return;
+    try {
+      const res = await boostGetLeaderboardFlags(feudRef);
+      const ids = Array.isArray(res?.boosted_player_ids) ? res.boosted_player_ids : [];
+      setBoostedPlayerIds(new Set(ids.map((id) => String(id))));
+    } catch (_) {
+      // Leave the previous flags in place rather than clearing stars on a blip.
+    }
+  }, [feud?.slug, slug]);
+
+  const handleBuyBoost = useCallback(async () => {
+    const playerId = registrationSummary?.player_id;
+    const token = getPlayerToken();
+    if (!feud?.id || !playerId || !token) {
+      setBoostNotice(t("boostNeedSession"));
+      return;
+    }
+    setBoostBusy(true);
+    setBoostNotice("");
+    try {
+      const res = await boostCreateCheckout({
+        feudId: feud.id,
+        playerId,
+        playerToken: token,
+        quantity: 1,
+        returnPath: `/feud/${feud.slug || slug}`,
+      });
+      if (res?.checkout_url) {
+        window.location.assign(res.checkout_url);
+        return;
+      }
+      setBoostNotice(res?.message || t("boostCheckoutFailed"));
+    } catch (err) {
+      setBoostNotice(err?.message || t("boostCheckoutFailed"));
+    } finally {
+      setBoostBusy(false);
+    }
+  }, [feud?.id, feud?.slug, slug, registrationSummary?.player_id, getPlayerToken, t]);
+
+  const handleActivateBoost = useCallback(async () => {
+    if (boostActive || boostBusy || boostUsedThisAttempt) return;
+
+    const playerId = registrationSummary?.player_id;
+    const token = getPlayerToken();
+    if (!feud?.id || !playerId || !token) {
+      setBoostNotice(t("boostNeedSession"));
+      return;
+    }
+    if (boostBalance <= 0) return;
+
+    setBoostBusy(true);
+    setBoostNotice("");
+    try {
+      const res = await boostActivate({
+        feudId: feud.id,
+        playerId,
+        playerToken: token,
+        attemptNonce: attemptNonceRef.current,
+        gameSlug,
+      });
+
+      // handleApiError resolves rather than throws, so a failure comes back as
+      // an object with a status. Nothing reaches the game unless the debit went
+      // through server-side.
+      if (!res || res.status || !Number.isFinite(Number(res.duration_ms))) {
+        setBoostNotice(res?.message || t("boostActivateFailed"));
+        await refreshBoostBalance();
+        return;
+      }
+
+      setBoostBalance(Number(res.balance_remaining) || 0);
+      setBoostUsedThisAttempt(true);
+      setBoostActive(true);
+
+      gameFrameRef.current?.contentWindow?.postMessage(
+        { type: "feud_boost_activate", duration_ms: Number(res.duration_ms) },
+        "*"
+      );
+
+      // Safety net in case the game never reports the effect ending.
+      window.setTimeout(() => setBoostActive(false), Number(res.duration_ms) + 400);
+    } catch (err) {
+      setBoostNotice(err?.message || t("boostActivateFailed"));
+    } finally {
+      setBoostBusy(false);
+    }
+  }, [
+    boostActive,
+    boostBusy,
+    boostUsedThisAttempt,
+    boostBalance,
+    feud?.id,
+    registrationSummary?.player_id,
+    getPlayerToken,
+    gameSlug,
+    refreshBoostBalance,
+    t,
+  ]);
+
+  // Keep the button's state in sync with what the game is actually doing.
+  useEffect(() => {
+    const onBoostMessage = (event) => {
+      const iframeWindow = gameFrameRef.current?.contentWindow;
+      if (iframeWindow && event.source !== iframeWindow) return;
+      const data = event?.data;
+      if (!data || typeof data !== "object") return;
+      if (data.type === "feud_boost_started") setBoostActive(true);
+      if (data.type === "feud_boost_ended") setBoostActive(false);
+    };
+    window.addEventListener("message", onBoostMessage);
+    return () => window.removeEventListener("message", onBoostMessage);
+  }, []);
+
+  // Space bar fires a boost, desktop only.
+  //
+  // Two listeners because the keypress can land in either document. During a
+  // run the iframe holds focus, so the game captures Space and relays it back
+  // as a message; the window listener covers the moments focus is on the
+  // parent page. Both funnel into handleActivateBoost, which is the single
+  // place that checks balance and asks the server to debit — so an empty
+  // wallet makes the shortcut inert exactly like the disabled star.
+  //
+  // Capture phase is required: the scroll-lock effect blocks Space with a
+  // capture listener on window. It calls stopPropagation, which spares other
+  // listeners on the same target but kills the bubble phase.
+  useEffect(() => {
+    if (!playVisible || !boostSupported || !isDesktopPointer || isTestPlay) return;
+
+    const onKeyDown = (event) => {
+      if (event.code !== "Space" && event.key !== " " && event.key !== "Spacebar") return;
+      event.preventDefault();
+      handleActivateBoost();
+    };
+
+    const onRelayedRequest = (event) => {
+      const iframeWindow = gameFrameRef.current?.contentWindow;
+      if (iframeWindow && event.source !== iframeWindow) return;
+      if (event?.data?.type !== "feud_boost_requested") return;
+      handleActivateBoost();
+    };
+
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("message", onRelayedRequest);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("message", onRelayedRequest);
+    };
+  }, [playVisible, boostSupported, isDesktopPointer, isTestPlay, handleActivateBoost]);
+
+  // Refreshed whenever the player is outside the game: on load, and again the
+  // moment a run ends. During a run the balance tracks the activate responses,
+  // so the pre-game panel and the in-game star never disagree.
+  useEffect(() => {
+    if (!boostSupported || playVisible) return;
+    refreshBoostBalance();
+  }, [boostSupported, playVisible, refreshBoostBalance]);
+
+  // Returning from Stripe Checkout: settle immediately so the boost is usable
+  // right away rather than whenever the webhook lands.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const sessionId = params.get("boost_session");
+    if (!sessionId) return;
+
+    const playerId = registrationSummary?.player_id;
+    const token = getPlayerToken();
+    if (!feud?.id || !playerId || !token) return;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await boostConfirmCheckout({
+          feudId: feud.id,
+          playerId,
+          playerToken: token,
+          sessionId,
+        });
+        if (cancelled) return;
+        if (res && !res.status) {
+          setBoostBalance(Number(res.balance) || 0);
+          setBoostNotice(res.settled ? t("boostPurchaseComplete") : "");
+        }
+      } catch (_) {
+        // The webhook is the fallback; the balance will catch up.
+      } finally {
+        if (!cancelled) {
+          const next = new URLSearchParams(location.search);
+          next.delete("boost_session");
+          next.delete("boost_cancelled");
+          const qs = next.toString();
+          window.history.replaceState({}, "", `${location.pathname}${qs ? `?${qs}` : ""}`);
+        }
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [location.search, location.pathname, feud?.id, registrationSummary?.player_id, getPlayerToken, t]);
+
   const highlightedCommentIdFromSearch = useMemo(() => {
     const params = new URLSearchParams(location.search);
     const value = params.get("commentId");
@@ -1949,10 +2283,15 @@ export default function FeudPublic() {
           referral_code_self: res.referral_code ?? prev.referral_code_self,
           referrer_code_used: res.referrer_code_used ?? prev.referrer_code_used,
           attempts_available: res.attempts_available ?? prev.attempts_available,
+          boosts_available: res.boosts_available ?? prev.boosts_available,
         }));
         // Initialize best time from player's existing score
         if (res.score_time_ms != null && res.score_time_ms > 0) {
           setBestTimeMs((prev) => prev === null ? res.score_time_ms : Math.min(prev, res.score_time_ms));
+        }
+        // Boost count comes straight off the player row, same as attempts.
+        if (res.boosts_available != null) {
+          setBoostBalance(Number(res.boosts_available) || 0);
         }
       } catch (_) {
         // ignore refresh issues
@@ -1998,10 +2337,11 @@ export default function FeudPublic() {
       leaderboardRef.current = list;
       setLeaderboard(list);
       setLeaderboardMeta({ total: list.length });
+      refreshBoostFlags(feudRef);
     } finally {
       setLeaderboardLoading(false);
     }
-  }, [feud?.slug, slug]);
+  }, [feud?.slug, slug, refreshBoostFlags]);
 
   const fetchComments = useCallback(async () => {
     const feudRef = feud?.slug ?? slug;
@@ -2394,6 +2734,7 @@ export default function FeudPublic() {
                 leaderboardRef.current = freshLeaderboard;
                 setLeaderboard(freshLeaderboard);
                 setLeaderboardMeta({ total: freshLeaderboard.length });
+                refreshBoostFlags(feudRef);
               }
             } catch (_) {}
           } catch (submitErr) {
@@ -2433,7 +2774,7 @@ export default function FeudPublic() {
 
     window.addEventListener("message", handleGameMessage);
     return () => window.removeEventListener("message", handleGameMessage);
-  }, [leaderboard, registrationSummary, feud?.id, feud?.slug, bestTimeMs, isTestPlay, fetchLeaderboard, storageKey, slug]);
+  }, [leaderboard, registrationSummary, feud?.id, feud?.slug, bestTimeMs, isTestPlay, fetchLeaderboard, refreshBoostFlags, storageKey, slug]);
 
   const mediaItems = useMemo(() => {
     const items = feud?.item_media;
@@ -2604,6 +2945,8 @@ export default function FeudPublic() {
         data: { player_token: token },
       });
       attemptNonceRef.current = startRes?.nonce || null;
+      // A fresh nonce means a fresh attempt, which re-arms the Boost.
+      setBoostUsedThisAttempt(false);
     } catch (startErr) {
       console.error("[Attempt start] Failed to obtain game session nonce:", startErr?.message);
     }
@@ -3748,6 +4091,15 @@ export default function FeudPublic() {
                                   }`}>
                                     {entry.username || entry.full_name || t("anonymous")}
                                   </span>
+                                  {boostedPlayerIds.has(String(entry.id)) && (
+                                    <span
+                                      className="shrink-0 leading-none text-yellow-400"
+                                      title={t("boostedRunTooltip")}
+                                      aria-label={t("boostedRunTooltip")}
+                                    >
+                                      <Star className="h-3.5 w-3.5" fill="currentColor" />
+                                    </span>
+                                  )}
                                   {rankChange === "up" && (
                                     <span className="text-green-500 leading-none text-[10.5px] font-semibold whitespace-nowrap shrink-0" title="Moved up">▲ +{rankDelta}</span>
                                   )}
@@ -4158,7 +4510,7 @@ export default function FeudPublic() {
                           {t("sessionExpired")}
                         </div>
                       )}
-                      <div className="flex flex-col items-center gap-3">
+                      <div className="flex flex-col items-center">
                         <button
                           onClick={handlePlayNowClick}
                           disabled={sessionExpired}
@@ -4166,13 +4518,39 @@ export default function FeudPublic() {
                         >
                           {sessionExpired ? t("sessionExpiredShort") : t("startAttempt")}
                         </button>
-                        <button
-                          onClick={handlePlayerLogout}
-                          className="text-xs uppercase tracking-widest text-neutral-500 transition hover:text-neutral-900"
-                        >
-                          {t("logOut")}
-                        </button>
                       </div>
+
+                      {/* Boost is stocked up here, before entering the game.
+                          The in-game star only spends what's already owned.
+                          No divider above it — it reads as part of the same
+                          "start a run" group as the button. */}
+                      {boostSupported && (
+                        <div className="mx-auto w-full max-w-xs text-left">
+                          <span className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-neutral-800">
+                            <Star className="h-4 w-4 shrink-0 text-yellow-500" fill="currentColor" />
+                            {t("boostOwned", { count: boostBalance })}
+                          </span>
+                          <p className="mt-2 text-xs font-light leading-relaxed text-neutral-500 whitespace-pre-line">
+                            {boostDescription}
+                          </p>
+                          {boostNotice && (
+                            <p className="mt-2.5 text-xs font-light leading-relaxed text-orange-700">
+                              {boostNotice}
+                            </p>
+                          )}
+                          {/* Same dimensions as Start Attempt, in purple so
+                              the paid action never reads as the primary one. */}
+                          <button
+                            type="button"
+                            onClick={handleBuyBoost}
+                            disabled={boostBusy}
+                            className="mt-3.5 w-full rounded-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-purple-600 hover:bg-purple-500 hover:shadow-[0_0_24px_6px_rgba(147,51,234,0.5)] hover:scale-[1.02] active:scale-100"
+                          >
+                            {t("boostGetCta")}
+                          </button>
+                        </div>
+                      )}
+
                       {playNotice && (
                         <div className="mx-auto w-full max-w-xs px-3 py-2 bg-amber-100 border border-amber-300 text-amber-800 text-[11px]">
                           {playNotice}
@@ -4186,6 +4564,17 @@ export default function FeudPublic() {
                           </div>
                         </div>
                       )}
+
+                      {/* Account action, kept last and fenced off from the
+                          things a player actually came here to do. */}
+                      <div className="mx-auto w-full max-w-xs border-t border-black/10 pt-4">
+                        <button
+                          onClick={handlePlayerLogout}
+                          className="text-xs uppercase tracking-widest text-neutral-500 transition hover:text-neutral-900"
+                        >
+                          {t("logOut")}
+                        </button>
+                      </div>
                     </div>
                   )}
                   </div>
@@ -4446,6 +4835,12 @@ export default function FeudPublic() {
       {/* Game Modal */}
       {playVisible && playUrl && (
         <div className="fixed inset-0 z-[150] bg-black overflow-hidden">
+          {boostNotice && (
+            <div className="absolute left-1/2 top-16 z-[161] max-w-[280px] -translate-x-1/2 rounded-sm border border-white/10 bg-black/80 px-3 py-2 text-center text-[11px] font-light text-white/80 backdrop-blur-md">
+              {boostNotice}
+            </div>
+          )}
+
           <div
             className={
               shouldRotateGameForMobile
@@ -4485,6 +4880,61 @@ export default function FeudPublic() {
               >
                 {t("exitGame")}
               </button>
+
+              {/* Boost star, sitting to the right of Exit Game. Optional and
+                  paid; the feud itself is always free to play. Practice runs
+                  are excluded so a paid boost can never be spent on a run that
+                  isn't recorded. */}
+              {boostSupported && !isTestPlay && (
+                <div className="relative flex items-center">
+                  <button
+                    type="button"
+                    onClick={handleActivateBoost}
+                    disabled={boostBalance <= 0 || boostActive || boostBusy || boostUsedThisAttempt}
+                    aria-label={t("boostLabel")}
+                    title={
+                      boostUsedThisAttempt
+                        ? t("boostOnePerAttempt")
+                        : boostBalance > 0
+                          ? t("boostReady", { count: boostBalance })
+                          : t("boostBuyHint", {
+                              price: boostPriceLabel,
+                              seconds: Math.round(effectiveBoostDurationMs / 1000),
+                            })
+                    }
+                    className={`relative flex h-9 w-9 items-center justify-center rounded-full border shadow-lg backdrop-blur-md transition-colors ${
+                      boostActive
+                        ? "border-yellow-300 bg-yellow-400 text-black"
+                        : boostBalance > 0 && !boostUsedThisAttempt
+                          ? "border-yellow-400/60 bg-black/50 text-yellow-400 hover:bg-yellow-400 hover:text-black"
+                          : "border-white/10 bg-black/50 text-white/25 cursor-not-allowed"
+                    }`}
+                  >
+                    <Star className="h-4 w-4" fill="currentColor" />
+                    {boostBalance > 0 && (
+                      <span className="absolute -bottom-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-yellow-400 px-1 text-[10px] font-bold text-black">
+                        {boostBalance}
+                      </span>
+                    )}
+                  </button>
+
+                  {/* Only worth showing when the shortcut would actually do
+                      something: a real keyboard, a boost in hand, and no boost
+                      already running. */}
+                  {isDesktopPointer && boostBalance > 0 && !boostActive && !boostUsedThisAttempt && (
+                    <div className="pointer-events-none absolute left-1/2 top-full mt-2.5 -translate-x-1/2 whitespace-nowrap rounded-lg border border-yellow-400/40 bg-black/80 px-3 py-1.5 text-[11px] font-semibold text-yellow-300 shadow-lg backdrop-blur-md">
+                      <span className="absolute -top-[5px] left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border-l border-t border-yellow-400/40 bg-black/80" />
+                      {t("boostSpaceHint")}
+                    </div>
+                  )}
+
+                  {boostActive && (
+                    <span className="pointer-events-none absolute left-1/2 top-full mt-2.5 -translate-x-1/2 whitespace-nowrap rounded-full bg-yellow-400/20 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-yellow-300">
+                      {t("boostRunning")}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
           <div className="absolute inset-0 overflow-hidden">

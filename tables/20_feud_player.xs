@@ -7,27 +7,37 @@ table feud_player {
     int feud_id {
       table = "feud"
     }
-  
+
     text full_name?
     text email?
     text phone?
     text username?
     password password? filters=min:8|minAlpha:1|minDigit:1
-  
+
     // Legacy SHA-256 password storage kept only for migration of older rows.
     text password_hash?
 
     // Google account subject id when the player registered/logs in via Google Sign-In
     text google_sub?
-  
+
+    text referral_code?
+    text referrer_code_used?
     int score_time_ms? filters=min:0
     enum status {
       values = ["registered", "attempted", "retried", "disqualified", "winner"]
     }
-  
+
+    // Attempts granted by successful payments or referral bonuses
+    int attempts_available? filters=min:0
+
+    // Boosts the player currently holds for this feud. Incremented only by a
+    // Stripe-verified purchase (functions/payment/boost_credit) and decremented
+    // only by a server-side activation. The client never writes this.
+    int boosts_available? filters=min:0
+
     // Session token for player authentication during gameplay
     text session_token?
-  
+
     // Rank snapshot before the player's most recent best-time improvement (for rank change display)
     int prev_rank?
   }
@@ -41,5 +51,6 @@ table feud_player {
       field: [{name: "feud_id", op: "asc"}, {name: "id", op: "asc"}]
     }
   ]
+
   guid = "zXL_017HbObsWPviM6SXpINpf0s"
 }

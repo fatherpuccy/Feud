@@ -1,0 +1,68 @@
+// Settle a Boost purchase when the browser comes back from Stripe Checkout.
+//
+// The webhook is the reliable path; this is the fast one, so the player sees
+// their boosts the instant they land back on the feud page instead of waiting
+// on webhook delivery. Both funnel into the same verified, idempotent settle.
+query "payment/boost/confirm" verb=POST {
+  api_group = "Payment"
+
+  input {
+    int feud_id filters=min:1
+    int player_id filters=min:1
+    text player_token filters=trim|min:1
+    text session_id filters=trim|min:1
+  }
+
+  stack {
+    function.run "utils/rate_limit_check" {
+      input = {
+        key           : "boost_confirm:" ~ ($input.player_id|to_text)
+        max_requests  : 20
+        window_seconds: 300
+      }
+    } as $_rl
+
+    db.get feud_player {
+      field_name = "id"
+      field_value = $input.player_id
+    } as $player
+
+    precondition ($player != null && $player.feud_id == $input.feud_id && ($player.session_token|first_notnull:"") != "" && $player.session_token == $input.player_token) {
+      error_type = "unauthorized"
+      error = "Invalid or missing player session token"
+    }
+
+    db.query feud_boost_purchase {
+      where = $db.feud_boost_purchase.provider_session_id == $input.session_id
+      return = {type: "single"}
+    } as $purchase
+
+    precondition ($purchase != null) {
+      error_type = "notfound"
+      error = "Unknown checkout session"
+    }
+
+    // A session may only be confirmed by the player who started it.
+    precondition ($purchase.feud_player_id == $input.player_id && $purchase.feud_id == $input.feud_id) {
+      error_type = "accessdenied"
+      error = "This checkout session belongs to another player"
+    }
+
+    function.run "payment/boost_settle_session" {
+      input = {session_id: $input.session_id}
+    } as $settlement
+
+    // Re-read after settling so the response carries the post-credit balance.
+    db.get feud_player {
+      field_name = "id"
+      field_value = $input.player_id
+    } as $settled_player
+  }
+
+  response = {
+    settled : $settlement.settled
+    quantity: $purchase.quantity
+    balance : $settled_player.boosts_available|first_notnull:0
+  }
+  guid = "cci8FUmnkVk1HLabZM_qOQ45R3A"
+}
