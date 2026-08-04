@@ -35,6 +35,7 @@ function "payment/boost_settle_session" {
             settled        : true
             already_settled: true
             purchase_id    : $purchase.id
+            boost_key      : $purchase.boost_key
             quantity       : $purchase.quantity
           }
         }
@@ -97,6 +98,7 @@ function "payment/boost_settle_session" {
       input = {
         feud_id       : $purchase.feud_id
         feud_player_id: $purchase.feud_player_id
+        boost_key     : $purchase.boost_key
         quantity      : $purchase.quantity
         purchase_id   : $purchase.id
         reason        : "purchase"
@@ -109,6 +111,7 @@ function "payment/boost_settle_session" {
     settled        : true
     already_settled: false
     purchase_id    : $settled_purchase.id
+    boost_key      : $settled_purchase.boost_key
     quantity       : $settled_purchase.quantity
     balance        : $credit.boosts_available
   }

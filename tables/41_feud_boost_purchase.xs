@@ -22,6 +22,9 @@ table feud_boost_purchase {
       table = "feud_player"
     }
 
+    // Which boost was bought. Matches boost_type.boost_key.
+    text boost_key filters=trim|min:1
+
     // Number of boosts bought in this transaction
     int quantity filters=min:1
 

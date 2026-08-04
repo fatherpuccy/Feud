@@ -614,6 +614,18 @@ function restoreToLastGrassCheckpoint() {
   syncChickenAndCameraToCurrentPosition();
 }
 
+// Reached from a normal step and from the skip boost's teleport.
+function checkGoalReached() {
+  if (gameOver || currentLane < GOAL_STEPS) return;
+
+  gameOver = true;
+  stopTimer();
+  if (timerStartTime != null) {
+    postCompletionToParent(performance.now() - timerStartTime);
+  }
+  endDOM.style.visibility = "visible";
+}
+
 /**************  CHICKEN & LIGHTS  **************/
 function Chicken() {
   const chicken = new THREE.Group();
@@ -647,21 +659,49 @@ const chicken = new Chicken();
 scene.add(chicken);
 
 /**************  BOOST  **************/
-// Paid power-up: for a few seconds the chicken turns translucent and stops
-// interacting with traffic and trees.
+// Paid power-ups, three kinds:
+//   transparent — the chicken turns translucent and ignores traffic and trees
+//   jetpack     — the chicken flies forward on its own, 1.5x the normal step
+//                 rate, phasing through everything; every lane flown over
+//                 counts toward the goal
+//   skip        — instant teleport over the next road/river block to the grass
+//                 on the far side; every lane jumped counts toward the goal
 //
-// This file never decides whether the player may have a boost. The star button
-// lives in the parent page and only sends "feud_boost_activate" after the
-// server has already debited one from the player's wallet, so everything here
-// is presentation plus two collision bypasses.
+// This file never decides whether the player may have a boost. The buttons
+// live in the parent page and only send "feud_boost_activate" after the server
+// has already debited one from the player's wallet, so everything here is
+// presentation plus the movement itself.
 const BOOST_DEFAULT_MS = 5000;
 const BOOST_OPACITY = 0.32;
+const JETPACK_SPEED_MULTIPLIER = 1.5;
+const SKIP_FLASH_MS = 1600;
+// Cap on how far ahead skip will search, so a freak run of road lanes can't
+// spin the loop forever.
+const SKIP_MAX_LANES = 40;
 
+let activeBoostKey = null;
 let boostUntil = 0;
 let boostBadgeDOM = null;
+let jetpackStartLane = 0;
+let skipFlashUntil = 0;
+let skipFlashText = "";
 
 function isBoostActive() {
-  return performance.now() < boostUntil;
+  return activeBoostKey !== null && performance.now() < boostUntil;
+}
+
+function isJetpackActive() {
+  return activeBoostKey === "jetpack" && performance.now() < boostUntil;
+}
+
+// Both timed boosts let the chicken pass through solid things.
+function isPhasing() {
+  return isBoostActive();
+}
+
+// Jet pack flight is just the normal step animation on a shorter clock.
+function currentStepTime() {
+  return isJetpackActive() ? stepTime / JETPACK_SPEED_MULTIPLIER : stepTime;
 }
 
 function tellParent(type, payload) {
@@ -715,36 +755,125 @@ function setChickenGhosted(ghosted) {
   });
 }
 
-function startBoost(durationMs) {
+function ensureLaneExists(index) {
+  while (index >= lanes.length) addLane();
+}
+
+// Lands on the grass past the next obstacle block. Standing on grass already
+// doesn't count — otherwise the boost would buy a single step.
+function findNextGrassLane() {
+  let target = currentLane + 1;
+  const limit = currentLane + SKIP_MAX_LANES;
+
+  ensureLaneExists(target);
+  while (target < limit && GRASS_LANE_TYPES.has(lanes[target].type)) {
+    target++;
+    ensureLaneExists(target);
+  }
+  while (target < limit && !GRASS_LANE_TYPES.has(lanes[target].type)) {
+    target++;
+    ensureLaneExists(target);
+  }
+  return target;
+}
+
+function activateSkip() {
+  if (gameOver) return 0;
+
+  const target = findNextGrassLane();
+  const skipped = target - currentLane;
+  if (skipped <= 0) return 0;
+
+  // An in-flight step would otherwise land the chicken a lane past the target.
+  moves = [];
+  startMoving = false;
+  stepStartTimestamp = null;
+
+  currentLane = target;
+  counterDOM.innerHTML = currentLane + '/' + GOAL_STEPS;
+  syncChickenAndCameraToCurrentPosition();
+  updateLastGrassCheckpoint();
+  checkGoalReached();
+
+  return skipped;
+}
+
+function startBoost(boostKey, durationMs) {
+  if (gameOver) return;
+
+  const key = boostKey === "jetpack" || boostKey === "skip" ? boostKey : "transparent";
+
+  if (key === "skip") {
+    // Instant, so there is no window to run down: report both edges at once
+    // and leave a short badge behind as feedback.
+    tellParent("feud_boost_started", { boost_key: key, duration_ms: 0 });
+    const skipped = activateSkip();
+    skipFlashText = "⏩ Skipped " + skipped + " steps";
+    skipFlashUntil = performance.now() + SKIP_FLASH_MS;
+    ensureBoostBadge().style.display = "block";
+    boostBadgeDOM.textContent = skipFlashText;
+    tellParent("feud_boost_ended", { boost_key: key, steps_gained: skipped });
+    return;
+  }
+
   const requested = Number(durationMs);
   const ms = Number.isFinite(requested) && requested > 0 ? requested : BOOST_DEFAULT_MS;
 
   // Re-activating while already boosted extends from now rather than stacking.
+  activeBoostKey = key;
   boostUntil = performance.now() + ms;
+  jetpackStartLane = currentLane;
   setChickenGhosted(true);
   ensureBoostBadge().style.display = "block";
-  tellParent("feud_boost_started", { duration_ms: ms });
+  tellParent("feud_boost_started", { boost_key: key, duration_ms: ms });
 }
 
 function endBoost(notifyParent) {
-  const wasActive = boostUntil > 0;
+  const endedKey = activeBoostKey;
+  const flown = endedKey === "jetpack" ? Math.max(0, currentLane - jetpackStartLane) : 0;
+
+  activeBoostKey = null;
   boostUntil = 0;
+  skipFlashUntil = 0;
   setChickenGhosted(false);
   if (boostBadgeDOM) boostBadgeDOM.style.display = "none";
-  if (wasActive && notifyParent !== false) tellParent("feud_boost_ended", {});
+  if (endedKey && notifyParent !== false) {
+    tellParent("feud_boost_ended", { boost_key: endedKey, steps_gained: flown });
+  }
 }
 
 function updateBoost() {
-  if (boostUntil <= 0) return;
+  const now = performance.now();
 
-  if (!isBoostActive()) {
+  if (skipFlashUntil > 0) {
+    if (now >= skipFlashUntil) {
+      skipFlashUntil = 0;
+      if (!activeBoostKey && boostBadgeDOM) boostBadgeDOM.style.display = "none";
+    } else if (boostBadgeDOM) {
+      boostBadgeDOM.textContent = skipFlashText;
+    }
+  }
+
+  if (!activeBoostKey) return;
+
+  if (now >= boostUntil) {
     endBoost(true);
     return;
   }
 
-  const remaining = Math.max(0, boostUntil - performance.now());
-  if (boostBadgeDOM) {
-    boostBadgeDOM.textContent = "★ Boost " + (remaining / 1000).toFixed(1) + "s";
+  // Keep the flight going: one queued step at a time, so the animation clock
+  // stays in charge of the pace.
+  if (activeBoostKey === "jetpack" && !gameOver && moves.length === 0) {
+    move("forward", true);
+  }
+
+  const remaining = Math.max(0, boostUntil - now);
+  if (!boostBadgeDOM) return;
+  if (activeBoostKey === "jetpack") {
+    const flown = Math.max(0, currentLane - jetpackStartLane);
+    boostBadgeDOM.textContent = "🚀 Jet Pack " + (remaining / 1000).toFixed(1) + "s · +" + flown;
+  } else {
+    boostBadgeDOM.textContent = "★ Transparent " + (remaining / 1000).toFixed(1) + "s";
   }
 }
 
@@ -752,7 +881,7 @@ window.addEventListener("message", (event) => {
   const data = event && event.data;
   if (!data || typeof data !== "object") return;
   if (data.type === "feud_boost_activate") {
-    startBoost(data.duration_ms || data.durationMs);
+    startBoost(data.boost_key || data.boostKey, data.duration_ms || data.durationMs);
   }
 });
 
@@ -860,20 +989,24 @@ window.addEventListener("keydown", (event) => {
   else if (event.keyCode == "40") move("backward");
   else if (event.keyCode == "37") move("left");
   else if (event.keyCode == "39") move("right");
-  else if (event.code === "Space" || event.keyCode === 32) {
+  else {
     // The iframe holds focus for the whole run, so the parent page never sees
-    // this keypress. Relay it out and let the parent decide whether the player
-    // actually has a boost to spend — this file grants nothing on its own.
+    // these keypresses. Relay them out and let the parent decide whether the
+    // player actually has that boost to spend — this file grants nothing on
+    // its own.
+    const isSpace = event.code === "Space" || event.keyCode === 32;
+    const pressed = isSpace ? " " : String(event.key || "").toLowerCase();
+    if (!isSpace && pressed !== "j" && pressed !== "s") return;
     event.preventDefault();
-    tellParent("feud_boost_requested", {});
+    tellParent("feud_boost_requested", { key: pressed });
   }
 });
 
-function move(direction) {
+function move(direction, silent) {
   if (gameOver) return;
 
   // While boosted the chicken walks straight through trees.
-  const phasing = isBoostActive();
+  const phasing = isPhasing();
 
   const finalPositions = moves.reduce(
     (position, move) => {
@@ -935,7 +1068,8 @@ function move(direction) {
     if (!stepStartTimestamp) startMoving = true;
   }
   moves.push(direction);
-  playStepSound();
+  // Jet pack steps land every ~130ms; the step sound at that rate is a drill.
+  if (!silent) playStepSound();
 }
 
 /**************  MAIN LOOP  **************/
@@ -979,11 +1113,12 @@ function animate(timestamp) {
 
   // Animate the current step
   if (stepStartTimestamp) {
+    const activeStepTime = currentStepTime();
     const moveDeltaTime = timestamp - stepStartTimestamp;
     const moveDeltaDistance =
-      Math.min(moveDeltaTime / stepTime, 1) * positionWidth * zoom;
+      Math.min(moveDeltaTime / activeStepTime, 1) * positionWidth * zoom;
     const jumpDeltaDistance =
-      Math.sin(Math.min(moveDeltaTime / stepTime, 1) * Math.PI) * 8 * zoom;
+      Math.sin(Math.min(moveDeltaTime / activeStepTime, 1) * Math.PI) * 8 * zoom;
 
     switch (moves[0]) {
       case "forward": {
@@ -1029,21 +1164,12 @@ function animate(timestamp) {
     }
 
     // Step completed
-    if (moveDeltaTime > stepTime) {
+    if (moveDeltaTime > activeStepTime) {
       switch (moves[0]) {
         case "forward": {
           currentLane++;
           counterDOM.innerHTML = currentLane + '/' + GOAL_STEPS;
-
-          if (currentLane >= GOAL_STEPS) {
-            gameOver = true;
-            stopTimer();
-            if (timerStartTime != null) {
-              const totalTime = performance.now() - timerStartTime;
-              postCompletionToParent(totalTime);
-            }
-            endDOM.style.visibility = "visible";
-          }
+          checkGoalReached();
           break;
         }
         case "backward": {
@@ -1070,7 +1196,7 @@ function animate(timestamp) {
   if (
     !gameOver &&
     // Boosted chickens pass straight through traffic.
-    !isBoostActive() &&
+    !isPhasing() &&
     (lanes[currentLane].type === "car" ||
       lanes[currentLane].type === "truck")
   ) {

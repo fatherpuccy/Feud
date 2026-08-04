@@ -1,4 +1,4 @@
-// Spend one Boost. Called when the player taps the star button in-game.
+// Spend one Boost. Called when the player taps a boost button in-game.
 //
 // The boost is debited HERE, on the server, before the game is told to do
 // anything. The client cannot grant itself a boost, cannot replay one, and
@@ -10,6 +10,9 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
     int feud_id filters=min:1
     int player_id filters=min:1
     text player_token filters=trim|min:1
+
+    // Which boost to spend, e.g. "skip". Matches boost_type.boost_key.
+    text boost_key filters=trim|min:1
 
     // One-time game-start nonce for the run in progress. Also the key used to
     // enforce one boost per attempt.
@@ -73,10 +76,29 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
       error = "This game does not support Boost"
     }
 
-    // Balance lives on the player record, read back from the row we already
-    // loaded to authenticate the session token.
+    // A boost the game doesn't offer can never be spent, even if the player
+    // somehow holds a balance for it.
+    db.query boost_type {
+      where = $db.boost_type.game_id == $feud.game_id && $db.boost_type.boost_key == $input.boost_key && $db.boost_type.enabled == true
+      return = {type: "single"}
+    } as $boost
+
+    precondition ($boost != null) {
+      error_type = "inputerror"
+      error = "This boost is not available for this game"
+    }
+
+    // Balance lives in a per-type wallet, created on first touch.
+    function.run "payment/boost_get_wallet" {
+      input = {
+        feud_id       : $input.feud_id
+        feud_player_id: $input.player_id
+        boost_key     : $input.boost_key
+      }
+    } as $wallet
+
     var $balance {
-      value = $player.boosts_available|first_notnull:0
+      value = $wallet.balance|first_notnull:0
     }
 
     precondition ($balance > 0) {
@@ -84,8 +106,8 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
       error = "No boosts available"
     }
 
-    // One Boost per attempt. A player may hold several, but only one can be
-    // spent in a single run.
+    // One Boost per attempt, counting every type together. A player may hold
+    // several kinds, but only one can be spent in a single run.
     //
     // Keyed on the run's one-time nonce, which is reissued for every attempt
     // including replays — so this blocks a second boost in the same run without
@@ -125,7 +147,7 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
       error = "Only one Boost can be used per attempt"
     }
 
-    // Per-game effect length, falling back to the platform default.
+    // Per-boost effect length, falling back to the platform default.
     //
     // Resolved in steps rather than a first_notnull chain: an environment
     // variable that isn't set comes back as an empty string, not null, so the
@@ -133,7 +155,7 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
     // the min:1 filter on feud_boost_activation.duration_ms. Anything below 1
     // is treated as "not configured".
     var $duration_ms {
-      value = $game.boost_duration_ms|first_notnull:0|to_int
+      value = $boost.duration_ms|first_notnull:0|to_int
     }
 
     conditional {
@@ -164,6 +186,7 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
       data = {
         feud_id       : $input.feud_id
         feud_player_id: $input.player_id
+        boost_key     : $input.boost_key
         attempt_nonce : $input.attempt_nonce
         game_slug     : $input.game_slug
         duration_ms   : $duration_ms
@@ -176,18 +199,20 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
       value = $balance - 1
     }
 
-    db.edit feud_player {
+    db.edit feud_boost_wallet {
       field_name = "id"
-      field_value = $input.player_id
+      field_value = $wallet.id
       data = {
-        boosts_available: $new_balance
+        balance   : $new_balance
+        updated_at: "now"|to_timestamp
       }
-    } as $updated_player
+    } as $updated_wallet
 
     db.add feud_boost_ledger {
       data = {
         feud_id       : $input.feud_id
         feud_player_id: $input.player_id
+        boost_key     : $input.boost_key
         delta         : 0 - 1
         reason        : "activation"
         activation_id : $activation.id
@@ -198,6 +223,7 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
 
   response = {
     activation_id     : $activation.id
+    boost_key         : $input.boost_key
     duration_ms       : $duration_ms
     expires_at        : $expires_at
     balance_remaining : $new_balance

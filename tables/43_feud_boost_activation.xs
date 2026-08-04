@@ -20,6 +20,9 @@ table feud_boost_activation {
       table = "feud_player"
     }
 
+    // Which boost was spent. Matches boost_type.boost_key.
+    text boost_key filters=trim|min:1
+
     // One-time game-start nonce of the run this boost was fired in, when the
     // client supplied one. Diagnostic only — binding does not depend on it.
     text attempt_nonce?

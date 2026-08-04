@@ -1,7 +1,8 @@
-// Start a Stripe Checkout Session to buy Boosts for one feud.
+// Start a Stripe Checkout Session to buy one kind of Boost for one feud.
 //
-// The price is read from the server environment, never from the request. The
-// client may only choose how many boosts to buy, within a hard cap.
+// Boosts sell as a fixed bundle, never individually. Bundle size and price are
+// read from the game's boost_type row, never from the request; the client may
+// only choose which boost and how many bundles.
 query "payment/boost/checkout" verb=POST {
   api_group = "Payment"
 
@@ -12,8 +13,11 @@ query "payment/boost/checkout" verb=POST {
     // Player session token issued at login/registration
     text player_token filters=trim|min:1
 
-    // How many boosts to buy in this transaction
-    int quantity?=1 filters=min:1|max:10
+    // Which boost to buy, e.g. "jetpack". Matches boost_type.boost_key.
+    text boost_key filters=trim|min:1
+
+    // How many bundles to buy in this transaction, not how many boosts
+    int bundles?=1 filters=min:1|max:5
 
     // Path to send the player back to after Checkout, e.g. "/feud/my-feud"
     text return_path? filters=trim
@@ -77,30 +81,47 @@ query "payment/boost/checkout" verb=POST {
       error = "This game does not support Boost"
     }
 
+    // The catalogue row is the price list. A boost that isn't enabled for this
+    // game cannot be bought, which is what stops a client from naming an
+    // arbitrary boost_key and getting a wallet credited for it.
+    db.query boost_type {
+      where = $db.boost_type.game_id == $feud.game_id && $db.boost_type.boost_key == $input.boost_key && $db.boost_type.enabled == true
+      return = {type: "single"}
+    } as $boost
+
+    precondition ($boost != null) {
+      error_type = "inputerror"
+      error = "This boost is not available for this game"
+    }
+
     precondition (($env.PAYMENT_PROVIDER_API_KEY|first_notnull:"") != "") {
       error_type = "inputerror"
       error = "Payment provider is not configured"
     }
 
-    // Server-side price. BOOST_PRICE_CENTS lets pricing move without a deploy.
-    //
-    // Resolved with an explicit floor rather than a first_notnull chain: an
-    // unset environment variable comes back as an empty string, not null, and
-    // ""|to_int is 0 — which would create a Stripe session for $0.00.
     var $unit_amount {
-      value = $env.BOOST_PRICE_CENTS|first_notnull:0|to_int
+      value = $boost.bundle_price_cents|first_notnull:0|to_int
+    }
+
+    precondition ($unit_amount > 0) {
+      error_type = "inputerror"
+      error = "This boost is not priced"
+    }
+
+    var $bundle_size {
+      value = $boost.bundle_size|first_notnull:0|to_int
     }
 
     conditional {
-      if ($unit_amount < 1) {
-        var.update $unit_amount {
-          value = 300
+      if ($bundle_size < 1) {
+        var.update $bundle_size {
+          value = 4
         }
       }
     }
 
     var $currency {
-      value = ($env.BOOST_CURRENCY|first_notnull:"")|to_text|to_lower
+      value = ($boost.currency|first_notnull:"")|to_text|to_lower
     }
 
     conditional {
@@ -112,7 +133,12 @@ query "payment/boost/checkout" verb=POST {
     }
 
     var $total_amount {
-      value = $unit_amount * $input.quantity
+      value = $unit_amount * $input.bundles
+    }
+
+    // Boosts actually credited once this session is paid.
+    var $boost_quantity {
+      value = $bundle_size * $input.bundles
     }
 
     var $app_base {
@@ -132,7 +158,7 @@ query "payment/boost/checkout" verb=POST {
     }
 
     var $product_label {
-      value = "Feud Boost — " ~ $feud.title
+      value = ($bundle_size|to_text) ~ "x " ~ $boost.name ~ " — " ~ $feud.title
     }
 
     // Stripe's REST API is form-encoded, so nested fields use bracket keys.
@@ -144,13 +170,16 @@ query "payment/boost/checkout" verb=POST {
         "success_url"                                   : $success_url
         "cancel_url"                                    : $cancel_url
         "client_reference_id"                           : ($input.feud_id|to_text) ~ ":" ~ ($input.player_id|to_text)
-        "line_items[0][quantity]"                       : $input.quantity
+        "line_items[0][quantity]"                       : $input.bundles
         "line_items[0][price_data][currency]"           : $currency
         "line_items[0][price_data][unit_amount]"        : $unit_amount
         "line_items[0][price_data][product_data][name]" : $product_label
         "metadata[feud_id]"                             : $input.feud_id|to_text
         "metadata[feud_player_id]"                      : $input.player_id|to_text
-        "metadata[quantity]"                            : $input.quantity|to_text
+        "metadata[boost_key]"                           : $input.boost_key
+        "metadata[bundles]"                             : $input.bundles|to_text
+        "metadata[bundle_size]"                         : $bundle_size|to_text
+        "metadata[quantity]"                            : $boost_quantity|to_text
         "metadata[kind]"                                : "boost"
       }
 
@@ -176,11 +205,15 @@ query "payment/boost/checkout" verb=POST {
 
     // Recorded only after Stripe accepted the session, so every pending row
     // corresponds to a real session we can verify later.
+    //
+    // quantity is boosts (what gets credited); unit_amount_cents is the price
+    // of one bundle, so total = unit x bundles still holds for the settle check.
     db.add feud_boost_purchase {
       data = {
         feud_id            : $input.feud_id
         feud_player_id     : $input.player_id
-        quantity           : $input.quantity
+        boost_key          : $input.boost_key
+        quantity           : $boost_quantity
         unit_amount_cents  : $unit_amount
         total_amount_cents : $total_amount
         currency           : $currency
@@ -192,13 +225,16 @@ query "payment/boost/checkout" verb=POST {
   }
 
   response = {
-    checkout_url      : $session.url
-    session_id        : $session.id
-    purchase_id       : $purchase.id
-    quantity          : $input.quantity
-    unit_amount_cents : $unit_amount
-    total_amount_cents: $total_amount
-    currency          : $currency
+    checkout_url       : $session.url
+    session_id         : $session.id
+    purchase_id        : $purchase.id
+    boost_key          : $input.boost_key
+    bundles            : $input.bundles
+    bundle_size        : $bundle_size
+    quantity           : $boost_quantity
+    bundle_amount_cents: $unit_amount
+    total_amount_cents : $total_amount
+    currency           : $currency
   }
   guid = "TM_jQb7FHMnLry2_HaJhUG5oMjA"
 }

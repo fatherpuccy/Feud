@@ -1,7 +1,7 @@
 // Append-only audit trail of every change to a Boost wallet.
 //
-// Nothing reads this table to make a decision — feud_player.boosts_available
-// is the operational value. This exists so any disputed balance can be
+// Nothing reads this table to make a decision — feud_boost_wallet.balance is
+// the operational value. This exists so any disputed balance can be
 // reconstructed and so "where did my boost go" is answerable in support.
 table feud_boost_ledger {
   auth = false
@@ -16,6 +16,9 @@ table feud_boost_ledger {
     int feud_player_id {
       table = "feud_player"
     }
+
+    // Which wallet moved. Matches boost_type.boost_key.
+    text boost_key filters=trim|min:1
 
     // +n on purchase, -1 on activation
     int delta

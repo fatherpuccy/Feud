@@ -1,4 +1,9 @@
-// How many Boosts this player currently holds for this feud.
+// The Boosts this feud's game offers, each with the player's own balance.
+//
+// One call powers the whole buy panel and the in-game control strip: catalogue
+// copy, pricing and balances arrive together, so the client never has to guess
+// what exists or what it costs.
+//
 // POST rather than GET so the session token stays out of URLs and access logs.
 query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
   api_group = "Feud Gaming Platform"
@@ -20,51 +25,108 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
       error = "Invalid or missing player session token"
     }
 
-    // Unset environment variables come back as empty strings rather than null,
-    // and ""|to_int is 0, so each value gets an explicit floor instead of a
-    // first_notnull chain.
-    var $unit_amount {
-      value = $env.BOOST_PRICE_CENTS|first_notnull:0|to_int
+    db.get feud {
+      field_name = "id"
+      field_value = $input.feud_id
+    } as $feud
+
+    precondition ($feud != null) {
+      error_type = "notfound"
+      error = "Feud not found"
+    }
+
+    db.get game_library {
+      field_name = "id"
+      field_value = $feud.game_id
+    } as $game
+
+    var $boost_enabled {
+      value = $game != null && $game.boost_enabled == true
+    }
+
+    var $boosts {
+      value = []
     }
 
     conditional {
-      if ($unit_amount < 1) {
-        var.update $unit_amount {
-          value = 300
+      if ($boost_enabled == true) {
+        db.query boost_type {
+          where = $db.boost_type.game_id == $feud.game_id && $db.boost_type.enabled == true
+          sort = {boost_type.sort_order: "asc"}
+          return = {type: "list"}
+        } as $catalogue
+
+        // Platform fallback for any catalogue row that left duration_ms unset.
+        // An unset environment variable comes back as an empty string, and
+        // ""|to_int is 0, so this needs an explicit floor.
+        var $default_duration_ms {
+          value = $env.BOOST_DURATION_MS|first_notnull:0|to_int
         }
-      }
-    }
 
-    var $currency {
-      value = ($env.BOOST_CURRENCY|first_notnull:"")|to_text|to_lower
-    }
-
-    conditional {
-      if ($currency == "") {
-        var.update $currency {
-          value = "usd"
+        conditional {
+          if ($default_duration_ms < 1) {
+            var.update $default_duration_ms {
+              value = 5000
+            }
+          }
         }
-      }
-    }
 
-    var $duration_ms {
-      value = $env.BOOST_DURATION_MS|first_notnull:0|to_int
-    }
+        foreach ($catalogue) {
+          each as $boost {
+            function.run "payment/boost_get_wallet" {
+              input = {
+                feud_id       : $input.feud_id
+                feud_player_id: $input.player_id
+                boost_key     : $boost.boost_key
+              }
+            } as $wallet
 
-    conditional {
-      if ($duration_ms < 1) {
-        var.update $duration_ms {
-          value = 5000
+            var $row_duration_ms {
+              value = $boost.duration_ms|first_notnull:0|to_int
+            }
+
+            conditional {
+              if ($row_duration_ms < 1) {
+                var.update $row_duration_ms {
+                  value = $default_duration_ms
+                }
+              }
+            }
+
+            var $row_bundle_size {
+              value = $boost.bundle_size|first_notnull:0|to_int
+            }
+
+            conditional {
+              if ($row_bundle_size < 1) {
+                var.update $row_bundle_size {
+                  value = 4
+                }
+              }
+            }
+
+            array.push $boosts {
+              value = {
+                boost_key          : $boost.boost_key
+                name               : $boost.name
+                description        : $boost.description
+                balance            : $wallet.balance|first_notnull:0
+                bundle_size        : $row_bundle_size
+                bundle_amount_cents: $boost.bundle_price_cents|first_notnull:0|to_int
+                currency           : ($boost.currency|first_notnull:"usd")|to_text|to_lower
+                duration_ms        : $row_duration_ms
+                sort_order         : $boost.sort_order|first_notnull:0
+              }
+            }
+          }
         }
       }
     }
   }
 
   response = {
-    balance          : $player.boosts_available|first_notnull:0
-    unit_amount_cents: $unit_amount
-    currency         : $currency
-    duration_ms      : $duration_ms
+    boost_enabled: $boost_enabled
+    boosts       : $boosts
   }
   guid = "NxFzeFd89ZKvta2CyPCOoehsxjc"
 }

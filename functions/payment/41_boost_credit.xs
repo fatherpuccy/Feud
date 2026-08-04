@@ -1,12 +1,13 @@
-// Add boosts to a player's balance after a payment has been verified.
+// Add boosts of one type to a player's wallet after a payment was verified.
 //
-// This is the ONLY path that increases feud_player.boosts_available. It must
-// never be reachable from a client-facing endpoint without a Stripe-verified
-// purchase row behind it.
+// This is the ONLY path that increases a boost balance. It must never be
+// reachable from a client-facing endpoint without a Stripe-verified purchase
+// row behind it.
 function "payment/boost_credit" {
   input {
     int feud_id
     int feud_player_id
+    text boost_key filters=trim|min:1
     int quantity filters=min:1
     int purchase_id?
     text reason?="purchase"
@@ -24,15 +25,24 @@ function "payment/boost_credit" {
       error = "Player not found for this feud"
     }
 
+    function.run "payment/boost_get_wallet" {
+      input = {
+        feud_id       : $input.feud_id
+        feud_player_id: $input.feud_player_id
+        boost_key     : $input.boost_key
+      }
+    } as $wallet
+
     var $new_balance {
-      value = ($player.boosts_available|first_notnull:0) + $input.quantity
+      value = ($wallet.balance|first_notnull:0) + $input.quantity
     }
 
-    db.edit feud_player {
+    db.edit feud_boost_wallet {
       field_name = "id"
-      field_value = $input.feud_player_id
+      field_value = $wallet.id
       data = {
-        boosts_available: $new_balance
+        balance   : $new_balance
+        updated_at: "now"|to_timestamp
       }
     } as $updated
 
@@ -41,6 +51,7 @@ function "payment/boost_credit" {
       data = {
         feud_id       : $input.feud_id
         feud_player_id: $input.feud_player_id
+        boost_key     : $input.boost_key
         delta         : $input.quantity
         reason        : $input.reason|first_notnull:"purchase"
         purchase_id   : $input.purchase_id
@@ -51,8 +62,9 @@ function "payment/boost_credit" {
   }
 
   response = {
-    feud_player_id  : $input.feud_player_id
-    boosts_available: $new_balance
+    feud_player_id: $input.feud_player_id
+    boost_key     : $input.boost_key
+    balance       : $new_balance
   }
   guid = "Z-gAVXSQxpaxIhQDfXTdA7RgGn0"
 }

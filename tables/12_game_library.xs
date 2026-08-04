@@ -20,19 +20,17 @@ table game_library {
     int min_time_ms?
 
     // ---- Boost ----
-    // Every game gets its own Boost, because the games share no mechanics.
-    // Only set boost_enabled once the game's own JS implements the effect and
-    // listens for the "feud_boost_activate" message — without that the star
-    // button takes the player's money and does nothing.
+    // Game-level master switch. The individual boosts a game offers, with
+    // their own copy, duration and pricing, live in the boost_type table.
+    // Turning this off hides and disables all of them at once.
     bool boost_enabled?=false
 
-    // Player-facing copy describing what THIS game's Boost does, shown on the
-    // registration panel. Written per game; the frontend falls back to generic
-    // copy when it's empty.
+    // Deprecated: superseded by boost_type.description, which is per boost.
+    // Kept so no existing copy is destroyed; nothing reads it.
     text boost_description? filters=trim
 
-    // How long this game's effect lasts. Null falls back to the platform
-    // default in $env.BOOST_DURATION_MS.
+    // Deprecated: superseded by boost_type.duration_ms, which is per boost.
+    // Kept so no existing value is destroyed; nothing reads it.
     int boost_duration_ms?
 
     text play_url filters=trim

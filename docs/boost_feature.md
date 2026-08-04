@@ -1,28 +1,49 @@
 # Boost
 
-Optional paid power-up. **Playing a feud remains free** — Boost never gates
+Optional paid power-ups. **Playing a feud remains free** — Boosts never gate
 entry, an attempt, or a leaderboard placement.
 
-Boosts are designed per game, because the games don't share mechanics. Road
-Hopper is the first and currently the only one wired up.
+Which boosts exist is server data, not code. `boost_type` holds one row per
+(game, boost) with its name, description, pack size, price, currency and effect
+length; `game_library.boost_enabled` is the master switch for the game. Adding
+a boost to a game is a data change. Road Hopper is the first and currently the
+only game with rows.
+
+A player may fire **one boost per attempt**, counting all kinds together.
 
 ## Road Hopper
 
-$3.00 buys one Boost. Boosts are bought **before** entering the game, from the
-registered-player panel on the feud page (next to Start Attempt). During a run,
-the star button spends one: the chicken turns translucent and passes through
-**cars, trucks and trees** for 5 seconds. The star is disabled when the player
-has none left, and there is deliberately no purchase path inside the game — the
-run is never interrupted by a checkout redirect.
+Three boosts, each sold in packs of 4 — never singly:
 
-The star sits at `top: 56px` in the game overlay rather than in the corner,
+| Boost | `boost_key` | Effect | Pack |
+|---|---|---|---|
+| Transparent Boost | `transparent` | The chicken turns translucent and passes through cars, trucks and trees for 5 seconds. | $8.00 |
+| Jet Pack Boost | `jetpack` | The chicken flies forward on its own at 1.5× the normal step rate for 5 seconds, phasing through everything. Every lane flown over counts toward the 110. | $10.00 |
+| Skip Boost | `skip` | Instant teleport over the next road/river block onto the grass on the far side. Every lane jumped counts toward the 110. | $9.00 |
+
+Packs are bought **before** entering the game, from the registered-player panel
+on the feud page (next to Start Attempt). Each boost gets its own card there,
+with the description folded behind a chevron so three explainers don't bury the
+Start button.
+
+During a run the overlay shows one button per boost, each with its balance and
+its keyboard shortcut: **Space** for Transparent, **J** for Jet Pack, **S** for
+Skip. Buttons are disabled once a boost has been fired this attempt, and there
+is deliberately no purchase path inside the game — the run is never interrupted
+by a checkout redirect.
+
+The iframe holds focus for the whole run, so the game relays the keypress to
+the parent page rather than acting on it; the parent is the only thing that
+can spend a boost.
+
+The strip sits at `top: 56px` in the game overlay rather than in the corner,
 because the game's own `#timer` is anchored at `top:20px / left:20px` (and
-10px / 8px at the mobile breakpoints) and the button was covering it.
+10px / 8px at the mobile breakpoints) and the buttons were covering it.
 
 What that's actually worth: in Road Hopper a car hit doesn't kill you, it calls
 `restoreToLastGrassCheckpoint()` while the timer keeps running, and trees just
-block the move. So a Boost buys **time** — no knock-back, and straight-line
-hopping through forest lanes.
+block the move. So Transparent buys **time**, while Jet Pack and Skip buy
+**distance** — lanes credited without stepping them.
 
 ## Fairness marker
 
@@ -46,9 +67,13 @@ completed run, which over-discloses rather than under-discloses.
 
 ## Money flow
 
-1. `POST /payment/boost/checkout` — validates the player session, prices the
-   purchase **from server env**, creates a Stripe Checkout Session, and records
-   a `pending` `feud_boost_purchase` row.
+1. `POST /payment/boost/checkout` — validates the player session, looks the
+   requested `boost_key` up in `boost_type` for this feud's game, and prices
+   the purchase **from that row**. It then creates a Stripe Checkout Session
+   and records a `pending` `feud_boost_purchase` row. The request carries
+   `boost_key` and `bundles` (packs to buy); the row stores `quantity` in
+   boosts (`bundles × bundle_size`) and `unit_amount_cents` per **pack**, so
+   the settle path credits boosts without knowing about packs.
 2. Player pays on Stripe's hosted page and is redirected back to
    `/feud/{slug}?boost_session={CHECKOUT_SESSION_ID}`.
 3. Two independent settle paths, both idempotent:
@@ -65,7 +90,12 @@ treats its own body as untrusted and takes only a session id from it. A forged
 POST cannot mint boosts, because Stripe will not report an unpaid session as
 paid. Deduplication on `webhook_event.event_id` handles redelivery.
 
+Balances live in `feud_boost_wallet`, one row per (feud, player, `boost_key`),
+created on first read. `feud_player.boosts_available` is dead and retained only
+so no data is destroyed.
+
 ## Deployment checklist
+
 
 **1. Push the backend to Xano.** ✅ Done — 16 documents pushed to workspace 1
 (`Feud Backend`). Use an explicit `-i` filter rather than pushing the whole
@@ -97,10 +127,11 @@ zeros explicitly on insert and every read goes through `|first_notnull:0`.
 Files pushed:
 
 ```
-tables/40_feud_boost_wallet.xs
 tables/41_feud_boost_purchase.xs
 tables/42_feud_boost_ledger.xs
 tables/43_feud_boost_activation.xs
+tables/44_boost_type.xs
+tables/45_feud_boost_wallet.xs
 functions/payment/40_boost_get_wallet.xs
 functions/payment/41_boost_credit.xs
 functions/payment/42_stripe_get_checkout_session.xs
@@ -124,12 +155,30 @@ Push tables before functions, and functions before APIs.
 |---|---|---|
 | `PAYMENT_PROVIDER_API_KEY` | Stripe secret key | required |
 | `APP_BASE_URL` | Base for Checkout return URLs | `https://feuds.ca` |
-| `BOOST_PRICE_CENTS` | Price of one boost | `300` |
-| `BOOST_CURRENCY` | Stripe currency | `usd` |
-| `BOOST_DURATION_MS` | Effect length | `5000` |
+| `BOOST_DURATION_MS` | Effect length when a `boost_type` row leaves it blank | `5000` |
 
-Set `BOOST_CURRENCY` explicitly — the default is USD and the platform is
-`.ca`, so confirm which one the Stripe account should charge in.
+Price, pack size and currency are **not** env vars — they live on the
+`boost_type` row, so two games can charge differently.
+
+**2b. Seed the Road Hopper catalogue.** Nothing is purchasable until
+`game_library.boost_enabled` is true for Road Hopper and these three
+`boost_type` rows exist against its `game_id`:
+
+| `boost_key` | `name` | `bundle_size` | `bundle_price_cents` | `duration_ms` | `sort_order` |
+|---|---|---|---|---|---|
+| `transparent` | Transparent Boost | 4 | 800 | 5000 | 0 |
+| `jetpack` | Jet Pack Boost | 4 | 1000 | 5000 | 1 |
+| `skip` | Skip Boost | 4 | 900 | 1 | 2 |
+
+Skip is instant, so its `duration_ms` is `1` rather than a real window — the
+smallest value `feud_boost_activation.duration_ms`'s `min:1` filter accepts.
+Leaving it blank would make the API fall back to `BOOST_DURATION_MS` and record
+a 5-second effect that never ran.
+
+Set `enabled = true` on each and confirm the currency — it defaults to USD and
+the platform is `.ca`, so decide which one the Stripe account should charge in.
+The `boost_key` values are not arbitrary: the game's client code and the
+frontend's icon and shortcut maps key off these exact strings.
 
 **3. Stripe webhook.** Add an endpoint pointing at
 `https://xjis-hj9i-gafl.n7e.xano.io/api:EJJ0vu-B/payment/stripe/webhook`,
@@ -148,8 +197,9 @@ call, that's where to look first.
   instant can both read `balance = 1` and both succeed, since XanoScript has no
   transaction around the read-modify-write. Exposure is one extra boost per
   race; the ledger records both, so it's detectable after the fact.
-- **The game runs on the player's machine.** Boost is debited server-side, so
-  it can't be obtained for free — but the collision bypass itself lives in
-  client JS, like the timer already does. A player who edits the game in
-  devtools doesn't need to buy a Boost to cheat, and closing that hole means
+- **The game runs on the player's machine.** Boosts are debited server-side, so
+  they can't be obtained for free — but the effects themselves live in client
+  JS, like the timer already does. Jet Pack and Skip credit lanes toward the
+  110 without the server seeing them, so a player who edits the game in
+  devtools doesn't need to buy anything to cheat. Closing that hole means
   server-side run validation, which is a separate piece of work.

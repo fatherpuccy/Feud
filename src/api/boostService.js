@@ -13,9 +13,11 @@ const PAYMENTS_BASE_URL =
   "https://xjis-hj9i-gafl.n7e.xano.io/api:EJJ0vu-B";
 
 /**
- * How many boosts this player is holding, plus the server's current price and
- * effect duration. The duration is deliberately server-owned so the client
- * never gets to decide how long a boost lasts.
+ * The boosts this feud's game offers, each with the player's own balance,
+ * price and effect duration. Everything is server-owned — the client never
+ * gets to decide what a boost costs or how long it lasts.
+ *
+ * Returns `{ boost_enabled, boosts: [...] }`.
  */
 export async function boostGetBalance({ feudId, playerId, playerToken } = {}) {
   try {
@@ -32,10 +34,11 @@ export async function boostGetBalance({ feudId, playerId, playerToken } = {}) {
 }
 
 /**
- * Spend one boost. The server debits the wallet before responding, so a
- * successful return is the only proof the effect may be applied to the game.
+ * Spend one boost of the given type. The server debits the wallet before
+ * responding, so a successful return is the only proof the effect may be
+ * applied to the game.
  */
-export async function boostActivate({ feudId, playerId, playerToken, attemptNonce, gameSlug } = {}) {
+export async function boostActivate({ feudId, playerId, playerToken, boostKey, attemptNonce, gameSlug } = {}) {
   try {
     const res = await apiClient.request({
       baseURL: PLATFORM_BASE_URL,
@@ -43,6 +46,7 @@ export async function boostActivate({ feudId, playerId, playerToken, attemptNonc
       method: "POST",
       data: {
         player_token: playerToken,
+        boost_key: boostKey,
         attempt_nonce: attemptNonce || null,
         game_slug: gameSlug || null,
       },
@@ -71,10 +75,11 @@ export async function boostGetLeaderboardFlags(feudRef) {
 }
 
 /**
- * Open a Stripe Checkout Session for boosts. Returns a hosted checkout URL to
- * redirect to. Price and currency come from the server, not from here.
+ * Open a Stripe Checkout Session for one kind of boost. Boosts sell in fixed
+ * bundles, so `bundles` is how many packs to buy, not how many boosts. Bundle
+ * size, price and currency all come from the server, not from here.
  */
-export async function boostCreateCheckout({ feudId, playerId, playerToken, quantity = 1, returnPath } = {}) {
+export async function boostCreateCheckout({ feudId, playerId, playerToken, boostKey, bundles = 1, returnPath } = {}) {
   try {
     const res = await apiClient.request({
       baseURL: PAYMENTS_BASE_URL,
@@ -84,7 +89,8 @@ export async function boostCreateCheckout({ feudId, playerId, playerToken, quant
         feud_id: feudId,
         player_id: playerId,
         player_token: playerToken,
-        quantity,
+        boost_key: boostKey,
+        bundles,
         return_path: returnPath || null,
       },
     });
