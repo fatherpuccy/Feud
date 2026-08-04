@@ -330,6 +330,7 @@ const FEUD_PUBLIC_TEXT = {
     boostActivateFailed: "Could not activate your Boost. Please try again.",
     boostPurchaseComplete: "Boosts added. Fire one from the strip during your run.",
     boostedRunTooltip: "Best time set on a boosted run",
+    boostedRunWith: "Best time set using {boost}",
     exitTestBody: "You are in Try for Free practice mode. Exit now and start a recorded attempt when you're ready to post an official score. Every attempt is free.",
     exitRecordedBody: "Are you sure you want to exit? You may lose your attempt if you leave before finishing the game.",
     yesExit: "Yes, Exit",
@@ -1852,6 +1853,10 @@ export default function FeudPublic() {
   const [boostNotice, setBoostNotice] = useState("");
   const [boostedPlayerIds, setBoostedPlayerIds] = useState(() => new Set());
 
+  // player_id -> boost_key of the boost used on their best run, so each
+  // leaderboard row gets that boost's own icon.
+  const [boostedPlayerKeys, setBoostedPlayerKeys] = useState(() => new Map());
+
   // "Has a mouse and a keyboard" — the signal for offering a space-bar
   // shortcut and the hint bubble that advertises it. A touch device has no
   // space bar, so both stay hidden there and the star is tapped instead.
@@ -1974,6 +1979,14 @@ export default function FeudPublic() {
       const res = await boostGetLeaderboardFlags(feudRef);
       const ids = Array.isArray(res?.boosted_player_ids) ? res.boosted_player_ids : [];
       setBoostedPlayerIds(new Set(ids.map((id) => String(id))));
+
+      // Which boost each of them used, so the row shows the matching icon.
+      // Runs recorded before boosts had keys map to "", which falls through to
+      // the default icon rather than losing the marker entirely.
+      const pairs = Array.isArray(res?.boosted_players) ? res.boosted_players : [];
+      setBoostedPlayerKeys(
+        new Map(pairs.map((row) => [String(row?.feud_player_id), String(row?.boost_key || "")]))
+      );
     } catch (_) {
       // Leave the previous flags in place rather than clearing stars on a blip.
     }
@@ -4145,15 +4158,33 @@ export default function FeudPublic() {
                                   }`}>
                                     {entry.username || entry.full_name || t("anonymous")}
                                   </span>
-                                  {boostedPlayerIds.has(String(entry.id)) && (
-                                    <span
-                                      className="shrink-0 leading-none text-yellow-400"
-                                      title={t("boostedRunTooltip")}
-                                      aria-label={t("boostedRunTooltip")}
-                                    >
-                                      <Star className="h-3.5 w-3.5" fill="currentColor" />
-                                    </span>
-                                  )}
+                                  {boostedPlayerIds.has(String(entry.id)) && (() => {
+                                    // Icon of the boost actually used on this
+                                    // player's best run. Unknown or legacy keys
+                                    // fall back to the star, so the disclosure
+                                    // never disappears just because a boost is
+                                    // new or predates boost keys.
+                                    const usedKey = boostedPlayerKeys.get(String(entry.id)) || "";
+                                    const BoostIcon = BOOST_ICONS[usedKey] || Star;
+                                    const boostName = boostCatalog.find(
+                                      (boost) => boost?.boost_key === usedKey
+                                    )?.name;
+                                    const label = boostName
+                                      ? t("boostedRunWith", { boost: boostName })
+                                      : t("boostedRunTooltip");
+                                    return (
+                                      <span
+                                        className="shrink-0 leading-none text-yellow-400"
+                                        title={label}
+                                        aria-label={label}
+                                      >
+                                        <BoostIcon
+                                          className="h-3.5 w-3.5"
+                                          fill={usedKey === "skip" ? "none" : "currentColor"}
+                                        />
+                                      </span>
+                                    );
+                                  })()}
                                   {rankChange === "up" && (
                                     <span className="text-green-500 leading-none text-[10.5px] font-semibold whitespace-nowrap shrink-0" title="Moved up">▲ +{rankDelta}</span>
                                   )}
