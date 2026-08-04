@@ -1956,6 +1956,9 @@ export default function FeudPublic() {
       const res = await boostGetBalance({ feudId: feud.id, playerId, playerToken: token });
       if (res && typeof res === "object" && !res.status && Array.isArray(res.boosts)) {
         setBoostCatalog(res.boosts);
+        // Balances read 0 on a rotated token, so say so rather than letting the
+        // player think their boosts vanished.
+        if (res.session_valid === false) setSessionExpired(true);
       }
     } catch (_) {
       // A catalogue we can't read just leaves the panel as it was.

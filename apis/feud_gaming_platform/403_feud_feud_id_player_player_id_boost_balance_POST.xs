@@ -11,7 +11,7 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
   input {
     int feud_id filters=min:1
     int player_id filters=min:1
-    text player_token filters=trim|min:1
+    text player_token? filters=trim
   }
 
   stack {
@@ -20,9 +20,11 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
       field_value = $input.player_id
     } as $player
 
-    precondition ($player != null && $player.feud_id == $input.feud_id && ($player.session_token|first_notnull:"") != "" && $player.session_token == $input.player_token) {
-      error_type = "unauthorized"
-      error = "Invalid or missing player session token"
+    // The catalogue is public knowledge — names and prices leak nothing — so a
+    // stale token must not hide the whole panel. Only the player's own balance
+    // needs a valid session; without one it simply reads 0.
+    var $authed {
+      value = $player != null && $player.feud_id == $input.feud_id && ($player.session_token|first_notnull:"") != "" && $player.session_token == $input.player_token
     }
 
     db.get feud {
@@ -40,8 +42,10 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
       field_value = $feud.game_id
     } as $game
 
+    // A null column or a missing game row would otherwise poison the whole
+    // expression to null rather than false.
     var $boost_enabled {
-      value = $game != null && $game.boost_enabled == true
+      value = ($game.boost_enabled|first_notnull:false) == true
     }
 
     var $boosts {
@@ -73,13 +77,25 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
 
         foreach ($catalogue) {
           each as $boost {
-            function.run "payment/boost_get_wallet" {
-              input = {
-                feud_id       : $input.feud_id
-                feud_player_id: $input.player_id
-                boost_key     : $boost.boost_key
+            var $row_balance {
+              value = 0
+            }
+
+            conditional {
+              if ($authed == true) {
+                function.run "payment/boost_get_wallet" {
+                  input = {
+                    feud_id       : $input.feud_id
+                    feud_player_id: $input.player_id
+                    boost_key     : $boost.boost_key
+                  }
+                } as $wallet
+
+                var.update $row_balance {
+                  value = $wallet.balance|first_notnull:0
+                }
               }
-            } as $wallet
+            }
 
             var $row_duration_ms {
               value = $boost.duration_ms|first_notnull:0|to_int
@@ -110,7 +126,7 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
                 boost_key          : $boost.boost_key
                 name               : $boost.name
                 description        : $boost.description
-                balance            : $wallet.balance|first_notnull:0
+                balance            : $row_balance
                 bundle_size        : $row_bundle_size
                 bundle_amount_cents: $boost.bundle_price_cents|first_notnull:0|to_int
                 currency           : ($boost.currency|first_notnull:"usd")|to_text|to_lower
@@ -126,6 +142,7 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
 
   response = {
     boost_enabled: $boost_enabled
+    session_valid: $authed
     boosts       : $boosts
   }
   guid = "NxFzeFd89ZKvta2CyPCOoehsxjc"

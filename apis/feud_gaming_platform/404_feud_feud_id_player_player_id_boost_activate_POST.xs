@@ -71,7 +71,7 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
       field_value = $feud.game_id
     } as $game
 
-    precondition ($game != null && $game.boost_enabled == true) {
+    precondition (($game.boost_enabled|first_notnull:false) == true) {
       error_type = "inputerror"
       error = "This game does not support Boost"
     }
