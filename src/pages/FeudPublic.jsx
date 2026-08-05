@@ -1,7 +1,7 @@
 // ...existing code...
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, ChevronsRight, Check, RotateCcw, BadgeCheck, Lightbulb, BookOpen, Star, Zap } from "lucide-react";
+import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, Check, RotateCcw, BadgeCheck, Lightbulb, BookOpen, Star, Zap, Snowflake } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
@@ -57,9 +57,13 @@ const SimilarFeudsCarousel = lazy(() => import("../components/SimilarFeudsCarous
 // Boost presentation, keyed by the boost_key the server sends. Unknown keys
 // fall back to the star, so adding a boost to the catalogue never breaks the
 // page — it just looks generic until it gets an entry here.
-const BOOST_ICONS = { transparent: Star, jetpack: Zap, skip: ChevronsRight };
-const BOOST_SHORTCUTS = { transparent: " ", jetpack: "j", skip: "s" };
-const BOOST_SHORTCUT_LABELS = { transparent: "SPC", jetpack: "J", skip: "S" };
+const BOOST_ICONS = { transparent: Star, jetpack: Zap, freeze: Snowflake };
+const BOOST_SHORTCUTS = { transparent: " ", jetpack: "j", freeze: "f" };
+const BOOST_SHORTCUT_LABELS = { transparent: "SPC", jetpack: "J", freeze: "F" };
+
+// Icons drawn as outlines rather than filled shapes. Filling these turns them
+// into unreadable blobs at leaderboard size.
+const BOOST_OUTLINE_ICONS = new Set(["freeze"]);
 
 const fillTemplate = (template, vars = {}) => {
   let out = String(template ?? "");
@@ -2107,7 +2111,7 @@ export default function FeudPublic() {
   }, []);
 
   // Keyboard shortcuts, desktop only: space fires the transparent boost, J the
-  // jet pack, S the skip.
+  // jet pack, F the freeze.
   //
   // Two listeners because the keypress can land in either document. During a
   // run the iframe holds focus, so the game captures the key and relays it
@@ -4180,7 +4184,7 @@ export default function FeudPublic() {
                                       >
                                         <BoostIcon
                                           className="h-3.5 w-3.5"
-                                          fill={usedKey === "skip" ? "none" : "currentColor"}
+                                          fill={BOOST_OUTLINE_ICONS.has(usedKey) ? "none" : "currentColor"}
                                         />
                                       </span>
                                     );

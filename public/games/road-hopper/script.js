@@ -614,7 +614,7 @@ function restoreToLastGrassCheckpoint() {
   syncChickenAndCameraToCurrentPosition();
 }
 
-// Reached from a normal step and from the skip boost's teleport.
+// Reached from a normal step and from a jetpack-driven one.
 function checkGoalReached() {
   if (gameOver || currentLane < GOAL_STEPS) return;
 
@@ -664,8 +664,8 @@ scene.add(chicken);
 //   jetpack     — the chicken flies forward on its own, 1.5x the normal step
 //                 rate, phasing through everything; every lane flown over
 //                 counts toward the goal
-//   skip        — instant teleport over the next road/river block to the grass
-//                 on the far side; every lane jumped counts toward the goal
+//   freeze      — all traffic stops dead for the duration; the chicken is not
+//                 immune, so parked cars still have to be walked around
 //
 // This file never decides whether the player may have a boost. The buttons
 // live in the parent page and only send "feud_boost_activate" after the server
@@ -674,17 +674,11 @@ scene.add(chicken);
 const BOOST_DEFAULT_MS = 5000;
 const BOOST_OPACITY = 0.32;
 const JETPACK_SPEED_MULTIPLIER = 1.5;
-const SKIP_FLASH_MS = 1600;
-// Cap on how far ahead skip will search, so a freak run of road lanes can't
-// spin the loop forever.
-const SKIP_MAX_LANES = 40;
 
 let activeBoostKey = null;
 let boostUntil = 0;
 let boostBadgeDOM = null;
 let jetpackStartLane = 0;
-let skipFlashUntil = 0;
-let skipFlashText = "";
 
 function isBoostActive() {
   return activeBoostKey !== null && performance.now() < boostUntil;
@@ -694,9 +688,16 @@ function isJetpackActive() {
   return activeBoostKey === "jetpack" && performance.now() < boostUntil;
 }
 
-// Both timed boosts let the chicken pass through solid things.
+// Traffic stands still while this is running.
+function isFreezeActive() {
+  return activeBoostKey === "freeze" && performance.now() < boostUntil;
+}
+
+// Passing through solid things is what transparent and jetpack buy. Freeze
+// deliberately does not: the cars stop, but they are still in the way, so
+// crossing safely is still on the player.
 function isPhasing() {
-  return isBoostActive();
+  return isBoostActive() && activeBoostKey !== "freeze";
 }
 
 // Jet pack flight is just the normal step animation on a shorter clock.
@@ -759,62 +760,11 @@ function ensureLaneExists(index) {
   while (index >= lanes.length) addLane();
 }
 
-// Lands on the grass past the next obstacle block. Standing on grass already
-// doesn't count — otherwise the boost would buy a single step.
-function findNextGrassLane() {
-  let target = currentLane + 1;
-  const limit = currentLane + SKIP_MAX_LANES;
-
-  ensureLaneExists(target);
-  while (target < limit && GRASS_LANE_TYPES.has(lanes[target].type)) {
-    target++;
-    ensureLaneExists(target);
-  }
-  while (target < limit && !GRASS_LANE_TYPES.has(lanes[target].type)) {
-    target++;
-    ensureLaneExists(target);
-  }
-  return target;
-}
-
-function activateSkip() {
-  if (gameOver) return 0;
-
-  const target = findNextGrassLane();
-  const skipped = target - currentLane;
-  if (skipped <= 0) return 0;
-
-  // An in-flight step would otherwise land the chicken a lane past the target.
-  moves = [];
-  startMoving = false;
-  stepStartTimestamp = null;
-
-  currentLane = target;
-  counterDOM.innerHTML = currentLane + '/' + GOAL_STEPS;
-  syncChickenAndCameraToCurrentPosition();
-  updateLastGrassCheckpoint();
-  checkGoalReached();
-
-  return skipped;
-}
-
 function startBoost(boostKey, durationMs) {
   if (gameOver) return;
 
-  const key = boostKey === "jetpack" || boostKey === "skip" ? boostKey : "transparent";
-
-  if (key === "skip") {
-    // Instant, so there is no window to run down: report both edges at once
-    // and leave a short badge behind as feedback.
-    tellParent("feud_boost_started", { boost_key: key, duration_ms: 0 });
-    const skipped = activateSkip();
-    skipFlashText = "⏩ Skipped " + skipped + " steps";
-    skipFlashUntil = performance.now() + SKIP_FLASH_MS;
-    ensureBoostBadge().style.display = "block";
-    boostBadgeDOM.textContent = skipFlashText;
-    tellParent("feud_boost_ended", { boost_key: key, steps_gained: skipped });
-    return;
-  }
+  const key =
+    boostKey === "jetpack" || boostKey === "freeze" ? boostKey : "transparent";
 
   const requested = Number(durationMs);
   const ms = Number.isFinite(requested) && requested > 0 ? requested : BOOST_DEFAULT_MS;
@@ -823,7 +773,8 @@ function startBoost(boostKey, durationMs) {
   activeBoostKey = key;
   boostUntil = performance.now() + ms;
   jetpackStartLane = currentLane;
-  setChickenGhosted(true);
+  // Freeze acts on the traffic, not the chicken, so the chicken stays solid.
+  setChickenGhosted(key !== "freeze");
   ensureBoostBadge().style.display = "block";
   tellParent("feud_boost_started", { boost_key: key, duration_ms: ms });
 }
@@ -834,7 +785,6 @@ function endBoost(notifyParent) {
 
   activeBoostKey = null;
   boostUntil = 0;
-  skipFlashUntil = 0;
   setChickenGhosted(false);
   if (boostBadgeDOM) boostBadgeDOM.style.display = "none";
   if (endedKey && notifyParent !== false) {
@@ -844,15 +794,6 @@ function endBoost(notifyParent) {
 
 function updateBoost() {
   const now = performance.now();
-
-  if (skipFlashUntil > 0) {
-    if (now >= skipFlashUntil) {
-      skipFlashUntil = 0;
-      if (!activeBoostKey && boostBadgeDOM) boostBadgeDOM.style.display = "none";
-    } else if (boostBadgeDOM) {
-      boostBadgeDOM.textContent = skipFlashText;
-    }
-  }
 
   if (!activeBoostKey) return;
 
@@ -872,6 +813,8 @@ function updateBoost() {
   if (activeBoostKey === "jetpack") {
     const flown = Math.max(0, currentLane - jetpackStartLane);
     boostBadgeDOM.textContent = "🚀 Jet Pack " + (remaining / 1000).toFixed(1) + "s · +" + flown;
+  } else if (activeBoostKey === "freeze") {
+    boostBadgeDOM.textContent = "❄ Freeze " + (remaining / 1000).toFixed(1) + "s";
   } else {
     boostBadgeDOM.textContent = "★ Transparent " + (remaining / 1000).toFixed(1) + "s";
   }
@@ -996,7 +939,7 @@ window.addEventListener("keydown", (event) => {
     // its own.
     const isSpace = event.code === "Space" || event.keyCode === 32;
     const pressed = isSpace ? " " : String(event.key || "").toLowerCase();
-    if (!isSpace && pressed !== "j" && pressed !== "s") return;
+    if (!isSpace && pressed !== "j" && pressed !== "f") return;
     event.preventDefault();
     tellParent("feud_boost_requested", { key: pressed });
   }
@@ -1082,9 +1025,13 @@ function animate(timestamp) {
 
   updateBoost();
 
-  // Move cars/trucks
+  // Move cars/trucks. The freeze boost skips this entirely, so every vehicle
+  // holds its position — nothing else in the loop needs to know, and the cars
+  // resume from exactly where they stopped once the window closes.
+  const trafficFrozen = isFreezeActive();
+
   lanes.forEach((lane) => {
-    if (lane.type === "car" || lane.type === "truck") {
+    if (!trafficFrozen && (lane.type === "car" || lane.type === "truck")) {
       const aBitBeforeTheBeginingOfLane =
         (-boardWidth * zoom) / 2 - positionWidth * 2 * zoom;
       const aBitAfterTheEndOFLane =
