@@ -320,7 +320,7 @@ const FEUD_PUBLIC_TEXT = {
     boostLabel: "Boost",
     boostSectionTitle: "Boosts (optional)",
     boostComingSoonTitle: "Boosts are coming soon",
-    boostComingSoonBody: "Boosts aren't available yet, so nobody can buy or use one. Every attempt in this feud is decided on skill alone.",
+    boostComingSoonBody: "Boosts aren't available yet, so nobody can buy or use one.",
     boostComingSoonCta: "Coming soon",
     boostGetCta: "Get {count} — {price}",
     boostInfoToggle: "What does this Boost do?",
