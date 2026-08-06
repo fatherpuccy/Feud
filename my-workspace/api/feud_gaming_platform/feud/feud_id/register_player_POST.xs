@@ -45,6 +45,27 @@ query "feud/{feud_id}/register_player" verb=POST {
       error = "That username is already taken in this feud."
     }
   
+    // Digits-only form so spacing/dashes/parentheses cannot be used to slip the
+    // same number past the duplicate check.
+    var $phone_digits {
+      value = "/[^0-9]/"|regex_replace:"":$input.phone
+    }
+  
+    var $phone_normalized {
+      value = "+" ~ $phone_digits
+    }
+  
+    // The raw comparison covers legacy rows stored before normalization.
+    db.query feud_player {
+      where = $db.feud_player.feud_id == $input.feud_id && ($db.feud_player.phone == $phone_normalized || $db.feud_player.phone == $input.phone)
+      return = {type: "single"}
+    } as $existing_phone
+  
+    precondition ($existing_phone == null) {
+      error_type = "inputerror"
+      error = "This phone number is already registered for this feud."
+    }
+  
     // Wrap insert + count update in a transaction to prevent concurrent registrations
     // from producing a stale players_count on the feud.
     db.transaction {
@@ -54,7 +75,7 @@ query "feud/{feud_id}/register_player" verb=POST {
             feud_id           : $input.feud_id
             full_name         : $input.full_name
             email             : $input.email
-            phone             : $input.phone
+            phone             : $phone_normalized
             username          : $input.username
             password          : $input.password
             password_hash     : null

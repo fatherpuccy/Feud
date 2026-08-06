@@ -224,6 +224,27 @@ query "feud/{feud_id}/player/google" verb=POST {
               error = "That username is already taken in this feud."
             }
 
+            // Digits-only form so spacing/dashes/parentheses cannot be used to
+            // slip the same number past the duplicate check.
+            var $phone_digits {
+              value = "/[^0-9]/"|regex_replace:"":$phone_clean
+            }
+
+            var $phone_normalized {
+              value = "+" ~ $phone_digits
+            }
+
+            // The raw comparison covers legacy rows stored before normalization.
+            db.query feud_player {
+              where = $db.feud_player.feud_id == $input.feud_id && ($db.feud_player.phone == $phone_normalized || $db.feud_player.phone == $phone_clean)
+              return = {type: "single"}
+            } as $existing_phone
+
+            precondition ($existing_phone == null) {
+              error_type = "inputerror"
+              error = "This phone number is already registered for this feud."
+            }
+
             // Google players never use a password; generate a strong random one
             // to satisfy the schema.
             security.create_password {
@@ -244,7 +265,7 @@ query "feud/{feud_id}/player/google" verb=POST {
                     feud_id      : $input.feud_id
                     full_name    : $google_full_name
                     email        : $google_email
-                    phone        : $phone_clean
+                    phone        : $phone_normalized
                     username     : $username_clean
                     password     : $generated_password
                     password_hash: null
