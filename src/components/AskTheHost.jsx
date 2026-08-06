@@ -60,6 +60,7 @@ function useNameColor() {
 
 function normalizeComment(comment, hostUser, copy) {
   const hostReply = String(comment?.host_reply_message || "").trim();
+  const adminReply = String(comment?.admin_reply_message || "").trim();
   const rawFollowups = Array.isArray(comment?.followups) ? comment.followups : [];
 
   const hostReplyEntry = hostReply
@@ -74,6 +75,25 @@ function normalizeComment(comment, hostUser, copy) {
             name: String(hostUser?.username || hostUser?.name || "Host").replace(/^@/, ""),
             isHost: true,
             avatarUrl: hostUser?.avatar || null,
+          },
+        },
+      ]
+    : [];
+
+  // The platform's own answer. Posted by a feud_admin and allowed on any feud,
+  // so it is never tied to the host account.
+  const adminReplyEntry = adminReply
+    ? [
+        {
+          id: `admin-reply-${comment?.id}`,
+          content: adminReply,
+          createdAt: comment?.admin_reply_at || null,
+          isFollowup: false,
+          user: {
+            id: "feud-admin",
+            name: String(comment?.admin_username_snapshot || copy?.askHostAdminName || "Feud").replace(/^@/, ""),
+            isAdmin: true,
+            avatarUrl: null,
           },
         },
       ]
@@ -98,6 +118,7 @@ function normalizeComment(comment, hostUser, copy) {
     createdAt: comment?.created_at || comment?.createdAt || null,
     playerId: String(comment?.feud_player_id ?? comment?.player_id ?? "anonymous"),
     hasHostReply: hostReply.length > 0,
+    hasAdminReply: adminReply.length > 0,
     hasFollowup: rawFollowups.length > 0,
     user: {
       id: String(comment?.feud_player_id ?? comment?.user?.id ?? comment?.player_id ?? comment?.id ?? "anonymous"),
@@ -105,14 +126,42 @@ function normalizeComment(comment, hostUser, copy) {
       isHost: false,
       avatarUrl: null,
     },
-    replies: [...hostReplyEntry, ...followupEntries],
+    replies: sortByCreatedAt([...hostReplyEntry, ...adminReplyEntry, ...followupEntries]),
   };
+}
+
+// Oldest first, so an official answer lands wherever it was actually written
+// in the thread. Entries with no timestamp keep their original order.
+function sortByCreatedAt(entries) {
+  return entries
+    .map((entry, index) => ({ entry, index }))
+    .sort((a, b) => {
+      const aTime = a.entry.createdAt ? new Date(a.entry.createdAt).getTime() : null;
+      const bTime = b.entry.createdAt ? new Date(b.entry.createdAt).getTime() : null;
+      if (aTime == null || bTime == null || aTime === bTime) return a.index - b.index;
+      return aTime - bTime;
+    })
+    .map(({ entry }) => entry);
 }
 
 // Fixed seed for host accounts that have no profile picture — always the same BeanHead.
 const HOST_FALLBACK_SEED = "__host_no_picture__";
 
+// The platform speaks with the Feud mark. Same URL as the page favicon, so the
+// browser already has it cached.
+const ADMIN_AVATAR_SRC = "/favicon.ico";
+
 function UserIcon({ user, size = 24 }) {
+  if (user?.isAdmin) {
+    return (
+      <img
+        src={ADMIN_AVATAR_SRC}
+        alt=""
+        className="shrink-0 rounded-full object-cover"
+        style={{ width: size, height: size }}
+      />
+    );
+  }
   if (user?.isHost) {
     if (user.avatarUrl) {
       return (
@@ -141,6 +190,7 @@ function CardLayout({ data, className, colorForName, copy, children }) {
             <span className="flex items-center gap-1">
               <p className={cn("font-medium", colorForName(user?.name))}>{user?.name || (copy?.askHostAnonymous || "Anonymous")}</p>
               {user?.isHost && <BadgeCheck className="h-3.5 w-3.5 text-blue-400 flex-shrink-0" />}
+              {user?.isAdmin && <BadgeCheck className="h-3.5 w-3.5 text-orange-500 flex-shrink-0" />}
             </span>
             <div className="h-1 w-1 rounded-full bg-neutral-300" />
             <p className="text-neutral-500">{getTimeAgo(createdAt, copy)}</p>
@@ -263,6 +313,9 @@ function CommentCard({
   currentPlayerId,
   onSubmitFollowup,
   isFollowupSubmitting,
+  canReplyAsAdmin,
+  onSubmitAdminReply,
+  isAdminReplySubmitting,
   copy,
 }) {
   const [showReplies, setShowReplies] = useState(false);
@@ -270,8 +323,14 @@ function CommentCard({
   const [replyValue, setReplyValue] = useState("");
   const [followupOpen, setFollowupOpen] = useState(false);
   const [followupValue, setFollowupValue] = useState("");
+  const [adminReplyOpen, setAdminReplyOpen] = useState(false);
+  const [adminReplyValue, setAdminReplyValue] = useState("");
   const replies = Array.isArray(data.replies) ? data.replies : [];
   const repliesCount = replies.length;
+
+  // An admin may answer any question on any feud, replied to or not — but only
+  // once, since the answer occupies a single column on the comment.
+  const canAnswerAsAdmin = Boolean(canReplyAsAdmin) && !data.hasAdminReply;
 
   // This player is the original commenter
   const isOriginalPlayer =
@@ -308,6 +367,14 @@ function CommentCard({
     await onSubmitFollowup(data.id, content);
     setFollowupOpen(false);
     setFollowupValue("");
+  };
+
+  const handleAdminReplySubmit = async () => {
+    const content = adminReplyValue.trim();
+    if (!content || !canAnswerAsAdmin || !onSubmitAdminReply) return;
+    await onSubmitAdminReply(data.id, content);
+    setAdminReplyOpen(false);
+    setAdminReplyValue("");
   };
 
   return (
@@ -351,6 +418,37 @@ function CommentCard({
           onSubmit={handleReplySubmit}
           submitting={isReplySubmitting}
           copy={copy}
+        />
+      )}
+
+      {canAnswerAsAdmin && !adminReplyOpen && (
+        <button
+          type="button"
+          onClick={() => setAdminReplyOpen(true)}
+          className="my-2 flex items-center gap-1.5 text-xs font-medium text-orange-600 transition-colors hover:text-orange-700"
+        >
+          <BadgeCheck className="h-3.5 w-3.5" />
+          {copy?.askHostAdminReply || "Answer as Feud"}
+        </button>
+      )}
+
+      {canAnswerAsAdmin && adminReplyOpen && (
+        <ReplyForm
+          value={adminReplyValue}
+          onChange={setAdminReplyValue}
+          onCancel={() => {
+            setAdminReplyOpen(false);
+            setAdminReplyValue("");
+          }}
+          onSubmit={handleAdminReplySubmit}
+          submitting={isAdminReplySubmitting}
+          copy={{
+            ...copy,
+            askHostReplyPlaceholder:
+              copy?.askHostAdminReplyPlaceholder || "Write the official Feud answer…",
+            askHostReplying: copy?.askHostAdminReplySending || "Posting…",
+            askHostReply: copy?.askHostAdminReplySubmit || "Post as Feud",
+          }}
         />
       )}
 
@@ -423,6 +521,9 @@ export default function AskTheHost({
   currentPlayerId,
   onSubmitFollowup,
   followupSubmittingCommentId,
+  canReplyAsAdmin,
+  onSubmitAdminReply,
+  adminReplySubmittingCommentId,
 }) {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
@@ -508,6 +609,9 @@ export default function AskTheHost({
                   currentPlayerId={currentPlayerId}
                   onSubmitFollowup={onSubmitFollowup}
                   isFollowupSubmitting={String(followupSubmittingCommentId) === String(comment.id)}
+                  canReplyAsAdmin={canReplyAsAdmin}
+                  onSubmitAdminReply={onSubmitAdminReply}
+                  isAdminReplySubmitting={String(adminReplySubmittingCommentId) === String(comment.id)}
                   copy={copy}
                 />
               ))}

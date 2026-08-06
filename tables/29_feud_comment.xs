@@ -23,6 +23,17 @@ table feud_comment {
     text host_username_snapshot? filters=trim
     text host_reply_message? filters=trim
     timestamp host_reply_at?
+
+    // Official platform answer, posted by a feud_admin on any feud. Kept apart
+    // from the host fields so an admin reply never marks the host's question
+    // as answered or overwrites what the host wrote.
+    int admin_id? {
+      table = "feud_admin"
+    }
+  
+    text admin_username_snapshot? filters=trim
+    text admin_reply_message? filters=trim
+    timestamp admin_reply_at?
     enum status?=open {
       values = ["open", "replied"]
     }

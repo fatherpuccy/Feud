@@ -42,7 +42,7 @@ export default function AdminLogin() {
       if (!token) throw new Error("No auth token returned.");
 
       localStorage.setItem("adminAuthToken", token);
-      navigate("/admin/dashboard");
+      navigate("/marketplace");
     } catch (err) {
       setError(err?.message || "Login failed.");
     } finally {
