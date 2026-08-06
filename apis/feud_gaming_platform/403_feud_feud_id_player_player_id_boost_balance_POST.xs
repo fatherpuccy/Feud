@@ -48,6 +48,17 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
       value = ($game.boost_enabled|first_notnull:false) == true
     }
 
+    // Reported, not enforced, here. The catalogue still loads while locked so
+    // the panel can show the boosts greyed out with a "coming soon" note
+    // rather than making them vanish. Enforcement lives on activate and
+    // checkout, which is where money and gameplay actually change hands.
+    function.run "payment/boosts_available" {
+    } as $boosts_open
+
+    var $boosts_locked {
+      value = $boosts_open != true
+    }
+
     var $boosts {
       value = []
     }
@@ -142,6 +153,7 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
 
   response = {
     boost_enabled: $boost_enabled
+    boosts_locked: $boosts_locked
     session_valid: $authed
     boosts       : $boosts
   }

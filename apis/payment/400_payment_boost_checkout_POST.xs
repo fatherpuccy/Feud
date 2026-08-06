@@ -24,6 +24,16 @@ query "payment/boost/checkout" verb=POST {
   }
 
   stack {
+    // Platform kill switch, checked before anything else so no Stripe session
+    // can be created while boosts are unavailable.
+    function.run "payment/boosts_available" {
+    } as $boosts_open
+
+    precondition ($boosts_open == true) {
+      error_type = "inputerror"
+      error = "Boosts are not available for purchase right now"
+    }
+
     function.run "utils/rate_limit_check" {
       input = {
         key           : "boost_checkout:" ~ ($input.player_id|to_text)

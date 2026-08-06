@@ -320,6 +320,9 @@ const FEUD_PUBLIC_TEXT = {
     exitGameQuestion: "Exit Game?",
     boostLabel: "Boost",
     boostSectionTitle: "Boosts (optional)",
+    boostComingSoonTitle: "Boosts are coming soon",
+    boostComingSoonBody: "Boosts aren't available yet, so nobody can buy or use one. Every attempt in this feud is decided on skill alone.",
+    boostComingSoonCta: "Coming soon",
     boostGetCta: "Get {count} — {price}",
     boostInfoToggle: "What does this Boost do?",
     boostPanelHint: "A temporary advantage lasting {seconds} seconds during your run. Sold in packs of {bundle}.",
@@ -1850,6 +1853,11 @@ export default function FeudPublic() {
    * ------------------------------------------------------------------ */
   const [boostCatalog, setBoostCatalog] = useState([]);
 
+  // Boosts are temporarily unavailable platform-wide. They stay listed and
+  // visible; buying and using are what's switched off. Defaults to locked so a
+  // failed catalogue read never leaves the buttons live.
+  const [boostsLocked, setBoostsLocked] = useState(true);
+
   // Which boost is mid-effect, and which one has a request in flight. Both
   // hold a boost_key rather than a flag, since three kinds share the strip.
   const [boostActiveKey, setBoostActiveKey] = useState(null);
@@ -1974,6 +1982,10 @@ export default function FeudPublic() {
       const res = await boostGetBalance({ feudId: feud.id, playerId, playerToken: token });
       if (res && typeof res === "object" && !res.status && Array.isArray(res.boosts)) {
         setBoostCatalog(res.boosts);
+        // Locked means the boosts still exist and still render — they just
+        // can't be bought or spent yet. The server refuses both regardless of
+        // what the UI does; this only keeps the buttons honest.
+        setBoostsLocked(res.boosts_locked === true);
         // Balances read 0 on a rotated token, so say so rather than letting the
         // player think their boosts vanished.
         if (res.session_valid === false) setSessionExpired(true);
@@ -2006,6 +2018,7 @@ export default function FeudPublic() {
   }, [feud?.slug, slug]);
 
   const handleBuyBoost = useCallback(async (boostKey) => {
+    if (boostsLocked) return;
     const playerId = registrationSummary?.player_id;
     const token = getPlayerToken();
     if (!boostKey) return;
@@ -2034,9 +2047,10 @@ export default function FeudPublic() {
     } finally {
       setBoostBusyKey(null);
     }
-  }, [feud?.id, feud?.slug, slug, registrationSummary?.player_id, getPlayerToken, t]);
+  }, [boostsLocked, feud?.id, feud?.slug, slug, registrationSummary?.player_id, getPlayerToken, t]);
 
   const handleActivateBoost = useCallback(async (boostKey) => {
+    if (boostsLocked) return;
     const key = boostKey || defaultBoostKey;
     if (!key) return;
     if (boostActiveKey || boostBusyKey || boostUsedThisAttempt) return;
@@ -2092,6 +2106,7 @@ export default function FeudPublic() {
       setBoostBusyKey(null);
     }
   }, [
+    boostsLocked,
     defaultBoostKey,
     boostActiveKey,
     boostBusyKey,
@@ -2133,7 +2148,9 @@ export default function FeudPublic() {
   // capture listener on window. It calls stopPropagation, which spares other
   // listeners on the same target but kills the bubble phase.
   useEffect(() => {
-    if (!playVisible || !boostSupported || !isDesktopPointer || isTestPlay) return;
+    // Not registered at all while locked, rather than registered and inert:
+    // otherwise these still swallow Space, J and F mid-run for no reason.
+    if (!playVisible || !boostSupported || !isDesktopPointer || isTestPlay || boostsLocked) return;
 
     const onKeyDown = (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -2161,7 +2178,7 @@ export default function FeudPublic() {
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("message", onRelayedRequest);
     };
-  }, [playVisible, boostSupported, isDesktopPointer, isTestPlay, shortcutBoostKey, handleActivateBoost]);
+  }, [playVisible, boostSupported, isDesktopPointer, isTestPlay, boostsLocked, shortcutBoostKey, handleActivateBoost]);
 
   // Refreshed whenever the player is outside the game: on load, and again the
   // moment a run ends. During a run the balance tracks the activate responses,
@@ -4647,6 +4664,20 @@ export default function FeudPublic() {
                           <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">
                             {t("boostSectionTitle")}
                           </div>
+
+                          {/* Boosts are listed but switched off. Said plainly
+                              and first, so nobody works out the buttons are
+                              dead by clicking them. */}
+                          {boostsLocked && (
+                            <div className="mt-2 rounded-sm border border-amber-300 bg-amber-50 px-3 py-2.5">
+                              <p className="text-[11px] font-semibold leading-relaxed text-amber-900">
+                                {t("boostComingSoonTitle")}
+                              </p>
+                              <p className="mt-1 text-[11px] font-light leading-relaxed text-amber-800">
+                                {t("boostComingSoonBody")}
+                              </p>
+                            </div>
+                          )}
                           {/* Read before the purchase buttons, not after: the
                               point is that spending is not how a feud is won. */}
                           <div className="mt-2 rounded-sm border border-neutral-200 bg-neutral-50 px-3 py-2.5">
@@ -4718,10 +4749,13 @@ export default function FeudPublic() {
                                   <button
                                     type="button"
                                     onClick={() => handleBuyBoost(key)}
-                                    disabled={Boolean(boostBusyKey)}
+                                    disabled={boostsLocked || Boolean(boostBusyKey)}
+                                    title={boostsLocked ? t("boostComingSoonTitle") : undefined}
                                     className="mt-2.5 w-full rounded-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-purple-600 hover:bg-purple-500 hover:shadow-[0_0_24px_6px_rgba(147,51,234,0.5)] hover:scale-[1.02] active:scale-100"
                                   >
-                                    {t("boostGetCta", { count: bundle, price })}
+                                    {boostsLocked
+                                      ? t("boostComingSoonCta")
+                                      : t("boostGetCta", { count: bundle, price })}
                                   </button>
                                 </div>
                               );
@@ -5078,16 +5112,18 @@ export default function FeudPublic() {
                     const shortcut = BOOST_SHORTCUT_LABELS[key];
                     const balance = Number(boost?.balance) || 0;
                     const running = boostActiveKey === key;
-                    const usable = balance > 0 && !boostUsedThisAttempt && !boostActiveKey;
+                    const usable = !boostsLocked && balance > 0 && !boostUsedThisAttempt && !boostActiveKey;
                     return (
                       <button
                         key={key}
                         type="button"
                         onClick={() => handleActivateBoost(key)}
-                        disabled={balance <= 0 || Boolean(boostActiveKey) || Boolean(boostBusyKey) || boostUsedThisAttempt}
+                        disabled={boostsLocked || balance <= 0 || Boolean(boostActiveKey) || Boolean(boostBusyKey) || boostUsedThisAttempt}
                         aria-label={boost?.name || t("boostLabel")}
                         title={
-                          boostUsedThisAttempt
+                          boostsLocked
+                            ? t("boostComingSoonTitle")
+                            : boostUsedThisAttempt
                             ? t("boostOnePerAttempt")
                             : balance > 0
                               ? t("boostReady", { name: boost?.name || t("boostLabel"), count: balance })
