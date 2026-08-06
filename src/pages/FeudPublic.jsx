@@ -4743,20 +4743,27 @@ export default function FeudPublic() {
                                       {describeBoost(boost)}
                                     </p>
                                   )}
-                                  {/* Same dimensions as Start Attempt, in purple
-                                      so the paid action never reads as the
-                                      primary one. */}
-                                  <button
-                                    type="button"
-                                    onClick={() => handleBuyBoost(key)}
-                                    disabled={boostsLocked || Boolean(boostBusyKey)}
-                                    title={boostsLocked ? t("boostComingSoonTitle") : undefined}
-                                    className="mt-2.5 w-full rounded-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-purple-600 hover:bg-purple-500 hover:shadow-[0_0_24px_6px_rgba(147,51,234,0.5)] hover:scale-[1.02] active:scale-100"
-                                  >
-                                    {boostsLocked
-                                      ? t("boostComingSoonCta")
-                                      : t("boostGetCta", { count: bundle, price })}
-                                  </button>
+                                  {/* Only offered to players who are actually
+                                      out of this boost. Someone already
+                                      holding a few has nothing to gain from
+                                      being sold more, and the row reads
+                                      cleaner as just name and count.
+                                      Same dimensions as Start Attempt, in
+                                      purple so the paid action never reads as
+                                      the primary one. */}
+                                  {balance <= 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleBuyBoost(key)}
+                                      disabled={boostsLocked || Boolean(boostBusyKey)}
+                                      title={boostsLocked ? t("boostComingSoonTitle") : undefined}
+                                      className="mt-2.5 w-full rounded-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-purple-600 hover:bg-purple-500 hover:shadow-[0_0_24px_6px_rgba(147,51,234,0.5)] hover:scale-[1.02] active:scale-100"
+                                    >
+                                      {boostsLocked
+                                        ? t("boostComingSoonCta")
+                                        : t("boostGetCta", { count: bundle, price })}
+                                    </button>
+                                  )}
                                 </div>
                               );
                             })}
