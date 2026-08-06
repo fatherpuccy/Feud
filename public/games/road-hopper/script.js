@@ -664,8 +664,8 @@ scene.add(chicken);
 //   jetpack     — the chicken flies forward on its own, 1.5x the normal step
 //                 rate, phasing through everything; every lane flown over
 //                 counts toward the goal
-//   freeze      — all traffic stops dead for the duration; the chicken is not
-//                 immune, so parked cars still have to be walked around
+//   freeze      — all traffic stops dead for the duration and cannot hit the
+//                 chicken; trees still block it
 //
 // This file never decides whether the player may have a boost. The buttons
 // live in the parent page and only send "feud_boost_activate" after the server
@@ -693,11 +693,17 @@ function isFreezeActive() {
   return activeBoostKey === "freeze" && performance.now() < boostUntil;
 }
 
-// Passing through solid things is what transparent and jetpack buy. Freeze
-// deliberately does not: the cars stop, but they are still in the way, so
-// crossing safely is still on the player.
+// Walking through trees is what transparent and jetpack buy; freeze does not.
 function isPhasing() {
   return isBoostActive() && activeBoostKey !== "freeze";
+}
+
+// Traffic cannot hit the chicken during any boost. Freeze needs this as much
+// as the phasing boosts do: a stopped car sits on the crossing for the whole
+// window, so without immunity every step into that lane bounces the player
+// straight back to the checkpoint and the boost reads as a lockout.
+function isTrafficImmune() {
+  return isBoostActive();
 }
 
 // Jet pack flight is just the normal step animation on a shorter clock.
@@ -1143,7 +1149,7 @@ function animate(timestamp) {
   if (
     !gameOver &&
     // Boosted chickens pass straight through traffic.
-    !isPhasing() &&
+    !isTrafficImmune() &&
     (lanes[currentLane].type === "car" ||
       lanes[currentLane].type === "truck")
   ) {

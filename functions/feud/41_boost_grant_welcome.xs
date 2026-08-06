@@ -1,4 +1,4 @@
-// Give a newly registered player one free Boost of every kind this feud's
+// Give a newly registered player three free Boosts of every kind this feud's
 // game offers.
 //
 // Called once from each registration path. It is deliberately silent when the
@@ -10,7 +10,7 @@ function "feud/boost_grant_welcome" {
     int feud_player_id
 
     // How many of each Boost to hand out.
-    int quantity?=1
+    int quantity?=3
   }
 
   stack {
@@ -58,9 +58,9 @@ function "feud/boost_grant_welcome" {
                     feud_id       : $input.feud_id
                     feud_player_id: $input.feud_player_id
                     boost_key     : $boost.boost_key
-                    quantity      : $input.quantity|first_notnull:1
+                    quantity      : $input.quantity|first_notnull:3
                     reason        : "welcome_grant"
-                    note          : "Free Boost granted on registration"
+                    note          : "Free Boosts granted on registration"
                   }
                 } as $credited
 

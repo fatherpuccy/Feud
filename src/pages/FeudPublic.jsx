@@ -323,6 +323,10 @@ const FEUD_PUBLIC_TEXT = {
     boostInfoToggle: "What does this Boost do?",
     boostPanelHint: "A temporary advantage lasting {seconds} seconds during your run. Sold in packs of {bundle}.",
     boostPanelHintInstant: "A one-shot advantage you fire once during your run. Sold in packs of {bundle}.",
+    boostNotPayToWinTitle: "Boosts are not pay-to-win.",
+    boostNotPayToWinBody: "One Boost per attempt, no matter how many you hold, and none can be bought once a run has started. A Boost never posts a time for you — it buys you a few seconds of relief in a run you still have to make. Any best time set with one is marked on the leaderboard for everyone to see.",
+    boostWelcomeGrantNote: "You were given three free Boosts of each kind when you registered, so you can try them without spending anything.",
+    boostReadMore: "How Boosts work, and why they can't buy a feud",
     boostOptionalNote: "Boosts are completely optional — every feud is free to play. Fire one from the strip at the top of the game.",
     boostReady: "Use {name} — {count} left",
     boostBuyHint: "{name}: {bundle} for {price}",
@@ -4223,6 +4227,7 @@ export default function FeudPublic() {
                       { href: "/blog/how-to-win-your-first-feud", label: "How to win your first feud: a beginner's guide to skill-based giveaways" },
                       { href: "/blog/fair-play-valid-attempts", label: "Fair play on Feud: what counts as a valid attempt (and what gets you flagged)" },
                       { href: "/blog/reading-the-leaderboard", label: "Reading a leaderboard: how 'best valid time' decides winners" },
+                      { href: "/blog/boosts-are-not-pay-to-win", label: "Boosts, honestly: what they do, what they don't, and why they aren't pay-to-win" },
                     ].map((article) => (
                       <li key={article.href}>
                         <a
@@ -4617,6 +4622,28 @@ export default function FeudPublic() {
                         <div className="mx-auto w-full max-w-xs text-left">
                           <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">
                             {t("boostSectionTitle")}
+                          </div>
+                          {/* Read before the purchase buttons, not after: the
+                              point is that spending is not how a feud is won. */}
+                          <div className="mt-2 rounded-sm border border-neutral-200 bg-neutral-50 px-3 py-2.5">
+                            <p className="text-[11px] font-semibold leading-relaxed text-neutral-700">
+                              {t("boostNotPayToWinTitle")}
+                            </p>
+                            <p className="mt-1 text-[11px] font-light leading-relaxed text-neutral-500">
+                              {t("boostNotPayToWinBody")}
+                            </p>
+                            <p className="mt-1 text-[11px] font-light leading-relaxed text-neutral-500">
+                              {t("boostWelcomeGrantNote")}
+                            </p>
+                            <a
+                              href="/blog/boosts-are-not-pay-to-win"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mt-1.5 inline-flex items-start gap-1.5 text-[11px] font-medium text-orange-500 transition-colors hover:text-orange-600"
+                            >
+                              <BookOpen className="h-3.5 w-3.5 shrink-0 mt-px" aria-hidden="true" />
+                              <span className="hover:underline">{t("boostReadMore")}</span>
+                            </a>
                           </div>
                           {boostNotice && (
                             <p className="mt-2 text-xs font-light leading-relaxed text-orange-700">

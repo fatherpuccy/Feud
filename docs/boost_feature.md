@@ -67,7 +67,7 @@ completed run, which over-discloses rather than under-discloses.
 
 ## Welcome grant
 
-Every newly registered player receives **one free Boost of each kind** the
+Every newly registered player receives **three free Boosts of each kind** the
 feud's game offers. `functions/feud/41_boost_grant_welcome.xs` is called from
 both registration paths — `232_feud_feud_id_register_player_POST.xs` (email +
 password) and `311_feud_feud_id_player_google_POST.xs` (Google Sign-In, new

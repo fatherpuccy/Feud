@@ -22,6 +22,94 @@ export const BLOG_AUTHOR = {
 
 export const BLOG_POSTS = [
   {
+    slug: "boosts-are-not-pay-to-win",
+    path: "/blog/boosts-are-not-pay-to-win",
+    title: "Boosts, honestly: what they do, what they don't, and why they aren't pay-to-win",
+    excerpt:
+      "Feud sells optional Boosts, so the fair question is whether money can buy a leaderboard. Here is exactly what a Boost changes in a run, the four rules that keep it from deciding one, and why the run is still yours to make.",
+    date: "2026-08-05",
+    readingTime: "6 min read",
+    tag: "How Feud works",
+    lead:
+      "Feud sells optional power-ups called Boosts, and the moment a free competition starts selling anything, one question deserves a straight answer: can somebody buy the win? No — and I would rather show you the mechanics than ask you to take my word for it. I built them, so here is precisely what a Boost changes inside a run, the four rules that stop it from deciding one, and what it still cannot do for you.",
+    sections: [
+      {
+        heading: "The one thing that never changes",
+        blocks: [
+          {
+            type: "p",
+            text: "Playing a feud is free and stays free. A Boost is never required to enter, never required to take an attempt, and never required to place on the leaderboard. Nothing about the item, the rules, or the winning condition changes based on whether anyone bought anything. A player who never spends a cent can win any feud on the platform, and plenty do.",
+          },
+          {
+            type: "p",
+            text: "In fact, everyone starts with some. Every player who registers for a feud is handed three free Boosts of each kind the game offers, on the house. The first several times you fire one, you are spending a gift, not a purchase.",
+          },
+        ],
+      },
+      {
+        heading: "What a Boost actually does",
+        blocks: [
+          {
+            type: "p",
+            text: "Road Hopper is the only game with Boosts today, and looking at what they do there makes the ceiling obvious. The Transparent Boost turns your chicken translucent so traffic and trees pass through it for five seconds. The Jet Pack flies you forward automatically for five seconds. The Skip Boost teleports you across the next road or river block onto the grass beyond it.",
+          },
+          {
+            type: "p",
+            text: "Now put that next to the run itself. Road Hopper asks for 110 lanes. A five-second window is a small slice of a competitive run, and it buys you exactly one kind of relief: the Transparent Boost buys time by cancelling the setback of a hit, while the Jet Pack and Skip buy a little distance. That is the whole of it. None of them make you faster afterwards, none of them improve your reads, and none of them post a time.",
+          },
+        ],
+      },
+      {
+        heading: "The four rules that keep it from deciding a feud",
+        blocks: [
+          {
+            type: "ol",
+            items: [
+              "One Boost per attempt — all kinds counted together. Holding a hundred Boosts does not let you chain them. A run gets one, the same as a run made by a player holding exactly one.",
+              "You cannot buy one mid-run. There is deliberately no checkout inside the game. Boosts are stocked before you press Start Attempt, so nobody rescues a collapsing run with a credit card.",
+              "A boosted best time is publicly marked. If your best time was set on a boosted run, a marker appears next to your name on the leaderboard, and the icon shows which Boost was used.",
+              "The marker is not optional. It is derived on the server from the moment the Boost was debited, matched against the attempt you then submitted. Nothing in that chain reads a 'was this boosted?' field from your browser, so dropping a request or editing a payload cannot hide it.",
+            ],
+          },
+          {
+            type: "p",
+            text: "That last rule has one deliberate bias, and it runs against the buyer: a Boost fired on a run you abandon attaches to your next completed run instead. The system would rather over-disclose than let a single boosted time slip onto the board unmarked.",
+          },
+        ],
+      },
+      {
+        heading: "So what does a Boost really buy?",
+        blocks: [
+          {
+            type: "p",
+            text: "Consistency, mostly. Attempts are unlimited and only your best valid time counts, so the real cost of a mistake is not the run you lost — it is the run you had going. A Boost lets you protect one promising run through one bad patch. It converts a five-second window of risk into a five-second window of certainty.",
+          },
+          {
+            type: "p",
+            text: "What it does not buy is the other 90% of the run: the lane reads, the rhythm, the clean inputs, the discipline not to panic in traffic. Hand a Boost to someone who has not learned the game and they will use it and still finish slowly. Hand one to someone who has, and they shave a setback off a run they were already capable of making. That is the honest description: a Boost helps a good run, it does not manufacture one.",
+          },
+          {
+            type: "p",
+            text: "This is also why the leaderboard stays readable. If two players post similar times and one carries the marker, you know something real about how each of them got there — which is precisely why the marker exists.",
+          },
+        ],
+      },
+      {
+        heading: "Why sell them at all",
+        blocks: [
+          {
+            type: "p",
+            text: "Because hosting real prizes costs real money, and I would rather fund the platform with something optional and visible than with entry fees, wagers, or a paywall around the games. An entry fee would change what Feud is. A five-second power-up that everyone gets a free sample of, that can only be used once per run, and that announces itself on the leaderboard, does not.",
+          },
+          {
+            type: "p",
+            text: "If you never buy one, you have lost nothing. The item, the game, the leaderboard and the winning condition are all identical for you. That was the design constraint from the first line of code, and it is the one I am least willing to move on.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     slug: "how-feud-verifies-a-valid-attempt",
     path: "/blog/how-feud-verifies-a-valid-attempt",
     title: "Behind the scenes: how Feud decides a time is real",
@@ -670,7 +758,7 @@ export const BLOG_POSTS = [
         blocks: [
           {
             type: "p",
-            text: "Every player faces the same game under the same rules. There are no paid power-ups, no advantages tied to how long you have had an account, and no edge for spending. The only variable that changes your result is how well you play.",
+            text: "Every player faces the same game under the same rules, with no advantage tied to how long you have had an account. Optional Boosts exist in some games, but they cannot be bought mid-run, only one can be used per attempt, every player is given three free ones of each kind on registration, and any best time set with one is marked on the leaderboard. Nothing on sale posts a time for you — how well you play is still the variable that decides the result.",
           },
         ],
       },

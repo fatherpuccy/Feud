@@ -61,8 +61,13 @@ export default function GameGuides() {
             keeps your single fastest legitimate completion, so a bad run never hurts you.
           </li>
           <li>
-            <strong>Everyone starts equal.</strong> There are no paid power-ups or advantages tied to
-            account age or activity. Each player faces the same game under the same conditions.
+            <strong>Everyone starts equal.</strong> No advantage is tied to account age or activity, and
+            nothing you can buy posts a time for you. Optional{" "}
+            <Link className="text-orange-500 hover:underline" to="/blog/boosts-are-not-pay-to-win">
+              Boosts
+            </Link>{" "}
+            are limited to one per attempt, given free to every player on registration, and marked on the
+            leaderboard when used.
           </li>
           <li>
             <strong>Cheating is invalidated.</strong> Attempts that rely on automation, exploits, or

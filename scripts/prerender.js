@@ -36,6 +36,7 @@ const SITE_ORIGIN = "https://feuds.ca";
 // public/sitemap.xml. (Auth-gated and data-driven routes — marketplace, feud
 // pages, profile, etc. — are intentionally excluded.)
 const BLOG_SLUGS = [
+  "boosts-are-not-pay-to-win",
   "how-feud-verifies-a-valid-attempt",
   "tilt-maze-hexahedral-thinking-in-moves",
   "fair-play-valid-attempts",
