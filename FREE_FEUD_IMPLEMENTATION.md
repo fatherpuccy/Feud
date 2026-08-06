@@ -177,7 +177,7 @@
 
 ## Considerations
 
-1. **Winners page — Send Order button**: Currently hidden for free feuds. With all feuds free it stays permanently hidden. Confirm: do sellers still need to ship physical prizes to winners? If yes, remove the `is_free` guard so the button shows for all feuds.
+1. **Winners  page — Send Order button**: Currently hidden for free feuds. With all feuds free it stays permanently hidden. Confirm: do sellers still need to ship physical prizes to winners? If yes, remove the `is_free` guard so the button shows for all feuds.
 
 2. **Data migration**: Existing paid feuds in the DB have `feud_payment` records, `attempts_available > 0`, etc. Removing schema fields in Xano makes them inaccessible but does not delete the rows. Archive or clean historical payment records before removing the tables.
 
