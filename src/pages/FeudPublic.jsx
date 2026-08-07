@@ -4710,6 +4710,7 @@ export default function FeudPublic() {
                               const key = boost?.boost_key;
                               const Icon = BOOST_ICONS[key] || Star;
                               const open = openBoostKey === key;
+                              const boostVideoUrl = resolveVideoUrl(boost?.demo_video);
                               const balance = Number(boost?.balance) || 0;
                               const bundle = Number(boost?.bundle_size) || 4;
                               const price = formatBoostPrice(boost?.bundle_amount_cents, boost?.currency);
@@ -4736,12 +4737,30 @@ export default function FeudPublic() {
                                     <span className="sr-only">{t("boostInfoToggle")}</span>
                                   </button>
                                   {open && (
-                                    <p
-                                      id={`boost-description-${key}`}
-                                      className="mt-2 text-xs font-light leading-relaxed text-neutral-500 whitespace-pre-line"
-                                    >
-                                      {describeBoost(boost)}
-                                    </p>
+                                    <div id={`boost-description-${key}`}>
+                                      <p className="mt-2 text-xs font-light leading-relaxed text-neutral-500 whitespace-pre-line">
+                                        {describeBoost(boost)}
+                                      </p>
+                                      {/* Decorative demo of the effect, so it
+                                          carries no label of its own — the
+                                          text above already says what it does.
+                                          Mounted only while open, which is
+                                          what keeps the clip off the initial
+                                          page load. */}
+                                      {boostVideoUrl && (
+                                        <video
+                                          src={boostVideoUrl}
+                                          className="mt-2 w-full rounded-sm border border-neutral-200 bg-neutral-100"
+                                          autoPlay
+                                          loop
+                                          muted
+                                          playsInline
+                                          disablePictureInPicture
+                                          aria-hidden="true"
+                                          tabIndex={-1}
+                                        />
+                                      )}
+                                    </div>
                                   )}
                                   {/* Only offered to players who are actually
                                       out of this boost. Someone already

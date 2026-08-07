@@ -27,6 +27,9 @@ query "payment/boost/checkout" verb=POST {
     // Platform kill switch, checked before anything else so no Stripe session
     // can be created while boosts are unavailable.
     function.run "payment/boosts_available" {
+      input = {
+        feud_id: $input.feud_id
+      }
     } as $boosts_open
 
     precondition ($boosts_open == true) {

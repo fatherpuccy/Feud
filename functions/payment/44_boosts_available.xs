@@ -10,9 +10,16 @@
 // until someone deliberately turns them on. Getting this backwards would sell
 // boosts during a window where they are supposed to be unavailable.
 //
-// To re-enable: set BOOSTS_AVAILABLE to "true" in the Xano environment.
+// To re-enable everywhere: set BOOSTS_AVAILABLE to "true" in the Xano
+// environment.
+//
+// To re-enable for a single feud while the platform stays locked, list its id
+// in BOOSTS_AVAILABLE_FEUD_IDS, e.g. "43" or "43,57". Callers that pass no
+// feud_id only ever see the platform-wide answer, so the allowlist can never
+// widen a check that isn't scoped to a feud.
 function "payment/boosts_available" {
   input {
+    int feud_id?=0
   }
 
   stack {
@@ -22,6 +29,38 @@ function "payment/boosts_available" {
 
     var $available {
       value = $raw == "true" || $raw == "1" || $raw == "yes"
+    }
+
+    conditional {
+      if ($available != true && $input.feud_id > 0) {
+        var $allow_raw {
+          value = ($env.BOOSTS_AVAILABLE_FEUD_IDS|first_notnull:"")|to_text
+        }
+
+        var $allow_ids {
+          value = $allow_raw|split:","
+        }
+
+        var $wanted {
+          value = $input.feud_id|to_text
+        }
+
+        foreach ($allow_ids) {
+          each as $allow_id {
+            var $candidate {
+              value = ($allow_id|to_text)|trim
+            }
+
+            conditional {
+              if ($candidate == $wanted) {
+                var.update $available {
+                  value = true
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 

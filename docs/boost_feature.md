@@ -4,10 +4,10 @@ Optional paid power-ups. **Playing a feud remains free** — Boosts never gate
 entry, an attempt, or a leaderboard placement.
 
 Which boosts exist is server data, not code. `boost_type` holds one row per
-(game, boost) with its name, description, pack size, price, currency and effect
-length; `game_library.boost_enabled` is the master switch for the game. Adding
-a boost to a game is a data change. Road Hopper is the first and currently the
-only game with rows.
+(game, boost) with its name, description, demo clip, pack size, price, currency
+and effect length; `game_library.boost_enabled` is the master switch for the
+game. Adding a boost to a game is a data change. Road Hopper is the first and
+currently the only game with rows.
 
 A player may fire **one boost per attempt**, counting all kinds together.
 
@@ -17,18 +17,20 @@ Three boosts, each sold in packs of 4 — never singly:
 
 | Boost | `boost_key` | Effect | Pack |
 |---|---|---|---|
-| Transparent Boost | `transparent` | The chicken turns translucent and passes through cars, trucks and trees for 5 seconds. | $6.00 |
+| Transparent Boost | `transparent` | The chicken turns translucent and passes through cars, trucks and trees for 5 seconds. | $8.00 |
 | Jet Pack Boost | `jetpack` | The chicken flies forward on its own at 1.5× the normal step rate for 5 seconds, phasing through everything. Every lane flown over counts toward the 110. | $10.00 |
-| Skip Boost | `skip` | Instant teleport over the next road/river block onto the grass on the far side. Every lane jumped counts toward the 110. | $8.00 |
+| Freeze Boost | `freeze` | All traffic stops dead for 7 seconds. The chicken also ignores vehicle collisions for the window, so a car parked on the crossing can't bounce it back to the checkpoint. | $6.00 |
 
 Packs are bought **before** entering the game, from the registered-player panel
 on the feud page (next to Start Attempt). Each boost gets its own card there,
 with the description folded behind a chevron so three explainers don't bury the
-Start button.
+Start button. Opening a card also plays that boost's `demo_video` on a silent
+loop; the clip is only mounted while the card is open, so it costs nothing on
+page load.
 
 During a run the overlay shows one button per boost, each with its balance and
-its keyboard shortcut: **Space** for Transparent, **J** for Jet Pack, **S** for
-Skip. Buttons are disabled once a boost has been fired this attempt, and there
+its keyboard shortcut: **Space** for Transparent, **J** for Jet Pack, **F** for
+Freeze. Buttons are disabled once a boost has been fired this attempt, and there
 is deliberately no purchase path inside the game — the run is never interrupted
 by a checkout redirect.
 
@@ -172,6 +174,8 @@ Push tables before functions, and functions before APIs.
 | `PAYMENT_PROVIDER_API_KEY` | Stripe secret key | required |
 | `APP_BASE_URL` | Base for Checkout return URLs | `https://feuds.ca` |
 | `BOOST_DURATION_MS` | Effect length when a `boost_type` row leaves it blank | `5000` |
+| `BOOSTS_AVAILABLE` | Platform-wide unlock. Only `true` / `1` / `yes` unlocks | locked |
+| `BOOSTS_AVAILABLE_FEUD_IDS` | Comma-separated feud ids unlocked while the platform switch is off, e.g. `43,57` | empty |
 
 Price, pack size and currency are **not** env vars — they live on the
 `boost_type` row, so two games can charge differently.
@@ -182,14 +186,15 @@ Price, pack size and currency are **not** env vars — they live on the
 
 | `boost_key` | `name` | `bundle_size` | `bundle_price_cents` | `duration_ms` | `sort_order` |
 |---|---|---|---|---|---|
-| `transparent` | Transparent Boost | 4 | 600 | 5000 | 0 |
-| `jetpack` | Jet Pack Boost | 4 | 1000 | 5000 | 1 |
-| `skip` | Skip Boost | 4 | 800 | 1 | 2 |
+| `transparent` | Transparent Boost | 4 | 800 | 5000 | 0 |
+| `jetpack` | Jetpack Boost | 4 | 1000 | 5000 | 1 |
+| `freeze` | Freeze Boost | 4 | 600 | 7000 | 2 |
 
-Skip is instant, so its `duration_ms` is `1` rather than a real window — the
-smallest value `feud_boost_activation.duration_ms`'s `min:1` filter accepts.
-Leaving it blank would make the API fall back to `BOOST_DURATION_MS` and record
-a 5-second effect that never ran.
+Each row also carries a `demo_video` file — the muted gameplay clip the buy
+panel loops under the description. Upload it to the row rather than bundling it
+with the frontend, so a new boost ships without a deploy. The web copies are
+re-encoded small (`-an -vf scale=400:-2,fps=30 -crf 28 -movflags +faststart`,
+roughly 200-250 KB each); masters live in `media-src/`, which is gitignored.
 
 Set `enabled = true` on each and confirm the currency — it defaults to USD and
 the platform is `.ca`, so decide which one the Stripe account should charge in.

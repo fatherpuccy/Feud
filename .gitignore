@@ -38,6 +38,9 @@ git_*.txt
 .git_*.txt
 xano_*.txt
 eslint_*.txt
+
+# master media kept for re-encoding only; the web copies live in Xano storage
+/media-src
 eslint_*.json
 pp*.txt
 syntax_check.txt

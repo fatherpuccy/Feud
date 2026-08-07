@@ -53,6 +53,9 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
     // rather than making them vanish. Enforcement lives on activate and
     // checkout, which is where money and gameplay actually change hands.
     function.run "payment/boosts_available" {
+      input = {
+        feud_id: $input.feud_id
+      }
     } as $boosts_open
 
     var $boosts_locked {
@@ -137,6 +140,7 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
                 boost_key          : $boost.boost_key
                 name               : $boost.name
                 description        : $boost.description
+                demo_video         : $boost.demo_video
                 balance            : $row_balance
                 bundle_size        : $row_bundle_size
                 bundle_amount_cents: $boost.bundle_price_cents|first_notnull:0|to_int

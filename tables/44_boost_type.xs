@@ -28,6 +28,10 @@ table boost_type {
     // Player-facing copy describing what this boost does
     text description? filters=trim
 
+    // Short muted clip of the effect, shown under the description in the buy
+    // panel. Optional: a row without one just renders its text.
+    video? demo_video?
+
     // Boosts are sold in packs, never singly.
     int bundle_size?=4 filters=min:1
     int bundle_price_cents filters=min:1

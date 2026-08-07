@@ -26,6 +26,9 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
     // Platform kill switch, checked before anything else so a locked window
     // cannot debit a wallet no matter what the client sends.
     function.run "payment/boosts_available" {
+      input = {
+        feud_id: $input.feud_id
+      }
     } as $boosts_open
 
     precondition ($boosts_open == true) {
