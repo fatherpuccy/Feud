@@ -4678,28 +4678,17 @@ export default function FeudPublic() {
                               </p>
                             </div>
                           )}
-                          {/* Read before the purchase buttons, not after: the
-                              point is that spending is not how a feud is won. */}
-                          <div className="mt-2 rounded-sm border border-neutral-200 bg-neutral-50 px-3 py-2.5">
-                            <p className="text-[11px] font-semibold leading-relaxed text-neutral-700">
-                              {t("boostNotPayToWinTitle")}
-                            </p>
-                            <p className="mt-1 text-[11px] font-light leading-relaxed text-neutral-500">
-                              {t("boostNotPayToWinBody")}
-                            </p>
-                            <p className="mt-1 text-[11px] font-light leading-relaxed text-neutral-500">
-                              {t("boostWelcomeGrantNote")}
-                            </p>
-                            <a
-                              href="/blog/boosts-are-not-pay-to-win"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="mt-1.5 inline-flex items-start gap-1.5 text-[11px] font-medium text-orange-500 transition-colors hover:text-orange-600"
-                            >
-                              <BookOpen className="h-3.5 w-3.5 shrink-0 mt-px" aria-hidden="true" />
-                              <span className="hover:underline">{t("boostReadMore")}</span>
-                            </a>
-                          </div>
+                          {/* The fairness explainer lives in the linked post
+                              rather than in the panel, which stays short. */}
+                          <a
+                            href="/blog/boosts-are-not-pay-to-win"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-2 inline-flex items-start gap-1.5 text-[11px] font-medium text-orange-500 transition-colors hover:text-orange-600"
+                          >
+                            <BookOpen className="h-3.5 w-3.5 shrink-0 mt-px" aria-hidden="true" />
+                            <span className="hover:underline">{t("boostReadMore")}</span>
+                          </a>
                           {boostNotice && (
                             <p className="mt-2 text-xs font-light leading-relaxed text-orange-700">
                               {boostNotice}
