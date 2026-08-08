@@ -10,6 +10,13 @@ import { SHIPS_FROM_COUNTRIES } from '../constants/shipsFromCountries';
 import { ITEM_CONDITIONS } from '../constants/itemConditions';
 import { ITEM_CATEGORIES } from '../constants/itemCategories';
 import {
+  createRequiredSpecifics,
+  getRequiredSpecificKey,
+  getRequiredSpecificMeta,
+  REQUIRED_ITEM_SPECIFICS,
+} from '../constants/requiredItemSpecifics';
+import { clearQuickStartDraft, readQuickStartDraft } from '../lib/feudDraft';
+import {
   Stepper,
   StepperDescription,
   StepperIndicator,
@@ -100,11 +107,6 @@ const normalizeAttachment = (attachment) => {
   return next;
 };
 
-const REQUIRED_ITEM_SPECIFICS = [
-  { key: 'category', label: 'Category', valuePlaceholder: 'Select category' },
-  { key: 'ships_from_country', label: 'Ships-from country', valuePlaceholder: 'Select country' },
-  { key: 'condition', label: 'Condition', valuePlaceholder: 'Select condition' },
-];
 const ITEM_CATEGORIES_NORMALIZED = ITEM_CATEGORIES.map((category) => category.toLowerCase());
 const SHIPS_FROM_COUNTRIES_NORMALIZED = SHIPS_FROM_COUNTRIES.map((country) => country.toLowerCase());
 const ITEM_CONDITIONS_NORMALIZED = ITEM_CONDITIONS.map((condition) => condition.toLowerCase());
@@ -115,23 +117,6 @@ const isAllowedShipsFromCountry = (value = '') =>
   SHIPS_FROM_COUNTRIES_NORMALIZED.includes(String(value).trim().toLowerCase());
 const isAllowedCondition = (value = '') =>
   ITEM_CONDITIONS_NORMALIZED.includes(String(value).trim().toLowerCase());
-
-const getRequiredSpecificKey = (label = '') => {
-  const l = String(label).toLowerCase();
-  if (l.includes('category')) return 'category';
-  if (l.includes('condition')) return 'condition';
-  if (l.includes('ship') && l.includes('country')) return 'ships_from_country';
-  return null;
-};
-
-const getRequiredSpecificMeta = (label = '') => {
-  const key = getRequiredSpecificKey(label);
-  if (!key) return null;
-  return REQUIRED_ITEM_SPECIFICS.find((item) => item.key === key) || null;
-};
-
-const createRequiredSpecifics = () =>
-  REQUIRED_ITEM_SPECIFICS.map((item, index) => ({ id: index + 1, label: item.label, value: '' }));
 
 const normalizeSpecificsForForm = (specifics) => {
   const raw = Array.isArray(specifics) ? specifics : [];
@@ -299,6 +284,25 @@ export default function CreateFeud() {
     setIsPrivateFeud(false);
     setWinnersCount(clampWinnersCount(data?.winners_count ?? FEUD_MIN_WINNERS));
     
+    setStep(0);
+  }, [cloneFrom, isEditing]);
+
+  // Pick up the listing a visitor started from the marketplace quick-start teaser.
+  // The draft is consumed once so a later visit to /create starts clean.
+  useEffect(() => {
+    if (isEditing || cloneFrom) return;
+    const draft = readQuickStartDraft();
+    if (!draft) return;
+    clearQuickStartDraft();
+
+    if (draft.title) setTitle(draft.title);
+    if (draft.description) setDescription(draft.description);
+
+    const normalizedSpecifics = normalizeSpecificsForForm(draft.itemSpecifics);
+    setItemSpecifics(normalizedSpecifics.rows);
+    itemSpecificIdRef.current = normalizedSpecifics.nextId;
+
+    if (draft.imageFiles.length > 0) setImageFiles(draft.imageFiles);
     setStep(0);
   }, [cloneFrom, isEditing]);
 

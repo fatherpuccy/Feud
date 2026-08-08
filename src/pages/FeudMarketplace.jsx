@@ -22,6 +22,7 @@ import { ErrorAlert } from "../components/ErrorAlert";
 import { Footer } from "../components/Footer";
 import { SearchBar } from "../components/SearchBar";
 import FloatingPrizeShowcase from "../components/FloatingPrizeShowcase";
+import QuickCreateFeudTeaser from "../components/QuickCreateFeudTeaser";
 import TextType from "../components/TextType";
 import Login from "./Auth/Login";
 import Signup from "./Auth/Signup";
@@ -38,6 +39,7 @@ import {
   localizeCountry,
 } from "../lib/marketplaceValueLocalization";
 import { cn } from "../lib/utils";
+import { saveQuickStartDraft } from "../lib/feudDraft";
 import { useAuth } from "../hooks/useAuth";
 import { SHIPS_FROM_COUNTRIES } from "../constants/shipsFromCountries";
 import { ITEM_CONDITIONS } from "../constants/itemConditions";
@@ -1580,6 +1582,24 @@ export default function FeudMarketplace() {
     pendingCreateAfterAuthRef.current = true;
     setAuthView("login");
   }, [user]);
+
+  // Quick-start teaser: stash what the visitor typed, then send them to signup (or
+  // straight to /create when they already have an account). handleAuthSuccess takes
+  // over from there and routes to /create once the account exists.
+  const handleQuickStartNext = useCallback((draft) => {
+    saveQuickStartDraft(draft);
+    setProfileMenuOpen(false);
+    setMobileHeaderMenuOpen(false);
+    if (user) {
+      navigate("/create");
+      return;
+    }
+    pendingCreateAfterAuthRef.current = true;
+    setAuthView("signup");
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [navigate, user]);
   const [language, setLanguage] = useState(() => {
     const supported = new Set(LANGUAGE_OPTIONS.map((option) => option.value));
     const stored = getStoredAppLanguage("en");
@@ -2777,6 +2797,9 @@ export default function FeudMarketplace() {
             </div>
           ) : (
           <div>
+            {/* Quick-start create step — lets visitors begin a listing before signing up */}
+            {!isResultsMode && <QuickCreateFeudTeaser onNext={handleQuickStartNext} />}
+
             {/* Section nav strip */}
         {!isResultsMode && (
           <div className="w-full mb-0">
