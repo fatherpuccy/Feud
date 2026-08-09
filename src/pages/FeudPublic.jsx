@@ -328,7 +328,7 @@ const FEUD_PUBLIC_TEXT = {
     boostPanelHint: "A temporary advantage lasting {seconds} seconds during your run. Sold in packs of {bundle}.",
     boostPanelHintInstant: "A one-shot advantage you fire once during your run. Sold in packs of {bundle}.",
     boostNotPayToWinTitle: "Boosts are not pay-to-win.",
-    boostNotPayToWinBody: "One Boost per attempt, no matter how many you hold, and none can be bought once a run has started. A Boost never posts a time for you — it buys you a few seconds of relief in a run you still have to make. Any best time set with one is marked on the leaderboard for everyone to see.",
+    boostNotPayToWinBody: "One Boost of each kind per attempt, no matter how many you hold, and none can be bought once a run has started. A Boost never posts a time for you — it buys you a few seconds of relief in a run you still have to make. Any best time set with one is marked on the leaderboard for everyone to see.",
     boostWelcomeGrantNote: "You were given three free Boosts of each kind when you registered, so you can try them without spending anything.",
     boostReadMore: "How Boosts work, and why they can't buy a feud",
     boostOptionalNote: "Boosts are completely optional — every feud is free to play. Fire one from the strip at the top of the game.",
@@ -1866,11 +1866,11 @@ export default function FeudPublic() {
   // One explainer open at a time; null means every description is folded.
   const [openBoostKey, setOpenBoostKey] = useState(null);
 
-  // One Boost per attempt, counting all three kinds together. Mirrors the
-  // server rule so the buttons grey out immediately instead of the player
-  // discovering the limit via an error. Reset whenever a new attempt nonce is
-  // issued.
-  const [boostUsedThisAttempt, setBoostUsedThisAttempt] = useState(false);
+  // One Boost of each kind per attempt. Mirrors the server rule so the
+  // buttons grey out immediately instead of the player discovering the limit
+  // via an error. Holds the set of boost_keys already fired this attempt;
+  // reset to empty whenever a new attempt nonce is issued.
+  const [boostUsedKeysThisAttempt, setBoostUsedKeysThisAttempt] = useState(() => new Set());
   const [boostNotice, setBoostNotice] = useState("");
   const [boostedPlayerIds, setBoostedPlayerIds] = useState(() => new Set());
 
@@ -1934,12 +1934,15 @@ export default function FeudPublic() {
   }, [t]);
 
   // The boost the space bar fires: the first one in catalogue order the player
-  // actually holds. With three kinds there is no single obvious default, so
-  // the shortcut stays useful without silently picking an empty wallet.
+  // actually holds and hasn't already fired this attempt. With three kinds
+  // there is no single obvious default, so the shortcut stays useful without
+  // silently picking an empty or already-spent wallet.
   const defaultBoostKey = useMemo(() => {
-    const held = boostCatalog.find((boost) => Number(boost?.balance) > 0);
+    const held = boostCatalog.find(
+      (boost) => Number(boost?.balance) > 0 && !boostUsedKeysThisAttempt.has(boost?.boost_key)
+    );
     return held ? held.boost_key : null;
-  }, [boostCatalog]);
+  }, [boostCatalog, boostUsedKeysThisAttempt]);
 
   // Maps a physical key to a boost this game actually offers. Space falls back
   // to whatever the player holds so it stays useful in games that don't have a
@@ -2053,7 +2056,7 @@ export default function FeudPublic() {
     if (boostsLocked) return;
     const key = boostKey || defaultBoostKey;
     if (!key) return;
-    if (boostActiveKey || boostBusyKey || boostUsedThisAttempt) return;
+    if (boostActiveKey || boostBusyKey || boostUsedKeysThisAttempt.has(key)) return;
 
     const playerId = registrationSummary?.player_id;
     const token = getPlayerToken();
@@ -2090,7 +2093,7 @@ export default function FeudPublic() {
       setBoostCatalog((current) =>
         current.map((boost) => (boost?.boost_key === key ? { ...boost, balance: remaining } : boost))
       );
-      setBoostUsedThisAttempt(true);
+      setBoostUsedKeysThisAttempt((current) => new Set(current).add(key));
       setBoostActiveKey(key);
 
       gameFrameRef.current?.contentWindow?.postMessage(
@@ -2110,7 +2113,7 @@ export default function FeudPublic() {
     defaultBoostKey,
     boostActiveKey,
     boostBusyKey,
-    boostUsedThisAttempt,
+    boostUsedKeysThisAttempt,
     boostCatalog,
     feud?.id,
     registrationSummary?.player_id,
@@ -3061,8 +3064,8 @@ export default function FeudPublic() {
         data: { player_token: token },
       });
       attemptNonceRef.current = startRes?.nonce || null;
-      // A fresh nonce means a fresh attempt, which re-arms the Boost.
-      setBoostUsedThisAttempt(false);
+      // A fresh nonce means a fresh attempt, which re-arms every Boost kind.
+      setBoostUsedKeysThisAttempt(new Set());
     } catch (startErr) {
       console.error("[Attempt start] Failed to obtain game session nonce:", startErr?.message);
     }
@@ -5127,18 +5130,19 @@ export default function FeudPublic() {
                     const shortcut = BOOST_SHORTCUT_LABELS[key];
                     const balance = Number(boost?.balance) || 0;
                     const running = boostActiveKey === key;
-                    const usable = !boostsLocked && balance > 0 && !boostUsedThisAttempt && !boostActiveKey;
+                    const usedThisAttempt = boostUsedKeysThisAttempt.has(key);
+                    const usable = !boostsLocked && balance > 0 && !usedThisAttempt && !boostActiveKey;
                     return (
                       <button
                         key={key}
                         type="button"
                         onClick={() => handleActivateBoost(key)}
-                        disabled={boostsLocked || balance <= 0 || Boolean(boostActiveKey) || Boolean(boostBusyKey) || boostUsedThisAttempt}
+                        disabled={boostsLocked || balance <= 0 || Boolean(boostActiveKey) || Boolean(boostBusyKey) || usedThisAttempt}
                         aria-label={boost?.name || t("boostLabel")}
                         title={
                           boostsLocked
                             ? t("boostComingSoonTitle")
-                            : boostUsedThisAttempt
+                            : usedThisAttempt
                             ? t("boostOnePerAttempt")
                             : balance > 0
                               ? t("boostReady", { name: boost?.name || t("boostLabel"), count: balance })
@@ -5175,9 +5179,10 @@ export default function FeudPublic() {
                   })}
 
                   {/* Only worth showing when a shortcut would actually do
-                      something: a real keyboard, a boost in hand, and no boost
-                      already running. */}
-                  {isDesktopPointer && defaultBoostKey && !boostActiveKey && !boostUsedThisAttempt && (
+                      something: a real keyboard, a boost in hand that hasn't
+                      already been fired this attempt, and no boost already
+                      running. defaultBoostKey already excludes used keys. */}
+                  {isDesktopPointer && defaultBoostKey && !boostActiveKey && (
                     <div className="pointer-events-none absolute left-1/2 top-full mt-2.5 -translate-x-1/2 whitespace-nowrap rounded-lg border border-yellow-400/40 bg-black/80 px-3 py-1.5 text-[11px] font-semibold text-yellow-300 shadow-lg backdrop-blur-md">
                       <span className="absolute -top-[5px] left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border-l border-t border-yellow-400/40 bg-black/80" />
                       {t("boostSpaceHint")}

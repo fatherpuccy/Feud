@@ -9,7 +9,9 @@ and effect length; `game_library.boost_enabled` is the master switch for the
 game. Adding a boost to a game is a data change. Road Hopper is the first and
 currently the only game with rows.
 
-A player may fire **one boost per attempt**, counting all kinds together.
+A player may fire **one boost of each kind per attempt** — up to three boosts
+in a single run on Road Hopper, one Transparent, one Jet Pack and one Freeze,
+never two of the same kind.
 
 ## Road Hopper
 
@@ -30,9 +32,9 @@ page load.
 
 During a run the overlay shows one button per boost, each with its balance and
 its keyboard shortcut: **Space** for Transparent, **J** for Jet Pack, **F** for
-Freeze. Buttons are disabled once a boost has been fired this attempt, and there
-is deliberately no purchase path inside the game — the run is never interrupted
-by a checkout redirect.
+Freeze. Each button disables independently once its own kind has been fired
+this attempt — the other two stay live — and there is deliberately no purchase
+path inside the game — the run is never interrupted by a checkout redirect.
 
 The iframe holds focus for the whole run, so the game relays the keypress to
 the parent page rather than acting on it; the parent is the only thing that

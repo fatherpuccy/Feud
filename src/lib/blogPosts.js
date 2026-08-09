@@ -65,7 +65,7 @@ export const BLOG_POSTS = [
           {
             type: "ol",
             items: [
-              "One Boost per attempt — all kinds counted together. Holding a hundred Boosts does not let you chain them. A run gets one, the same as a run made by a player holding exactly one.",
+              "One Boost of each kind per attempt. A run can use at most one Transparent, one Jet Pack and one Freeze — never two of the same kind — regardless of how large your stockpile is.",
               "You cannot buy one mid-run. There is deliberately no checkout inside the game. Boosts are stocked before you press Start Attempt, so nobody rescues a collapsing run with a credit card.",
               "A boosted best time is publicly marked. If your best time was set on a boosted run, a marker appears next to your name on the leaderboard, and the icon shows which Boost was used.",
               "The marker is not optional. It is derived on the server from the moment the Boost was debited, matched against the attempt you then submitted. Nothing in that chain reads a 'was this boosted?' field from your browser, so dropping a request or editing a payload cannot hide it.",
