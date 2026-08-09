@@ -96,6 +96,181 @@
       osc.stop(t + 0.13);
     }
 
+    /**************  BOOST  **************/
+    // Paid power-ups, two kinds:
+    //   ghost — the ball turns translucent and rolls through the maze walls,
+    //           held inside the maze frame so it can never leave the board
+    //   speed — steering force is 1.5x, so the ball's top speed is 1.5x
+    //
+    // This file never decides whether the player may have a boost. The buttons
+    // live in the parent page and only send "feud_boost_activate" after the
+    // server has already debited one from the player's wallet.
+    var BOOST_DEFAULT_MS = 5000;
+    var BOOST_OPACITY = 0.35;
+    var SPEED_MULTIPLIER = 1.5;
+
+    var activeBoostKey = null;
+    var boostUntil = 0;
+    var boostBadgeDOM = null;
+
+    function isGhostActive() {
+      return activeBoostKey === 'ghost' && performance.now() < boostUntil;
+    }
+
+    function isSpeedActive() {
+      return activeBoostKey === 'speed' && performance.now() < boostUntil;
+    }
+
+    function tellParent(type, payload) {
+      if (!window.parent || window.parent === window) return;
+      var message = { type: type, game: 'astray' };
+      for (var k in payload) {
+        if (Object.prototype.hasOwnProperty.call(payload, k)) message[k] = payload[k];
+      }
+      window.parent.postMessage(message, '*');
+    }
+
+    function ensureBoostBadge() {
+      if (boostBadgeDOM) return boostBadgeDOM;
+      boostBadgeDOM = document.createElement('div');
+      boostBadgeDOM.id = 'boostBadge';
+      document.body.appendChild(boostBadgeDOM);
+      return boostBadgeDOM;
+    }
+
+    // A sensor fixture still reports contacts but generates no collision
+    // response, which is what lets the ball roll through walls.
+    function setBallPhasing(phasing) {
+      if (!wBall) return;
+      for (var f = wBall.GetFixtureList(); f; f = f.GetNext()) {
+        f.SetSensor(phasing);
+      }
+    }
+
+    function setBallGhosted(ghosted) {
+      if (ballMesh && ballMesh.material) {
+        ballMesh.material.transparent = ghosted;
+        ballMesh.material.opacity = ghosted ? BOOST_OPACITY : 1;
+        ballMesh.material.needsUpdate = true;
+      }
+      setBallPhasing(ghosted);
+    }
+
+    // With collisions off the ball would otherwise roll off the board, so it
+    // is held inside the maze frame. The exit row is the one place it may
+    // cross the outer wall, which is how a ghosted run still clears a level.
+    function clampGhostedBall() {
+      if (!wBall) return;
+      var p = wBall.GetPosition();
+      var limit = mazeDimension - 1.5;
+      var inExitRow = Math.abs(p.y - (mazeDimension - 2)) < 0.5;
+      var maxX = inExitRow ? mazeDimension - 0.4 : limit;
+      var x = Math.min(Math.max(p.x, 0.5), maxX);
+      var y = Math.min(Math.max(p.y, 0.5), limit);
+      if (x === p.x && y === p.y) return;
+
+      var lv = wBall.GetLinearVelocity();
+      wBall.SetPositionAndAngle(new b2Vec2(x, y), wBall.GetAngle());
+      wBall.SetLinearVelocity(new b2Vec2(x === p.x ? lv.x : 0, y === p.y ? lv.y : 0));
+    }
+
+    // Ending a ghost inside a wall would trap the ball, so it is moved to the
+    // nearest open cell before collisions come back on.
+    function pushBallOutOfWall() {
+      if (!wBall || !maze) return;
+      var dim = maze.dimension;
+      var p = wBall.GetPosition();
+      var i = Math.round(p.x);
+      var j = Math.round(p.y);
+      if (i < 0 || j < 0 || i >= dim || j >= dim) return;
+      if (!maze[i][j]) return;
+
+      for (var r = 1; r < dim; r++) {
+        for (var di = -r; di <= r; di++) {
+          for (var dj = -r; dj <= r; dj++) {
+            var ni = i + di;
+            var nj = j + dj;
+            if (ni < 1 || nj < 1 || ni > dim - 2 || nj > dim - 2) continue;
+            if (maze[ni][nj]) continue;
+            wBall.SetPositionAndAngle(new b2Vec2(ni, nj), wBall.GetAngle());
+            wBall.SetLinearVelocity(new b2Vec2(0, 0));
+            return;
+          }
+        }
+      }
+    }
+
+    function startBoost(boostKey, durationMs) {
+      var key = boostKey === 'speed' ? 'speed' : 'ghost';
+      var requested = Number(durationMs);
+      var ms = isFinite(requested) && requested > 0 ? requested : BOOST_DEFAULT_MS;
+
+      // Switching kinds mid-window unwinds the old effect first; re-firing the
+      // same one extends from now rather than stacking.
+      if (activeBoostKey && activeBoostKey !== key) endBoost(false);
+
+      activeBoostKey = key;
+      boostUntil = performance.now() + ms;
+
+      if (key === 'ghost') {
+        setBallGhosted(true);
+      } else if (wBall) {
+        // Immediate kick, so the boost is felt on the press instead of only
+        // once the stronger impulse has had time to build speed.
+        var lv = wBall.GetLinearVelocity();
+        wBall.SetLinearVelocity(new b2Vec2(lv.x * SPEED_MULTIPLIER, lv.y * SPEED_MULTIPLIER));
+      }
+
+      ensureBoostBadge().style.display = 'block';
+      tellParent('feud_boost_started', { boost_key: key, duration_ms: ms });
+    }
+
+    function endBoost(notifyParent) {
+      var endedKey = activeBoostKey;
+      activeBoostKey = null;
+      boostUntil = 0;
+
+      if (endedKey === 'ghost') {
+        setBallGhosted(false);
+        pushBallOutOfWall();
+      }
+      if (boostBadgeDOM) boostBadgeDOM.style.display = 'none';
+      if (endedKey && notifyParent !== false) {
+        tellParent('feud_boost_ended', { boost_key: endedKey });
+      }
+    }
+
+    function updateBoost() {
+      if (!activeBoostKey) return;
+      var now = performance.now();
+      if (now >= boostUntil) {
+        endBoost(true);
+        return;
+      }
+      var remaining = (boostUntil - now) / 1000;
+      var label = activeBoostKey === 'speed' ? '\u26A1 Need for Speed ' : '\uD83D\uDC7B Ghost ';
+      ensureBoostBadge().textContent = label + remaining.toFixed(1) + 's';
+    }
+
+    window.addEventListener('message', function (event) {
+      var data = event && event.data;
+      if (!data || typeof data !== 'object') return;
+      if (data.type !== 'feud_boost_activate') return;
+      startBoost(data.boost_key || data.boostKey, data.duration_ms || data.durationMs);
+    });
+
+    // The iframe holds focus for the whole run, so the parent page never sees
+    // these keypresses. Relay them out and let the parent decide whether the
+    // player actually has that boost to spend — this file grants nothing.
+    window.addEventListener('keydown', function (event) {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      var isSpace = event.code === 'Space' || event.keyCode === 32;
+      var pressed = isSpace ? ' ' : String(event.key || '').toLowerCase();
+      if (!isSpace && pressed !== 's') return;
+      event.preventDefault();
+      tellParent('feud_boost_requested', { key: pressed });
+    });
+
     var hostLandscapeMode = new URLSearchParams(window.location.search).get('mobile_landscape') === '1';
     var joystickActive = false;
     var joystickCenter = { x: 0, y: 0 };
@@ -205,13 +380,18 @@
       lv.Multiply(linearDampingFactor);
       wBall.SetLinearVelocity(lv);
 
+      // Damping makes top speed proportional to the impulse, so scaling the
+      // impulse is what makes the ball 1.5x faster rather than just twitchier.
+      var strength = movementImpulseStrength * (isSpeedActive() ? SPEED_MULTIPLIER : 1);
       var f = new b2Vec2(
-        keyAxis[0] * wBall.GetMass() * movementImpulseStrength,
-        keyAxis[1] * wBall.GetMass() * movementImpulseStrength
+        keyAxis[0] * wBall.GetMass() * strength,
+        keyAxis[1] * wBall.GetMass() * strength
       );
       wBall.ApplyImpulse(f, wBall.GetPosition());
 
       wWorld.Step(fixedTimeStep, 8, 3);
+
+      if (isGhostActive()) clampGhostedBall();
     }
 
     function stepPhysicsForFrame(deltaSeconds) {
@@ -286,6 +466,10 @@
           light.position.set(1, 1, 1.3);
           light.intensity = 0;
 
+          // Both the ball body and its mesh are rebuilt per level, so a boost
+          // still running has to be re-applied to the new ones.
+          if (isGhostActive()) setBallGhosted(true);
+
           $('#level').html('Level ' + level + '/' + maxLevels);
           gameState = 'fade in';
 
@@ -313,6 +497,7 @@
           break;
 
         case 'play':
+          updateBoost();
           stepPhysicsForFrame(deltaSeconds);
           updateRenderWorld();
           renderer.render(scene, camera);
@@ -326,6 +511,7 @@
               const seconds = Math.floor(totalTime / 1000);
               const milliseconds = Math.floor((totalTime % 1000) / 10);
               const ms = milliseconds.toString().padStart(2, '0');
+              endBoost(true);
               postCompletionToParent(totalTime);
               window.close();
               return;
@@ -337,6 +523,7 @@
           break;
 
         case 'fade out':
+          updateBoost();
           stepPhysicsForFrame(deltaSeconds);
           updateRenderWorld();
           light.intensity += 0.1 * (0.0 - light.intensity);
@@ -519,6 +706,27 @@
       padding: 8px 12px;
       border-radius: 8px;
       z-index: 10;
+    }
+
+    #boostBadge {
+      position: fixed;
+      /* Below the host page's boost button strip, which sits at the top centre. */
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      display: none;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      color: #facc15;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      pointer-events: none;
+      white-space: nowrap;
     }
 
     #joystick-container {

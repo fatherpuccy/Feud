@@ -1,7 +1,7 @@
 // ...existing code...
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, Check, RotateCcw, BadgeCheck, Lightbulb, BookOpen, Star, Zap, Snowflake } from "lucide-react";
+import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, Check, RotateCcw, BadgeCheck, Lightbulb, BookOpen, Star, Zap, Snowflake, Ghost } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
@@ -58,13 +58,13 @@ const SimilarFeudsCarousel = lazy(() => import("../components/SimilarFeudsCarous
 // Boost presentation, keyed by the boost_key the server sends. Unknown keys
 // fall back to the star, so adding a boost to the catalogue never breaks the
 // page — it just looks generic until it gets an entry here.
-const BOOST_ICONS = { transparent: Star, jetpack: Zap, freeze: Snowflake };
-const BOOST_SHORTCUTS = { transparent: " ", jetpack: "j", freeze: "f" };
-const BOOST_SHORTCUT_LABELS = { transparent: "SPC", jetpack: "J", freeze: "F" };
+const BOOST_ICONS = { transparent: Star, jetpack: Zap, freeze: Snowflake, ghost: Ghost, speed: Zap };
+const BOOST_SHORTCUTS = { transparent: " ", jetpack: "j", freeze: "f", ghost: " ", speed: "s" };
+const BOOST_SHORTCUT_LABELS = { transparent: "SPC", jetpack: "J", freeze: "F", ghost: "SPC", speed: "S" };
 
 // Icons drawn as outlines rather than filled shapes. Filling these turns them
 // into unreadable blobs at leaderboard size.
-const BOOST_OUTLINE_ICONS = new Set(["freeze"]);
+const BOOST_OUTLINE_ICONS = new Set(["freeze", "ghost"]);
 
 const fillTemplate = (template, vars = {}) => {
   let out = String(template ?? "");
@@ -1948,7 +1948,9 @@ export default function FeudPublic() {
     const pressed = String(rawKey || "").toLowerCase();
     const has = (key) => boostCatalog.some((boost) => boost?.boost_key === key);
     if (pressed === " " || pressed === "space" || pressed === "spacebar") {
-      return has("transparent") ? "transparent" : defaultBoostKey;
+      if (has("transparent")) return "transparent";
+      if (has("ghost")) return "ghost";
+      return defaultBoostKey;
     }
     const match = Object.keys(BOOST_SHORTCUTS).find(
       (key) => BOOST_SHORTCUTS[key] === pressed && has(key)
@@ -2134,8 +2136,9 @@ export default function FeudPublic() {
     return () => window.removeEventListener("message", onBoostMessage);
   }, []);
 
-  // Keyboard shortcuts, desktop only: space fires the transparent boost, J the
-  // jet pack, F the freeze.
+  // Keyboard shortcuts, desktop only. Space fires the game's headline boost
+  // (Transparent in Road Hopper, Ghost in Astray); the rest get a letter — J
+  // the jet pack, F the freeze, S the speed.
   //
   // Two listeners because the keypress can land in either document. During a
   // run the iframe holds focus, so the game captures the key and relays it

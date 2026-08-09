@@ -6,8 +6,8 @@ entry, an attempt, or a leaderboard placement.
 Which boosts exist is server data, not code. `boost_type` holds one row per
 (game, boost) with its name, description, demo clip, pack size, price, currency
 and effect length; `game_library.boost_enabled` is the master switch for the
-game. Adding a boost to a game is a data change. Road Hopper is the first and
-currently the only game with rows.
+game. Adding a boost to a game is a data change. Road Hopper and Astray have
+rows today.
 
 A player may fire **one boost per attempt**, counting all kinds together.
 
@@ -46,6 +46,31 @@ What that's actually worth: in Road Hopper a car hit doesn't kill you, it calls
 `restoreToLastGrassCheckpoint()` while the timer keeps running, and trees just
 block the move. So Transparent buys **time**, while Jet Pack and Skip buy
 **distance** — lanes credited without stepping them.
+
+## Astray
+
+Two boosts, each sold in packs of 4:
+
+| Boost | `boost_key` | Effect | Pack |
+|---|---|---|---|
+| Ghost Boost | `ghost` | The ball turns transparent and rolls through the maze walls for 5 seconds. | $8.00 |
+| Need for Speed Boost | `speed` | The ball moves at 1.5× its normal speed for 5 seconds. | $10.00 |
+
+Shortcuts: **Space** for Ghost, **S** for Need for Speed. On touch devices the
+same two buttons in the overlay strip are tapped instead.
+
+Ghost is implemented by turning the ball's Box2D fixture into a sensor, so
+contacts are still reported but produce no collision response. The ball is then
+clamped to the maze frame each physics step, which is what keeps "through the
+walls" from becoming "off the board" — the one exception is the exit row, where
+it may cross the outer wall so a ghosted run can still clear a level. When the
+window closes the ball is nudged to the nearest open cell first, otherwise it
+would end up welded inside a wall.
+
+Need for Speed scales the steering impulse rather than the velocity. Astray
+damps velocity by a fixed factor every step, so top speed is proportional to
+the impulse and scaling it by 1.5 gives exactly 1.5× speed; the ball's current
+velocity is also scaled once on activation so the boost is felt on the press.
 
 ## Fairness marker
 
@@ -174,8 +199,12 @@ Push tables before functions, and functions before APIs.
 | `PAYMENT_PROVIDER_API_KEY` | Stripe secret key | required |
 | `APP_BASE_URL` | Base for Checkout return URLs | `https://feuds.ca` |
 | `BOOST_DURATION_MS` | Effect length when a `boost_type` row leaves it blank | `5000` |
-| `BOOSTS_AVAILABLE` | Platform-wide unlock. Only `true` / `1` / `yes` unlocks | locked |
+| `BOOSTS_AVAILABLE` | Platform-wide kill switch. Only `false` / `0` / `no` locks | unlocked |
 | `BOOSTS_AVAILABLE_FEUD_IDS` | Comma-separated feud ids unlocked while the platform switch is off, e.g. `43,57` | empty |
+
+`BOOSTS_AVAILABLE` is default-open rather than fail-safe because neither the
+Xano CLI nor the Metadata API can write environment variables, so a
+default-closed switch could only ever be reopened from the dashboard.
 
 Price, pack size and currency are **not** env vars — they live on the
 `boost_type` row, so two games can charge differently.

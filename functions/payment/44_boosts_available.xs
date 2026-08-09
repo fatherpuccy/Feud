@@ -5,16 +5,16 @@
 // currently be bought or spent — the catalogue keeps loading either way, so the
 // buttons stay visible and simply go dead.
 //
-// Fail-safe by design: only an explicit opt-in unlocks. An unset environment
-// variable reads as an empty string, which is not "true", so boosts stay locked
-// until someone deliberately turns them on. Getting this backwards would sell
-// boosts during a window where they are supposed to be unavailable.
+// Default-open: boosts are available unless BOOSTS_AVAILABLE is explicitly set
+// to "false", "0" or "no". This was originally default-closed, but the Xano CLI
+// and Metadata API cannot write environment variables, so a fail-safe default
+// meant the switch could only ever be reopened from the dashboard.
 //
-// To re-enable everywhere: set BOOSTS_AVAILABLE to "true" in the Xano
+// To lock boosts everywhere: set BOOSTS_AVAILABLE to "false" in the Xano
 // environment.
 //
-// To re-enable for a single feud while the platform stays locked, list its id
-// in BOOSTS_AVAILABLE_FEUD_IDS, e.g. "43" or "43,57". Callers that pass no
+// To keep a single feud open while the platform is locked, list its id in
+// BOOSTS_AVAILABLE_FEUD_IDS, e.g. "43" or "43,57". Callers that pass no
 // feud_id only ever see the platform-wide answer, so the allowlist can never
 // widen a check that isn't scoped to a feud.
 function "payment/boosts_available" {
@@ -24,11 +24,11 @@ function "payment/boosts_available" {
 
   stack {
     var $raw {
-      value = ($env.BOOSTS_AVAILABLE|first_notnull:"")|to_text|to_lower
+      value = ($env.BOOSTS_AVAILABLE|first_notnull:"")|to_text|to_lower|trim
     }
 
     var $available {
-      value = $raw == "true" || $raw == "1" || $raw == "yes"
+      value = $raw != "false" && $raw != "0" && $raw != "no"
     }
 
     conditional {
