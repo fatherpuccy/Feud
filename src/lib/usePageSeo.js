@@ -15,8 +15,7 @@ const TITLE_SUFFIX = " | Feud";
 // Find an existing tag matching `selector`, or create one with the given
 // tag/attributes and append it to <head>. Returns the element so callers can set
 // its value. This lets us update the meta tags that already ship in index.html
-// and add any that are missing, all in place — which is exactly what a
-// build-time prerender then captures into the static HTML.
+// and add any that are missing, all in place.
 function upsertTag(selector, create) {
   let el = document.head.querySelector(selector);
   if (!el) {

@@ -65,13 +65,6 @@
     </script>
   </head>
   <body>
-    <!--
-      The homepage and all informational routes are pre-rendered to static HTML
-      at build time (scripts/prerender.js), so crawlers and users receive the
-      SAME real content directly in #root. The old <noscript>-only landing copy
-      was removed: content served exclusively to non-JS crawlers but never to
-      real users reads as hidden text, and Google ignores <noscript> anyway.
-    -->
     <noscript>
       <p style="max-width:880px;margin:24px auto;padding:0 20px;font-family:Quicksand,system-ui,sans-serif;color:#1f2430">
         Feud is a free, skill-based competitive giveaway hub — browse items, play the
@@ -82,26 +75,6 @@
       </p>
     </noscript>
     <div id="root"></div>
-    <script>
-      // The homepage's pre-rendered snapshot doubles as the SPA fallback for
-      // non-pre-rendered routes (/feud/*, /marketplace, …). Without this,
-      // its marketplace markup stays painted until the React bundle loads
-      // and discards it — a visible flash of the wrong page. Runs
-      // synchronously during parse, so a stale snapshot is cleared before
-      // first paint. Mirrors the snapshot check in src/index.js.
-      (function () {
-        var root = document.getElementById("root");
-        if (!root || !root.hasChildNodes()) return;
-        var norm = function (p) {
-          p = (p || "/").replace(/\/+$/, "");
-          return p === "" ? "/" : p;
-        };
-        var stamp = root.getAttribute("data-prerender-path");
-        if (!stamp || norm(stamp) !== norm(window.location.pathname)) {
-          root.replaceChildren();
-        }
-      })();
-    </script>
   </body>
 
 </html>
