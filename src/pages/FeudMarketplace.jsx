@@ -3,6 +3,7 @@ import React from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  ArrowRight,
   BadgeCheck,
   ChevronDown,
   ChevronLeft,
@@ -21,9 +22,6 @@ import {
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Footer } from "../components/Footer";
 import { SearchBar } from "../components/SearchBar";
-import FloatingPrizeShowcase from "../components/FloatingPrizeShowcase";
-import QuickCreateFeudTeaser from "../components/QuickCreateFeudTeaser";
-import TextType from "../components/TextType";
 import Login from "./Auth/Login";
 import Signup from "./Auth/Signup";
 import {
@@ -39,7 +37,6 @@ import {
   localizeCountry,
 } from "../lib/marketplaceValueLocalization";
 import { cn } from "../lib/utils";
-import { saveQuickStartDraft } from "../lib/feudDraft";
 import { useAuth } from "../hooks/useAuth";
 import { SHIPS_FROM_COUNTRIES } from "../constants/shipsFromCountries";
 import { ITEM_CONDITIONS } from "../constants/itemConditions";
@@ -48,17 +45,6 @@ import { ITEM_CATEGORIES } from "../constants/itemCategories";
 const PAGE_SIZE = 24;
 const TRENDING_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const TRENDING_MAX_ITEMS = 10;
-const HERO_AUTOSLIDE_ENABLED = false;
-const HERO_BANNERS = [
-  {
-    image: "/images/CF1.PNG",
-    // Removing orange classes and using neutral/dark base for glow
-    baseClass: "", // Using orange-50 from parent container
-    overlayClass: "from-transparent via-transparent to-transparent", // Removed overlay
-    verticalOverlayClass: "from-transparent to-transparent",
-    blank: false,
-  },
-];
 // eslint-disable-next-line
 const HERO_PRODUCT_SHOWCASE = [
   {
@@ -168,23 +154,6 @@ const HERO_PRODUCT_SHOWCASE = [
     alt: "Notebook and phone",
     cardClass: "",
     delay: 0,
-  },
-];
-const MARKETPLACE_SECOND_BANNER_ITEMS = [
-  {
-    src: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    alt: "Phone product photo",
-    label: "Phone",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1552346154-21d32810aba3?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    alt: "Sneakers product photo",
-    label: "Sneakers",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1546435770-a3e426bf472b?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    alt: "Headphones product photo",
-    label: "Headphones",
   },
 ];
 const SORTS = [
@@ -1472,74 +1441,6 @@ const SEARCH_SUGGESTIONS = [
   { label: "Search for gaming gear to compete for...", value: "gaming gear" },
 ];
 const SEARCH_SUGGESTION_LIMIT = 8;
-const MARKETPLACE_BANNER_TEXT = {
-  en: {
-    primaryTitle: "Pure Skill. Zero Luck.",
-    primaryBody: "Every Feud is 100% skill-based — no randomness, no hidden catches, no shady traps. Everyone in the same Feud plays the exact same game on the exact same terms. Fastest, sharpest, most clutch wins. Period.",
-    referralTitle: "Public or Private — Pick Your Feud.",
-    referralBody: "Public Feuds are open to the world: anyone can jump in and climb the leaderboard for the prize. Private Feuds are invite-only — perfect for creators, communities, and crews who want a closed bracket with their own crowd. Two ways to feud, one way to win.",
-    referralLearnMore: "Learn more",
-    thirdTitle: "Skill Meets Reward",
-    thirdBody: "Every game on Feud is designed to test your skills. Prove yourself, beat the competition, and walk away with the prize. No luck involved — just pure skill.",
-  },
-  fr: {
-    primaryTitle: "Pur talent. Zéro chance.",
-    primaryBody: "Chaque Feud est 100% basé sur la compétence — pas d'aléatoire, pas de pièges cachés, pas d'arnaque. Tous les joueurs d'un même Feud disputent exactement le même jeu dans les mêmes conditions. Le plus rapide, le plus précis, le plus clutch gagne. Point.",
-    referralTitle: "Public ou privé — choisis ton Feud.",
-    referralBody: "Les Feuds publics sont ouverts à tous : n'importe qui peut sauter dedans et grimper au classement pour le prix. Les Feuds privés sont sur invitation — parfaits pour les créateurs, les communautés et les crews qui veulent un tableau fermé avec leur propre public. Deux façons de s'affronter, une seule façon de gagner.",
-    thirdTitle: "La compétence rencontre la récompense",
-    thirdBody: "Chaque jeu sur Feud est conçu pour tester vos compétences. Prouvez votre valeur, battez la concurrence et repartez avec le prix. Pas de chance — juste du talent pur.",
-  },
-  es: {
-    primaryTitle: "Pura habilidad. Cero suerte.",
-    primaryBody: "Cada Feud es 100% basado en habilidad — sin aleatoriedad, sin trampas ocultas, sin trucos turbios. Todos los que compiten en el mismo Feud juegan exactamente el mismo juego con las mismas reglas. El más rápido, el más preciso, el más clutch gana. Punto.",
-    referralTitle: "Público o privado — elige tu Feud.",
-    referralBody: "Los Feuds públicos están abiertos al mundo: cualquiera puede unirse y escalar la clasificación por el premio. Los Feuds privados son solo por invitación — perfectos para creadores, comunidades y crews que quieren un cuadro cerrado con su propia audiencia. Dos formas de competir, una sola forma de ganar.",
-    thirdTitle: "La habilidad encuentra su recompensa",
-    thirdBody: "Cada juego en Feud está diseñado para poner a prueba tus habilidades. Demuestra tu valía, vence a la competencia y llévate el premio. Sin suerte — solo habilidad pura.",
-  },
-  pt: {
-    primaryTitle: "Pura habilidade. Zero sorte.",
-    primaryBody: "Cada Feud é 100% baseado em habilidade — sem aleatoriedade, sem pegadinhas escondidas, sem armadilhas. Todos no mesmo Feud jogam exatamente o mesmo jogo nas mesmas condições. O mais rápido, o mais preciso, o mais clutch ganha. Ponto.",
-    referralTitle: "Público ou privado — escolha seu Feud.",
-    referralBody: "Feuds públicos são abertos ao mundo: qualquer um pode entrar e subir no leaderboard pelo prêmio. Feuds privados são apenas por convite — perfeitos para criadores, comunidades e crews que querem um chaveamento fechado com seu próprio público. Duas formas de competir, uma só forma de vencer.",
-    thirdTitle: "Habilidade encontra recompensa",
-    thirdBody: "Cada jogo no Feud é projetado para testar suas habilidades. Prove seu valor, vença a concorrência e saia com o prêmio. Sem sorte — apenas habilidade pura.",
-  },
-  de: {
-    primaryTitle: "Reines Können. Null Glück.",
-    primaryBody: "Jedes Feud ist zu 100% skill-basiert — keine Zufälligkeit, keine versteckten Haken, keine fiesen Fallen. Alle in einem Feud spielen exakt dasselbe Spiel unter exakt denselben Bedingungen. Der Schnellste, der Präziseste, der Clutchste gewinnt. Punkt.",
-    referralTitle: "Öffentlich oder privat — wähle dein Feud.",
-    referralBody: "Öffentliche Feuds sind für alle offen: Jeder kann einsteigen und das Leaderboard erklimmen, um den Preis zu gewinnen. Private Feuds sind nur auf Einladung — perfekt für Creator, Communities und Crews, die ein geschlossenes Bracket mit ihrem eigenen Publikum wollen. Zwei Wege zu kämpfen, ein Weg zu gewinnen.",
-    thirdTitle: "Können trifft Belohnung",
-    thirdBody: "Jedes Spiel auf Feud ist darauf ausgelegt, deine Fähigkeiten zu testen. Beweise dich, schlage die Konkurrenz und gewinne den Preis. Kein Glück — nur reines Können.",
-  },
-  it: {
-    primaryTitle: "Pura abilità. Zero fortuna.",
-    primaryBody: "Ogni Feud è 100% basato sull'abilità — niente casualità, niente trabocchetti nascosti, niente trappole. Tutti nello stesso Feud giocano esattamente lo stesso gioco alle stesse condizioni. Il più veloce, il più preciso, il più clutch vince. Punto.",
-    referralTitle: "Pubblico o privato — scegli il tuo Feud.",
-    referralBody: "I Feud pubblici sono aperti al mondo: chiunque può entrare e scalare la classifica per il premio. I Feud privati sono solo su invito — perfetti per creator, community e crew che vogliono un tabellone chiuso con il proprio pubblico. Due modi di competere, un solo modo di vincere.",
-    thirdTitle: "L'abilità incontra la ricompensa",
-    thirdBody: "Ogni gioco su Feud è progettato per mettere alla prova le tue abilità. Dimostra il tuo valore, batti la concorrenza e porta a casa il premio. Nessuna fortuna — solo pura abilità.",
-  },
-  zh: {
-    primaryTitle: "纯技术。零运气。",
-    primaryBody: "每个 Feud 都是 100% 基于技巧——没有随机，没有隐藏陷阱，没有阳谋诡计。同一个 Feud 里的所有人都玩同样的游戏，遵守同样的规则。最快、最准、最能关键时刻脱颖而出的人获胜。就这么简单。",
-    referralTitle: "公开赛或私人赛——选择你的 Feud。",
-    referralBody: "公开 Feud 面向所有人：任何人都可以加入并冲击排行榜争夺奖品。私人 Feud 仅限邀请——对于创作者、社区和小团体来说完美，可以与自己的观众进行封闭式对决。两种竞争方式，一种胜利之道。",
-    thirdTitle: "技能与奖励的碰撞",
-    thirdBody: "Feud 上的每一款游戏都旨在测试你的技能。证明自己，击败对手，赢取奖品。不靠运气——只凭实力。",
-  },
-  ja: {
-    primaryTitle: "純粋なスキル。運はゼロ。",
-    primaryBody: "すべての Feud は 100% スキルベース — ランダム要素なし、隠された落とし穴なし、不正のトラップなし。同じ Feud に参加する全員が、まったく同じゲームを同じ条件でプレイします。最も速く、最も正確で、最もクラッチな人が勝ちます。それだけです。",
-    referralTitle: "パブリックかプライベートか — あなたの Feud を選んで。",
-    referralBody: "パブリック Feud は誰でも参加できます：誰でもリーダーボードを登って賞品を争えます。プライベート Feud は招待制 — クリエイター、コミュニティ、クルーに最適で、自分たちのオーディエンスとクローズドな対決ができます。争い方は2つ、勝ち方は1つ。",
-    thirdTitle: "スキルが報酬と出会う",
-    thirdBody: "Feud のすべてのゲームはあなたのスキルを試すために設計されています。自分を証明し、競争に勝ち、賞品を手に入れましょう。運ではなく、純粋なスキルだけ。",
-  },
-};
-
 const extractFeudIdQuery = (value) => {
   const raw = String(value ?? "").trim();
   if (!raw) return null;
@@ -1583,11 +1484,10 @@ export default function FeudMarketplace() {
     setAuthView("login");
   }, [user]);
 
-  // Quick-start teaser: stash what the visitor typed, then send them to signup (or
-  // straight to /create when they already have an account). handleAuthSuccess takes
-  // over from there and routes to /create once the account exists.
-  const handleQuickStartNext = useCallback((draft) => {
-    saveQuickStartDraft(draft);
+  // "Sign up to host" CTA: send signed-in users straight to /create, everyone else
+  // into the inline signup view. handleAuthSuccess takes over from there and routes
+  // to /create once the account exists.
+  const handleHostSignupClick = useCallback(() => {
     setProfileMenuOpen(false);
     setMobileHeaderMenuOpen(false);
     if (user) {
@@ -1612,8 +1512,6 @@ export default function FeudMarketplace() {
     return readMarketplaceSearch(location.search);
   });
   const [headerWordIndex, setHeaderWordIndex] = useState(0);
-  const [heroSlideIndex, setHeroSlideIndex] = useState(0);
-  const [heroBannerIndex, setHeroBannerIndex] = useState(0);
   const [debouncedSearch, setDebouncedSearch] = useState(() => {
     return readMarketplaceSearch(location.search);
   });
@@ -1657,7 +1555,6 @@ export default function FeudMarketplace() {
   const bestRef = useRef({});
   const resultsRef = useRef(null);
   const copy = useMemo(() => MARKETPLACE_TEXT[language] || MARKETPLACE_TEXT.en, [language]);
-  const bannerCopy = useMemo(() => MARKETPLACE_BANNER_TEXT[language] || MARKETPLACE_BANNER_TEXT.en, [language]);
   const t = useCallback((key, vars = {}) => {
     const template = copy[key] ?? MARKETPLACE_CHROME_TEXT[language]?.[key] ?? MARKETPLACE_TEXT.en[key] ?? MARKETPLACE_CHROME_TEXT.en[key] ?? key;
     if (typeof template !== "string") return template;
@@ -1686,11 +1583,6 @@ export default function FeudMarketplace() {
     shippingNote: t("shippingNote"),
     browseFeuds: t("browseFeuds"),
   }), [t]);
-  const heroBannerCount = HERO_BANNERS.length;
-  const activeHeroBanner = HERO_BANNERS[heroSlideIndex] || HERO_BANNERS[0];
-  // eslint-disable-next-line
-  const isBlankHeroSlide = Boolean(activeHeroBanner?.blank);
-  
   // Fetch visitor's country based on IP geolocation
   useEffect(() => {
     const fetchVisitorCountry = async () => {
@@ -1737,24 +1629,6 @@ export default function FeudMarketplace() {
     }, 3000);
     return () => clearInterval(id);
   }, [headerWords.length]);
-  useEffect(() => {
-    const safeLength = Math.max(1, heroBannerCount);
-    if (!HERO_AUTOSLIDE_ENABLED || safeLength <= 1) return undefined;
-    const id = setInterval(() => {
-      if (!filterDropdownOpenRef.current) {
-        setHeroSlideIndex((i) => (i + 1) % safeLength);
-      }
-    }, 4000);
-    return () => clearInterval(id);
-  }, [heroBannerCount]);
-  useEffect(() => {
-    const id = setInterval(() => {
-      if (!filterDropdownOpenRef.current) {
-        setHeroBannerIndex((i) => (i + 1) % 3);
-      }
-    }, 10000);
-    return () => clearInterval(id);
-  }, []);
   useEffect(() => {
     if (!profileMenuOpen) return undefined;
     const onPointerDown = (event) => {
@@ -2797,8 +2671,32 @@ export default function FeudMarketplace() {
             </div>
           ) : (
           <div>
-            {/* Quick-start create step — lets visitors begin a listing before signing up */}
-            {!isResultsMode && <QuickCreateFeudTeaser onNext={handleQuickStartNext} />}
+            {/* Host CTA — invites visitors to sign up and list their own item */}
+            {!isResultsMode && (
+              <section className="w-full border-b border-neutral-200 bg-[#e8d8bd]">
+                <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-6 px-4 py-12 text-center sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8 lg:py-14 lg:text-left">
+                  <div className="max-w-xl">
+                    <h2 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
+                      Got something worth competing for?
+                    </h2>
+                    <p className="mt-3 text-sm leading-relaxed text-neutral-600 sm:text-base">
+                      Sign up free and turn any item into a skill-based Feud in minutes. No fees, no luck involved — just the best time wins.
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleHostSignupClick}
+                      className="inline-flex items-center gap-2 rounded-full bg-orange-600 px-7 py-3 text-sm font-bold uppercase tracking-widest text-white shadow-sm transition-colors hover:bg-orange-700"
+                    >
+                      Sign up to host
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                    <p className="text-xs text-neutral-500">Free forever · Takes 2 minutes</p>
+                  </div>
+                </div>
+              </section>
+            )}
 
             {/* Section nav strip */}
         {!isResultsMode && (
@@ -2843,206 +2741,6 @@ export default function FeudMarketplace() {
             </div>
           </div>
         )}
-
-            {/* Custom banner under nav bar */}
-            <div className="relative w-full overflow-hidden mb-8 bg-[#0a0a1a]" style={{ display: isResultsMode ? 'none' : undefined, minHeight: '340px' }}>
-              <AnimatePresence mode="sync" initial={false}>
-                {heroBannerIndex === 0 ? (
-                  <motion.section
-                    key="banner-liquid"
-                    initial={{ x: '100%' }}
-                    animate={{ x: 0 }}
-                    exit={{ x: '-100%' }}
-                    transition={{ duration: 0.6, ease: 'easeInOut' }}
-                    className="absolute inset-0 overflow-hidden"
-                  >
-                    <div className="absolute inset-0">
-                      <div className="absolute inset-0 bg-red-950" />
-                      <div className="absolute inset-0 bg-black/30" />
-                    </div>
-                    
-                    <div className="relative z-10 flex h-full w-full flex-col justify-center px-6 md:flex-row md:items-center md:justify-between md:px-16 lg:px-24">
-                      <div className="flex flex-col items-start text-left md:max-w-xl">
-                        <TextType
-                          as="h1"
-                          text="Your Hub for Fair Giveaways!"
-                          typingSpeed={38}
-                          deletingSpeed={26}
-                          initialDelay={120}
-                          loop={false}
-                          showCursor={false}
-                          className="text-base md:text-3xl font-medium text-white max-w-2xl"
-                        />
-                        <div className="h-[3px] w-32 my-1 bg-gradient-to-r from-white to-transparent"></div>
-                        <p className="max-w-xl text-xs md:text-base text-white/90 leading-relaxed">
-                          Feud is the playground where giveaways come alive. Jump in for <span className="font-bold text-orange-400">free</span>, replay as many times as you want, and compete to win the items you actually care about. No fees, no fluff — just play to win.
-                        </p>
-                      </div>
-
-                      <div className="mt-8 flex md:mt-0 pb-4 md:pb-0 items-center justify-center">
-                        <motion.div
-                          initial={{ opacity: 0, y: 15 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.5, delay: 0.2, ease: 'easeOut' }}
-                          className="relative overflow-hidden rounded-2xl border border-white/10 shadow-xl w-[260px] h-[160px] sm:w-[320px] sm:h-[200px] md:w-[380px] md:h-[240px] lg:w-[440px] lg:h-[280px]"
-                        >
-                          <img
-                            src="https://images.pexels.com/photos/5632402/pexels-photo-5632402.jpeg?auto=compress&cs=tinysrgb&w=1200"
-                            alt=""
-                            className="h-full w-full object-cover"
-                          />
-                          <div className="absolute inset-0 bg-black/10"></div>
-                        </motion.div>
-                      </div>
-                    </div>
-                  </motion.section>
-                ) : heroBannerIndex === 1 ? (
-                  <motion.section
-                    key="banner-image"
-                    initial={{ x: '100%' }}
-                    animate={{ x: 0 }}
-                    exit={{ x: '-100%' }}
-                    transition={{ duration: 0.6, ease: 'easeInOut' }}
-                    className="absolute inset-0 overflow-hidden bg-[url('https://raw.githubusercontent.com/prebuiltui/prebuiltui/main/assets/banners/image-2.png')] bg-cover bg-center bg-no-repeat"
-                  >
-                    <div className="absolute inset-0 bg-black/40" />
-                    <div className="relative z-10 flex h-full w-full flex-col justify-center px-6 md:flex-row md:items-center md:justify-between md:px-16 lg:px-24">
-                      
-                      {/* Left Side: Original Text & Effects */}
-                      <div className="flex flex-col items-start text-left md:max-w-xl">
-                        <TextType
-                          as="h1"
-                          text={bannerCopy.primaryTitle}
-                          typingSpeed={38}
-                          deletingSpeed={26}
-                          initialDelay={120}
-                          loop={false}
-                          showCursor={false}
-                          className="text-base md:text-3xl font-medium text-white max-w-2xl"
-                        />
-                        <div className="h-[3px] w-32 my-1 bg-gradient-to-r from-white to-transparent"></div>
-                        <p className="text-xs md:text-base text-white max-w-xl">
-                          {bannerCopy.primaryBody}
-                        </p>
-                      </div>
-
-                      {/* Right Side: Well Organized Pictures */}
-                      <div className="mt-8 flex flex-row items-center justify-center gap-4 md:mt-0 pb-4 md:pb-0">
-                        {MARKETPLACE_SECOND_BANNER_ITEMS.map((item, index) => (
-                          <motion.div
-                            key={item.label}
-                            initial={{ opacity: 0, y: 15 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.5, delay: 0.2 + index * 0.1, ease: 'easeOut' }}
-                            className="relative overflow-hidden rounded-2xl border border-white/10 shadow-xl w-[100px] h-[140px] sm:w-[130px] sm:h-[180px] md:w-[160px] md:h-[220px]"
-                          >
-                            <img
-                              src={item.src}
-                              alt=""
-                              className="h-full w-full object-cover"
-                            />
-                            {/* Empty overlay to retain a slight premium darkened aesthetic, no text */}
-                            <div className="absolute inset-0 bg-black/10"></div>
-                          </motion.div>
-                        ))}
-                      </div>
-
-                    </div>
-                  </motion.section>
-                ) : (
-                  <motion.section
-                    key="banner-welcome"
-                    initial={{ x: '100%' }}
-                    animate={{ x: 0 }}
-                    exit={{ x: '-100%' }}
-                    transition={{ duration: 0.6, ease: 'easeInOut' }}
-                    className="absolute inset-0 overflow-hidden"
-                    style={{ backgroundColor: '#ffefe8' }}
-                  >
-                    <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden flex justify-end">
-                      <img 
-                        src="/images/hero-products/pexels-kevin-malik-8762737.jpg" 
-                        alt="Referral banner" 
-                        className="h-full w-[130%] max-w-none sm:w-full md:w-[80%] lg:w-[65%] object-cover object-[80%_center] sm:object-[center_35%]"
-                        style={{
-                          WebkitMaskImage: 'linear-gradient(to right, transparent 0%, transparent 20%, rgba(0,0,0,1) 50%)',
-                          maskImage: 'linear-gradient(to right, transparent 0%, transparent 20%, rgba(0,0,0,1) 50%)'
-                        }}
-                      />
-                    </div>
-                    
-                    <div className="relative z-10 w-full h-full flex items-center px-5 sm:px-8 md:px-16 lg:px-24">
-                      <div className="w-full sm:w-[90%] md:w-[70%] lg:w-[50%] h-full flex flex-col justify-start pt-5 md:justify-center md:pt-0 items-start">
-                        <div className="flex flex-col items-start text-left md:max-w-xl">
-                          <TextType
-                            as="h1"
-                            text={bannerCopy.referralTitle}
-                            typingSpeed={38}
-                            deletingSpeed={26}
-                            initialDelay={120}
-                            loop={false}
-                            showCursor={false}
-                            className="text-base sm:text-3xl md:text-4xl font-medium text-gray-900 max-w-2xl leading-tight"
-                          />
-                          <div className="h-[3px] w-24 sm:w-32 my-2 bg-gradient-to-r from-orange-500 to-transparent"></div>
-                          <p className="max-w-xl text-xs md:text-base text-gray-700">
-                            {bannerCopy.referralBody}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </motion.section>
-                )}
-              </AnimatePresence>
-
-              {/* Banner Details Navigation Controls */}
-              <div className="hidden sm:flex absolute bottom-2 left-1/2 z-20 -translate-x-1/2 items-center gap-1.5 sm:bottom-5 sm:gap-3">
-                <button 
-                  onClick={() => setHeroBannerIndex((prev) => prev === 0 ? 2 : prev - 1)}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-black/10 text-white/90 opacity-80 transition-all hover:bg-black/30 hover:opacity-100 group sm:h-9 sm:w-9"
-                  aria-label="Previous banner"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5 sm:h-4 sm:w-4 md:h-5 md:w-5" />
-                </button>
-                
-                <div className="flex items-center gap-1 rounded-full bg-black/10 px-1.5 py-1 backdrop-blur-sm sm:gap-2 sm:border sm:border-white/10 sm:bg-black/15 sm:px-2">
-                  {[0, 1, 2].map((idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => setHeroBannerIndex(idx)}
-                      aria-label={`Go to banner ${idx + 1}`}
-                      className={`rounded-full transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-0 ${
-                        heroBannerIndex === idx 
-                          ? "h-1 w-3 bg-white/90 shadow-[0_0_4px_rgba(255,255,255,0.28)] sm:h-1.5 sm:w-6" 
-                          : "h-1 w-1 bg-white/45 hover:bg-white/70 sm:h-1.5 sm:w-1.5"
-                      }`}
-                    />
-                  ))}
-                </div>
-
-                <button 
-                  onClick={() => setHeroBannerIndex((prev) => (prev + 1) % 3)}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-black/10 text-white/90 opacity-80 transition-all hover:bg-black/30 hover:opacity-100 group sm:h-9 sm:w-9"
-                  aria-label="Next banner"
-                >
-                  <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 sm:h-4 sm:w-4 md:h-5 md:w-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Trust ribbon — keeps the "skill-based, not gambling / free / 18+" framing
-                in the first viewport on every hero slide. Hidden in search/section results. */}
-            {!isResultsMode && (
-              <div className="-mt-8 mb-8 w-full bg-neutral-900 text-white">
-                <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-center gap-x-6 gap-y-1.5 px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider sm:text-xs">
-                  <span>{t("trustNotGambling")}</span>
-                  <span className="hidden h-3 w-px bg-white/20 sm:inline-block" />
-                  <span>{t("trustFree")}</span>
-                  <span className="hidden h-3 w-px bg-white/20 sm:inline-block" />
-                  <span>{t("trustAge")}</span>
-                </div>
-              </div>
-            )}
 
           <div className="w-full flex-1">
             {isResultsMode ? (
@@ -3133,57 +2831,7 @@ export default function FeudMarketplace() {
             ) : (
               <>
               <section className="w-full px-4 sm:px-6 lg:px-8 max-w-[1440px] mx-auto mt-6">
-                <div className="rounded-2xl border border-neutral-100 bg-white p-6 sm:p-8">
-                  <div className="grid items-center gap-8 lg:grid-cols-2">
-                    <div>
-                      <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">{t("introHeading")}</h1>
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                          {t("trustNotGambling")}
-                        </span>
-                        <span className="rounded-full bg-orange-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-orange-700">
-                          {t("trustFree")}
-                        </span>
-                        <span className="rounded-full bg-neutral-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-neutral-700">
-                          {t("trustAge")}
-                        </span>
-                      </div>
-                      <p className="mt-4 text-sm sm:text-base leading-relaxed text-neutral-700">{t("introBody1")}</p>
-                      <p className="mt-3 text-sm sm:text-base leading-relaxed text-neutral-700">{t("introBody2")}</p>
-                    </div>
-                    <div className="hidden lg:block">
-                      <FloatingPrizeShowcase />
-                    </div>
-                  </div>
-                  <div className="mt-6 grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-xl border border-neutral-100 bg-neutral-50 p-4">
-                      <div className="text-gray-900">
-                        <span className="text-sm font-bold">{t("stepsBrowseTitle")}</span>
-                      </div>
-                      <p className="mt-1.5 text-sm leading-relaxed text-neutral-600">{t("stepsBrowseBody")}</p>
-                    </div>
-                    <div className="rounded-xl border border-neutral-100 bg-neutral-50 p-4">
-                      <div className="text-gray-900">
-                        <span className="text-sm font-bold">{t("stepsPlayTitle")}</span>
-                      </div>
-                      <p className="mt-1.5 text-sm leading-relaxed text-neutral-600">{t("stepsPlayBody")}</p>
-                    </div>
-                    <div className="rounded-xl border border-neutral-100 bg-neutral-50 p-4">
-                      <div className="text-gray-900">
-                        <span className="text-sm font-bold">{t("stepsWinTitle")}</span>
-                      </div>
-                      <p className="mt-1.5 text-sm leading-relaxed text-neutral-600">{t("stepsWinBody")}</p>
-                    </div>
-                  </div>
-                  <div className="mt-6 flex flex-wrap gap-3">
-                    <Link to="/how-it-works" className="inline-flex items-center gap-1.5 rounded-full bg-orange-500 px-5 py-2.5 text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-orange-600">{t("introHowCta")}</Link>
-                    <Link to="/guides" className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-xs font-bold uppercase tracking-widest text-neutral-700 transition-colors hover:border-orange-300 hover:text-orange-600">{t("introGuidesCta")}</Link>
-                  </div>
-                </div>
-              </section>
 
-              <section className="w-full px-4 sm:px-6 lg:px-8 max-w-[1440px] mx-auto">
-  
                 {/* Netflix-style Top 10 row */}
                 <div className="mt-8">
                   <div className="flex flex-wrap items-end justify-between gap-3">
@@ -3291,6 +2939,7 @@ export default function FeudMarketplace() {
           copyright={{
             text: t("footerCopyright", { year: new Date().getFullYear() }),
             license: t("footerTagline"),
+            credit: "By Lamine & Abdoulaye",
           }}
         />
 

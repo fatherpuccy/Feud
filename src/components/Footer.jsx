@@ -94,6 +94,7 @@ export function Footer({
           <div className="mt-6 text-center text-sm leading-6 text-neutral-400 whitespace-normal break-words lg:mt-0 lg:row-[1/3] lg:col-[1/4] lg:text-left">
             <div>{copyright.text}</div>
             {copyright.license && <div className="mt-2 text-xs normal-case">{copyright.license}</div>}
+            {copyright.credit && <div className="mt-1 text-xs normal-case">{copyright.credit}</div>}
           </div>
         </div>
       </div>
