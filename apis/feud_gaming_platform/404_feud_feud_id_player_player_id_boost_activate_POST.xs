@@ -119,14 +119,14 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
       error = "No boosts available"
     }
 
-    // One Boost per attempt, counting every type together. A player may hold
-    // several kinds, but only one can be spent in a single run.
+    // One Boost of each type per attempt. A player holding several kinds may
+    // spend one of each in a single run, but never two of the same kind.
     //
     // Keyed on the run's one-time nonce, which is reissued for every attempt
-    // including replays — so this blocks a second boost in the same run without
-    // ever locking a player out of their next one. When no nonce is present we
-    // fall back to "is there a boost already spent but not yet attached to a
-    // submitted run", which is the same question asked a coarser way.
+    // including replays — so this blocks a repeat of the same boost in the same
+    // run without ever locking a player out of their next one. When no nonce is
+    // present we fall back to "is this boost already spent but not yet attached
+    // to a submitted run", which is the same question asked a coarser way.
     var $already_used_this_attempt {
       value = 0
     }
@@ -134,7 +134,7 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
     conditional {
       if (($input.attempt_nonce|first_notnull:"") != "") {
         db.query feud_boost_activation {
-          where = $db.feud_boost_activation.feud_id == $input.feud_id && $db.feud_boost_activation.feud_player_id == $input.player_id && $db.feud_boost_activation.attempt_nonce == $input.attempt_nonce
+          where = $db.feud_boost_activation.feud_id == $input.feud_id && $db.feud_boost_activation.feud_player_id == $input.player_id && $db.feud_boost_activation.attempt_nonce == $input.attempt_nonce && $db.feud_boost_activation.boost_key == $input.boost_key
           return = {type: "count"}
         } as $nonce_activations
 
@@ -145,7 +145,7 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
 
       else {
         db.query feud_boost_activation {
-          where = $db.feud_boost_activation.feud_id == $input.feud_id && $db.feud_boost_activation.feud_player_id == $input.player_id && ($db.feud_boost_activation.attempt_id == null || $db.feud_boost_activation.attempt_id == 0)
+          where = $db.feud_boost_activation.feud_id == $input.feud_id && $db.feud_boost_activation.feud_player_id == $input.player_id && $db.feud_boost_activation.boost_key == $input.boost_key && ($db.feud_boost_activation.attempt_id == null || $db.feud_boost_activation.attempt_id == 0)
           return = {type: "count"}
         } as $open_activations
 
@@ -157,7 +157,7 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
 
     precondition ($already_used_this_attempt == 0) {
       error_type = "inputerror"
-      error = "Only one Boost can be used per attempt"
+      error = "This Boost has already been used this attempt"
     }
 
     // Per-boost effect length, falling back to the platform default.

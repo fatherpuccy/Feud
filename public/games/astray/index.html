@@ -100,14 +100,14 @@
     // Paid power-ups, two kinds:
     //   ghost — the ball turns translucent and rolls through the maze walls,
     //           held inside the maze frame so it can never leave the board
-    //   speed — steering force is 1.5x, so the ball's top speed is 1.5x
+    //   speed — steering force is 2x, so the ball's top speed is 2x
     //
     // This file never decides whether the player may have a boost. The buttons
     // live in the parent page and only send "feud_boost_activate" after the
     // server has already debited one from the player's wallet.
     var BOOST_DEFAULT_MS = 5000;
     var BOOST_OPACITY = 0.35;
-    var SPEED_MULTIPLIER = 1.5;
+    var SPEED_MULTIPLIER = 2;
 
     var activeBoostKey = null;
     var boostUntil = 0;
@@ -381,7 +381,7 @@
       wBall.SetLinearVelocity(lv);
 
       // Damping makes top speed proportional to the impulse, so scaling the
-      // impulse is what makes the ball 1.5x faster rather than just twitchier.
+      // impulse is what makes the ball 2x faster rather than just twitchier.
       var strength = movementImpulseStrength * (isSpeedActive() ? SPEED_MULTIPLIER : 1);
       var f = new b2Vec2(
         keyAxis[0] * wBall.GetMass() * strength,

@@ -9,7 +9,9 @@ and effect length; `game_library.boost_enabled` is the master switch for the
 game. Adding a boost to a game is a data change. Road Hopper and Astray have
 rows today.
 
-A player may fire **one boost per attempt**, counting all kinds together.
+A player may fire **one boost of each type per attempt** — someone holding all
+three Road Hopper boosts can spend all three in one run, but never two of the
+same kind.
 
 ## Road Hopper
 
@@ -30,7 +32,7 @@ page load.
 
 During a run the overlay shows one button per boost, each with its balance and
 its keyboard shortcut: **Space** for Transparent, **J** for Jet Pack, **F** for
-Freeze. Buttons are disabled once a boost has been fired this attempt, and there
+Freeze. Each button is disabled once that boost has been fired this attempt, and there
 is deliberately no purchase path inside the game — the run is never interrupted
 by a checkout redirect.
 
@@ -54,7 +56,7 @@ Two boosts, each sold in packs of 4:
 | Boost | `boost_key` | Effect | Pack |
 |---|---|---|---|
 | Ghost Boost | `ghost` | The ball turns transparent and rolls through the maze walls for 5 seconds. | $8.00 |
-| Need for Speed Boost | `speed` | The ball moves at 1.5× its normal speed for 5 seconds. | $10.00 |
+| Need for Speed Boost | `speed` | The ball moves at 2× its normal speed for 5 seconds. | $10.00 |
 
 Shortcuts: **Space** for Ghost, **S** for Need for Speed. On touch devices the
 same two buttons in the overlay strip are tapped instead.
@@ -69,7 +71,7 @@ would end up welded inside a wall.
 
 Need for Speed scales the steering impulse rather than the velocity. Astray
 damps velocity by a fixed factor every step, so top speed is proportional to
-the impulse and scaling it by 1.5 gives exactly 1.5× speed; the ball's current
+the impulse and scaling it by 2 gives exactly 2× speed; the ball's current
 velocity is also scaled once on activation so the boost is felt on the press.
 
 ## Fairness marker
@@ -94,7 +96,7 @@ completed run, which over-discloses rather than under-discloses.
 
 ## Welcome grant
 
-Every newly registered player receives **three free Boosts of each kind** the
+Every newly registered player receives **two free Boosts of each kind** the
 feud's game offers. `functions/feud/41_boost_grant_welcome.xs` is called from
 both registration paths — `232_feud_feud_id_register_player_POST.xs` (email +
 password) and `311_feud_feud_id_player_google_POST.xs` (Google Sign-In, new
