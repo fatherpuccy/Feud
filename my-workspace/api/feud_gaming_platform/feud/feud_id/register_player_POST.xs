@@ -145,6 +145,23 @@ query "feud/{feud_id}/register_player" verb=POST {
       data = {session_token: $session_token}
     } as $__
 
+    // Welcome Boosts. Wrapped so a Boost failure can never cost the player a
+    // successful registration.
+    try_catch {
+      try {
+        function.run "feud/boost_grant_welcome" {
+          input = {
+            feud_id       : $input.feud_id
+            feud_player_id: $player.id
+          }
+        } as $_welcome_boosts
+      }
+
+      catch {
+        // Non-fatal — registration is already committed above.
+      }
+    }
+
     // Send registration confirmation email — wrapped so delivery failure
     // never prevents a successful registration response.
     try_catch {
