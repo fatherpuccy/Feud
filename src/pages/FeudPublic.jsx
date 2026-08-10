@@ -329,7 +329,7 @@ const FEUD_PUBLIC_TEXT = {
     boostPanelHintInstant: "A one-shot advantage you fire once during your run. Sold in packs of {bundle}.",
     boostNotPayToWinTitle: "Boosts are not pay-to-win.",
     boostNotPayToWinBody: "One Boost per attempt, no matter how many you hold, and none can be bought once a run has started. A Boost never posts a time for you — it buys you a few seconds of relief in a run you still have to make. Any best time set with one is marked on the leaderboard for everyone to see.",
-    boostWelcomeGrantNote: "You were given three free Boosts of each kind when you registered, so you can try them without spending anything.",
+    boostWelcomeGrantNote: "You get 2 free Boosts of each kind when you register, and any you haven't used top back up every 7 days.",
     boostReadMore: "How Boosts work, and why they can't buy a feud",
     boostOptionalNote: "Boosts are completely optional — every feud is free to play. Fire one from the strip at the top of the game.",
     boostReady: "Use {name} — {count} left",
@@ -4783,6 +4783,9 @@ export default function FeudPublic() {
                           </div>
                           <p className="mt-3 text-[11px] font-light leading-relaxed text-neutral-400">
                             {t("boostOptionalNote")}
+                          </p>
+                          <p className="mt-1 text-[11px] font-light leading-relaxed text-neutral-400">
+                            {t("boostWelcomeGrantNote")}
                           </p>
                         </div>
                       )}
