@@ -39,10 +39,13 @@ export default function AdminAuthGuard({ children }) {
         return;
       }
 
-      // Lightweight validation: call an admin endpoint to verify token
+      // Lightweight validation: call an admin endpoint to verify token.
+      // Must live in the same API group as adminBaseUrl (Admin Moderation) —
+      // hitting a route from a different group returns a route-not-found
+      // error rather than a real 401/403, which this only checks for.
       try {
         const base = normalizeBase(adminBaseUrl);
-        const res = await fetch(`${base}/admin/disputes?page=1&per_page=1`, {
+        const res = await fetch(`${base}/admin/feuds/pending?page=1&per_page=1`, {
           headers: {
             Authorization: `Bearer ${token}`,
             Accept: "application/json",
