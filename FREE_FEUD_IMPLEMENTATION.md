@@ -149,7 +149,7 @@
   - Remove: local `formatMoney` function, `priceLabel` derived value, price display in `FeudCard`
 
 - [x] **6.7** `src/App.js`:
-  - Remove : `PayoutSetup` import & `<Route>`, `payoutSetup` lib import, `missingPayoutSetupCount`, `payoutSetupRoute`, sidebar payout badge/count
+  - Remove: `PayoutSetup` import & `<Route>`, `payoutSetup` lib import, `missingPayoutSetupCount`, `payoutSetupRoute`, sidebar payout badge/count
 
 ---
 
