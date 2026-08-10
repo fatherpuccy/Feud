@@ -174,26 +174,57 @@
       wBall.SetLinearVelocity(new b2Vec2(x === p.x ? lv.x : 0, y === p.y ? lv.y : 0));
     }
 
+    // A wall cell is a 1x1 box centered on integer coords; the ball can
+    // overlap one even while its *rounded* center cell reads as open (it has
+    // radius, the old check didn't), which is what let a ghost end with the
+    // ball already interpenetrating a wall.
+    function circleOverlapsWallCell(px, py, ci, cj) {
+      var closestX = Math.min(Math.max(px, ci - 0.5), ci + 0.5);
+      var closestY = Math.min(Math.max(py, cj - 0.5), cj + 0.5);
+      var dx = px - closestX;
+      var dy = py - closestY;
+      return dx * dx + dy * dy < ballRadius * ballRadius;
+    }
+
+    function findOverlappingWallCell(px, py, dim) {
+      var ci = Math.round(px);
+      var cj = Math.round(py);
+      for (var di = -1; di <= 1; di++) {
+        for (var dj = -1; dj <= 1; dj++) {
+          var ni = ci + di;
+          var nj = cj + dj;
+          if (ni < 0 || nj < 0 || ni >= dim || nj >= dim) continue;
+          if (!maze[ni][nj]) continue;
+          if (circleOverlapsWallCell(px, py, ni, nj)) return { i: ni, j: nj };
+        }
+      }
+      return null;
+    }
+
+    // Set right before a teleport below so the next render frame can snap the
+    // mesh straight to the new spot instead of treating the jump as rolling
+    // motion — that's what read as a freeze/glitch when a ghost ended.
+    var ballTeleportPending = false;
+
     // Ending a ghost inside a wall would trap the ball, so it is moved to the
     // nearest open cell before collisions come back on.
     function pushBallOutOfWall() {
       if (!wBall || !maze) return;
       var dim = maze.dimension;
       var p = wBall.GetPosition();
-      var i = Math.round(p.x);
-      var j = Math.round(p.y);
-      if (i < 0 || j < 0 || i >= dim || j >= dim) return;
-      if (!maze[i][j]) return;
+      var overlap = findOverlappingWallCell(p.x, p.y, dim);
+      if (!overlap) return;
 
       for (var r = 1; r < dim; r++) {
         for (var di = -r; di <= r; di++) {
           for (var dj = -r; dj <= r; dj++) {
-            var ni = i + di;
-            var nj = j + dj;
+            var ni = overlap.i + di;
+            var nj = overlap.j + dj;
             if (ni < 1 || nj < 1 || ni > dim - 2 || nj > dim - 2) continue;
             if (maze[ni][nj]) continue;
             wBall.SetPositionAndAngle(new b2Vec2(ni, nj), wBall.GetAngle());
             wBall.SetLinearVelocity(new b2Vec2(0, 0));
+            ballTeleportPending = true;
             return;
           }
         }
@@ -231,8 +262,14 @@
       boostUntil = 0;
 
       if (endedKey === 'ghost') {
-        setBallGhosted(false);
+        // Fix any overlap first, while the fixture is still a sensor — only
+        // then flip collisions back on. Doing it in the other order (as
+        // before) could leave the ball solid and still interpenetrating a
+        // wall for the physics step that runs later this same frame, which
+        // Box2D resolves with a large corrective impulse — the freeze/glitch
+        // players were seeing right as a Ghost Boost ended.
         pushBallOutOfWall();
+        setBallGhosted(false);
       }
       if (boostBadgeDOM) boostBadgeDOM.style.display = 'none';
       if (endedKey && notifyParent !== false) {
@@ -418,20 +455,32 @@
     }
 
     function updateRenderWorld() {
-      var stepX = wBall.GetPosition().x - ballMesh.position.x;
-      var stepY = wBall.GetPosition().y - ballMesh.position.y;
-      ballMesh.position.x += stepX;
-      ballMesh.position.y += stepY;
+      if (ballTeleportPending) {
+        // pushBallOutOfWall() just relocated the ball — that's a discontinuous
+        // jump, not rolling motion, so skip the rotation math below (which
+        // would otherwise turn the jump distance into one huge single-frame
+        // spin) and just snap the mesh to the new spot. The camera still
+        // eases toward it at its usual 10%/frame below, so the cut reads as
+        // a clean reposition instead of a stutter.
+        ballMesh.position.x = wBall.GetPosition().x;
+        ballMesh.position.y = wBall.GetPosition().y;
+        ballTeleportPending = false;
+      } else {
+        var stepX = wBall.GetPosition().x - ballMesh.position.x;
+        var stepY = wBall.GetPosition().y - ballMesh.position.y;
+        ballMesh.position.x += stepX;
+        ballMesh.position.y += stepY;
 
-      var tempMat = new THREE.Matrix4();
-      tempMat.makeRotationAxis(new THREE.Vector3(0, 1, 0), stepX / ballRadius);
-      tempMat.multiplySelf(ballMesh.matrix);
-      ballMesh.matrix = tempMat;
-      tempMat = new THREE.Matrix4();
-      tempMat.makeRotationAxis(new THREE.Vector3(1, 0, 0), -stepY / ballRadius);
-      tempMat.multiplySelf(ballMesh.matrix);
-      ballMesh.matrix = tempMat;
-      ballMesh.rotation.getRotationFromMatrix(ballMesh.matrix);
+        var tempMat = new THREE.Matrix4();
+        tempMat.makeRotationAxis(new THREE.Vector3(0, 1, 0), stepX / ballRadius);
+        tempMat.multiplySelf(ballMesh.matrix);
+        ballMesh.matrix = tempMat;
+        tempMat = new THREE.Matrix4();
+        tempMat.makeRotationAxis(new THREE.Vector3(1, 0, 0), -stepY / ballRadius);
+        tempMat.multiplySelf(ballMesh.matrix);
+        ballMesh.matrix = tempMat;
+        ballMesh.rotation.getRotationFromMatrix(ballMesh.matrix);
+      }
 
       camera.position.x += (ballMesh.position.x - camera.position.x) * 0.1;
       camera.position.y += (ballMesh.position.y - camera.position.y) * 0.1;
@@ -511,9 +560,26 @@
               const seconds = Math.floor(totalTime / 1000);
               const milliseconds = Math.floor((totalTime % 1000) / 10);
               const ms = milliseconds.toString().padStart(2, '0');
+              // endBoost() can move the ball and flip its fixture solid again,
+              // but the frame above already rendered before we knew the run
+              // was ending here, so re-render now with the corrected state.
+              // That alone isn't enough, though: a WebGL draw call updates
+              // the canvas's buffer immediately, but the browser only
+              // composites it to the screen on its next paint — and nothing
+              // forces that paint if postCompletionToParent()/window.close()
+              // run synchronously right after. Deferring them to the next
+              // animation frame guarantees the browser has actually painted
+              // this corrected frame first, instead of leaving the *previous*
+              // (mid-wall) frame as what's visibly frozen until some
+              // unrelated event (e.g. the player's next keypress) happens to
+              // force a repaint.
               endBoost(true);
-              postCompletionToParent(totalTime);
-              window.close();
+              updateRenderWorld();
+              renderer.render(scene, camera);
+              requestAnimationFrame(function () {
+                postCompletionToParent(totalTime);
+                window.close();
+              });
               return;
             }
             level++;

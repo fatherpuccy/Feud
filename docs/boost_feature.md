@@ -9,32 +9,36 @@ and effect length; `game_library.boost_enabled` is the master switch for the
 game. Adding a boost to a game is a data change. Road Hopper and Astray have
 rows today.
 
-A player may fire **one boost of each type per attempt** — someone holding all
-three Road Hopper boosts can spend all three in one run, but never two of the
-same kind.
+A player may fire **one boost of each type per attempt** — someone holding both
+Road Hopper boosts can spend both in one run, but never two of the same kind.
 
 ## Road Hopper
 
-Three boosts, each sold in packs of 4 — never singly:
+Two boosts, each sold in packs of 4 — never singly:
 
 | Boost | `boost_key` | Effect | Pack |
 |---|---|---|---|
-| Transparent Boost | `transparent` | The chicken turns translucent and passes through cars, trucks and trees for 5 seconds. | $8.00 |
+| Ghost Boost | `transparent` | The chicken turns translucent and passes through cars, trucks and trees for 5 seconds. | $8.00 |
 | Jet Pack Boost | `jetpack` | The chicken flies forward on its own at 1.5× the normal step rate for 5 seconds, phasing through everything. Every lane flown over counts toward the 110. | $10.00 |
-| Freeze Boost | `freeze` | All traffic stops dead for 7 seconds. The chicken also ignores vehicle collisions for the window, so a car parked on the crossing can't bounce it back to the checkpoint. | $6.00 |
+
+The `boost_key` for Ghost Boost is still `transparent` — only the player-facing
+name changed (to match Astray's boost of the same effect), not the machine key
+the game's own JS switches on. The Freeze Boost that used to exist here (all
+traffic stopped dead for 7 seconds) has been retired: its `boost_type` row was
+deleted, so it's no longer purchasable or granted. Its implementation is still
+present in `road-hopper/script.js` (`isFreezeActive()` and friends) as harmless
+dead code — nothing can ever activate it now that no catalog row exists for it.
 
 Packs are bought **before** entering the game, from the registered-player panel
 on the feud page (next to Start Attempt). Each boost gets its own card there,
-with the description folded behind a chevron so three explainers don't bury the
-Start button. Opening a card also plays that boost's `demo_video` on a silent
-loop; the clip is only mounted while the card is open, so it costs nothing on
-page load.
+with the description folded behind a chevron so both explainers don't bury the
+Start button.
 
 During a run the overlay shows one button per boost, each with its balance and
-its keyboard shortcut: **Space** for Transparent, **J** for Jet Pack, **F** for
-Freeze. Each button is disabled once that boost has been fired this attempt, and there
-is deliberately no purchase path inside the game — the run is never interrupted
-by a checkout redirect.
+its keyboard shortcut: **Space** for Ghost, **J** for Jet Pack. Each button is
+disabled once that boost has been fired this attempt, and there is deliberately
+no purchase path inside the game — the run is never interrupted by a checkout
+redirect.
 
 The iframe holds focus for the whole run, so the game relays the keypress to
 the parent page rather than acting on it; the parent is the only thing that
@@ -46,8 +50,8 @@ because the game's own `#timer` is anchored at `top:20px / left:20px` (and
 
 What that's actually worth: in Road Hopper a car hit doesn't kill you, it calls
 `restoreToLastGrassCheckpoint()` while the timer keeps running, and trees just
-block the move. So Transparent buys **time**, while Jet Pack and Skip buy
-**distance** — lanes credited without stepping them.
+block the move. So Ghost buys **time**, while Jet Pack buys **distance** —
+lanes credited without stepping them.
 
 ## Astray
 
@@ -55,8 +59,8 @@ Two boosts, each sold in packs of 4:
 
 | Boost | `boost_key` | Effect | Pack |
 |---|---|---|---|
-| Ghost Boost | `ghost` | The ball turns transparent and rolls through the maze walls for 5 seconds. | $8.00 |
-| Need for Speed Boost | `speed` | The ball moves at 2× its normal speed for 5 seconds. | $10.00 |
+| Ghost Boost | `ghost` | The ball turns transparent and rolls through the maze walls for 5 seconds. | $10.00 |
+| Need for Speed Boost | `speed` | The ball moves at 2× its normal speed for 10 seconds. | $8.00 |
 
 Shortcuts: **Space** for Ghost, **S** for Need for Speed. On touch devices the
 same two buttons in the overlay strip are tapped instead.

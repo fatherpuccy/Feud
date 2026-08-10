@@ -1,5 +1,5 @@
-// Top a player's free Boosts back up on a 7-day cadence, anchored to the last
-// free grant they received for each boost_key (not a global reset day).
+// Top a player's free Boosts back up on a 72-hour cadence, anchored to the
+// last free grant they received for each boost_key (not a global reset day).
 //
 // This function only renews — it never performs the initial grant. A
 // boost_key with no prior "welcome_grant" or "free_renewal" ledger row is
@@ -54,7 +54,7 @@ function "feud/boost_grant_renewal" {
 
             // Anything granted at or before this instant is due for renewal.
             var $neg_window {
-              value = 0 - (7 * 24 * 3600)
+              value = 0 - (72 * 3600)
             }
 
             var $cutoff_ts {
@@ -91,7 +91,7 @@ function "feud/boost_grant_renewal" {
                             boost_key     : $boost.boost_key
                             quantity      : $input.quantity|first_notnull:2
                             reason        : "free_renewal"
-                            note          : "Free Boosts renewed on 7-day cadence"
+                            note          : "Free Boosts renewed on 72-hour cadence"
                           }
                         } as $credited
 

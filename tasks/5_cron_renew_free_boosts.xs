@@ -1,11 +1,11 @@
-// Cron task: renew each player's free Boosts on their own personal 7-day
+// Cron task: renew each player's free Boosts on their own personal 72-hour
 // cadence (anchored to their last free grant, not a shared reset day).
-// Runs daily so every player's cadence is honored within about a day of
-// precision even though the sweep itself is a fixed interval.
+// Runs every 6 hours so every player's cadence is honored within about a
+// quarter-day of precision even though the sweep itself is a fixed interval.
 //
 // Renewal only continues for feuds that are still active — once a feud
 // completes or is cancelled its players stop being swept. All the actual
-// 7-day / balance-below-2 eligibility logic lives in
+// 72-hour / balance-below-2 eligibility logic lives in
 // functions/feud/42_boost_grant_renewal.xs; this task just walks active
 // feuds and their registered players and calls it per player.
 task "cron/renew_free_boosts" {
@@ -68,7 +68,7 @@ task "cron/renew_free_boosts" {
     }
   }
 
-  schedule = [{starts_on: 2026-08-11 04:00:00+0000, freq: 86400}]
+  schedule = [{starts_on: 2026-08-11 04:00:00+0000, freq: 21600}]
   tags = ["boost", "maintenance"]
   guid = "xWuAMlEpadAPgEMpYPq6Fu0QSXo"
 }

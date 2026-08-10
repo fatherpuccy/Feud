@@ -323,13 +323,14 @@ const FEUD_PUBLIC_TEXT = {
     boostComingSoonTitle: "Boosts are coming soon",
     boostComingSoonBody: "Boosts aren't available yet, so nobody can buy or use one. Every attempt in this feud is decided on skill alone.",
     boostComingSoonCta: "Coming soon",
-    boostGetCta: "Get {count} — {price}",
+    boostGetCta: "Get {count} Now — {price}",
+    boostRenewsInDaysNote: "This boost will renew in 72 hours",
     boostInfoToggle: "What does this Boost do?",
     boostPanelHint: "A temporary advantage lasting {seconds} seconds during your run. Sold in packs of {bundle}.",
     boostPanelHintInstant: "A one-shot advantage you fire once during your run. Sold in packs of {bundle}.",
     boostNotPayToWinTitle: "Boosts are not pay-to-win.",
     boostNotPayToWinBody: "One Boost per attempt, no matter how many you hold, and none can be bought once a run has started. A Boost never posts a time for you — it buys you a few seconds of relief in a run you still have to make. Any best time set with one is marked on the leaderboard for everyone to see.",
-    boostWelcomeGrantNote: "You get 2 free Boosts of each kind when you register, and any you haven't used top back up every 7 days.",
+    boostWelcomeGrantNote: "You get 2 free Boosts of each kind when you register, and any you haven't used top back up every 72 hours.",
     boostReadMore: "How Boosts work, and why they can't buy a feud",
     boostOptionalNote: "Boosts are completely optional — every feud is free to play. Fire one from the strip at the top of the game.",
     boostReady: "Use {name} — {count} left",
@@ -4704,7 +4705,6 @@ export default function FeudPublic() {
                               const key = boost?.boost_key;
                               const Icon = BOOST_ICONS[key] || Star;
                               const open = openBoostKey === key;
-                              const boostVideoUrl = resolveVideoUrl(boost?.demo_video);
                               const balance = Number(boost?.balance) || 0;
                               const bundle = Number(boost?.bundle_size) || 4;
                               const price = formatBoostPrice(boost?.bundle_amount_cents, boost?.currency);
@@ -4735,25 +4735,6 @@ export default function FeudPublic() {
                                       <p className="mt-2 text-xs font-light leading-relaxed text-neutral-500 whitespace-pre-line">
                                         {describeBoost(boost)}
                                       </p>
-                                      {/* Decorative demo of the effect, so it
-                                          carries no label of its own — the
-                                          text above already says what it does.
-                                          Mounted only while open, which is
-                                          what keeps the clip off the initial
-                                          page load. */}
-                                      {boostVideoUrl && (
-                                        <video
-                                          src={boostVideoUrl}
-                                          className="mt-2 w-full rounded-sm border border-neutral-200 bg-neutral-100"
-                                          autoPlay
-                                          loop
-                                          muted
-                                          playsInline
-                                          disablePictureInPicture
-                                          aria-hidden="true"
-                                          tabIndex={-1}
-                                        />
-                                      )}
                                     </div>
                                   )}
                                   {/* Only offered to players who are actually
@@ -4765,17 +4746,24 @@ export default function FeudPublic() {
                                       purple so the paid action never reads as
                                       the primary one. */}
                                   {balance <= 0 && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleBuyBoost(key)}
-                                      disabled={boostsLocked || Boolean(boostBusyKey)}
-                                      title={boostsLocked ? t("boostComingSoonTitle") : undefined}
-                                      className="mt-2.5 w-full rounded-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-purple-600 hover:bg-purple-500 hover:shadow-[0_0_24px_6px_rgba(147,51,234,0.5)] hover:scale-[1.02] active:scale-100"
-                                    >
-                                      {boostsLocked
-                                        ? t("boostComingSoonCta")
-                                        : t("boostGetCta", { count: bundle, price })}
-                                    </button>
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleBuyBoost(key)}
+                                        disabled={boostsLocked || Boolean(boostBusyKey)}
+                                        title={boostsLocked ? t("boostComingSoonTitle") : undefined}
+                                        className="mt-2.5 w-full rounded-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-purple-600 hover:bg-purple-500 hover:shadow-[0_0_24px_6px_rgba(147,51,234,0.5)] hover:scale-[1.02] active:scale-100"
+                                      >
+                                        {boostsLocked
+                                          ? t("boostComingSoonCta")
+                                          : t("boostGetCta", { count: bundle, price })}
+                                      </button>
+                                      {!boostsLocked && (
+                                        <p className="mt-1.5 text-center text-[10px] font-light leading-relaxed text-neutral-400">
+                                          {t("boostRenewsInDaysNote")}
+                                        </p>
+                                      )}
+                                    </>
                                   )}
                                 </div>
                               );
