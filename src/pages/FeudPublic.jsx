@@ -256,7 +256,7 @@ const FEUD_PUBLIC_TEXT = {
     registrationRequired: "Registration Required",
     howToPlay: "How to Play",
     howItWorksTitle: "How it works",
-    howItWorksBody1: "Register below for this Feud, then play the game as many times as you want before the countdown ends \u2014 it is completely free and only your best valid time counts. When the timer reaches zero, the player holding the fastest valid completion time wins the item. There is no entry fee, no purchase, and no random draw: the winner is simply the most skilled player.",
+    howItWorksBody1: "Register below for this Feud, then play the game as many times as you want before the countdown ends \u2014 it is completely free and only your best valid time counts. Some games offer optional Boosts, temporary in-game advantages you can earn for free or purchase, but a Boost never posts a time for you \u2014 you still have to make the run yourself. When the timer reaches zero, the player holding the fastest valid completion time wins the item. There is no entry fee and no random draw: the winner is simply the most skilled player.",
     howItWorksBody2: "If you finish with the best time, your registration details are shared with the host so they can get in touch with you and arrange delivery of the prize. The host is the only person who receives this information, and only if you win.",
     howItWorksBody3: "Your personal information is kept only for as long as it is needed to run this Feud and arrange delivery, and is automatically deleted afterwards. See our {privacyLink} for full details on how your data is handled.",
     privacyPolicyLinkLabel: "Privacy Policy",
