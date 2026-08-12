@@ -58,13 +58,13 @@ const SimilarFeudsCarousel = lazy(() => import("../components/SimilarFeudsCarous
 // Boost presentation, keyed by the boost_key the server sends. Unknown keys
 // fall back to the star, so adding a boost to the catalogue never breaks the
 // page — it just looks generic until it gets an entry here.
-const BOOST_ICONS = { transparent: Star, jetpack: Zap, freeze: Snowflake, ghost: Ghost, speed: Zap };
+const BOOST_ICONS = { transparent: Ghost, jetpack: Zap, freeze: Snowflake, ghost: Ghost, speed: Zap };
 const BOOST_SHORTCUTS = { transparent: " ", jetpack: "j", freeze: "f", ghost: " ", speed: "s" };
 const BOOST_SHORTCUT_LABELS = { transparent: "SPC", jetpack: "J", freeze: "F", ghost: "SPC", speed: "S" };
 
 // Icons drawn as outlines rather than filled shapes. Filling these turns them
 // into unreadable blobs at leaderboard size.
-const BOOST_OUTLINE_ICONS = new Set(["freeze", "ghost"]);
+const BOOST_OUTLINE_ICONS = new Set(["freeze", "ghost", "transparent"]);
 
 const fillTemplate = (template, vars = {}) => {
   let out = String(template ?? "");
@@ -1881,7 +1881,7 @@ export default function FeudPublic() {
 
   // "Has a mouse and a keyboard" — the signal for offering a space-bar
   // shortcut and the hint bubble that advertises it. A touch device has no
-  // space bar, so both stay hidden there and the star is tapped instead.
+  // space bar, so both stay hidden there and the boost button is tapped instead.
   const [isDesktopPointer, setIsDesktopPointer] = useState(false);
 
   useEffect(() => {
@@ -4747,22 +4747,25 @@ export default function FeudPublic() {
                                       the primary one. */}
                                   {balance <= 0 && (
                                     <>
+                                      {/* Renewal terms sit above the button so
+                                          they are read before the purchase,
+                                          not after it. */}
+                                      {!boostsLocked && (
+                                        <p className="mt-2.5 text-center text-[10px] font-light leading-relaxed text-neutral-400">
+                                          {t("boostRenewsInDaysNote")}
+                                        </p>
+                                      )}
                                       <button
                                         type="button"
                                         onClick={() => handleBuyBoost(key)}
                                         disabled={boostsLocked || Boolean(boostBusyKey)}
                                         title={boostsLocked ? t("boostComingSoonTitle") : undefined}
-                                        className="mt-2.5 w-full rounded-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-purple-600 hover:bg-purple-500 hover:shadow-[0_0_24px_6px_rgba(147,51,234,0.5)] hover:scale-[1.02] active:scale-100"
+                                        className={`${boostsLocked ? "mt-2.5" : "mt-1.5"} w-full rounded-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-purple-600 hover:bg-purple-500 hover:shadow-[0_0_24px_6px_rgba(147,51,234,0.5)] hover:scale-[1.02] active:scale-100`}
                                       >
                                         {boostsLocked
                                           ? t("boostComingSoonCta")
                                           : t("boostGetCta", { count: bundle, price })}
                                       </button>
-                                      {!boostsLocked && (
-                                        <p className="mt-1.5 text-center text-[10px] font-light leading-relaxed text-neutral-400">
-                                          {t("boostRenewsInDaysNote")}
-                                        </p>
-                                      )}
                                     </>
                                   )}
                                 </div>
