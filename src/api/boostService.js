@@ -101,6 +101,31 @@ export async function boostCreateCheckout({ feudId, playerId, playerToken, boost
 }
 
 /**
+ * Open a Stripe Checkout Session for the game's Boost Combo: one flat price
+ * that credits some quantity of every currently-enabled boost the game
+ * offers. No boostKey/bundles — a combo purchase is always exactly one unit
+ * of the game's one combo, priced and sized entirely by the server.
+ */
+export async function boostCreateComboCheckout({ feudId, playerId, playerToken, returnPath } = {}) {
+  try {
+    const res = await apiClient.request({
+      baseURL: PAYMENTS_BASE_URL,
+      url: "/payment/boost/combo/checkout",
+      method: "POST",
+      data: {
+        feud_id: feudId,
+        player_id: playerId,
+        player_token: playerToken,
+        return_path: returnPath || null,
+      },
+    });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+/**
  * Settle a checkout session as soon as the player lands back on the feud page,
  * so boosts appear immediately instead of waiting on webhook delivery. The
  * webhook remains the authoritative fallback; both re-verify with Stripe and
@@ -130,6 +155,7 @@ const boostService = {
   boostActivate,
   boostGetLeaderboardFlags,
   boostCreateCheckout,
+  boostCreateComboCheckout,
   boostConfirmCheckout,
 };
 

@@ -135,6 +135,32 @@ query "payment/stripe/webhook" verb=POST {
             }
           }
         }
+
+        // This session may instead be a Combo purchase (see
+        // feud_boost_combo_purchase / tables/46_boost_combo.xs), which has no
+        // row in feud_boost_purchase.
+        conditional {
+          if ($purchase == null) {
+            db.query feud_boost_combo_purchase {
+              where = $db.feud_boost_combo_purchase.provider_session_id == $session_id
+              return = {type: "single"}
+            } as $combo_purchase
+
+            conditional {
+              if ($combo_purchase != null && $combo_purchase.status == "pending") {
+                db.edit feud_boost_combo_purchase {
+                  field_name = "id"
+                  field_value = $combo_purchase.id
+                  data = {status: "expired"}
+                } as $_combo_expired
+
+                var.update $handled {
+                  value = true
+                }
+              }
+            }
+          }
+        }
       }
     }
   }

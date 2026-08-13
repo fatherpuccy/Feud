@@ -14,7 +14,7 @@ Road Hopper boosts can spend both in one run, but never two of the same kind.
 
 ## Road Hopper
 
-Two boosts, each sold in packs of 4 — never singly:
+Two boosts, each sold in packs of 3 — never singly:
 
 | Boost | `boost_key` | Effect | Pack |
 |---|---|---|---|
@@ -55,7 +55,7 @@ lanes credited without stepping them.
 
 ## Astray
 
-Two boosts, each sold in packs of 4:
+Two boosts, each sold in packs of 3:
 
 | Boost | `boost_key` | Effect | Pack |
 |---|---|---|---|
@@ -77,6 +77,41 @@ Need for Speed scales the steering impulse rather than the velocity. Astray
 damps velocity by a fixed factor every step, so top speed is proportional to
 the impulse and scaling it by 2 gives exactly 2× speed; the ball's current
 velocity is also scaled once on activation so the boost is felt on the press.
+
+## Combo bundle
+
+Each game may also offer one **combo**: a single purchase that credits some
+quantity of **every** currently-enabled Boost the game has, for a flat price
+below the sum of buying each separately. `boost_combo` holds one row per game
+(`bundle_size`, `bundle_price_cents`, `currency`, `name`, `description`,
+`enabled`) — like `boost_type`, a combo never lists which boost_keys it
+includes; "every enabled `boost_type` row for this game" *is* the combo's
+contents, so nothing needs updating on the combo row when a boost is added,
+removed, or re-enabled.
+
+Both games currently have one: 3 of each boost for $12.00.
+
+Purchasing works the same way as a single boost, just on its own tables and
+endpoint so the existing single-boost path stays untouched:
+
+- `POST /payment/boost/combo/checkout` — mirrors
+  `400_payment_boost_checkout_POST.xs`, but takes no `boost_key`/`bundles`
+  input (a combo purchase is always exactly one unit of the game's one combo)
+  and records a `feud_boost_combo_purchase` row instead of
+  `feud_boost_purchase`.
+- `functions/payment/43_boost_settle_session.xs` looks up
+  `feud_boost_purchase` first; if a session has no row there, it falls back to
+  `feud_boost_combo_purchase` and, once verified paid, loops every enabled
+  `boost_type` row for the combo's game and calls `payment/boost_credit` once
+  per row — the same loop-the-catalogue idiom `boost_grant_welcome` and
+  `boost_grant_renewal` already use for free grants.
+- `401_payment_boost_confirm_POST.xs` and `402_payment_stripe_webhook_POST.xs`
+  both check both purchase tables by `provider_session_id` before deciding a
+  session is unknown, so a combo checkout confirms and expires the same way a
+  single-boost one does.
+- `403_..._boost_balance_POST.xs` includes the feud's enabled combo (or
+  `null`) alongside the regular `boosts` array, so the buy panel gets pricing
+  for both in the one call it already makes.
 
 ## Fairness marker
 

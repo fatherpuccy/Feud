@@ -66,8 +66,36 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
       value = []
     }
 
+    // Data-driven, like the boosts list below: a combo is never listed
+    // per-game in code — see tables/46_boost_combo.xs — so this is whichever
+    // single combo row (if any) is enabled for the feud's game. Null when
+    // boosts aren't enabled for this game or no combo has been set up yet.
+    var $combo_out {
+      value = null
+    }
+
     conditional {
       if ($boost_enabled == true) {
+        db.query boost_combo {
+          where = $db.boost_combo.game_id == $feud.game_id && $db.boost_combo.enabled == true
+          return = {type: "single"}
+        } as $combo
+
+        conditional {
+          if ($combo != null) {
+            var.update $combo_out {
+              value = {
+                combo_id           : $combo.id
+                name               : $combo.name
+                description        : $combo.description
+                bundle_size        : $combo.bundle_size|first_notnull:0|to_int
+                bundle_price_cents : $combo.bundle_price_cents|first_notnull:0|to_int
+                currency           : ($combo.currency|first_notnull:"usd")|to_text|to_lower
+              }
+            }
+          }
+        }
+
         db.query boost_type {
           where = $db.boost_type.game_id == $feud.game_id && $db.boost_type.enabled == true
           sort = {boost_type.sort_order: "asc"}
@@ -160,6 +188,7 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
     boosts_locked: $boosts_locked
     session_valid: $authed
     boosts       : $boosts
+    combo        : $combo_out
   }
   guid = "NxFzeFd89ZKvta2CyPCOoehsxjc"
 }

@@ -37,15 +37,42 @@ query "payment/boost/confirm" verb=POST {
       return = {type: "single"}
     } as $purchase
 
-    precondition ($purchase != null) {
+    // This session may instead be a Combo purchase (see
+    // feud_boost_combo_purchase / tables/46_boost_combo.xs), which has no row
+    // in feud_boost_purchase. Look there before deciding the session is
+    // unknown.
+    var $combo_purchase {
+      value = null
+    }
+
+    conditional {
+      if ($purchase == null) {
+        db.query feud_boost_combo_purchase {
+          where = $db.feud_boost_combo_purchase.provider_session_id == $input.session_id
+          return = {type: "single"}
+        } as $combo_purchase
+      }
+    }
+
+    precondition ($purchase != null || $combo_purchase != null) {
       error_type = "notfound"
       error = "Unknown checkout session"
     }
 
     // A session may only be confirmed by the player who started it.
-    precondition ($purchase.feud_player_id == $input.player_id && $purchase.feud_id == $input.feud_id) {
-      error_type = "accessdenied"
-      error = "This checkout session belongs to another player"
+    conditional {
+      if ($purchase != null) {
+        precondition ($purchase.feud_player_id == $input.player_id && $purchase.feud_id == $input.feud_id) {
+          error_type = "accessdenied"
+          error = "This checkout session belongs to another player"
+        }
+      }
+      else {
+        precondition ($combo_purchase.feud_player_id == $input.player_id && $combo_purchase.feud_id == $input.feud_id) {
+          error_type = "accessdenied"
+          error = "This checkout session belongs to another player"
+        }
+      }
     }
 
     function.run "payment/boost_settle_session" {
@@ -57,11 +84,31 @@ query "payment/boost/confirm" verb=POST {
       field_name = "id"
       field_value = $input.player_id
     } as $settled_player
+
+    // quantity is only meaningful for a single-boost purchase; a combo row
+    // reports quantity_per_boost, since it credits N of every enabled boost
+    // instead of one quantity of one boost_key.
+    var $response_quantity {
+      value = null
+    }
+
+    conditional {
+      if ($purchase != null) {
+        var.update $response_quantity {
+          value = $purchase.quantity
+        }
+      }
+      else {
+        var.update $response_quantity {
+          value = $combo_purchase.quantity_per_boost
+        }
+      }
+    }
   }
 
   response = {
     settled : $settlement.settled
-    quantity: $purchase.quantity
+    quantity: $response_quantity
     balance : $settled_player.boosts_available|first_notnull:0
   }
   guid = "cci8FUmnkVk1HLabZM_qOQ45R3A"

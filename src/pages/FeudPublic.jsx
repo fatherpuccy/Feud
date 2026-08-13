@@ -34,6 +34,7 @@ import {
   boostActivate,
   boostConfirmCheckout,
   boostCreateCheckout,
+  boostCreateComboCheckout,
   boostGetBalance,
   boostGetLeaderboardFlags,
 } from "../api/boostService";
@@ -319,11 +320,13 @@ const FEUD_PUBLIC_TEXT = {
     exitGame: "Exit Game",
     exitGameQuestion: "Exit Game?",
     boostLabel: "Boost",
-    boostSectionTitle: "Boosts (optional)",
+    boostSectionTitle: "Boosts",
     boostComingSoonTitle: "Boosts are coming soon",
     boostComingSoonBody: "Boosts aren't available yet, so nobody can buy or use one. Every attempt in this feud is decided on skill alone.",
     boostComingSoonCta: "Coming soon",
     boostGetCta: "Get {count} Now — {price}",
+    boostComboGetCta: "Get {count} of Each — {price}",
+    boostComboFallbackName: "Boost Combo",
     boostRenewsInDaysNote: "Free refill in 72 hours — buy a pack now to skip the wait.",
     boostInfoToggle: "What does this Boost do?",
     boostPanelHint: "A temporary advantage lasting {seconds} seconds during your run. Sold in packs of {bundle}.",
@@ -1853,6 +1856,7 @@ export default function FeudPublic() {
    * boost to a game is a data change rather than a release.
    * ------------------------------------------------------------------ */
   const [boostCatalog, setBoostCatalog] = useState([]);
+  const [boostCombo, setBoostCombo] = useState(null);
 
   // Boosts are temporarily unavailable platform-wide. They stay listed and
   // visible; buying and using are what's switched off. Defaults to locked so a
@@ -1987,6 +1991,7 @@ export default function FeudPublic() {
       const res = await boostGetBalance({ feudId: feud.id, playerId, playerToken: token });
       if (res && typeof res === "object" && !res.status && Array.isArray(res.boosts)) {
         setBoostCatalog(res.boosts);
+        setBoostCombo(res.combo || null);
         // Locked means the boosts still exist and still render — they just
         // can't be bought or spent yet. The server refuses both regardless of
         // what the UI does; this only keeps the buttons honest.
@@ -2040,6 +2045,35 @@ export default function FeudPublic() {
         playerToken: token,
         boostKey,
         bundles: 1,
+        returnPath: `/feud/${feud.slug || slug}`,
+      });
+      if (res?.checkout_url) {
+        window.location.assign(res.checkout_url);
+        return;
+      }
+      setBoostNotice(res?.message || t("boostCheckoutFailed"));
+    } catch (err) {
+      setBoostNotice(err?.message || t("boostCheckoutFailed"));
+    } finally {
+      setBoostBusyKey(null);
+    }
+  }, [boostsLocked, feud?.id, feud?.slug, slug, registrationSummary?.player_id, getPlayerToken, t]);
+
+  const handleBuyCombo = useCallback(async () => {
+    if (boostsLocked) return;
+    const playerId = registrationSummary?.player_id;
+    const token = getPlayerToken();
+    if (!feud?.id || !playerId || !token) {
+      setBoostNotice(t("boostNeedSession"));
+      return;
+    }
+    setBoostBusyKey("combo");
+    setBoostNotice("");
+    try {
+      const res = await boostCreateComboCheckout({
+        feudId: feud.id,
+        playerId,
+        playerToken: token,
         returnPath: `/feud/${feud.slug || slug}`,
       });
       if (res?.checkout_url) {
@@ -4772,6 +4806,36 @@ export default function FeudPublic() {
                               );
                             })}
                           </div>
+                          {/* Combo has no single "balance" of its own — it tops
+                              up every boost at once — so it renders outside
+                              the per-boost list rather than as another row in
+                              it. */}
+                          {boostCombo && (
+                            <div className="mt-3 rounded-sm border border-purple-200 bg-purple-50 px-3 py-2.5">
+                              <div className="text-xs font-bold uppercase tracking-wide text-purple-900">
+                                {boostCombo.name || t("boostComboFallbackName")}
+                              </div>
+                              {boostCombo.description && (
+                                <p className="mt-1 text-[11px] font-light leading-relaxed text-purple-800">
+                                  {boostCombo.description}
+                                </p>
+                              )}
+                              <button
+                                type="button"
+                                onClick={handleBuyCombo}
+                                disabled={boostsLocked || Boolean(boostBusyKey)}
+                                title={boostsLocked ? t("boostComingSoonTitle") : undefined}
+                                className="mt-2.5 w-full rounded-full px-8 py-3 text-neutral-900 text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:text-white disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-yellow-500 hover:bg-yellow-400 hover:shadow-[0_0_24px_6px_rgba(234,179,8,0.5)] hover:scale-[1.02] active:scale-100"
+                              >
+                                {boostsLocked
+                                  ? t("boostComingSoonCta")
+                                  : t("boostComboGetCta", {
+                                      count: Number(boostCombo.bundle_size) || 3,
+                                      price: formatBoostPrice(boostCombo.bundle_price_cents, boostCombo.currency),
+                                    })}
+                              </button>
+                            </div>
+                          )}
                           <p className="mt-3 text-[11px] font-light leading-relaxed text-neutral-400">
                             {t("boostOptionalNote")}
                           </p>
