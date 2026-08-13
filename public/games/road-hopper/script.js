@@ -822,7 +822,7 @@ function updateBoost() {
   } else if (activeBoostKey === "freeze") {
     boostBadgeDOM.textContent = "❄ Freeze " + (remaining / 1000).toFixed(1) + "s";
   } else {
-    boostBadgeDOM.textContent = "★ Transparent " + (remaining / 1000).toFixed(1) + "s";
+    boostBadgeDOM.textContent = "👻 Ghost " + (remaining / 1000).toFixed(1) + "s";
   }
 }
 
