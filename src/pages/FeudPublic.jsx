@@ -1938,6 +1938,14 @@ export default function FeudPublic() {
     });
   }, [t]);
 
+  // The combo tops up every boost at once, so it has nothing left to offer a
+  // player who is already stocked on all of them — same "already holds one"
+  // gate the individual buy buttons use, just applied across the whole
+  // catalogue instead of one boost at a time.
+  const comboWorthOffering = useMemo(() => {
+    return boostCatalog.length > 0 && boostCatalog.some((boost) => Number(boost?.balance) <= 0);
+  }, [boostCatalog]);
+
   // The boost the space bar fires: the first one in catalogue order the player
   // actually holds and hasn't already spent this attempt, so the shortcut
   // stays useful without silently picking an empty or exhausted wallet.
@@ -4810,7 +4818,7 @@ export default function FeudPublic() {
                               up every boost at once — so it renders outside
                               the per-boost list rather than as another row in
                               it. */}
-                          {boostCombo && (
+                          {boostCombo && comboWorthOffering && (
                             <div className="mt-3 rounded-sm border border-purple-200 bg-purple-50 px-3 py-2.5">
                               <div className="text-xs font-bold uppercase tracking-wide text-purple-900">
                                 {boostCombo.name || t("boostComboFallbackName")}
