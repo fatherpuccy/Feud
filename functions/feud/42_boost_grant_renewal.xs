@@ -6,16 +6,17 @@
 // skipped, since day 0 is functions/feud/41_boost_grant_welcome.xs's job.
 //
 // Renewal for a boost_key is skipped (not queued) while its wallet balance is
-// still >= 2, so a player who hasn't spent their existing free Boosts doesn't
-// stack extra ones — they simply pick up on a later cycle once they've spent
-// some down.
+// already at or above the target, so a player who hasn't spent their
+// existing free Boosts doesn't stack extra ones. When it is due, the credit
+// only makes up the shortfall to the target — someone sitting at 1 gets +1,
+// not a flat +2 — so a renewal can never push a balance past the target.
 function "feud/boost_grant_renewal" {
   input {
     int feud_id
     int feud_player_id
 
-    // How many of each Boost a renewal tops the wallet back up with.
-    int quantity?=2
+    // Balance level a renewal tops the wallet back up to.
+    int target_balance?=2
   }
 
   stack {
@@ -52,6 +53,10 @@ function "feud/boost_grant_renewal" {
               return = {type: "list"}
             } as $catalogue
 
+            var $target {
+              value = $input.target_balance|first_notnull:2
+            }
+
             // Anything granted at or before this instant is due for renewal.
             var $neg_window {
               value = 0 - (72 * 3600)
@@ -82,14 +87,24 @@ function "feud/boost_grant_renewal" {
                       }
                     } as $wallet
 
+                    var $current_balance {
+                      value = $wallet.balance|first_notnull:0
+                    }
+
+                    // Only the shortfall to the target, so this can never
+                    // push a balance past it.
+                    var $top_up_qty {
+                      value = $target - $current_balance
+                    }
+
                     conditional {
-                      if (($wallet.balance|first_notnull:0) < 2) {
+                      if ($top_up_qty > 0) {
                         function.run "payment/boost_credit" {
                           input = {
                             feud_id       : $input.feud_id
                             feud_player_id: $input.feud_player_id
                             boost_key     : $boost.boost_key
-                            quantity      : $input.quantity|first_notnull:2
+                            quantity      : $top_up_qty
                             reason        : "free_renewal"
                             note          : "Free Boosts renewed on 72-hour cadence"
                           }
