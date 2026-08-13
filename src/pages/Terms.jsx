@@ -31,9 +31,10 @@ export default function Terms() {
         <p>
           Boosts are optional in-game advantages available in supported feuds. Every registered player
           receives 2 free Boosts of each available kind, and any left unused top back up on a rolling
-          72-hour cycle for as long as the feud they registered in remains active. A Boost never
-          determines the outcome of a run by itself — see Section 1 above. Additional Boosts may be
-          purchased in packs; purchased and free Boosts share the same balance and neither expire nor
+          72-hour cycle for as long as the feud they registered in remains active. Purchasing a pack of
+          Boosts does not grant any advantage a free player couldn't eventually have — it only lets you
+          skip the 72-hour wait for that refill. A Boost never determines the outcome of a run by itself
+          — see Section 1 above. Purchased and free Boosts share the same balance and neither expire nor
           carry over once a feud ends.
         </p>
       </ContentSection>
