@@ -29,7 +29,7 @@ export default function Terms() {
 
       <ContentSection heading="2. Boosts and virtual items">
         <p>
-          Boosts are optional in-game advantages available in supported feuds. Every registered player
+          Boosts are in-game advantages available in supported feuds. Every registered player
           receives 2 free Boosts of each available kind, and any left unused top back up on a rolling
           72-hour cycle for as long as the feud they registered in remains active. Purchasing a pack of
           Boosts does not grant any advantage a free player couldn't eventually have — it only lets you

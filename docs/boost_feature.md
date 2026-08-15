@@ -14,7 +14,7 @@ Road Hopper boosts can spend both in one run, but never two of the same kind.
 
 ## Road Hopper
 
-Two boosts, each sold in packs of 3 — never singly:
+Two boosts, each sold in packs of 4 — never singly:
 
 | Boost | `boost_key` | Effect | Pack |
 |---|---|---|---|
@@ -55,7 +55,7 @@ lanes credited without stepping them.
 
 ## Astray
 
-Two boosts, each sold in packs of 3:
+Two boosts, each sold in packs of 4:
 
 | Boost | `boost_key` | Effect | Pack |
 |---|---|---|---|
@@ -89,7 +89,8 @@ includes; "every enabled `boost_type` row for this game" *is* the combo's
 contents, so nothing needs updating on the combo row when a boost is added,
 removed, or re-enabled.
 
-Both games currently have one: 3 of each boost for $12.00.
+Both games currently have one, each priced independently: 4 of each boost for
+$13.00.
 
 Purchasing works the same way as a single boost, just on its own tables and
 endpoint so the existing single-boost path stays untouched:

@@ -26,12 +26,12 @@ export const BLOG_POSTS = [
     path: "/blog/boosts-are-not-pay-to-win",
     title: "Boosts, honestly: what they do, what they don't, and why they aren't pay-to-win",
     excerpt:
-      "Feud sells optional Boosts, so the fair question is whether money can buy a leaderboard. Here is exactly what a Boost changes in a run, the four rules that keep it from deciding one, and why the run is still yours to make.",
+      "Feud sells Boosts, so the fair question is whether money can buy a leaderboard. Here is exactly what a Boost changes in a run, the four rules that keep it from deciding one, and why the run is still yours to make.",
     date: "2026-08-05",
     readingTime: "6 min read",
     tag: "How Feud works",
     lead:
-      "Feud sells optional power-ups called Boosts, and the moment a free competition starts selling anything, one question deserves a straight answer: can somebody buy the win? No — and I would rather show you the mechanics than ask you to take my word for it. I built them, so here is precisely what a Boost changes inside a run, the four rules that stop it from deciding one, and what it still cannot do for you.",
+      "Feud sells power-ups called Boosts, and the moment a free competition starts selling anything, one question deserves a straight answer: can somebody buy the win? No — and I would rather show you the mechanics than ask you to take my word for it. I built them, so here is precisely what a Boost changes inside a run, the four rules that stop it from deciding one, and what it still cannot do for you.",
     sections: [
       {
         heading: "The one thing that never changes",
@@ -99,7 +99,7 @@ export const BLOG_POSTS = [
         blocks: [
           {
             type: "p",
-            text: "Because hosting real prizes costs real money, and I would rather fund the platform with something optional and visible than with entry fees, wagers, or a paywall around the games. An entry fee would change what Feud is. A five-second power-up that everyone gets a free sample of, that can only be used once per run, and that announces itself on the leaderboard, does not.",
+            text: "Because hosting real prizes costs real money, and I would rather fund the platform with something visible than with entry fees, wagers, or a paywall around the games. An entry fee would change what Feud is. A five-second power-up that everyone gets a free sample of, that can only be used once per run, and that announces itself on the leaderboard, does not.",
           },
           {
             type: "p",
@@ -758,7 +758,7 @@ export const BLOG_POSTS = [
         blocks: [
           {
             type: "p",
-            text: "Every player faces the same game under the same rules, with no advantage tied to how long you have had an account. Optional Boosts exist in some games, but they cannot be bought mid-run, only one can be used per attempt, every player is given three free ones of each kind on registration, and any best time set with one is marked on the leaderboard. Nothing on sale posts a time for you — how well you play is still the variable that decides the result.",
+            text: "Every player faces the same game under the same rules, with no advantage tied to how long you have had an account. Boosts exist in some games, but they cannot be bought mid-run, only one can be used per attempt, every player is given three free ones of each kind on registration, and any best time set with one is marked on the leaderboard. Nothing on sale posts a time for you — how well you play is still the variable that decides the result.",
           },
         ],
       },

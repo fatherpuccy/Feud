@@ -62,7 +62,7 @@ export default function GameGuides() {
           </li>
           <li>
             <strong>Everyone starts equal.</strong> No advantage is tied to account age or activity, and
-            nothing you can buy posts a time for you. Optional{" "}
+            nothing you can buy posts a time for you.{" "}
             <Link className="text-orange-500 hover:underline" to="/blog/boosts-are-not-pay-to-win">
               Boosts
             </Link>{" "}

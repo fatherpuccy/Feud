@@ -127,7 +127,7 @@ query "payment/boost/combo/checkout" verb=POST {
     conditional {
       if ($bundle_size < 1) {
         var.update $bundle_size {
-          value = 3
+          value = 4
         }
       }
     }

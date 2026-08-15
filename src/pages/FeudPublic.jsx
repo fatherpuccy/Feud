@@ -257,7 +257,7 @@ const FEUD_PUBLIC_TEXT = {
     registrationRequired: "Registration Required",
     howToPlay: "How to Play",
     howItWorksTitle: "How it works",
-    howItWorksBody1: "Register below for this Feud, then play the game as many times as you want before the countdown ends \u2014 it is completely free and only your best valid time counts. Some games offer optional Boosts, temporary in-game advantages you get for free on a 72-hour refill cycle, or can buy instantly instead of waiting \u2014 but a Boost never posts a time for you, so you still have to make the run yourself. When the timer reaches zero, the player holding the fastest valid completion time wins the item. There is no entry fee and no random draw: the winner is simply the most skilled player.",
+    howItWorksBody1: "Register below for this Feud, then play the game as many times as you want before the countdown ends \u2014 it is completely free and only your best valid time counts. Some games offer Boosts, temporary in-game advantages you get for free on a 72-hour refill cycle, or can buy instantly instead of waiting \u2014 but a Boost never posts a time for you, so you still have to make the run yourself. When the timer reaches zero, the player holding the fastest valid completion time wins the item. There is no entry fee and no random draw: the winner is simply the most skilled player.",
     howItWorksBody2: "If you finish with the best time, your registration details are shared with the host so they can get in touch with you and arrange delivery of the prize. The host is the only person who receives this information, and only if you win.",
     howItWorksBody3: "Your personal information is kept only for as long as it is needed to run this Feud and arrange delivery, and is automatically deleted afterwards. See our {privacyLink} for full details on how your data is handled.",
     privacyPolicyLinkLabel: "Privacy Policy",
@@ -335,7 +335,7 @@ const FEUD_PUBLIC_TEXT = {
     boostNotPayToWinBody: "One Boost per attempt, no matter how many you hold, and none can be bought once a run has started. A Boost never posts a time for you — it buys you a few seconds of relief in a run you still have to make. Any best time set with one is marked on the leaderboard for everyone to see.",
     boostWelcomeGrantNote: "You get 2 free Boosts of each kind when you register, topping back up every 72 hours — or buy a pack any time to skip the wait.",
     boostReadMore: "How Boosts work, and why they can't buy a feud",
-    boostOptionalNote: "Boosts are completely optional — every feud is free to play. Fire one from the strip at the top of the game.",
+    boostOptionalNote: "Every feud is free to play. Fire a Boost from the strip at the top of the game.",
     boostReady: "Use {name} — {count} left",
     boostBuyHint: "{name}: {bundle} for {price}",
     boostRunning: "Boost active",
@@ -4838,7 +4838,7 @@ export default function FeudPublic() {
                                 {boostsLocked
                                   ? t("boostComingSoonCta")
                                   : t("boostComboGetCta", {
-                                      count: Number(boostCombo.bundle_size) || 3,
+                                      count: Number(boostCombo.bundle_size) || 4,
                                       price: formatBoostPrice(boostCombo.bundle_price_cents, boostCombo.currency),
                                     })}
                               </button>
