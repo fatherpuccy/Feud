@@ -67,6 +67,23 @@ const BOOST_SHORTCUT_LABELS = { transparent: "SPC", jetpack: "J", freeze: "F", g
 // into unreadable blobs at leaderboard size.
 const BOOST_OUTLINE_ICONS = new Set(["freeze", "ghost", "transparent"]);
 
+// Phone players hold the device sideways: the game frame is spun 90deg so the
+// picture reads upright once they turn the phone. Overlays drawn on top of it
+// have to live in that same rotated frame, otherwise their text and icons sit
+// on their side from where the player is looking. Matching the iframe's box
+// (100vh x 100vw, rotated about the centre) gives an overlay the game's own
+// coordinate space, so "top centre" means the top centre the player sees.
+const ROTATED_GAME_OVERLAY_FRAME = {
+  width: "100vh",
+  height: "100vw",
+  transform: "translate(-50%, -50%) rotate(90deg)",
+  transformOrigin: "center center",
+};
+
+// The rotated frame's top edge is the phone's right edge, so that is the inset
+// that keeps overlays clear of the hardware cutout.
+const rotatedOverlayTopOffset = (px) => `calc(env(safe-area-inset-right, 0px) + ${px}px)`;
+
 const fillTemplate = (template, vars = {}) => {
   let out = String(template ?? "");
   Object.entries(vars).forEach(([key, value]) => {
@@ -5142,20 +5159,33 @@ export default function FeudPublic() {
       {playVisible && playUrl && (
         <div className="fixed inset-0 z-[150] bg-black overflow-hidden">
           {boostNotice && (
-            <div className="absolute left-1/2 top-16 z-[161] max-w-[280px] -translate-x-1/2 rounded-sm border border-white/10 bg-black/80 px-3 py-2 text-center text-[11px] font-light text-white/80 backdrop-blur-md">
-              {boostNotice}
+            <div
+              className={
+                shouldRotateGameForMobile
+                  ? "absolute left-1/2 top-1/2 z-[161] flex items-start justify-center px-4 pointer-events-none"
+                  : "absolute inset-x-0 top-16 z-[161] flex justify-center px-4 pointer-events-none"
+              }
+              style={
+                shouldRotateGameForMobile
+                  ? { ...ROTATED_GAME_OVERLAY_FRAME, paddingTop: rotatedOverlayTopOffset(64) }
+                  : undefined
+              }
+            >
+              <div className="max-w-[280px] rounded-sm border border-white/10 bg-black/80 px-3 py-2 text-center text-[11px] font-light text-white/80 backdrop-blur-md">
+                {boostNotice}
+              </div>
             </div>
           )}
 
           <div
             className={
               shouldRotateGameForMobile
-                ? "absolute inset-x-0 top-3 z-[160] flex justify-center px-4 pointer-events-none"
+                ? "absolute left-1/2 top-1/2 z-[160] flex items-start justify-center px-4 pointer-events-none"
                 : "absolute inset-x-0 top-3 z-[160] flex justify-center px-4 pointer-events-none"
             }
             style={
               shouldRotateGameForMobile
-                ? { paddingTop: "env(safe-area-inset-top, 0px)" }
+                ? { ...ROTATED_GAME_OVERLAY_FRAME, paddingTop: rotatedOverlayTopOffset(12) }
                 : { paddingTop: "env(safe-area-inset-top, 0px)" }
             }
           >
