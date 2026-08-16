@@ -232,8 +232,16 @@ function SkeletonCard({ isReply }) {
   );
 }
 
+// Matches "@feud"/"@Feud" only once it's a complete token — a trailing
+// space, punctuation, or end of input — so "@feudville" never lights up and
+// the highlight lands right as the player finishes typing it, same as the
+// backend's own detection at submit time.
+const MENTION_PATTERN = /(@feud\b)/gi;
+
 function CommentForm({ onSubmit, canComment, submitting, copy }) {
   const [value, setValue] = useState("");
+  const textareaRef = useRef(null);
+  const overlayRef = useRef(null);
 
   const handleSubmit = async () => {
     const content = value.trim();
@@ -243,15 +251,52 @@ function CommentForm({ onSubmit, canComment, submitting, copy }) {
     setValue("");
   };
 
+  const syncOverlayScroll = () => {
+    if (overlayRef.current && textareaRef.current) {
+      overlayRef.current.scrollTop = textareaRef.current.scrollTop;
+    }
+  };
+
+  const highlightedParts = value.split(MENTION_PATTERN);
+
   return (
     <div className="w-full space-y-2">
-      <textarea
-        className="flex min-h-[96px] w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-500 focus:outline-none"
-        value={value}
-        onChange={(event) => setValue(event.target.value)}
-        placeholder={canComment ? (copy?.askHostPlaceholder || "Ask a question") : (copy?.askHostPlaceholderDisabled || "Register to ask a public question")}
-        disabled={!canComment || submitting}
-      />
+      <div className="relative">
+        {/* Sits directly on top of the textarea and repaints its text with
+            the "@feud" span colored in — everywhere else is transparent, so
+            the textarea's own (visible) text shows through underneath. */}
+        <div
+          ref={overlayRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words rounded-md border border-transparent px-3 py-2 text-sm"
+        >
+          {highlightedParts.map((part, i) =>
+            /^@feud$/i.test(part) ? (
+              <span key={i} className="font-semibold text-orange-500">
+                {part}
+              </span>
+            ) : (
+              <span key={i} className="text-transparent">
+                {part}
+              </span>
+            )
+          )}
+        </div>
+        <textarea
+          ref={textareaRef}
+          className="relative flex min-h-[96px] w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-500 focus:outline-none"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          onScroll={syncOverlayScroll}
+          placeholder={canComment ? (copy?.askHostPlaceholder || "Ask a question") : (copy?.askHostPlaceholderDisabled || "Register to ask a public question")}
+          disabled={!canComment || submitting}
+        />
+      </div>
+      {canComment && (
+        <p className="text-[11px] font-light leading-relaxed text-neutral-400">
+          {copy?.askHostMentionNotice || "Type @Feud anywhere in your question to send it straight to the platform's moderators."}
+        </p>
+      )}
       <div className="flex justify-end">
         <Button
           type="button"

@@ -400,6 +400,7 @@ const FEUD_PUBLIC_TEXT = {
     askHostSubtitle: "Public questions and replies are visible to everyone viewing this Feud.",
     askHostPlaceholder: "Ask a question",
     askHostPlaceholderDisabled: "Register to ask a public question",
+    askHostMentionNotice: "Type @Feud anywhere in your question to send it straight to the platform's moderators.",
     askHostSending: "Sending...",
     askHostSubmit: "Ask Question",
     askHostReplyPlaceholder: "Write a public reply",

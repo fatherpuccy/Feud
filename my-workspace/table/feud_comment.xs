@@ -37,6 +37,13 @@ table feud_comment {
     enum status?=open {
       values = ["open", "replied"]
     }
+
+    // Set at write time when the player's message contains "@feud" (case-insensitive).
+    // Independent of status/host replies — a flagged comment can still be answered by
+    // the host as normal; the flag only controls whether it also surfaces in the admin
+    // notification list. Never cleared once set, even after an admin replies, since it
+    // doubles as a permanent record that this was an @feud question.
+    bool flagged_for_admin?=false
   }
 
   index = [
@@ -46,6 +53,7 @@ table feud_comment {
     {type: "btree", field: [{name: "feud_player_id", op: "asc"}]}
     {type: "btree", field: [{name: "status", op: "asc"}]}
     {type: "btree", field: [{name: "created_at", op: "desc"}]}
+    {type: "btree", field: [{name: "flagged_for_admin", op: "asc"}, {name: "created_at", op: "desc"}]}
   ]
 
   guid = "ycI2WAqW9d8jKTAHur03s6o5irg"

@@ -1,9 +1,30 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import AdminDashboardOverview from "./AdminDashboardOverview";
 import AdminFeudsReview from "./AdminFeudsReview";
+import AdminCommentNotifications from "./AdminCommentNotifications";
+import { adminListCommentNotifications, hasAdminSession } from "../../api/adminService";
+
+const UNANSWERED_POLL_MS = 30000;
 
 export default function AdminDashboard() {
   const [active, setActive] = useState("overview");
+  const [unansweredCount, setUnansweredCount] = useState(0);
+
+  const pollUnanswered = useCallback(async () => {
+    if (!hasAdminSession()) return;
+    try {
+      const data = await adminListCommentNotifications({ status: "unanswered", page: 1, perPage: 1 });
+      setUnansweredCount(Number(data?.unanswered_count) || 0);
+    } catch (_) {
+      // A failed poll just leaves the badge at its last known value.
+    }
+  }, []);
+
+  useEffect(() => {
+    pollUnanswered();
+    const id = setInterval(pollUnanswered, UNANSWERED_POLL_MS);
+    return () => clearInterval(id);
+  }, [pollUnanswered]);
 
   return (
     <div className="min-h-screen bg-gray-50/60">
@@ -41,12 +62,30 @@ export default function AdminDashboard() {
             >
               Feuds Review
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActive("comments");
+                pollUnanswered();
+              }}
+              className={`flex items-center justify-between text-sm w-full text-left ${
+                active === "comments" ? "font-semibold text-gray-900" : "text-gray-700"
+              }`}
+            >
+              <span>@Feud Questions</span>
+              {unansweredCount > 0 && (
+                <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-orange-500 text-white text-[11px] font-semibold">
+                  {unansweredCount}
+                </span>
+              )}
+            </button>
           </div>
         </aside>
 
         <main className="flex-1 p-6">
           {active === "overview" && <AdminDashboardOverview />}
           {active === "feuds" && <AdminFeudsReview />}
+          {active === "comments" && <AdminCommentNotifications />}
         </main>
       </div>
     </div>

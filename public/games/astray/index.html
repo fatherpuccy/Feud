@@ -256,7 +256,7 @@
       tellParent('feud_boost_started', { boost_key: key, duration_ms: ms });
     }
 
-    function endBoost(notifyParent) {
+    function endBoost(notifyParent, skipCorrection) {
       var endedKey = activeBoostKey;
       activeBoostKey = null;
       boostUntil = 0;
@@ -268,7 +268,15 @@
         // wall for the physics step that runs later this same frame, which
         // Box2D resolves with a large corrective impulse — the freeze/glitch
         // players were seeing right as a Ghost Boost ended.
-        pushBallOutOfWall();
+        //
+        // skipCorrection exists for the run-completion caller (see the
+        // maxLevels branch in gameLoop): pushBallOutOfWall()'s destination
+        // search deliberately never lands on the border ring, so right at
+        // the exit it can yank the ball back into the maze interior for the
+        // last frame that ever renders — the run is already won, so there's
+        // no more physics to protect the ball from, only a wrong-looking
+        // final frame to avoid.
+        if (!skipCorrection) pushBallOutOfWall();
         setBallGhosted(false);
       }
       if (boostBadgeDOM) boostBadgeDOM.style.display = 'none';
@@ -560,20 +568,23 @@
               const seconds = Math.floor(totalTime / 1000);
               const milliseconds = Math.floor((totalTime % 1000) / 10);
               const ms = milliseconds.toString().padStart(2, '0');
-              // endBoost() can move the ball and flip its fixture solid again,
-              // but the frame above already rendered before we knew the run
-              // was ending here, so re-render now with the corrected state.
-              // That alone isn't enough, though: a WebGL draw call updates
-              // the canvas's buffer immediately, but the browser only
+              // skipCorrection=true: the run is already won, so there is no
+              // more physics to protect the ball from — only a
+              // pushBallOutOfWall() teleport back into the maze interior to
+              // avoid, which would otherwise be the last thing ever rendered.
+              // endBoost() can still flip the fixture solid and clear the
+              // ghost opacity, and the frame above already rendered before we
+              // knew the run was ending here, so re-render now with that
+              // state. That alone isn't enough, though: a WebGL draw call
+              // updates the canvas's buffer immediately, but the browser only
               // composites it to the screen on its next paint — and nothing
               // forces that paint if postCompletionToParent()/window.close()
               // run synchronously right after. Deferring them to the next
               // animation frame guarantees the browser has actually painted
               // this corrected frame first, instead of leaving the *previous*
-              // (mid-wall) frame as what's visibly frozen until some
-              // unrelated event (e.g. the player's next keypress) happens to
-              // force a repaint.
-              endBoost(true);
+              // frame as what's visibly frozen until some unrelated event
+              // (e.g. the player's next keypress) happens to force a repaint.
+              endBoost(true, true);
               updateRenderWorld();
               renderer.render(scene, camera);
               requestAnimationFrame(function () {

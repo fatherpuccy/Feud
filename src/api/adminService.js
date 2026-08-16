@@ -66,3 +66,42 @@ export async function adminReplyToComment({ commentId, message } = {}) {
 
   return data?.data?.comment || data;
 }
+
+/**
+ * Ask the Host questions flagged for platform moderators (player typed
+ * "@feud" anywhere in their message). Used by the admin panel's notification
+ * list — see AdminCommentNotifications.jsx.
+ */
+export async function adminListCommentNotifications({ status = "unanswered", page = 1, perPage = 25 } = {}) {
+  const token = getAdminToken();
+  if (!token) throw new Error("Not signed in as an admin.");
+
+  const params = new URLSearchParams({
+    status,
+    page: String(page),
+    per_page: String(perPage),
+  });
+
+  const res = await fetch(
+    `${normalizeBase(ADMIN_BASE_URL)}/admin/comments/notifications?${params.toString()}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+      },
+    }
+  );
+
+  const data = await res.json().catch(() => ({}));
+
+  if (res.status === 401 || res.status === 403) {
+    clearAdminToken();
+    throw new Error("Your admin session has expired. Sign in again at /admin.");
+  }
+
+  if (!res.ok) {
+    throw new Error(data?.message || data?.error || "Unable to load flagged questions.");
+  }
+
+  return data?.data || data;
+}

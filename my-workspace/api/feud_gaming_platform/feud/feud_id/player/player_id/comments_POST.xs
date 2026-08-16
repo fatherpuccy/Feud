@@ -46,7 +46,14 @@ query "feud/{feud_id}/player/{player_id}/comments" verb=POST {
     var $host_user_id {
       value = $feud.user_id
     }
-  
+
+    // Players can direct a question at platform moderators by typing "@feud"
+    // (any case) anywhere in the message. This is additive, not exclusive —
+    // the host still sees and can answer the comment normally either way.
+    var $flagged_for_admin {
+      value = ($input.message|to_lower|contains:"@feud")
+    }
+
     db.add feud_comment {
       data = {
         feud_id                 : $feud.id
@@ -57,6 +64,7 @@ query "feud/{feud_id}/player/{player_id}/comments" verb=POST {
         feud_title_snapshot     : ($feud.title|first_notnull:"")|trim
         feud_slug_snapshot      : ($feud.slug|first_notnull:"")|trim
         status                  : "open"
+        flagged_for_admin       : $flagged_for_admin
       }
     } as $comment
   }
