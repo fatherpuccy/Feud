@@ -5228,6 +5228,12 @@ export default function FeudPublic() {
                               ? "border-yellow-400/60 bg-black/50 text-yellow-400 hover:bg-yellow-400 hover:text-black"
                               : "border-white/10 bg-black/50 text-white/25 cursor-not-allowed"
                         }`}
+                        // Phone players turn the device sideways to play, so an
+                        // icon drawn upright on the screen lies on its side from
+                        // where they are looking. Spinning the button with the
+                        // game frame stands the icon (and its count badge) back
+                        // up. The button is a circle, so nothing else shifts.
+                        style={shouldRotateGameForMobile ? { transform: "rotate(90deg)" } : undefined}
                       >
                         <Icon className="h-4 w-4" />
                         {balance > 0 && (
