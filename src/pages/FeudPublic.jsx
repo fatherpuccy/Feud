@@ -248,6 +248,8 @@ const FEUD_PUBLIC_TEXT = {
     readFullDetails: "Read full details",
     next: "Next",
     itemFallback: "Item",
+    itemSpecWinnersLabel: "Winners",
+    winningPositionTooltip: "Currently in a winning position",
     enterCompetition: "Enter Competition",
     secureEntryHint: "Secure entry \u2022 Instant access",
     activeChallenge: "Active Challenge",
@@ -315,6 +317,7 @@ const FEUD_PUBLIC_TEXT = {
     noInstructions: "No instructions are available for this game yet.",
     important: "Important",
     warningBody: "Do not close the game window until you finish the game fully or else you will lose your attempt.",
+    warningBodyBoosts: "You can only use one boost of each kind per attempt.",
     understandStartAttempt: "I Understand, Start Attempt",
     restart: "Restart",
     exitGame: "Exit Game",
@@ -344,6 +347,7 @@ const FEUD_PUBLIC_TEXT = {
     boostNeedSession: "Sign in to this feud before using a Boost.",
     boostCheckoutFailed: "Could not open checkout. Please try again.",
     boostActivateFailed: "Could not activate your Boost. Please try again.",
+    boostActivateFailedNetwork: "Could not activate your Boost — this usually means a weak connection. Check your signal and try again.",
     boostPurchaseComplete: "Boosts added. Fire one from the strip during your run.",
     boostedRunTooltip: "Best time set on a boosted run",
     boostedRunWith: "Best time set using {boost}",
@@ -354,6 +358,7 @@ const FEUD_PUBLIC_TEXT = {
     runCompleted: "Run Completed",
     testRunOnly: "Test run only - score not recorded",
     runNotRecorded: "Run completed - score not recorded",
+    runNotRecordedNetwork: "Run completed, but your score couldn't reach our servers — this usually means a weak or dropped connection. It was not recorded; please try again with a stronger signal.",
     newBestTime: "New Best Time!",
     yourBest: "Your best: {time}",
     rankLabel: "Rank #{rank}",
@@ -2149,7 +2154,7 @@ export default function FeudPublic() {
       // Safety net in case the game never reports the effect ending.
       window.setTimeout(() => setBoostActiveKey(null), Number(res.duration_ms) + 400);
     } catch (err) {
-      setBoostNotice(err?.message || t("boostActivateFailed"));
+      setBoostNotice(err?.isNetworkError ? t("boostActivateFailedNetwork") : (err?.message || t("boostActivateFailed")));
     } finally {
       setBoostBusyKey(null);
     }
@@ -2849,6 +2854,7 @@ export default function FeudPublic() {
       let scoreRecorded = false;
       let resolvedBestTime = bestTimeMs;
       let submitErrorMsg = null;
+      let submitErrorIsNetwork = false;
       let freshLeaderboard = null;
 
       if (!isTestPlay) {
@@ -2904,12 +2910,20 @@ export default function FeudPublic() {
             } catch (_) {}
           } catch (submitErr) {
             console.error("Attempt submission failed:", submitErr);
-            const errMsg = submitErr?.message || "Unknown error";
-            // Detect session token mismatch and flag it
-            if (/session.?token/i.test(errMsg)) {
-              setSessionExpired(true);
+            if (submitErr?.isNetworkError) {
+              // A weak/dropped connection, not a real API error — show a plain
+              // explanation instead of the raw network error, which used to
+              // include the full Xano endpoint URL.
+              submitErrorIsNetwork = true;
+              submitErrorMsg = t("runNotRecordedNetwork");
+            } else {
+              const errMsg = submitErr?.message || "Unknown error";
+              // Detect session token mismatch and flag it
+              if (/session.?token/i.test(errMsg)) {
+                setSessionExpired(true);
+              }
+              submitErrorMsg = errMsg;
             }
-            submitErrorMsg = errMsg;
           }
         } else {
           console.warn("[Attempt] Skipped � missing playerId or feudId:", { playerId, feudId: feud?.id });
@@ -2933,13 +2947,14 @@ export default function FeudPublic() {
         rank: playerRank > 0 ? playerRank : null,
         username: registrationSummary?.username,
         errorDetail: submitErrorMsg,
+        errorIsNetwork: submitErrorIsNetwork,
       });
       setShowGameResult(true);
     };
 
     window.addEventListener("message", handleGameMessage);
     return () => window.removeEventListener("message", handleGameMessage);
-  }, [leaderboard, registrationSummary, feud?.id, feud?.slug, bestTimeMs, isTestPlay, fetchLeaderboard, refreshBoostFlags, storageKey, slug]);
+  }, [leaderboard, registrationSummary, feud?.id, feud?.slug, bestTimeMs, isTestPlay, fetchLeaderboard, refreshBoostFlags, storageKey, slug, t]);
 
   const mediaItems = useMemo(() => {
     const items = feud?.item_media;
@@ -2959,16 +2974,22 @@ export default function FeudPublic() {
   }, [feud?.item_media]);
 
   const itemSpecificPages = useMemo(() => {
+    if (!feud) return [];
     const EXCLUDED_SPEC_LABELS = ["entry fee", "top score", "entryfee", "topscore"];
-    const specs = (Array.isArray(feud?.item_specifics) ? feud.item_specifics : [])
+    const hostSpecs = (Array.isArray(feud?.item_specifics) ? feud.item_specifics : [])
       .filter((s) => !EXCLUDED_SPEC_LABELS.includes(String(s?.label || "").toLowerCase().trim()));
-    if (!specs.length) return [];
+
+    // Always shown, even for a feud with no other host-entered specifics —
+    // how many top players win is core prize info, not optional detail.
+    const winnersCount = Number(feud?.winners_count) || 1;
+    const specs = [{ label: t("itemSpecWinnersLabel"), value: String(winnersCount) }, ...hostSpecs];
+
     const pages = [];
     for (let i = 0; i < specs.length; i += 4) {
       pages.push(specs.slice(i, i + 4));
     }
     return pages;
-  }, [feud?.item_specifics]);
+  }, [feud, t]);
 
   const handleNextItemSpecificsPage = useCallback(() => {
     setItemSpecificsPage((prev) => {
@@ -4240,13 +4261,24 @@ export default function FeudPublic() {
                                 const prevRank = entry.prev_rank ?? null;
                                 const rankDelta = prevRank != null ? prevRank - currentRank : 0;
                                 const rankChange = prevRank == null ? null : rankDelta > 0 ? "up" : rankDelta < 0 ? "down" : null;
+                                // The host-configured number of top players who
+                                // actually win the item — can be more or fewer
+                                // than the top-3 ordinal styling below, which is
+                                // purely decorative rank coloring, not a prize cue.
+                                const winnersCount = Number(feud?.winners_count) || 1;
+                                const isWinningPosition = currentRank <= winnersCount;
                                 return (
-                            <tr key={entry.id || idx} className="border-b border-black/10 transition-colors">
+                            <tr key={entry.id || idx} className={`border-b border-black/10 transition-colors ${isWinningPosition ? "bg-amber-50" : ""}`}>
                               <td className="py-4 px-6 text-sm font-medium text-black max-w-0">
                                 <div className="flex items-center gap-2.5 min-w-0">
                                   <span className={`text-[11px] font-bold w-6 text-center shrink-0 ${idx === 0 ? "text-yellow-500" : idx === 1 ? "text-neutral-400" : idx === 2 ? "text-amber-700" : "text-neutral-400"}`}>
                                     {idx === 0 ? "1st" : idx === 1 ? "2nd" : idx === 2 ? "3rd" : `${idx + 1}th`}
                                   </span>
+                                  {isWinningPosition && (
+                                    <span className="shrink-0 leading-none text-amber-500" title={t("winningPositionTooltip")} aria-label={t("winningPositionTooltip")}>
+                                      <Trophy className="h-3.5 w-3.5" />
+                                    </span>
+                                  )}
                                   <span className="shrink-0"><BeanheadAvatar seed={entry.id || entry.username} size={28} /></span>
                                   <span className={`truncate min-w-0 ${
                                     registrationSummary && (entry.username || entry.full_name) &&
@@ -5127,7 +5159,12 @@ export default function FeudPublic() {
         }}>
           <div className="relative w-full max-w-md rounded-sm border border-white/10 bg-[#0A0A0A] p-8 text-center text-white shadow-2xl" onClick={e => e.stopPropagation()}>
             <h3 className="text-xl font-bold mb-4">{t("important")}</h3>
-            <p className="text-base font-light mb-6">{t("warningBody")}</p>
+            <div className="space-y-2 mb-6">
+              <p className="text-base font-light">{t("warningBody")}</p>
+              {boostSupported && (
+                <p className="text-base font-light">{t("warningBodyBoosts")}</p>
+              )}
+            </div>
             <button
               className="mt-2 px-6 py-2 rounded-full bg-white text-black font-bold uppercase tracking-widest text-xs hover:bg-neutral-200 transition-colors"
               onClick={handleConfirmStartGame}
@@ -5385,6 +5422,10 @@ export default function FeudPublic() {
                   {sessionExpired ? (
                     <div className="mt-1 text-[11px] text-amber-400 normal-case tracking-normal">
                       {t("sessionExpired")}
+                    </div>
+                  ) : gameResult.errorIsNetwork ? (
+                    <div className="mt-1 text-[11px] text-amber-400 normal-case tracking-normal">
+                      {gameResult.errorDetail || t("runNotRecordedNetwork")}
                     </div>
                   ) : (
                     <>

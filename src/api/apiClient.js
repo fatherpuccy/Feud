@@ -95,12 +95,18 @@ function attachInterceptors(client) {
       }
 
       if (!error.response) {
+        // No response at all (fetch/XHR never completed) means a real network
+        // failure, a CORS block, or a dropped connection — not something a
+        // player can act on. The endpoint URL and "CORS" language are useful
+        // for us in devtools, so they stay on the wrapped error's console
+        // output and .cause, but never in .message, since callers routinely
+        // fall back to showing err.message directly to the player.
         const target =
           (originalRequest && (originalRequest.baseURL || "")) +
           (originalRequest && originalRequest.url ? originalRequest.url : "");
-        const wrapped = new Error(
-          `Network/CORS error contacting ${target || "API"}. Check baseURL and CORS settings.`
-        );
+        console.error(`Network/CORS error contacting ${target || "API"}. Check baseURL and CORS settings.`, error);
+        const wrapped = new Error("Connection problem. Please check your internet and try again.");
+        wrapped.isNetworkError = true;
         wrapped.cause = error;
         return Promise.reject(wrapped);
       }
