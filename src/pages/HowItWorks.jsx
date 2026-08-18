@@ -7,7 +7,7 @@ export default function HowItWorks() {
     <ContentPageLayout
       title="How Feud Works"
       documentTitle="How It Works"
-      subtitle="Feud is a skill-based competitive giveaway hub. Hosts list real items as prizes, choose a game, and host a feud. Players compete head-to-head and the best performance wins the item."
+      subtitle="Feud is a skill-based competitive hub. Hosts list real items as prizes, choose a game, and host a feud. Players compete head-to-head and the best performance wins the item."
     >
       <EligibilityBanner />
 
@@ -28,7 +28,7 @@ export default function HowItWorks() {
       <ContentSection heading="For players">
         <ol className="list-decimal space-y-2 pl-5">
           <li>
-            <strong>Browse the giveaway hub.</strong> Explore active feuds and find an item worth
+            <strong>Browse the Feud hub.</strong> Explore active feuds and find an item worth
             competing for.
           </li>
           <li>
@@ -66,7 +66,7 @@ export default function HowItWorks() {
           </li>
           <li>
             <strong>Host the competition.</strong> Players compete and the leaderboard updates in real
-            time. You can optionally enable Privacy Mode to keep a feud off the public giveaway hub.
+            time. You can optionally enable Privacy Mode to keep a feud off the public Feud hub.
           </li>
           <li>
             <strong>Crown the winner.</strong> When the feud ends, the player at the top of the

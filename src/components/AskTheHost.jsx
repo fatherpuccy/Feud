@@ -358,9 +358,6 @@ function CommentCard({
   currentPlayerId,
   onSubmitFollowup,
   isFollowupSubmitting,
-  canReplyAsAdmin,
-  onSubmitAdminReply,
-  isAdminReplySubmitting,
   copy,
 }) {
   const [showReplies, setShowReplies] = useState(false);
@@ -368,14 +365,8 @@ function CommentCard({
   const [replyValue, setReplyValue] = useState("");
   const [followupOpen, setFollowupOpen] = useState(false);
   const [followupValue, setFollowupValue] = useState("");
-  const [adminReplyOpen, setAdminReplyOpen] = useState(false);
-  const [adminReplyValue, setAdminReplyValue] = useState("");
   const replies = Array.isArray(data.replies) ? data.replies : [];
   const repliesCount = replies.length;
-
-  // An admin may answer any question on any feud, replied to or not — but only
-  // once, since the answer occupies a single column on the comment.
-  const canAnswerAsAdmin = Boolean(canReplyAsAdmin) && !data.hasAdminReply;
 
   // This player is the original commenter
   const isOriginalPlayer =
@@ -412,14 +403,6 @@ function CommentCard({
     await onSubmitFollowup(data.id, content);
     setFollowupOpen(false);
     setFollowupValue("");
-  };
-
-  const handleAdminReplySubmit = async () => {
-    const content = adminReplyValue.trim();
-    if (!content || !canAnswerAsAdmin || !onSubmitAdminReply) return;
-    await onSubmitAdminReply(data.id, content);
-    setAdminReplyOpen(false);
-    setAdminReplyValue("");
   };
 
   return (
@@ -463,37 +446,6 @@ function CommentCard({
           onSubmit={handleReplySubmit}
           submitting={isReplySubmitting}
           copy={copy}
-        />
-      )}
-
-      {canAnswerAsAdmin && !adminReplyOpen && (
-        <button
-          type="button"
-          onClick={() => setAdminReplyOpen(true)}
-          className="my-2 flex items-center gap-1.5 text-xs font-medium text-orange-600 transition-colors hover:text-orange-700"
-        >
-          <BadgeCheck className="h-3.5 w-3.5" />
-          {copy?.askHostAdminReply || "Answer as Feud"}
-        </button>
-      )}
-
-      {canAnswerAsAdmin && adminReplyOpen && (
-        <ReplyForm
-          value={adminReplyValue}
-          onChange={setAdminReplyValue}
-          onCancel={() => {
-            setAdminReplyOpen(false);
-            setAdminReplyValue("");
-          }}
-          onSubmit={handleAdminReplySubmit}
-          submitting={isAdminReplySubmitting}
-          copy={{
-            ...copy,
-            askHostReplyPlaceholder:
-              copy?.askHostAdminReplyPlaceholder || "Write the official Feud answer…",
-            askHostReplying: copy?.askHostAdminReplySending || "Posting…",
-            askHostReply: copy?.askHostAdminReplySubmit || "Post as Feud",
-          }}
         />
       )}
 
@@ -566,9 +518,6 @@ export default function AskTheHost({
   currentPlayerId,
   onSubmitFollowup,
   followupSubmittingCommentId,
-  canReplyAsAdmin,
-  onSubmitAdminReply,
-  adminReplySubmittingCommentId,
 }) {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
@@ -654,9 +603,6 @@ export default function AskTheHost({
                   currentPlayerId={currentPlayerId}
                   onSubmitFollowup={onSubmitFollowup}
                   isFollowupSubmitting={String(followupSubmittingCommentId) === String(comment.id)}
-                  canReplyAsAdmin={canReplyAsAdmin}
-                  onSubmitAdminReply={onSubmitAdminReply}
-                  isAdminReplySubmitting={String(adminReplySubmittingCommentId) === String(comment.id)}
                   copy={copy}
                 />
               ))}

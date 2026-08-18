@@ -101,7 +101,7 @@ export default function BlogPost() {
             to="/marketplace"
             className="inline-flex items-center rounded-full bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-orange-600"
           >
-            Browse the giveaway hub
+            Browse the Feud hub
           </Link>
           <Link
             to="/how-it-works"

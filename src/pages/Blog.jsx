@@ -41,7 +41,7 @@ export default function Blog() {
         <p>
           Ready to put any of this into practice? Head to the{" "}
           <Link className="text-orange-500 hover:underline" to="/marketplace">
-            giveaway hub
+            Feud hub
           </Link>{" "}
           to find an active feud, brush up with the{" "}
           <Link className="text-orange-500 hover:underline" to="/guides">

@@ -20,7 +20,7 @@ const MAIN_LINKS = [
   { href: "/blog", label: "Strategy & News" },
   { href: "/faq", label: "FAQ" },
   { href: "/about", label: "About" },
-  { href: "/marketplace", label: "Giveaway Hub" },
+  { href: "/marketplace", label: "Feud Hub" },
 ];
 
 const LEGAL_LINKS = [
@@ -61,7 +61,7 @@ function PageMenu({ pathname }) {
             to="/marketplace"
             className="block rounded-lg px-3 py-2 font-medium text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
           >
-            Giveaway Hub
+            Feud Hub
           </Link>
         </li>
       </ul>
@@ -132,7 +132,7 @@ export default function ContentPageLayout({ title, subtitle, documentTitle, desc
         copyright={{
           text: `© ${new Date().getFullYear()} FEUD. All rights reserved.`,
           license:
-            "Feud is a skill-based competitive giveaway hub where players compete to win real items.",
+            "Feud is a skill-based competitive hub where players compete to win real items.",
         }}
       />
     </div>

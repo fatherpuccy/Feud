@@ -39,7 +39,6 @@ import {
   boostGetLeaderboardFlags,
 } from "../api/boostService";
 import resolveImageUrl from "../lib/resolveImageUrl";
-import { adminReplyToComment, hasAdminSession } from "../api/adminService";
 import GoogleAuthButton from "../components/auth/GoogleAuthButton";
 import { APP_LANGUAGE_EVENT, getStoredAppLanguage } from "../lib/appLanguage";
 import { useAuth } from "../hooks/useAuth";
@@ -1824,10 +1823,6 @@ export default function FeudPublic() {
   const [commentSubmitting, setCommentSubmitting] = useState(false);
   const [replySubmittingCommentId, setReplySubmittingCommentId] = useState(null);
   const [followupSubmittingCommentId, setFollowupSubmittingCommentId] = useState(null);
-  const [adminReplySubmittingCommentId, setAdminReplySubmittingCommentId] = useState(null);
-  // A panel session only decides whether the answer box is offered; the server
-  // is what actually authorises the reply.
-  const [isAdminViewer, setIsAdminViewer] = useState(() => hasAdminSession());
   const [highlightedCommentId, setHighlightedCommentId] = useState(null);
   const commentSectionRef = useRef(null);
   const commentItemRefs = useRef({});
@@ -2649,25 +2644,6 @@ export default function FeudPublic() {
       setFollowupSubmittingCommentId(null);
     }
   }, [feud?.id, fetchComments, registrationSummary?.player_id]);
-
-  // Platform answer, available on every feud to a signed-in Feud admin.
-  const handleAdminReply = useCallback(async (commentId, message) => {
-    const trimmedMessage = String(message || "").trim();
-    if (!commentId || !trimmedMessage) return;
-
-    setAdminReplySubmittingCommentId(String(commentId));
-    setCommentsError(null);
-
-    try {
-      await adminReplyToComment({ commentId, message: trimmedMessage });
-      await fetchComments();
-    } catch (err) {
-      setCommentsError(err?.message || "Unable to post the official reply.");
-      if (!hasAdminSession()) setIsAdminViewer(false);
-    } finally {
-      setAdminReplySubmittingCommentId(null);
-    }
-  }, [fetchComments]);
 
   useEffect(() => {
     return () => {
@@ -4346,7 +4322,7 @@ export default function FeudPublic() {
 
                   <ul className="mt-6 space-y-3">
                     {[
-                      { href: "/blog/how-to-win-your-first-feud", label: "How to win your first feud: a beginner's guide to skill-based giveaways" },
+                      { href: "/blog/how-to-win-your-first-feud", label: "How to win your first feud: a beginner's guide to skill-based Feuds" },
                       { href: "/blog/fair-play-valid-attempts", label: "Fair play on Feud: what counts as a valid attempt (and what gets you flagged)" },
                       { href: "/blog/reading-the-leaderboard", label: "Reading a leaderboard: how 'best valid time' decides winners" },
                       { href: "/blog/boosts-are-not-pay-to-win", label: "Boosts, honestly: what they do, what they don't, and why they aren't pay-to-win" },
@@ -4938,9 +4914,6 @@ export default function FeudPublic() {
                 currentPlayerId={registrationSummary?.player_id ?? null}
                 onSubmitFollowup={handleFollowupSubmit}
                 followupSubmittingCommentId={followupSubmittingCommentId}
-                canReplyAsAdmin={isAdminViewer}
-                onSubmitAdminReply={handleAdminReply}
-                adminReplySubmittingCommentId={adminReplySubmittingCommentId}
               />
 
               {/* Suggested Feuds */}

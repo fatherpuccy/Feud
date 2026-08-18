@@ -277,7 +277,7 @@ const MARKETPLACE_TEXT = {
     trustFree: "Free to enter · No purchase",
     trustAge: "18+ only",
     stepsBrowseTitle: "1. Browse",
-    stepsBrowseBody: "Find a real item worth competing for on the giveaway hub.",
+    stepsBrowseBody: "Find a real item worth competing for on the Feud hub.",
     stepsPlayTitle: "2. Play",
     stepsPlayBody: "Open a feud and play a quick skill game — free, with unlimited attempts.",
     stepsWinTitle: "3. Win",

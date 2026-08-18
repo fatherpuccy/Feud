@@ -5,17 +5,17 @@ export default function About() {
     <ContentPageLayout
       title="About Feud"
       documentTitle="About"
-      subtitle="Feud is a competitive giveaway hub that turns winning real items into a game of skill."
+      subtitle="Feud is a competitive hub that turns winning real items into a game of skill."
     >
       <ContentSection heading="What we are building">
         <p>
-          Feud reimagines the online giveaway as a competition. Instead of a random draw, players earn
-          the chance to win real items through skill. Hosts list real items, choose a game, and host a
-          feud. Players across the giveaway hub compete head-to-head, and the person with the best valid
-          performance when the feud ends takes the prize home.
+          Feud reimagines how people win real items online, turning it into a competition. Instead of a
+          random draw, players earn the chance to win real items through skill. Hosts list real items,
+          choose a game, and host a feud. Players across the Feud hub compete head-to-head, and the
+          person with the best valid performance when the feud ends takes the prize home.
         </p>
         <p>
-          The result is a giveaway hub that is fun to participate in, rewards practice and skill, and
+          The result is a Feud hub that is fun to participate in, rewards practice and skill, and
           gives hosts an engaging new way to share items and grow an audience.
         </p>
       </ContentSection>
@@ -45,13 +45,13 @@ export default function About() {
         <p>
           Feud generates revenue primarily through advertising displayed across the platform. This
           model keeps competition free and accessible while supporting the services that run the
-          giveaway hub and power the games.
+          Feud hub and power the games.
         </p>
       </ContentSection>
 
       <ContentSection heading="Where we operate">
         <p>
-          Feud is operated from Ontario, Canada. We are focused on building a competitive giveaway hub
+          Feud is operated from Ontario, Canada. We are focused on building a competitive Feud hub
           that is fair, fun, and trustworthy for both hosts and players. We continue to expand the game
           library, improve the experience, and add features that make hosting and winning feuds better.
         </p>
@@ -60,7 +60,7 @@ export default function About() {
       <ContentSection heading="Who we are">
         <p>
           Feud was founded and is run by <strong>Lamine Diouf</strong>, an Ontario-based developer
-          who designed and built the platform — the giveaway hub, the game library, the leaderboard
+          who designed and built the platform — the Feud hub, the game library, the leaderboard
           and anti-cheat systems — and who writes the strategy guides and articles published on the{" "}
           <a className="text-orange-500 hover:underline" href="/blog">
             Feud blog

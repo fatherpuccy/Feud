@@ -7,7 +7,7 @@ export default function Terms() {
     <ContentPageLayout
       title="Terms & Conditions"
       documentTitle="Terms & Conditions"
-      description="The terms governing use of Feud, the skill-based competitive giveaway hub — eligibility, fair play, hosting rules, and winner determination."
+      description="The terms governing use of Feud, the skill-based competitive hub — eligibility, fair play, hosting rules, and winner determination."
       subtitle={`Last updated: ${lastUpdated}`}
     >
       <ContentSection>

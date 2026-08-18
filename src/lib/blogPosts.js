@@ -372,14 +372,14 @@ export const BLOG_POSTS = [
   {
     slug: "how-to-win-your-first-feud",
     path: "/blog/how-to-win-your-first-feud",
-    title: "How to win your first feud: a beginner's guide to skill-based giveaways",
+    title: "How to win your first feud: a beginner's guide to skill-based Feuds",
     excerpt:
       "New to Feud? Here is exactly how a first-time player goes from browsing the hub to holding the top time when the clock runs out — without spending a cent.",
     date: "2026-06-16",
     readingTime: "7 min read",
     tag: "Beginner",
     lead:
-      "Feud turns a giveaway into a competition: instead of a random draw, the player with the best valid completion time wins the item. That sounds intimidating if you have never done it, but winning your first feud is mostly about approach, not raw talent. Here is the path a smart beginner takes.",
+      "Feud turns winning real items into a competition: instead of a random draw, the player with the best valid completion time wins the item. That sounds intimidating if you have never done it, but winning your first feud is mostly about approach, not raw talent. Here is the path a smart beginner takes.",
     sections: [
       {
         heading: "Understand what you are actually competing for",
@@ -713,7 +713,7 @@ export const BLOG_POSTS = [
         blocks: [
           {
             type: "p",
-            text: "If you are running a feud for your own community, Privacy Mode keeps it off the public hub and accessible only through the link you share — ideal for audience giveaways. Public or private, share the link where your audience already is, and keep an eye on the leaderboard as the deadline approaches.",
+            text: "If you are running a feud for your own community, Privacy Mode keeps it off the public hub and accessible only through the link you share — ideal for audience Feuds. Public or private, share the link where your audience already is, and keep an eye on the leaderboard as the deadline approaches.",
           },
           {
             type: "p",

@@ -4,7 +4,7 @@ import EligibilityBanner from "../components/EligibilityBanner";
 const FAQS = [
   {
     q: "What is Feud?",
-    a: "Feud is a skill-based competitive giveaway hub. Hosts list real items as prizes, choose a game, and host a feud. Players compete head-to-head, and the player with the best valid completion time when the feud ends wins the item.",
+    a: "Feud is a skill-based competitive hub. Hosts list real items as prizes, choose a game, and host a feud. Players compete head-to-head, and the player with the best valid completion time when the feud ends wins the item.",
   },
   {
     q: "Does it cost anything to enter? Is Feud free?",
@@ -32,7 +32,7 @@ const FAQS = [
   },
   {
     q: "What is Privacy Mode?",
-    a: "Hosts can enable Privacy Mode on a feud so it is not listed publicly on the giveaway hub. The feud is then accessible only through a direct link shared by the host, which lets hosts run competitions for their own community.",
+    a: "Hosts can enable Privacy Mode on a feud so it is not listed publicly on the Feud hub. The feud is then accessible only through a direct link shared by the host, which lets hosts run competitions for their own community.",
   },
   {
     q: "What items are not allowed?",
