@@ -59,16 +59,17 @@ export default function About() {
 
       <ContentSection heading="Who we are">
         <p>
-          Feud was founded and is run by <strong>Lamine Diouf</strong>, an Ontario-based developer
-          who designed and built the platform — the Feud hub, the game library, the leaderboard
-          and anti-cheat systems — and who writes the strategy guides and articles published on the{" "}
+          Feud was founded and is run by <strong>Lamine</strong> and <strong>Abdoulaye</strong>,
+          two Ontario-based developers who designed and built the platform — the Feud hub, the game
+          library, the leaderboard and anti-cheat systems — and who write the strategy guides and
+          articles published on the{" "}
           <a className="text-orange-500 hover:underline" href="/blog">
             Feud blog
           </a>
           . Everything on this site, from how a valid attempt is verified to how each game is tuned
           for competition, comes from building and playing the platform first-hand. Articles are
-          written and fact-checked against the platform&apos;s actual code by Lamine, with drafting
-          assistance from writing tools.
+          written and fact-checked against the platform&apos;s actual code by Lamine and Abdoulaye,
+          with drafting assistance from writing tools.
         </p>
       </ContentSection>
 

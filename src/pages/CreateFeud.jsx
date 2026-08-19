@@ -635,13 +635,16 @@ export default function CreateFeud() {
         description: description,
         game_id: Number(gameId),
         is_private: isPrivateFeud,
-        winners_count: clampWinnersCount(winnersCount),
         item_specifics: itemSpecifics.map((item) => ({
           label: item.label.trim(),
           value: item.value.trim(),
         })),
         item_media: [...existingMedia, ...uploadedMedia].map(normalizeAttachment).filter(Boolean),
       };
+
+      if (!isEditing) {
+        payload.winners_count = clampWinnersCount(winnersCount);
+      }
 
       if (!isEditing || isEndTimeEdited) {
         payload.end_time = endTimestamp.toISOString();
@@ -1163,7 +1166,8 @@ export default function CreateFeud() {
               <select
                 value={winnersCount}
                 onChange={(e) => setWinnersCount(clampWinnersCount(e.target.value))}
-                className='mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 sm:max-w-xs'
+                disabled={isEditing}
+                className='mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 sm:max-w-xs disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed'
               >
                 {Array.from({ length: FEUD_MAX_WINNERS }, (_, index) => index + FEUD_MIN_WINNERS).map((count) => (
                   <option key={count} value={count}>
@@ -1171,10 +1175,16 @@ export default function CreateFeud() {
                   </option>
                 ))}
               </select>
-              <p className='mt-1 text-xs text-gray-500'>
-                When the feud ends, the top {winnersCount === 1 ? 'player' : `${winnersCount} players`} on the
-                leaderboard {winnersCount === 1 ? 'wins' : 'win'}. You can change this at any time before the feud ends.
-              </p>
+              {isEditing ? (
+                <p className='mt-1 text-xs text-amber-700'>
+                  Number of winners is locked once a feud is created and can't be changed.
+                </p>
+              ) : (
+                <p className='mt-1 text-xs text-gray-500'>
+                  When the feud ends, the top {winnersCount === 1 ? 'player' : `${winnersCount} players`} on the
+                  leaderboard {winnersCount === 1 ? 'wins' : 'win'}. This can't be changed after the feud is created.
+                </p>
+              )}
             </div>
 
             <div>

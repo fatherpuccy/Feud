@@ -8,6 +8,7 @@ import { Loading } from "../components/Loading";
 import AskTheHost from "../components/AskTheHost";
 import { ConfettiZone } from "../components/ConfettiButton";
 import { BeanheadAvatar } from "../components/BeanheadAvatar";
+import LiveCommentator from "../components/LiveCommentator";
 import {
   feudGetByRef,
   feudGetById,
@@ -2949,6 +2950,11 @@ export default function FeudPublic() {
       .filter(Boolean);
   }, [feud?.item_media]);
 
+  const commentatorEntries = useMemo(() => {
+    const sortFn = (a, b) => Number(a?.best_time_ms ?? a?.score_time_ms ?? 0) - Number(b?.best_time_ms ?? b?.score_time_ms ?? 0);
+    return [...leaderboard].sort(sortFn);
+  }, [leaderboard]);
+
   const itemSpecificPages = useMemo(() => {
     if (!feud) return [];
     const EXCLUDED_SPEC_LABELS = ["entry fee", "top score", "entryfee", "topscore"];
@@ -4211,6 +4217,10 @@ export default function FeudPublic() {
                   <div className="flex items-end justify-between mb-8">
                     <h3 className="text-3xl font-light text-neutral-900">{t("leaderboard")}</h3>
                   </div>
+
+                  {feud?.status === "active" && (
+                    <LiveCommentator entries={commentatorEntries} winnersCount={Number(feud?.winners_count) || 1} />
+                  )}
 
                   <div className="border border-black/10 rounded-sm bg-white shadow-sm overflow-hidden">
                     {leaderboardLoading ? (
