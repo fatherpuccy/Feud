@@ -134,7 +134,7 @@
   - Keep: Start Attempt button (always enabled unless session expired), Log Out, best time, leaderboard
 
 - [x] **6.2** `src/pages/CreateFeud.jsx`:
-  - Remove: entire entry fee form step, `isFreeFeud` toggle, `entryFee`/`entryFeeCurrency`/`isFreeFeud` states, `parseEntryFeeValue()`, `payoutConnected` check, `getSellerPayoutStatus` call, `payoutSetup` import, `money.js` imports
+  - Remove : entire entry fee form step, `isFreeFeud` toggle, `entryFee`/`entryFeeCurrency`/`isFreeFeud` states, `parseEntryFeeValue()`, `payoutConnected` check, `getSellerPayoutStatus` call, `payoutSetup` import, `money.js` imports
 
 - [x] **6.3** `src/pages/FeudMarketplace.jsx`:
   - Remove: `formatMoney` price display from feud cards, `entry_fee` normalization
