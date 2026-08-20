@@ -210,7 +210,7 @@ function ReplyCard({ data, colorForName, copy }) {
       copy={copy}
       className="bg-neutral-50"
     >
-      <p>{data.content}</p>
+      <p>{renderHighlightedText(data.content)}</p>
     </CardLayout>
   );
 }
@@ -237,6 +237,20 @@ function SkeletonCard({ isReply }) {
 // the highlight lands right as the player finishes typing it, same as the
 // backend's own detection at submit time.
 const MENTION_PATTERN = /(@feud\b)/gi;
+
+function renderHighlightedText(text) {
+  return String(text || "")
+    .split(MENTION_PATTERN)
+    .map((part, i) =>
+      /^@feud$/i.test(part) ? (
+        <span key={i} className="font-semibold text-orange-500">
+          {part}
+        </span>
+      ) : (
+        part
+      )
+    );
+}
 
 function CommentForm({ onSubmit, canComment, submitting, copy }) {
   const [value, setValue] = useState("");
@@ -414,7 +428,7 @@ function CommentCard({
       copy={copy}
       className={highlighted ? "ring-2 ring-orange-400 bg-orange-50/40 transition-all duration-500" : ""}
     >
-      <p>{data.content}</p>
+      <p>{renderHighlightedText(data.content)}</p>
       {repliesCount > 0 && (
         <button
           type="button"
