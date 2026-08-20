@@ -262,13 +262,14 @@ function CommentForm({ onSubmit, canComment, submitting, copy }) {
   return (
     <div className="w-full space-y-2">
       <div className="relative">
-        {/* Sits directly on top of the textarea and repaints its text with
-            the "@feud" span colored in — everywhere else is transparent, so
-            the textarea's own (visible) text shows through underneath. */}
+        {/* Sits behind the textarea and paints the visible text, with the
+            "@feud" span colored in. The textarea sits on top with
+            transparent text/background so only its caret is visible —
+            typing shows through from this layer underneath. */}
         <div
           ref={overlayRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words rounded-md border border-transparent px-3 py-2 text-sm"
+          className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm"
         >
           {highlightedParts.map((part, i) =>
             /^@feud$/i.test(part) ? (
@@ -276,7 +277,7 @@ function CommentForm({ onSubmit, canComment, submitting, copy }) {
                 {part}
               </span>
             ) : (
-              <span key={i} className="text-transparent">
+              <span key={i} className="text-neutral-900">
                 {part}
               </span>
             )
@@ -284,7 +285,7 @@ function CommentForm({ onSubmit, canComment, submitting, copy }) {
         </div>
         <textarea
           ref={textareaRef}
-          className="relative flex min-h-[96px] w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-500 focus:outline-none"
+          className="relative z-10 flex min-h-[96px] w-full rounded-md border border-transparent bg-transparent px-3 py-2 text-sm text-transparent caret-neutral-900 placeholder:text-neutral-400 focus:border-neutral-500 focus:outline-none"
           value={value}
           onChange={(event) => setValue(event.target.value)}
           onScroll={syncOverlayScroll}
