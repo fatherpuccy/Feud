@@ -2,7 +2,9 @@ import apiClient from "./apiClient";
 
 import { handleApiError } from "./errors";
 
-export const SERVICE_BASE_URL = "https://xjis-hj9i-gafl.n7e.xano.io/api:8plt-Tpu";
+export const SERVICE_BASE_URL =
+  (typeof process !== "undefined" && process.env && process.env.REACT_APP_XANO_APP_BASE_URL) ||
+  "https://xjis-hj9i-gafl.n7e.xano.io/api:8plt-Tpu";
 
 export async function feudGamingPlatformFeudFeudIdAttemptPOST(options = {}) {
   const { pathParams = {}, query, data, headers } = options;
