@@ -5216,7 +5216,15 @@ export default function FeudPublic() {
                 {/* font-sans + font-bold, not font-black: Quicksand ships only
                     400-700 here, so a 900 weight gets synthesised and stops
                     looking like the rest of the site. */}
-                <div className="font-sans text-8xl font-bold text-yellow-300 drop-shadow-[0_0_18px_rgba(250,204,21,0.45)]">
+                {/* Same trick as the boost buttons: on a phone the game frame is
+                    spun 90deg so the player can hold the device sideways, so a
+                    digit drawn upright on the screen lies on its side from where
+                    they are looking. Rotating it with the frame stands it back
+                    up. */}
+                <div
+                  className="font-sans text-8xl font-bold text-orange-400 drop-shadow-[0_0_18px_rgba(251,146,60,0.5)]"
+                  style={shouldRotateGameForMobile ? { transform: "rotate(90deg)" } : undefined}
+                >
                   {countdown}
                 </div>
               </div>
