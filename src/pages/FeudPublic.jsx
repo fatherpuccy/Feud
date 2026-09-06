@@ -46,6 +46,7 @@ import { PHONE_COUNTRY_CODES } from "../constants/phoneCountryCodes";
 import { useAuth } from "../hooks/useAuth";
 import { useDominantColor } from "../hooks/useDominantColor";
 import { getGameSlug, getPlayUrl } from "../lib/gamePlayUrl";
+import { isGameDocumentLoaded } from "../lib/gameFrameReady";
 import {
   localizeKnownMarketplaceValue,
   localizeMarketplaceSpecLabel,
@@ -2224,6 +2225,26 @@ export default function FeudPublic() {
     setLoadedGameKey(null);
     setCountdown(GAME_COUNTDOWN_SECONDS);
   }, [playVisible, gameKey]);
+
+  // The game reports for itself that it is up: public/games/_feud/hold.js posts
+  // this once its own document has loaded and painted a frame. That is the only
+  // signal that actually means "ready" — see lib/gameFrameReady for why the
+  // iframe's load event alone cannot be trusted.
+  useEffect(() => {
+    if (!playVisible) return undefined;
+    const onGameReady = (event) => {
+      if (event.data?.type !== "feud_game_ready") return;
+      const iframeWindow = gameFrameRef.current?.contentWindow;
+      if (iframeWindow && event.source !== iframeWindow) return;
+      setLoadedGameKey(gameKey);
+      // A game that only reports in after the count already ended missed its
+      // start signal, which would leave hold.js freezing its clocks until the
+      // 15s safety net. Send it again now that there is something listening.
+      if (countdownFinishedRef.current) releaseGameHold();
+    };
+    window.addEventListener("message", onGameReady);
+    return () => window.removeEventListener("message", onGameReady);
+  }, [playVisible, gameKey, releaseGameHold]);
 
   // Nothing has reported in: start the count anyway rather than leave the
   // player looking at a spinner forever.
@@ -5340,16 +5361,19 @@ export default function FeudPublic() {
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               title={t("gameFallback")}
               onLoad={() => {
-                // Releases the count: the frame is done booting, so the 3-2-1
-                // now runs on a main thread that is free to render it.
-                setLoadedGameKey(gameKey);
                 const frame = gameFrameRef.current;
                 if (!frame) return;
+                // Backs up the ready message for a game that cannot send one —
+                // a third-party play_url, or a stale cached hold.js. Never on
+                // the placeholder document, which is the load that used to
+                // start the count against a blank frame.
+                if (!isGameDocumentLoaded(frame)) return;
+                setLoadedGameKey(gameKey);
                 // The game loads behind the 3-2-1, but focus is withheld until
                 // the count ends so keystrokes reach the parent, not the game.
                 // Only a game that finished loading *after* the count is
-                // released here — which now means one slow enough that the
-                // load fallback above started the count without it.
+                // released here — one slow enough that the load fallback above
+                // started the count without it.
                 if (!countdownFinishedRef.current) return;
                 releaseGameHold();
               }}

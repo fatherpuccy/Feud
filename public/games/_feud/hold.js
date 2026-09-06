@@ -71,4 +71,34 @@
   // signal (older parent build, message lost, opened in an unexpected embed).
   // A game that runs slightly early beats a game that never starts.
   window.setTimeout(release, 15000);
+
+  // Reports for the game that it is genuinely up, so the parent knows when it
+  // is worth starting the 3-2-1. The parent cannot tell from its own iframe
+  // load event: WebKit fires one for the placeholder about:blank document
+  // before this file has even run, and a count armed on that runs out over a
+  // blank frame while the real game is still downloading.
+  function announceReady() {
+    try {
+      window.parent.postMessage({ type: 'feud_game_ready' }, '*');
+    } catch (_) {
+      // Nothing to do — the parent falls back to its own timer.
+    }
+  }
+
+  // Two frames after this document's load: the first painted frame is where
+  // texture uploads and shader compiles land, and the countdown should not
+  // spend its opening second inside that stall. realRaf, not the shimmed one,
+  // since the shim is still holding at this point.
+  function announceAfterPaint() {
+    if (!realRaf) {
+      announceReady();
+      return;
+    }
+    realRaf(function () {
+      realRaf(announceReady);
+    });
+  }
+
+  if (document.readyState === 'complete') announceAfterPaint();
+  else window.addEventListener('load', announceAfterPaint);
 })();
