@@ -70,6 +70,21 @@ const BOOST_OUTLINE_ICONS = new Set(["freeze", "ghost", "transparent"]);
 
 // Pre-game countdown, in seconds.
 const GAME_COUNTDOWN_SECONDS = 3;
+// The 3-2-1 is armed only once the game frame reports it finished loading. A
+// same-origin iframe shares this page's main thread, so a game booting behind
+// the scrim (parsing its engine, building its scene, compiling shaders) blocks
+// the parent too: the count visibly sticks on its first digit and the page
+// stops responding until the boot ends. Waiting for the frame turns that stall
+// into an honest loading state and gives the player a real, unblocked 3-2-1.
+const COUNTDOWN_TICK_MS = 200;
+// A gap between ticks far longer than the tick itself means the main thread was
+// blocked rather than that time simply passed. Those milliseconds were never
+// visible to the player, so they are handed back instead of being counted.
+const COUNTDOWN_STALL_MS = 700;
+// A game that never fires load (a blocked CDN script, an error mid-boot) must
+// not strand the player on the scrim, so the count starts anyway after this.
+// Stays clear of the 15s safety release in public/games/_feud/hold.js.
+const GAME_LOAD_MAX_WAIT_MS = 10000;
 
 const fillTemplate = (template, vars = {}) => {
   let out = String(template ?? "");
@@ -163,6 +178,7 @@ const FEUD_PUBLIC_TEXT = {
     aboutHost: "About {host}",
     instructions: "Instructions",
     gameFallback: "Game",
+    gameLoading: "Loading game...",
     noInstructions: "No instructions are available for this game yet.",
     important: "Important",
     warningBody: "Do not close the game window until you finish the game fully or else you will lose your attempt.",
@@ -352,6 +368,7 @@ const FEUD_PUBLIC_TEXT = {
     aboutHost: "\u00c0 propos de {host}",
     instructions: "Instructions",
     gameFallback: "Jeu",
+    gameLoading: "Chargement du jeu...",
     noInstructions: "Aucune instruction n'est encore disponible pour ce jeu.",
     important: "Important",
     warningBody: "Ne fermez pas la fen\u00eatre du jeu avant d'avoir termin\u00e9, sinon vous perdrez votre tentative.",
@@ -509,6 +526,7 @@ const FEUD_PUBLIC_TEXT = {
     aboutHost: "Acerca de {host}",
     instructions: "Instrucciones",
     gameFallback: "Juego",
+    gameLoading: "Cargando el juego...",
     noInstructions: "A\u00fan no hay instrucciones disponibles para este juego.",
     important: "Importante",
     warningBody: "No cierres la ventana del juego hasta terminar por completo o perder\u00e1s tu intento.",
@@ -668,6 +686,7 @@ const FEUD_PUBLIC_TEXT = {
     aboutHost: "Sobre {host}",
     instructions: "Instru\u00e7\u00f5es",
     gameFallback: "Jogo",
+    gameLoading: "Carregando o jogo...",
     noInstructions: "Ainda n\u00e3o h\u00e1 instru\u00e7\u00f5es dispon\u00edveis para este jogo.",
     important: "Importante",
     warningBody: "N\u00e3o feche a janela do jogo at\u00e9 terminar totalmente ou voc\u00ea perder\u00e1 sua tentativa.",
@@ -825,6 +844,7 @@ const FEUD_PUBLIC_TEXT = {
     aboutHost: "\u00dcber {host}",
     instructions: "Anweisungen",
     gameFallback: "Spiel",
+    gameLoading: "Spiel wird geladen...",
     noInstructions: "F\u00fcr dieses Spiel sind noch keine Anweisungen verf\u00fcgbar.",
     important: "Wichtig",
     warningBody: "Schlie\u00dfe das Spielfenster nicht, bevor du das Spiel vollst\u00e4ndig beendet hast, sonst verlierst du deinen Versuch.",
@@ -982,6 +1002,7 @@ const FEUD_PUBLIC_TEXT = {
     aboutHost: "Informazioni su {host}",
     instructions: "Istruzioni",
     gameFallback: "Gioco",
+    gameLoading: "Caricamento del gioco...",
     noInstructions: "Nessuna istruzione disponibile per questo gioco.",
     important: "Importante",
     warningBody: "Non chiudere la finestra di gioco finch\u00e9 non hai finito completamente o perderai il tentativo.",
@@ -1140,6 +1161,7 @@ const FEUD_PUBLIC_TEXT = {
     aboutHost: "\u5173\u4e8e {host}",
     instructions: "\u8bf4\u660e",
     gameFallback: "\u6e38\u620f",
+    gameLoading: "\u6b63\u5728\u52a0\u8f7d\u6e38\u620f...",
     noInstructions: "\u8be5\u6e38\u620f\u6682\u65f6\u6ca1\u6709\u8bf4\u660e\u3002",
     important: "\u91cd\u8981",
     warningBody: "\u5728\u5b8c\u6574\u7ed3\u675f\u6e38\u620f\u524d\u4e0d\u8981\u5173\u95ed\u7a97\u53e3\uff0c\u5426\u5219\u4f60\u53ef\u80fd\u4f1a\u5931\u53bb\u672c\u6b21\u5c1d\u8bd5\u3002",
@@ -1297,6 +1319,7 @@ const FEUD_PUBLIC_TEXT = {
     aboutHost: "{host} \u306b\u3064\u3044\u3066",
     instructions: "\u8aac\u660e",
     gameFallback: "\u30b2\u30fc\u30e0",
+    gameLoading: "\u30b2\u30fc\u30e0\u3092\u8aad\u307f\u8fbc\u307f\u4e2d...",
     noInstructions: "\u3053\u306e\u30b2\u30fc\u30e0\u306e\u8aac\u660e\u306f\u307e\u3060\u3042\u308a\u307e\u305b\u3093\u3002",
     important: "\u91cd\u8981",
     warningBody: "\u30b2\u30fc\u30e0\u3092\u5b8c\u5168\u306b\u7d42\u3048\u308b\u307e\u3067\u30a6\u30a3\u30f3\u30c9\u30a6\u3092\u9589\u3058\u306a\u3044\u3067\u304f\u3060\u3055\u3044\u3002\u9589\u3058\u308b\u3068\u6311\u6226\u3092\u5931\u3046\u53ef\u80fd\u6027\u304c\u3042\u308a\u307e\u3059\u3002",
@@ -1638,9 +1661,14 @@ export default function FeudPublic() {
   const [playNotice, setPlayNotice] = useState("");
   const registrationInputRefs = useRef({});
   const [playVisible, setPlayVisible] = useState(false);
-  // 3-2-1 shown before every attempt. The game iframe is not mounted until this
-  // reaches 0, so the game's own timer cannot start behind the overlay.
+  // 3-2-1 shown before every attempt. The game mounts and boots behind it; its
+  // own clocks stay frozen by public/games/_feud/hold.js until the count ends,
+  // so nothing of the attempt happens under the overlay.
   const [countdown, setCountdown] = useState(0);
+  // The attempt whose frame has finished loading. Compared against gameKey
+  // rather than held as a bare boolean so a load event from the previous
+  // attempt can never mark a freshly restarted one ready.
+  const [loadedGameKey, setLoadedGameKey] = useState(null);
   // Mirrored into a ref so the boost handler can read it without taking it as a
   // dependency and re-registering the keyboard listeners on every tick.
   const countdownRef = useRef(0);
@@ -2181,26 +2209,70 @@ export default function FeudPublic() {
     releaseGameHold();
   }, [countdown, playVisible, releaseGameHold]);
 
-  // Restarts on every new attempt: gameKey changes whenever the player starts or
-  // replays, so each run gets its own 3-2-1.
+  const gameReady = playVisible && loadedGameKey === gameKey;
+
+  // Arms the attempt: gameKey changes whenever the player starts or replays, so
+  // each run gets its own 3-2-1. The count is parked at its full value until
+  // the frame is ready, which keeps the scrim up and boosts locked exactly as
+  // before while the game boots — only the ticking waits.
   useEffect(() => {
     if (!playVisible) {
       setCountdown(0);
-      return undefined;
+      return;
     }
     countdownFinishedRef.current = false;
+    setLoadedGameKey(null);
     setCountdown(GAME_COUNTDOWN_SECONDS);
-    const id = window.setInterval(() => {
-      setCountdown((n) => {
-        if (n <= 1) {
-          window.clearInterval(id);
-          return 0;
-        }
-        return n - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(id);
   }, [playVisible, gameKey]);
+
+  // Nothing has reported in: start the count anyway rather than leave the
+  // player looking at a spinner forever.
+  useEffect(() => {
+    if (!playVisible || gameReady) return undefined;
+    const id = window.setTimeout(() => setLoadedGameKey(gameKey), GAME_LOAD_MAX_WAIT_MS);
+    return () => window.clearTimeout(id);
+  }, [playVisible, gameReady, gameKey]);
+
+  // Ticks off a deadline instead of decrementing, so a hitch cannot leave the
+  // count stuck on a digit and then run long: after any stall it lands on the
+  // number the clock actually says.
+  useEffect(() => {
+    if (!gameReady) return undefined;
+
+    let intervalId = 0;
+    let frameId = 0;
+    let cancelled = false;
+
+    const run = () => {
+      if (cancelled) return;
+      let deadline = Date.now() + GAME_COUNTDOWN_SECONDS * 1000;
+      let previousTick = Date.now();
+      intervalId = window.setInterval(() => {
+        const now = Date.now();
+        const gap = now - previousTick;
+        previousTick = now;
+        if (gap > COUNTDOWN_TICK_MS + COUNTDOWN_STALL_MS) {
+          deadline += gap - COUNTDOWN_TICK_MS;
+        }
+        const remaining = Math.max(0, Math.ceil((deadline - now) / 1000));
+        setCountdown(remaining);
+        if (remaining === 0) window.clearInterval(intervalId);
+      }, COUNTDOWN_TICK_MS);
+    };
+
+    // Two frames of slack before the first tick: the game's first painted frame
+    // is where texture uploads and shader compiles land, and a count armed
+    // ahead of it would spend its opening second inside that stall.
+    frameId = window.requestAnimationFrame(() => {
+      frameId = window.requestAnimationFrame(run);
+    });
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(frameId);
+      window.clearInterval(intervalId);
+    };
+  }, [gameReady]);
 
   const gameIframeSrc = useMemo(() => {
     if (!playUrl) return "";
@@ -5213,20 +5285,35 @@ export default function FeudPublic() {
                 in-game control are dead until the count ends. */}
             {countdown > 0 && (
               <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/50">
-                {/* font-sans + font-bold, not font-black: Quicksand ships only
-                    400-700 here, so a 900 weight gets synthesised and stops
-                    looking like the rest of the site. */}
                 {/* Same trick as the boost buttons: on a phone the game frame is
-                    spun 90deg so the player can hold the device sideways, so a
-                    digit drawn upright on the screen lies on its side from where
-                    they are looking. Rotating it with the frame stands it back
-                    up. */}
-                <div
-                  className="font-sans text-8xl font-bold text-orange-400 drop-shadow-[0_0_18px_rgba(251,146,60,0.5)]"
-                  style={shouldRotateGameForMobile ? { transform: "rotate(90deg)" } : undefined}
-                >
-                  {countdown}
-                </div>
+                    spun 90deg so the player can hold the device sideways, so
+                    anything drawn upright on the screen lies on its side from
+                    where they are looking. Rotating with the frame stands it
+                    back up. */}
+                {gameReady ? (
+                  /* font-sans + font-bold, not font-black: Quicksand ships only
+                     400-700 here, so a 900 weight gets synthesised and stops
+                     looking like the rest of the site. */
+                  <div
+                    className="font-sans text-8xl font-bold text-orange-400 drop-shadow-[0_0_18px_rgba(251,146,60,0.5)]"
+                    style={shouldRotateGameForMobile ? { transform: "rotate(90deg)" } : undefined}
+                  >
+                    {countdown}
+                  </div>
+                ) : (
+                  <div
+                    className="flex flex-col items-center gap-4"
+                    style={shouldRotateGameForMobile ? { transform: "rotate(90deg)" } : undefined}
+                  >
+                    {/* A transform animation, so the compositor keeps it turning
+                        even while the game's boot is holding the main thread —
+                        the difference between "loading" and "the page died". */}
+                    <span className="h-12 w-12 animate-spin rounded-full border-[3px] border-orange-400/25 border-t-orange-400" />
+                    <span className="text-[11px] font-bold uppercase tracking-widest text-white/70">
+                      {t("gameLoading")}
+                    </span>
+                  </div>
+                )}
               </div>
             )}
             <iframe
@@ -5253,12 +5340,16 @@ export default function FeudPublic() {
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               title={t("gameFallback")}
               onLoad={() => {
+                // Releases the count: the frame is done booting, so the 3-2-1
+                // now runs on a main thread that is free to render it.
+                setLoadedGameKey(gameKey);
                 const frame = gameFrameRef.current;
                 if (!frame) return;
                 // The game loads behind the 3-2-1, but focus is withheld until
                 // the count ends so keystrokes reach the parent, not the game.
                 // Only a game that finished loading *after* the count is
-                // released here; the usual case is handled by the effect above.
+                // released here — which now means one slow enough that the
+                // load fallback above started the count without it.
                 if (!countdownFinishedRef.current) return;
                 releaseGameHold();
               }}

@@ -12,6 +12,15 @@
     <title>Road Hopper</title>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" /><link rel="stylesheet" href="style.css" />
+    <!--
+      three.js is a render-blocking script at the end of <body>, so on a cold
+      cache the browser only starts fetching it once the whole document is
+      parsed. Opening the connection and the fetch up here overlaps that round
+      trip with the rest of the load, which is the slice of the pre-game wait
+      the player feels most on a phone. Execution order is unchanged.
+    -->
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
+    <link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/r99/three.min.js" />
   </head>
   <body>
     <script>
