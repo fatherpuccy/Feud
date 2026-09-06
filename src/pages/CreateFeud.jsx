@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, PlusCircle, X } from 'lucide-react';
+import { Check, ChevronDown, PlusCircle, X } from 'lucide-react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { Loading } from '../components/Loading';
@@ -33,6 +33,20 @@ const FEUD_MIN_DURATION_HOURS = 72;
 const FEUD_MIN_DURATION_MS = FEUD_MIN_DURATION_HOURS * 60 * 60 * 1000;
 const FEUD_MIN_WINNERS = 1;
 const FEUD_MAX_WINNERS = 10;
+
+// Boost prices come from the API in minor units, per the boost_type schema.
+const formatBoostPrice = (cents, currency) => {
+  const amount = Number(cents);
+  if (!Number.isFinite(amount)) return '--';
+  try {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: (currency || 'usd').toUpperCase(),
+    }).format(amount / 100);
+  } catch (_) {
+    return `$${(amount / 100).toFixed(2)}`;
+  }
+};
 
 const clampWinnersCount = (value) => {
   const parsed = Number(value);
@@ -200,6 +214,18 @@ export default function CreateFeud() {
 
   const [saving, setSaving] = useState(false);
   const [games, setGames] = useState([]);
+  // Game ids whose Boost catalogue is expanded. A Set rather than a single id so
+  // two games' catalogues can be compared side by side while picking.
+  const [openBoostGameIds, setOpenBoostGameIds] = useState(() => new Set());
+
+  const toggleBoosts = (gameId) => {
+    setOpenBoostGameIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(gameId)) next.delete(gameId);
+      else next.add(gameId);
+      return next;
+    });
+  };
   const [loadingGames, setLoadingGames] = useState(true);
   const [loadingFeud, setLoadingFeud] = useState(false);
   const [recordedAttemptsCount, setRecordedAttemptsCount] = useState(0);
@@ -236,7 +262,7 @@ export default function CreateFeud() {
       setLoadingGames(true);
       setError(null);
       try {
-        const res = await gameLibraryList({ page: 1, per_page: 100 });
+        const res = await gameLibraryList({ page: 1, per_page: 100, include_stats: true });
         const list = Array.isArray(res) ? res : res?.items ?? [];
         if (!cancelled) setGames(list);
       } catch (e) {
@@ -1094,7 +1120,61 @@ export default function CreateFeud() {
                               <span className='font-semibold text-gray-700'>Avg duration:</span>{' '}
                               {game.avg_duration_minutes ?? '--'} min
                             </span>
+                            <span>
+                              <span className='font-semibold text-gray-700'>Feuds with this game:</span>{' '}
+                              {game.feuds_count ?? '--'}
+                            </span>
                           </div>
+
+                          {/* Boost catalogue players will be offered on a feud
+                              using this game. A game with none renders nothing. */}
+                          {(game.boosts?.length > 0 || game.boost_combo) && (
+                            <div className='mt-3'>
+                              <button
+                                type='button'
+                                onClick={() => toggleBoosts(game.id)}
+                                aria-expanded={openBoostGameIds.has(game.id)}
+                                className='-ml-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100 hover:text-gray-900'
+                              >
+                                <ChevronDown
+                                  className={`h-4 w-4 transition-transform ${
+                                    openBoostGameIds.has(game.id) ? 'rotate-180' : ''
+                                  }`}
+                                />
+                                Boosts players can buy
+                              </button>
+                              {openBoostGameIds.has(game.id) && (
+                                <div className='mt-1.5 flex flex-wrap gap-1.5'>
+                                  {(game.boosts ?? []).map((boost) => (
+                                    <span
+                                      key={boost.boost_key}
+                                      className='inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs'
+                                    >
+                                      <span className='font-medium text-gray-800'>{boost.name}</span>
+                                      <span className='text-gray-500'>
+                                        {boost.bundle_size} for{' '}
+                                        {formatBoostPrice(boost.bundle_price_cents, boost.currency)}
+                                      </span>
+                                    </span>
+                                  ))}
+                                  {game.boost_combo && (
+                                    <span className='inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 text-xs'>
+                                      <span className='font-medium text-orange-800'>
+                                        {game.boost_combo.name}
+                                      </span>
+                                      <span className='text-orange-700'>
+                                        {game.boost_combo.bundle_size} of each for{' '}
+                                        {formatBoostPrice(
+                                          game.boost_combo.bundle_price_cents,
+                                          game.boost_combo.currency
+                                        )}
+                                      </span>
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
                       <button

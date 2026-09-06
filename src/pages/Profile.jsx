@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { MoreVertical, ExternalLink, Copy, Check, X, Pencil, Trash2, Upload, ChevronDown, Users, Activity, Eye } from "lucide-react";
+import { MoreVertical, ExternalLink, Copy, Check, X, Pencil, Trash2, Upload, ChevronDown, Users, Activity, Eye, Sparkles } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
@@ -752,6 +752,20 @@ export default function Profile() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+      {/* Host payouts announcement. Lives here rather than in a shared layout so
+          it shows on the host dashboard only, not across the whole app. */}
+      <div className="border-b border-green-200 bg-green-50">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-3">
+          <div className="flex items-center justify-center gap-2.5 text-green-900">
+            <Sparkles className="h-4 w-4 shrink-0 text-green-600" />
+            <p className="text-center text-sm">
+              <span className="font-semibold">Coming soon!</span> Hosts will soon be able to get paid
+              from the Boost sales on their feuds.
+            </p>
+          </div>
+        </div>
+      </div>
+
       <div className="border-b border-gray-200 bg-white shadow-sm">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center justify-between gap-6">

@@ -8,15 +8,21 @@ import {
   DollarSign,
   Eye,
   Gamepad2,
+  Globe,
+  Layers,
   Percent,
+  Receipt,
   RefreshCw,
   Search,
+  ShoppingBag,
   Sparkles,
+  Target,
   Trophy,
   Users,
   XCircle,
 } from "lucide-react";
 import { useCountdown } from "../../hooks/useCountdown";
+import { dialCodeFlag, dialCodeLabel } from "../../constants/phoneCountryCodes";
 
 const adminBaseUrl =
   process.env.REACT_APP_XANO_ADMIN_MODERATION_BASE_URL ||
@@ -77,10 +83,25 @@ function formatCompact(value) {
   return compactFormatter.format(n);
 }
 
+// Averages are small and comparative — compact notation would hide the decimal
+// that actually distinguishes 1.4 attempts/player from 1.9.
+function formatDecimal(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "0";
+  return n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+}
+
 function formatPercent(value) {
   const n = Number(value);
   if (!Number.isFinite(n)) return "0%";
   return `${n >= 10 ? Math.round(n) : n.toFixed(1)}%`;
+}
+
+function sharePercent(part, whole) {
+  const p = Number(part);
+  const w = Number(whole);
+  if (!Number.isFinite(p) || !Number.isFinite(w) || w <= 0) return 0;
+  return (p / w) * 100;
 }
 
 const STATUS_STYLES = {
@@ -158,7 +179,10 @@ function TimeLeftCell({ status, startTime, endTime }) {
 
 // Compact horizontal-bar leaderboard. Single series -> single hue, no legend
 // needed; value is direct-labeled at the bar's tip.
-function Leaderboard({ title, icon: Icon, rows, formatValue }) {
+// A row may carry `hint` (hover tooltip with the exact figure) and the panel an
+// optional `footer` — the geography panel uses both; the revenue/visitor boards
+// pass neither and render exactly as before.
+function Leaderboard({ title, icon: Icon, rows, formatValue, footer, emptyLabel = "No data yet." }) {
   const max = rows.reduce((m, r) => Math.max(m, r.value || 0), 0) || 1;
   return (
     <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
@@ -167,11 +191,11 @@ function Leaderboard({ title, icon: Icon, rows, formatValue }) {
         <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
       </div>
       {rows.length === 0 ? (
-        <div className="py-6 text-center text-xs text-gray-400">No data yet.</div>
+        <div className="py-6 text-center text-xs text-gray-400">{emptyLabel}</div>
       ) : (
         <ul className="space-y-2.5">
           {rows.map((row, idx) => (
-            <li key={row.id ?? idx} className="flex items-center gap-3">
+            <li key={row.id ?? idx} className="flex items-center gap-3" title={row.hint}>
               <span className="w-4 shrink-0 text-xs font-medium text-gray-400">{idx + 1}</span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
@@ -191,8 +215,45 @@ function Leaderboard({ title, icon: Icon, rows, formatValue }) {
           ))}
         </ul>
       )}
+      {footer}
     </div>
   );
+}
+
+// Countries are ranked by player count with a long tail, so the list is capped
+// and the remainder folded into one "Other" row rather than cycling more bars.
+const GEO_VISIBLE_ROWS = 8;
+
+function buildGeographyRows(geography) {
+  const countries = Array.isArray(geography?.countries) ? geography.countries : [];
+  const known = Number(geography?.known_players) || 0;
+  const ranked = [...countries]
+    .map((c) => ({ dialCode: c.dial_code, players: Number(c.players) || 0 }))
+    .sort((a, b) => b.players - a.players);
+
+  const share = (n) => (known > 0 ? ` · ${formatPercent((n / known) * 100)} of located players` : "");
+  const head = ranked.slice(0, GEO_VISIBLE_ROWS).map((c) => {
+    const flag = dialCodeFlag(c.dialCode);
+    const name = dialCodeLabel(c.dialCode);
+    return {
+      id: c.dialCode,
+      label: `${flag ? `${flag} ` : ""}${name} (${c.dialCode})`,
+      value: c.players,
+      hint: `${name} ${c.dialCode} — ${c.players} player${c.players === 1 ? "" : "s"}${share(c.players)}`,
+    };
+  });
+
+  const tail = ranked.slice(GEO_VISIBLE_ROWS);
+  if (tail.length > 0) {
+    const rest = tail.reduce((sum, c) => sum + c.players, 0);
+    head.push({
+      id: "__other__",
+      label: `Other (${tail.length} ${tail.length === 1 ? "country" : "countries"})`,
+      value: rest,
+      hint: tail.map((c) => `${dialCodeLabel(c.dialCode)}: ${c.players}`).join(", "),
+    });
+  }
+  return head;
 }
 
 const STATUS_FILTERS = ["all", "active", "completed", "cancelled"];
@@ -206,6 +267,9 @@ const SORT_OPTIONS = [
 export default function AdminDashboardOverview() {
   const [summary, setSummary] = useState(null);
   const [feudsData, setFeudsData] = useState({ items: [], paging: { page: 1, per_page: PER_PAGE, total: 0 } });
+  // "" = platform-wide. Any other value scopes the analytics sections to one feud.
+  const [scopeFeudId, setScopeFeudId] = useState("");
+  const [feudOptions, setFeudOptions] = useState([]);
   const [status, setStatus] = useState("all");
   const [sort, setSort] = useState("revenue_desc");
   const [page, setPage] = useState(1);
@@ -238,8 +302,16 @@ export default function AdminDashboardOverview() {
         });
         if (search) qs.set("search", search);
 
+        // Only ever send a positive integer — an empty or non-numeric selection
+        // must omit the param entirely rather than send feud_id=0 or feud_id=.
+        const scopeId = Number.parseInt(scopeFeudId, 10);
+        const summaryPath =
+          Number.isFinite(scopeId) && scopeId > 0
+            ? `/admin/dashboard/summary?feud_id=${scopeId}`
+            : `/admin/dashboard/summary`;
+
         const [summaryData, feudsResult] = await Promise.all([
-          adminGet(`/admin/dashboard/summary`),
+          adminGet(summaryPath),
           adminGet(`/admin/dashboard/feuds?${qs.toString()}`),
         ]);
 
@@ -255,12 +327,29 @@ export default function AdminDashboardOverview() {
         if (!silent) setLoading(false);
       }
     },
-    [status, sort, page, search]
+    [status, sort, page, search, scopeFeudId]
   );
 
   useEffect(() => {
     load();
   }, [load]);
+
+  // Loaded once and independent of the table's own filters — the scope picker
+  // has to list every feud, not just the page currently shown below.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await adminGet(`/admin/dashboard/feuds?status=all&sort=newest&page=1&per_page=100`);
+        if (!cancelled) setFeudOptions(Array.isArray(res?.items) ? res.items : []);
+      } catch (_) {
+        // Non-fatal: the picker just stays on "All feuds".
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const id = setInterval(() => load({ silent: true }), AUTO_REFRESH_MS);
@@ -283,17 +372,37 @@ export default function AdminDashboardOverview() {
 
   const totalPages = Math.max(1, Math.ceil((feudsData.paging?.total || 0) / PER_PAGE));
 
+  const isScoped = Boolean(scopeFeudId);
+  const scopeTitle = summary?.scope?.feud_title;
+  const geographyRows = useMemo(() => buildGeographyRows(summary?.geography), [summary]);
+  const geoKnown = Number(summary?.geography?.known_players) || 0;
+  const geoUnknown = Number(summary?.geography?.unknown_players) || 0;
+
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-gray-900">Platform Overview</h2>
+          <h2 className="text-base font-semibold text-gray-900">
+            {isScoped ? scopeTitle || "Feud analytics" : "Platform Overview"}
+          </h2>
           <p className="mt-0.5 text-xs text-gray-500">
             {lastUpdated
               ? `Updated ${new Date(lastUpdated).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · refreshes every 30s`
               : "Loading…"}
           </p>
         </div>
+        <select
+          value={scopeFeudId}
+          onChange={(e) => setScopeFeudId(e.target.value)}
+          className="ml-auto max-w-[240px] rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700"
+        >
+          <option value="">All feuds (platform-wide)</option>
+          {feudOptions.map((f) => (
+            <option key={f.feud_id} value={f.feud_id}>
+              {f.title || `Feud #${f.feud_id}`}
+            </option>
+          ))}
+        </select>
         <button
           type="button"
           onClick={() => load()}
@@ -358,14 +467,101 @@ export default function AdminDashboardOverview() {
         />
       </div>
 
-      {/* Leaderboards */}
-      <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <Leaderboard title="Revenue leaderboard" icon={DollarSign} rows={revenueLeaderboard} formatValue={formatCurrency} />
-        <Leaderboard title="Most visited feuds" icon={Sparkles} rows={visitorLeaderboard} formatValue={formatCompact} />
+      {/* Engagement + monetization row */}
+      <div className="mt-4">
+        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
+          Engagement &amp; monetization
+        </h3>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <StatTile
+            icon={Gamepad2}
+            label="Attempts played"
+            value={summary ? formatCompact(summary.total_attempts) : "—"}
+            caption="All feuds, all time"
+          />
+          <StatTile
+            icon={Target}
+            label="Attempts / player"
+            value={summary ? formatDecimal(summary.avg_attempts_per_player) : "—"}
+            caption={summary ? `${formatCompact(summary.total_player_entries)} registrations` : undefined}
+          />
+          <StatTile
+            icon={Layers}
+            label="Multi-feud players"
+            value={summary ? formatCompact(summary.multi_feud_players_count) : "—"}
+            caption={
+              summary
+                ? `${formatPercent(sharePercent(summary.multi_feud_players_count, summary.unique_players_count))} of ${formatCompact(
+                    summary.unique_players_count
+                  )} people`
+                : undefined
+            }
+          />
+          <StatTile
+            icon={ShoppingBag}
+            label="Boost buyers"
+            value={summary ? formatCompact(summary.boost_buyers_count) : "—"}
+            caption={
+              summary
+                ? `${formatPercent(sharePercent(summary.boost_buyers_count, summary.unique_players_count))} of people ever bought`
+                : undefined
+            }
+          />
+          <StatTile
+            icon={Receipt}
+            label="Purchases"
+            value={summary ? formatCompact(summary.total_boost_purchases) : "—"}
+            caption={
+              summary
+                ? `${formatCompact(summary.total_single_boost_purchases)} single + ${formatCompact(
+                    summary.total_combo_purchases
+                  )} combo`
+                : undefined
+            }
+          />
+        </div>
       </div>
 
+      {/* Leaderboards + geography. The two leaderboards rank feuds against each
+          other, so they only mean something platform-wide. */}
+      <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
+        {!isScoped && (
+          <Leaderboard title="Revenue leaderboard" icon={DollarSign} rows={revenueLeaderboard} formatValue={formatCurrency} />
+        )}
+        {!isScoped && (
+          <Leaderboard title="Most visited feuds" icon={Sparkles} rows={visitorLeaderboard} formatValue={formatCompact} />
+        )}
+        <div className={isScoped ? "" : "lg:col-span-2"}>
+          <Leaderboard
+            title={isScoped ? "Player geography (this feud)" : "Player geography"}
+            icon={Globe}
+            rows={geographyRows}
+            formatValue={formatCompact}
+            emptyLabel="No recognisable phone numbers yet."
+            footer={
+              <div className="mt-3 space-y-1 border-t border-gray-100 pt-2 text-[11px] text-gray-400">
+                <p>
+                  {geoKnown + geoUnknown === 0
+                    ? "No player phone numbers recorded yet."
+                    : `Dial code of ${formatCompact(geoKnown)} of ${formatCompact(
+                        geoKnown + geoUnknown
+                      )} players${geoUnknown > 0 ? ` · ${formatCompact(geoUnknown)} unrecognised` : ""}`}
+                </p>
+                {geographyRows.some((r) => r.id === "+1" || r.id === "+7") && (
+                  <p>A stored number can't separate +1 (US/Canada) or +7 (Russia/Kazakhstan).</p>
+                )}
+              </div>
+            }
+          />
+        </div>
+      </div>
+
+      {/* Feud browser — always platform-wide, with its own filters, so the scope
+          picker above never leaves you without a way to reach another feud. */}
+      <h3 className="mt-6 text-xs font-semibold uppercase tracking-wide text-gray-500">All feuds</h3>
+
       {/* Filters */}
-      <div className="mt-6 flex flex-wrap items-center gap-2">
+      <div className="mt-2 flex flex-wrap items-center gap-2">
         <div className="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5">
           {STATUS_FILTERS.map((s) => (
             <button

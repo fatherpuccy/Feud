@@ -42,6 +42,7 @@ import {
 import resolveImageUrl from "../lib/resolveImageUrl";
 import GoogleAuthButton from "../components/auth/GoogleAuthButton";
 import { APP_LANGUAGE_EVENT, getStoredAppLanguage } from "../lib/appLanguage";
+import { PHONE_COUNTRY_CODES } from "../constants/phoneCountryCodes";
 import { useAuth } from "../hooks/useAuth";
 import { useDominantColor } from "../hooks/useDominantColor";
 import { getGameSlug, getPlayUrl } from "../lib/gamePlayUrl";
@@ -67,6 +68,9 @@ const BOOST_SHORTCUT_LABELS = { transparent: "SPC", jetpack: "J", freeze: "F", g
 // into unreadable blobs at leaderboard size.
 const BOOST_OUTLINE_ICONS = new Set(["freeze", "ghost", "transparent"]);
 
+// Pre-game countdown, in seconds.
+const GAME_COUNTDOWN_SECONDS = 3;
+
 const fillTemplate = (template, vars = {}) => {
   let out = String(template ?? "");
   Object.entries(vars).forEach(([key, value]) => {
@@ -75,161 +79,6 @@ const fillTemplate = (template, vars = {}) => {
   return out;
 };
 
-// Full list of international dialing (zone) codes shown in the player
-// registration phone selector. ISO label helps disambiguate shared codes
-// (e.g. +1 covers US/CA, +7 covers RU/KZ).
-const PHONE_COUNTRY_CODES = [
-  { iso: "CA", code: "+1" },
-  { iso: "US", code: "+1" },
-  { iso: "EG", code: "+20" },
-  { iso: "ZA", code: "+27" },
-  { iso: "GR", code: "+30" },
-  { iso: "NL", code: "+31" },
-  { iso: "BE", code: "+32" },
-  { iso: "FR", code: "+33" },
-  { iso: "ES", code: "+34" },
-  { iso: "HU", code: "+36" },
-  { iso: "IT", code: "+39" },
-  { iso: "RO", code: "+40" },
-  { iso: "CH", code: "+41" },
-  { iso: "AT", code: "+43" },
-  { iso: "GB", code: "+44" },
-  { iso: "DK", code: "+45" },
-  { iso: "SE", code: "+46" },
-  { iso: "NO", code: "+47" },
-  { iso: "PL", code: "+48" },
-  { iso: "DE", code: "+49" },
-  { iso: "PE", code: "+51" },
-  { iso: "MX", code: "+52" },
-  { iso: "CU", code: "+53" },
-  { iso: "AR", code: "+54" },
-  { iso: "BR", code: "+55" },
-  { iso: "CL", code: "+56" },
-  { iso: "CO", code: "+57" },
-  { iso: "VE", code: "+58" },
-  { iso: "MY", code: "+60" },
-  { iso: "AU", code: "+61" },
-  { iso: "ID", code: "+62" },
-  { iso: "PH", code: "+63" },
-  { iso: "NZ", code: "+64" },
-  { iso: "SG", code: "+65" },
-  { iso: "TH", code: "+66" },
-  { iso: "JP", code: "+81" },
-  { iso: "KR", code: "+82" },
-  { iso: "VN", code: "+84" },
-  { iso: "CN", code: "+86" },
-  { iso: "TR", code: "+90" },
-  { iso: "IN", code: "+91" },
-  { iso: "PK", code: "+92" },
-  { iso: "AF", code: "+93" },
-  { iso: "LK", code: "+94" },
-  { iso: "MM", code: "+95" },
-  { iso: "IR", code: "+98" },
-  { iso: "RU", code: "+7" },
-  { iso: "KZ", code: "+7" },
-  { iso: "MA", code: "+212" },
-  { iso: "DZ", code: "+213" },
-  { iso: "TN", code: "+216" },
-  { iso: "LY", code: "+218" },
-  { iso: "GM", code: "+220" },
-  { iso: "SN", code: "+221" },
-  { iso: "MR", code: "+222" },
-  { iso: "ML", code: "+223" },
-  { iso: "GN", code: "+224" },
-  { iso: "CI", code: "+225" },
-  { iso: "BF", code: "+226" },
-  { iso: "NE", code: "+227" },
-  { iso: "TG", code: "+228" },
-  { iso: "BJ", code: "+229" },
-  { iso: "MU", code: "+230" },
-  { iso: "LR", code: "+231" },
-  { iso: "SL", code: "+232" },
-  { iso: "GH", code: "+233" },
-  { iso: "NG", code: "+234" },
-  { iso: "TD", code: "+235" },
-  { iso: "CF", code: "+236" },
-  { iso: "CM", code: "+237" },
-  { iso: "CV", code: "+238" },
-  { iso: "CG", code: "+242" },
-  { iso: "CD", code: "+243" },
-  { iso: "AO", code: "+244" },
-  { iso: "GW", code: "+245" },
-  { iso: "SC", code: "+248" },
-  { iso: "SD", code: "+249" },
-  { iso: "RW", code: "+250" },
-  { iso: "ET", code: "+251" },
-  { iso: "SO", code: "+252" },
-  { iso: "KE", code: "+254" },
-  { iso: "TZ", code: "+255" },
-  { iso: "UG", code: "+256" },
-  { iso: "BI", code: "+257" },
-  { iso: "MZ", code: "+258" },
-  { iso: "ZM", code: "+260" },
-  { iso: "MG", code: "+261" },
-  { iso: "ZW", code: "+263" },
-  { iso: "NA", code: "+264" },
-  { iso: "MW", code: "+265" },
-  { iso: "BW", code: "+267" },
-  { iso: "GA", code: "+241" },
-  { iso: "PT", code: "+351" },
-  { iso: "LU", code: "+352" },
-  { iso: "IE", code: "+353" },
-  { iso: "IS", code: "+354" },
-  { iso: "FI", code: "+358" },
-  { iso: "BG", code: "+359" },
-  { iso: "LT", code: "+370" },
-  { iso: "LV", code: "+371" },
-  { iso: "EE", code: "+372" },
-  { iso: "UA", code: "+380" },
-  { iso: "RS", code: "+381" },
-  { iso: "HR", code: "+385" },
-  { iso: "SI", code: "+386" },
-  { iso: "CZ", code: "+420" },
-  { iso: "SK", code: "+421" },
-  { iso: "LI", code: "+423" },
-  { iso: "GL", code: "+299" },
-  { iso: "FO", code: "+298" },
-  { iso: "BZ", code: "+501" },
-  { iso: "GT", code: "+502" },
-  { iso: "SV", code: "+503" },
-  { iso: "HN", code: "+504" },
-  { iso: "NI", code: "+505" },
-  { iso: "CR", code: "+506" },
-  { iso: "PA", code: "+507" },
-  { iso: "BO", code: "+591" },
-  { iso: "EC", code: "+593" },
-  { iso: "PY", code: "+595" },
-  { iso: "UY", code: "+598" },
-  { iso: "HK", code: "+852" },
-  { iso: "MO", code: "+853" },
-  { iso: "KH", code: "+855" },
-  { iso: "LA", code: "+856" },
-  { iso: "BD", code: "+880" },
-  { iso: "TW", code: "+886" },
-  { iso: "MV", code: "+960" },
-  { iso: "LB", code: "+961" },
-  { iso: "JO", code: "+962" },
-  { iso: "SY", code: "+963" },
-  { iso: "IQ", code: "+964" },
-  { iso: "KW", code: "+965" },
-  { iso: "SA", code: "+966" },
-  { iso: "YE", code: "+967" },
-  { iso: "OM", code: "+968" },
-  { iso: "PS", code: "+970" },
-  { iso: "AE", code: "+971" },
-  { iso: "IL", code: "+972" },
-  { iso: "BH", code: "+973" },
-  { iso: "QA", code: "+974" },
-  { iso: "BT", code: "+975" },
-  { iso: "MN", code: "+976" },
-  { iso: "NP", code: "+977" },
-  { iso: "TJ", code: "+992" },
-  { iso: "TM", code: "+993" },
-  { iso: "AZ", code: "+994" },
-  { iso: "GE", code: "+995" },
-  { iso: "KG", code: "+996" },
-  { iso: "UZ", code: "+998" },
-];
 
 const FEUD_PUBLIC_TEXT = {
   en: {
@@ -1789,6 +1638,16 @@ export default function FeudPublic() {
   const [playNotice, setPlayNotice] = useState("");
   const registrationInputRefs = useRef({});
   const [playVisible, setPlayVisible] = useState(false);
+  // 3-2-1 shown before every attempt. The game iframe is not mounted until this
+  // reaches 0, so the game's own timer cannot start behind the overlay.
+  const [countdown, setCountdown] = useState(0);
+  // Mirrored into a ref so the boost handler can read it without taking it as a
+  // dependency and re-registering the keyboard listeners on every tick.
+  const countdownRef = useRef(0);
+  const prevCountdownRef = useRef(0);
+  // True once this attempt's count has actually finished. Guards the iframe's
+  // onLoad path, which must only release a game that loaded after the count.
+  const countdownFinishedRef = useRef(false);
   const wasPlayVisibleRef = useRef(false);
   const [isTestPlay, setIsTestPlay] = useState(false);
   const [gameKey, setGameKey] = useState(0);
@@ -2100,6 +1959,9 @@ export default function FeudPublic() {
 
   const handleActivateBoost = useCallback(async (boostKey) => {
     if (boostsLocked) return;
+    // The game iframe does not exist yet during the 3-2-1, so an activation here
+    // would debit a paid boost server-side and post its message into nothing.
+    if (countdownRef.current > 0) return;
     const key = boostKey || defaultBoostKey;
     if (!key) return;
     if (boostActiveKey || boostBusyKey || boostUsedKeys.has(key)) return;
@@ -2287,6 +2149,59 @@ export default function FeudPublic() {
 
 
   const shouldRotateGameForMobile = playVisible && isMobilePortraitGame;
+  useEffect(() => {
+    countdownRef.current = countdown;
+  }, [countdown]);
+
+  // Tells the game its hold is over: public/games/_feud/hold.js unfreezes the
+  // clocks it shimmed, so the in-game timer starts counting from this moment.
+  // Safe to call more than once — the shim ignores repeats — which matters
+  // because the countdown ending and the iframe finishing loading race.
+  const releaseGameHold = useCallback(() => {
+    const frame = gameFrameRef.current;
+    if (!frame) return;
+    try {
+      frame.contentWindow?.postMessage({ type: "feud_game_start" }, "*");
+      frame.focus();
+      frame.contentWindow?.focus();
+    } catch (_) {
+      // Ignore focus/post errors from cross-origin frames
+    }
+  }, []);
+
+  // Only a genuine 1 -> 0 transition releases the game. Checking `countdown === 0`
+  // alone would fire on the render where play begins, before the count is even
+  // armed, handing the game a start signal three seconds early. Comparing against
+  // the previous value makes this independent of effect ordering.
+  useEffect(() => {
+    const previous = prevCountdownRef.current;
+    prevCountdownRef.current = countdown;
+    if (!playVisible || previous <= 0 || countdown !== 0) return;
+    countdownFinishedRef.current = true;
+    releaseGameHold();
+  }, [countdown, playVisible, releaseGameHold]);
+
+  // Restarts on every new attempt: gameKey changes whenever the player starts or
+  // replays, so each run gets its own 3-2-1.
+  useEffect(() => {
+    if (!playVisible) {
+      setCountdown(0);
+      return undefined;
+    }
+    countdownFinishedRef.current = false;
+    setCountdown(GAME_COUNTDOWN_SECONDS);
+    const id = window.setInterval(() => {
+      setCountdown((n) => {
+        if (n <= 1) {
+          window.clearInterval(id);
+          return 0;
+        }
+        return n - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [playVisible, gameKey]);
+
   const gameIframeSrc = useMemo(() => {
     if (!playUrl) return "";
     const params = new URLSearchParams();
@@ -5293,6 +5208,19 @@ export default function FeudPublic() {
             </div>
           </div>
           <div className="absolute inset-0 overflow-hidden">
+            {/* Scrim, not a blackout: the game is loaded and rendering behind
+                this. It also swallows taps/clicks so the joystick and any
+                in-game control are dead until the count ends. */}
+            {countdown > 0 && (
+              <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/50">
+                {/* font-sans + font-bold, not font-black: Quicksand ships only
+                    400-700 here, so a 900 weight gets synthesised and stops
+                    looking like the rest of the site. */}
+                <div className="font-sans text-8xl font-bold text-yellow-300 drop-shadow-[0_0_18px_rgba(250,204,21,0.45)]">
+                  {countdown}
+                </div>
+              </div>
+            )}
             <iframe
               key={gameKey}
               ref={gameFrameRef}
@@ -5319,12 +5247,12 @@ export default function FeudPublic() {
               onLoad={() => {
                 const frame = gameFrameRef.current;
                 if (!frame) return;
-                try {
-                  frame.focus();
-                  frame.contentWindow?.focus();
-                } catch (_) {
-                  // Ignore focus errors from cross-origin frames
-                }
+                // The game loads behind the 3-2-1, but focus is withheld until
+                // the count ends so keystrokes reach the parent, not the game.
+                // Only a game that finished loading *after* the count is
+                // released here; the usual case is handled by the effect above.
+                if (!countdownFinishedRef.current) return;
+                releaseGameHold();
               }}
             />
           </div>
