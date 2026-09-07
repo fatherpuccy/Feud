@@ -4,13 +4,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { MessageSquareText, Volume2, VolumeX } from "lucide-react";
 import { BeanheadAvatar } from "./BeanheadAvatar";
 
-// TODO(debug): flip this back to false before shipping. While true, the
-// commentator fires random lines on a timer regardless of real leaderboard
-// activity, purely so it can be eyeballed on localhost without needing a
-// live leaderboard to react to.
-const DEBUG_RANDOM_COMMENTS = true;
-const DEBUG_NAMES = ["Alex", "Jordan", "Sam", "Riley", "Taylor", "Morgan", "Chris", "Jamie"];
-
 const DISPLAY_MS = 22000;
 const TOTAL_TRAVEL_VW = 170; // from the 110vw start to the -60vw end
 const TINY_GAP_VW = 3;
@@ -85,10 +78,13 @@ const NEWCOMER = {
   ],
 };
 
-const ALL_POOLS = [LEAD, ENTERED, KNOCKED, CLIMB, CLOSE_RACE, NEWCOMER];
-
 export default function LiveCommentator({ entries = [], winnersCount = 1 }) {
   const [activeItems, setActiveItems] = useState([]);
+  // Nothing is rendered until a real leaderboard event has been recorded.
+  // A freshly-live feud with no players and no attempts has, by definition,
+  // nothing to comment on — so the commentator stays silent rather than
+  // narrating an empty leaderboard.
+  const [hasNews, setHasNews] = useState(false);
   const [muted, setMuted] = useState(() => {
     try {
       return localStorage.getItem(MUTE_STORAGE_KEY) === "1";
@@ -102,6 +98,7 @@ export default function LiveCommentator({ entries = [], winnersCount = 1 }) {
   // the front (plays soonest) and, once the pool is full, bumps the oldest
   // entry out — that's the only way an item leaves the rotation.
   const poolRef = useRef([]);
+  const hasNewsRef = useRef(false);
   const mutedRef = useRef(muted);
   const prevRef = useRef(null);
   const closeRaceActiveRef = useRef(false);
@@ -172,14 +169,32 @@ export default function LiveCommentator({ entries = [], winnersCount = 1 }) {
   // gets replaced by new news, per the loop-until-replaced behavior.
   const enqueue = useCallback(
     (items) => {
-      if (!items.length || mutedRef.current) return;
+      if (!items.length) return;
       poolRef.current = [...items, ...poolRef.current].slice(0, MAX_POOL);
-      if (!schedulerTimerRef.current) startNext();
+      hasNewsRef.current = true;
+      setHasNews(true);
+      if (!mutedRef.current && !schedulerTimerRef.current) startNext();
     },
     [startNext]
   );
 
   const dismissItem = useCallback((id) => removeActive(id), [removeActive]);
+
+  // Back to nothing-to-say: drop the rotation, stop every timer and hide
+  // the band. Used when the leaderboard empties out (no players, no
+  // attempts) so the commentator doesn't keep looping stale news about a
+  // feud where nothing is happening.
+  const silence = useCallback(() => {
+    poolRef.current = [];
+    clearTimeout(schedulerTimerRef.current);
+    schedulerTimerRef.current = null;
+    removalTimersRef.current.forEach((t) => clearTimeout(t));
+    removalTimersRef.current.clear();
+    nodeRefsRef.current.clear();
+    hasNewsRef.current = false;
+    setActiveItems([]);
+    setHasNews(false);
+  }, []);
 
   useEffect(() => {
     const timers = removalTimersRef.current;
@@ -201,6 +216,14 @@ export default function LiveCommentator({ entries = [], winnersCount = 1 }) {
 
     const prev = prevRef.current;
     prevRef.current = { order, map };
+
+    // No players and/or no recorded attempts — there is literally nobody to
+    // talk about, so shut up entirely instead of inventing activity.
+    if (order.length === 0) {
+      closeRaceActiveRef.current = false;
+      if (hasNewsRef.current) silence();
+      return;
+    }
 
     // Skip the very first population (or a reset to empty) — nothing to
     // compare against yet, and we don't want to "announce" the whole
@@ -293,40 +316,7 @@ export default function LiveCommentator({ entries = [], winnersCount = 1 }) {
         subjects: c.subjects,
       }))
     );
-  }, [entries, winnersCount, enqueue]);
-
-  // DEBUG ONLY — see TODO above. Fires a random line every few seconds so
-  // the widget can be tested without a live, moving leaderboard.
-  useEffect(() => {
-    if (!DEBUG_RANDOM_COMMENTS) return undefined;
-    console.warn(
-      "[LiveCommentator] DEBUG_RANDOM_COMMENTS is ON — firing random commentary with no real leaderboard activity. Turn this off before shipping."
-    );
-    let cancelled = false;
-    let timer = null;
-    const seedFor = (nameStr) => {
-      const match = entries.find((e) => nameOf(e) === nameStr);
-      return match ? seedOf(match) : nameStr;
-    };
-    const fireRandom = () => {
-      if (cancelled) return;
-      const names = entries.length >= 2 ? entries.map(nameOf) : DEBUG_NAMES;
-      const a = names[Math.floor(Math.random() * names.length)];
-      const rest = names.filter((x) => x !== a);
-      const b = rest.length ? rest[Math.floor(Math.random() * rest.length)] : DEBUG_NAMES[0];
-      const delta = Math.ceil(Math.random() * 6) + 2;
-      const pool = pick(ALL_POOLS);
-      const line = pick(pool.lines)(a, b, delta);
-      const subjects = pool.layout === "vs" ? [seedFor(a), seedFor(b)] : [seedFor(a)];
-      enqueue([{ id: `debug-${Date.now()}`, text: line, layout: pool.layout, subjects }]);
-      timer = setTimeout(fireRandom, 3000 + Math.random() * 4000);
-    };
-    timer = setTimeout(fireRandom, 1500);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [entries, enqueue]);
+  }, [entries, winnersCount, enqueue, silence]);
 
   const toggleMute = () => {
     setMuted((was) => {
@@ -347,6 +337,11 @@ export default function LiveCommentator({ entries = [], winnersCount = 1 }) {
     });
   };
 
+  // Silent until there is something real to react to: no header, no bottom
+  // band, no "watching…" placeholder. The commentator only exists once the
+  // leaderboard has actually done something.
+  if (!hasNews) return null;
+
   return (
     <>
       <div className="mb-4 flex items-center gap-2 text-xs text-neutral-500">
@@ -363,45 +358,39 @@ export default function LiveCommentator({ entries = [], winnersCount = 1 }) {
         </button>
       </div>
 
-      {createPortal(
+      {!muted && createPortal(
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[70] h-10 overflow-hidden bg-gray-100">
-          {!muted && activeItems.length === 0 && (
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center px-3">
-              <span className="text-sm font-medium text-gray-400">Watching the leaderboard…</span>
-            </div>
-          )}
           <AnimatePresence>
-            {!muted &&
-              activeItems.map((item) => (
-                <motion.div
-                  key={item.activeId}
-                  ref={(el) => {
-                    if (el) nodeRefsRef.current.set(item.activeId, el);
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => dismissItem(item.activeId)}
-                  onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && dismissItem(item.activeId)}
-                  initial={{ x: "110vw" }}
-                  animate={{ x: "-60vw" }}
-                  exit={{ opacity: 0 }}
-                  transition={{ x: { duration: DISPLAY_MS / 1000, ease: "linear" }, opacity: { duration: 0.25 } }}
-                  className="pointer-events-auto absolute inset-y-0 left-0 flex w-max cursor-pointer select-none items-center gap-2 whitespace-nowrap px-3"
-                >
-                  {item.layout === "vs" ? (
-                    <div className="flex shrink-0 items-center">
-                      <BeanheadAvatar seed={item.subjects[0]} size={22} className="ring-1 ring-orange-300" />
-                      <span className="z-10 -mx-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-orange-900 text-[7px] font-extrabold text-white">
-                        VS
-                      </span>
-                      <BeanheadAvatar seed={item.subjects[1]} size={22} className="ring-1 ring-orange-300" />
-                    </div>
-                  ) : (
-                    <BeanheadAvatar seed={item.subjects[0]} size={24} className="shrink-0 ring-1 ring-orange-300" />
-                  )}
-                  <span className="text-sm font-semibold leading-snug text-orange-950">{item.text}</span>
-                </motion.div>
-              ))}
+            {activeItems.map((item) => (
+              <motion.div
+                key={item.activeId}
+                ref={(el) => {
+                  if (el) nodeRefsRef.current.set(item.activeId, el);
+                }}
+                role="button"
+                tabIndex={0}
+                onClick={() => dismissItem(item.activeId)}
+                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && dismissItem(item.activeId)}
+                initial={{ x: "110vw" }}
+                animate={{ x: "-60vw" }}
+                exit={{ opacity: 0 }}
+                transition={{ x: { duration: DISPLAY_MS / 1000, ease: "linear" }, opacity: { duration: 0.25 } }}
+                className="pointer-events-auto absolute inset-y-0 left-0 flex w-max cursor-pointer select-none items-center gap-2 whitespace-nowrap px-3"
+              >
+                {item.layout === "vs" ? (
+                  <div className="flex shrink-0 items-center">
+                    <BeanheadAvatar seed={item.subjects[0]} size={22} className="ring-1 ring-orange-300" />
+                    <span className="z-10 -mx-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-orange-900 text-[7px] font-extrabold text-white">
+                      VS
+                    </span>
+                    <BeanheadAvatar seed={item.subjects[1]} size={22} className="ring-1 ring-orange-300" />
+                  </div>
+                ) : (
+                  <BeanheadAvatar seed={item.subjects[0]} size={24} className="shrink-0 ring-1 ring-orange-300" />
+                )}
+                <span className="text-sm font-semibold leading-snug text-orange-950">{item.text}</span>
+              </motion.div>
+            ))}
           </AnimatePresence>
         </div>,
         document.body
