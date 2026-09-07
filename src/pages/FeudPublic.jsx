@@ -5322,13 +5322,17 @@ export default function FeudPublic() {
                     {countdown}
                   </div>
                 ) : (
-                  /* The same animated logo the rest of the site loads behind,
-                     so the wait here looks like every other wait. A GIF also
-                     keeps playing while the game's boot holds the main thread,
-                     which is the difference between "loading" and "the page
-                     died". */
-                  <div style={shouldRotateGameForMobile ? { transform: "rotate(90deg)" } : undefined}>
-                    <Loading text={t("gameLoading")} />
+                  <div
+                    className="flex flex-col items-center gap-4"
+                    style={shouldRotateGameForMobile ? { transform: "rotate(90deg)" } : undefined}
+                  >
+                    {/* A transform animation, so the compositor keeps it turning
+                        even while the game's boot is holding the main thread —
+                        the difference between "loading" and "the page died". */}
+                    <span className="h-12 w-12 animate-spin rounded-full border-[3px] border-orange-400/25 border-t-orange-400" />
+                    <span className="text-[11px] font-bold uppercase tracking-widest text-white/70">
+                      {t("gameLoading")}
+                    </span>
                   </div>
                 )}
               </div>
