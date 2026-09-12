@@ -2,7 +2,14 @@
 //
 // One call powers the whole buy panel and the in-game control strip: catalogue
 // copy, pricing and balances arrive together, so the client never has to guess
-// what exists or what it costs.
+// what exists or what it costs. All three ways of buying — a pack of one
+// boost, the combo, the unlimited pass — are priced in this one response.
+//
+// Each boost's `balance` stays the literal wallet figure even while the
+// player holds a live pass. A pass lifts the cap without touching the wallet,
+// so reporting anything else here would leave the panel lying about what the
+// player owns the moment the pass lapses. `unlimited.active` is the flag the
+// client renders against.
 //
 // POST rather than GET so the session token stays out of URLs and access logs.
 query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
@@ -74,8 +81,64 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
       value = null
     }
 
+    // Same shape and same reasoning for the Unlimited Boost Pass: one row per
+    // game, catalogue-driven, null when the game has none enabled.
+    var $pass_offer_out {
+      value = null
+    }
+
+    // The player's own live pass, if any. Unlike the catalogue above this is
+    // private, so it stays at "not active" for an unauthenticated read rather
+    // than leaking whether a given player id holds one.
+    var $pass_state_out {
+      value = {
+        active           : false
+        expires_at       : null
+        seconds_remaining: 0
+      }
+    }
+
+    conditional {
+      if ($authed == true) {
+        function.run "payment/boost_pass_status" {
+          input = {
+            feud_id       : $input.feud_id
+            feud_player_id: $input.player_id
+          }
+        } as $pass_status
+
+        var.update $pass_state_out {
+          value = {
+            active           : $pass_status.active
+            expires_at       : $pass_status.expires_at
+            seconds_remaining: $pass_status.seconds_remaining
+          }
+        }
+      }
+    }
+
     conditional {
       if ($boost_enabled == true) {
+        db.query boost_unlimited_pass {
+          where = $db.boost_unlimited_pass.game_id == $feud.game_id && $db.boost_unlimited_pass.enabled == true
+          return = {type: "single"}
+        } as $pass_offer
+
+        conditional {
+          if ($pass_offer != null) {
+            var.update $pass_offer_out {
+              value = {
+                pass_id       : $pass_offer.id
+                name          : $pass_offer.name
+                description   : $pass_offer.description
+                duration_hours: $pass_offer.duration_hours|first_notnull:12|to_int
+                price_cents   : $pass_offer.price_cents|first_notnull:0|to_int
+                currency      : ($pass_offer.currency|first_notnull:"usd")|to_text|to_lower
+              }
+            }
+          }
+        }
+
         db.query boost_combo {
           where = $db.boost_combo.game_id == $feud.game_id && $db.boost_combo.enabled == true
           return = {type: "single"}
@@ -184,11 +247,13 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
   }
 
   response = {
-    boost_enabled: $boost_enabled
-    boosts_locked: $boosts_locked
-    session_valid: $authed
-    boosts       : $boosts
-    combo        : $combo_out
+    boost_enabled  : $boost_enabled
+    boosts_locked  : $boosts_locked
+    session_valid  : $authed
+    boosts         : $boosts
+    combo          : $combo_out
+    unlimited_pass : $pass_offer_out
+    unlimited      : $pass_state_out
   }
   guid = "NxFzeFd89ZKvta2CyPCOoehsxjc"
 }

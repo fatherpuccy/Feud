@@ -511,11 +511,20 @@ export default function AdminDashboardOverview() {
             icon={Receipt}
             label="Purchases"
             value={summary ? formatCompact(summary.total_boost_purchases) : "—"}
+            // The pass split is shown only once the summary endpoint reports
+            // it, so this reads correctly against both the current shape and
+            // the one that adds feud_boost_unlimited_purchase to the
+            // aggregation — rather than printing a confident "0 pass" while
+            // the backend simply isn't counting them yet.
             caption={
               summary
                 ? `${formatCompact(summary.total_single_boost_purchases)} single + ${formatCompact(
                     summary.total_combo_purchases
-                  )} combo`
+                  )} combo${
+                    summary.total_unlimited_pass_purchases != null
+                      ? ` + ${formatCompact(summary.total_unlimited_pass_purchases)} pass`
+                      : ""
+                  }`
                 : undefined
             }
           />

@@ -159,6 +159,34 @@ query "payment/stripe/webhook" verb=POST {
                 }
               }
             }
+
+            // Or an Unlimited Boost Pass (see feud_boost_unlimited_purchase /
+            // tables/48_boost_unlimited_pass.xs). "expired" here is the
+            // abandoned checkout session, not a pass running out of hours —
+            // a pass that simply lapses keeps status "paid" and is judged by
+            // its expires_at alone.
+            conditional {
+              if ($combo_purchase == null) {
+                db.query feud_boost_unlimited_purchase {
+                  where = $db.feud_boost_unlimited_purchase.provider_session_id == $session_id
+                  return = {type: "single"}
+                } as $pass_purchase
+
+                conditional {
+                  if ($pass_purchase != null && $pass_purchase.status == "pending") {
+                    db.edit feud_boost_unlimited_purchase {
+                      field_name = "id"
+                      field_value = $pass_purchase.id
+                      data = {status: "expired"}
+                    } as $_pass_expired
+
+                    var.update $handled {
+                      value = true
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

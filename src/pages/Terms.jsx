@@ -37,6 +37,16 @@ export default function Terms() {
           — see Section 1 above. Purchased and free Boosts share the same balance and neither expire nor
           carry over once a feud ends.
         </p>
+        <p>
+          Some feuds also offer an Unlimited Boost Pass: a single purchase that removes the limit on how
+          many Boosts you may hold, across every kind the game offers, for a fixed window of time stated
+          at checkout. The Pass is the one Boost purchase that is time-limited — it ends when its window
+          ends, whether or not you used it, and it does not carry over once a feud ends. It does not
+          change how Boosts work during a run: you may still use only one Boost of each kind per attempt,
+          exactly as every other player may. Buying a Pass while one is already running extends your
+          existing window rather than replacing it. Any Boosts already in your balance are untouched
+          while a Pass is active and remain available after it ends.
+        </p>
       </ContentSection>
 
       <ContentSection heading="3. Eligibility">

@@ -3,6 +3,11 @@
 // The boost is debited HERE, on the server, before the game is told to do
 // anything. The client cannot grant itself a boost, cannot replay one, and
 // cannot choose how long the effect lasts — duration comes from the server.
+//
+// A player holding a live Unlimited Boost Pass skips the debit entirely, but
+// nothing else about this endpoint changes for them: the same per-attempt
+// rule, the same server-owned duration, the same activation row and the same
+// leaderboard star.
 query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
   api_group = "Feud Gaming Platform"
 
@@ -114,7 +119,23 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
       value = $wallet.balance|first_notnull:0
     }
 
-    precondition ($balance > 0) {
+    // A live Unlimited Boost Pass lifts the balance cap on every boost this
+    // game offers until it lapses (see tables/48_boost_unlimited_pass.xs).
+    // It lifts ONLY the cap: the per-attempt rule below still applies
+    // unchanged, so a pass buys volume across a session and never a second
+    // boost of the same kind inside one run.
+    function.run "payment/boost_pass_status" {
+      input = {
+        feud_id       : $input.feud_id
+        feud_player_id: $input.player_id
+      }
+    } as $pass
+
+    var $unlimited {
+      value = $pass.active == true
+    }
+
+    precondition ($unlimited == true || $balance > 0) {
       error_type = "inputerror"
       error = "No boosts available"
     }
@@ -208,38 +229,71 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
       }
     } as $activation
 
+    // Under a live pass the wallet is neither read for permission nor
+    // touched: the boost was already paid for by the pass, so debiting a
+    // pack the player also happens to hold would charge them twice for the
+    // same run. The balance sits untouched and is there again the moment the
+    // pass lapses.
     var $new_balance {
-      value = $balance - 1
+      value = $balance
     }
 
-    db.edit feud_boost_wallet {
-      field_name = "id"
-      field_value = $wallet.id
-      data = {
-        balance   : $new_balance
-        updated_at: "now"|to_timestamp
+    conditional {
+      if ($unlimited == true) {
+        // Still recorded, with delta 0: the ledger is the answer to "where
+        // did my boost go", and a fired boost that cost nothing is exactly
+        // the case somebody would ask about.
+        db.add feud_boost_ledger {
+          data = {
+            feud_id       : $input.feud_id
+            feud_player_id: $input.player_id
+            boost_key     : $input.boost_key
+            delta         : 0
+            reason        : "activation"
+            activation_id : $activation.id
+            balance_after : $balance
+            note          : "unlimited pass:" ~ ($pass.purchase_id|to_text)
+          }
+        } as $_unlimited_ledger
       }
-    } as $updated_wallet
 
-    db.add feud_boost_ledger {
-      data = {
-        feud_id       : $input.feud_id
-        feud_player_id: $input.player_id
-        boost_key     : $input.boost_key
-        delta         : 0 - 1
-        reason        : "activation"
-        activation_id : $activation.id
-        balance_after : $new_balance
+      else {
+        var.update $new_balance {
+          value = $balance - 1
+        }
+
+        db.edit feud_boost_wallet {
+          field_name = "id"
+          field_value = $wallet.id
+          data = {
+            balance   : $new_balance
+            updated_at: "now"|to_timestamp
+          }
+        } as $updated_wallet
+
+        db.add feud_boost_ledger {
+          data = {
+            feud_id       : $input.feud_id
+            feud_player_id: $input.player_id
+            boost_key     : $input.boost_key
+            delta         : 0 - 1
+            reason        : "activation"
+            activation_id : $activation.id
+            balance_after : $new_balance
+          }
+        } as $_ledger
       }
-    } as $_ledger
+    }
   }
 
   response = {
-    activation_id     : $activation.id
-    boost_key         : $input.boost_key
-    duration_ms       : $duration_ms
-    expires_at        : $expires_at
-    balance_remaining : $new_balance
+    activation_id       : $activation.id
+    boost_key           : $input.boost_key
+    duration_ms         : $duration_ms
+    expires_at          : $expires_at
+    balance_remaining   : $new_balance
+    unlimited           : $unlimited
+    unlimited_expires_at: $pass.expires_at
   }
   guid = "KMVYWc6W1HJcwYbKHDUe9AW_AI4"
 }

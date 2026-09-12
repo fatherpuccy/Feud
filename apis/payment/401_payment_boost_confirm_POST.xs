@@ -54,7 +54,23 @@ query "payment/boost/confirm" verb=POST {
       }
     }
 
-    precondition ($purchase != null || $combo_purchase != null) {
+    // Or an Unlimited Boost Pass (see feud_boost_unlimited_purchase /
+    // tables/48_boost_unlimited_pass.xs), the third and last shape a boost
+    // session can have. Checked only once the other two have come up empty.
+    var $pass_purchase {
+      value = null
+    }
+
+    conditional {
+      if ($purchase == null && $combo_purchase == null) {
+        db.query feud_boost_unlimited_purchase {
+          where = $db.feud_boost_unlimited_purchase.provider_session_id == $input.session_id
+          return = {type: "single"}
+        } as $pass_purchase
+      }
+    }
+
+    precondition ($purchase != null || $combo_purchase != null || $pass_purchase != null) {
       error_type = "notfound"
       error = "Unknown checkout session"
     }
@@ -67,8 +83,16 @@ query "payment/boost/confirm" verb=POST {
           error = "This checkout session belongs to another player"
         }
       }
-      else {
+
+      elseif ($combo_purchase != null) {
         precondition ($combo_purchase.feud_player_id == $input.player_id && $combo_purchase.feud_id == $input.feud_id) {
+          error_type = "accessdenied"
+          error = "This checkout session belongs to another player"
+        }
+      }
+
+      else {
+        precondition ($pass_purchase.feud_player_id == $input.player_id && $pass_purchase.feud_id == $input.feud_id) {
           error_type = "accessdenied"
           error = "This checkout session belongs to another player"
         }
@@ -87,9 +111,16 @@ query "payment/boost/confirm" verb=POST {
 
     // quantity is only meaningful for a single-boost purchase; a combo row
     // reports quantity_per_boost, since it credits N of every enabled boost
-    // instead of one quantity of one boost_key.
+    // instead of one quantity of one boost_key. A pass purchase credits no
+    // quantity at all, so it reports null and is described by its window
+    // instead — the client switches on `kind` rather than guessing from
+    // which fields came back populated.
     var $response_quantity {
       value = null
+    }
+
+    var $response_kind {
+      value = "boost"
     }
 
     conditional {
@@ -98,18 +129,43 @@ query "payment/boost/confirm" verb=POST {
           value = $purchase.quantity
         }
       }
-      else {
+
+      elseif ($combo_purchase != null) {
         var.update $response_quantity {
           value = $combo_purchase.quantity_per_boost
         }
+
+        var.update $response_kind {
+          value = "combo"
+        }
+      }
+
+      else {
+        var.update $response_kind {
+          value = "unlimited"
+        }
       }
     }
+
+    // Re-read through the same function the panel and the activate endpoint
+    // use, so a freshly settled pass is reported by exactly the check that
+    // will gate it from here on.
+    function.run "payment/boost_pass_status" {
+      input = {
+        feud_id       : $input.feud_id
+        feud_player_id: $input.player_id
+      }
+    } as $pass_status
   }
 
   response = {
-    settled : $settlement.settled
-    quantity: $response_quantity
-    balance : $settled_player.boosts_available|first_notnull:0
+    settled                     : $settlement.settled
+    kind                        : $response_kind
+    quantity                    : $response_quantity
+    balance                     : $settled_player.boosts_available|first_notnull:0
+    unlimited_active            : $pass_status.active
+    unlimited_expires_at        : $pass_status.expires_at
+    unlimited_seconds_remaining : $pass_status.seconds_remaining
   }
   guid = "cci8FUmnkVk1HLabZM_qOQ45R3A"
 }

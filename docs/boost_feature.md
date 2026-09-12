@@ -11,6 +11,12 @@ rows today.
 
 A player may fire **one boost of each type per attempt** — someone holding both
 Road Hopper boosts can spend both in one run, but never two of the same kind.
+This rule has no exceptions: it holds for free boosts, bought packs, the combo
+and the Unlimited Boost Pass alike.
+
+Boosts are sold three ways: a pack of one kind (`boost_type`), a pack of each
+kind at once (`boost_combo`), and an uncapped window across all kinds
+(`boost_unlimited_pass`).
 
 ## Road Hopper
 
@@ -113,6 +119,84 @@ endpoint so the existing single-boost path stays untouched:
 - `403_..._boost_balance_POST.xs` includes the feud's enabled combo (or
   `null`) alongside the regular `boosts` array, so the buy panel gets pricing
   for both in the one call it already makes.
+
+## Unlimited Boost Pass
+
+The third and last way Boosts are sold. One flat price lifts the balance cap
+on **every** enabled Boost the game offers, for a fixed window — 12 hours at
+$29.99 on both games today. `boost_unlimited_pass` holds one row per game
+(`duration_hours`, `price_cents`, `currency`, `name`, `description`,
+`enabled`); like `boost_type` and `boost_combo` it never lists which
+`boost_keys` it covers, because "every enabled `boost_type` row for this game"
+*is* its scope.
+
+**The pass lifts the cap and nothing else.** A player holding a live pass
+still fires at most one Boost of each kind per attempt, exactly like a player
+buying pack by pack. So the pass buys volume across a session — as many
+attempts as they can play in the window, each fully boosted — and never a
+second boost of the same kind inside one run. That is what keeps it from being
+pay-to-win, and it is stated on the buy card itself so nobody discovers it
+after paying.
+
+Unlike the other two, settling a pass **credits no wallet at all**. There is
+nothing to add up:
+
+- `POST /payment/boost/unlimited/checkout` mirrors the combo endpoint — no
+  `boost_key`, no `bundles`, always one unit of the game's one pass — and
+  records a `feud_boost_unlimited_purchase` row.
+- `functions/payment/43_boost_settle_session.xs` looks up the three purchase
+  tables in order (single → combo → unlimited). On a verified-paid pass it
+  writes `starts_at`/`expires_at` onto the purchase row instead of calling
+  `payment/boost_credit`. Buying a second pass while one is live **stacks**:
+  the new window is measured from the existing expiry, so no paid-for hours
+  are discarded.
+- `functions/payment/39_boost_pass_status.xs` is the single definition of
+  "live": a `status = "paid"` row whose `expires_at` is still in the future.
+  Both the activate endpoint and the balance endpoint read it, so they cannot
+  disagree.
+- `404_..._boost_activate_POST.xs` skips the wallet debit entirely while a
+  pass is live — the wallet is neither read for permission nor written, so a
+  player holding both a pass and packs isn't charged twice for the same run.
+  A `feud_boost_ledger` row is still written with `delta: 0`, since "I fired a
+  boost and my count didn't move" is exactly the thing support gets asked
+  about. Everything else is unchanged: same per-attempt rule, same
+  server-owned duration, same activation row, same leaderboard star.
+- `401_payment_boost_confirm_POST.xs` and `402_payment_stripe_webhook_POST.xs`
+  check all three purchase tables before calling a session unknown. Confirm
+  reports `kind` (`boost` / `combo` / `unlimited`) so the client doesn't have
+  to infer it from which fields came back populated.
+- `403_..._boost_balance_POST.xs` returns `unlimited_pass` (the catalogue row,
+  public) and `unlimited` (this player's live window, private — it stays
+  inactive for an unauthenticated read rather than leaking whether a given
+  player id holds one).
+
+Note that `status = "expired"` on `feud_boost_unlimited_purchase` means the
+**checkout session** was abandoned, not that a pass ran out. A pass that
+simply lapses keeps `status = "paid"` with `expires_at` in the past — it was
+paid for and it was delivered. Timestamps alone decide whether it is live.
+
+In the buy panel the pass renders below both pack options, and a live one
+replaces every buy button with a single banner counting down to its expiry —
+there is nothing worth selling a player whose cap is already lifted. The
+in-game strip shows `∞` where the count badge normally sits.
+
+### Catalogue rows
+
+The catalogue row is data, not code, so a game offers a pass only once its row
+exists. Both games that have boosts have one, seeded to match their combos
+(which sit at `sort_order` 2):
+
+| `id` | `game_id` | game | `duration_hours` | `price_cents` | `sort_order` | `enabled` |
+|---|---|---|---|---|---|---|
+| 1 | 2 | Road Hopper | 12 | 2999 | 3 | true |
+| 2 | 1 | Astray | 12 | 2999 | 3 | true |
+
+Both are named `Unlimited Boost Pass` and carry a description naming that
+game's two boosts and restating the per-attempt rule.
+
+Tilt Maze and Hexahedral have `game_library.boost_enabled = true` but no
+`boost_type` rows, so they deliberately get no pass — there is no cap to lift.
+Give them boosts first, then a pass.
 
 ## Fairness marker
 

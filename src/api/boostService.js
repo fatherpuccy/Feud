@@ -17,7 +17,11 @@ const PAYMENTS_BASE_URL =
  * price and effect duration. Everything is server-owned — the client never
  * gets to decide what a boost costs or how long it lasts.
  *
- * Returns `{ boost_enabled, boosts: [...] }`.
+ * Returns `{ boost_enabled, boosts: [...], combo, unlimited_pass, unlimited }`
+ * — the per-boost packs, the combo, and the unlimited pass, plus whether this
+ * player currently holds a live one. Each boost's `balance` stays the literal
+ * wallet figure even under a live pass; `unlimited.active` is the flag to
+ * render against.
  */
 export async function boostGetBalance({ feudId, playerId, playerToken } = {}) {
   try {
@@ -126,6 +130,34 @@ export async function boostCreateComboCheckout({ feudId, playerId, playerToken, 
 }
 
 /**
+ * Open a Stripe Checkout Session for the game's Unlimited Boost Pass: one
+ * flat price that lifts the balance cap on every boost the game offers, for a
+ * fixed window of hours. Like the combo there is no boostKey/bundles — always
+ * exactly one unit of the game's one pass, priced and timed by the server.
+ *
+ * The pass lifts the cap only. One boost of each kind per attempt still
+ * applies, and the server enforces it identically either way.
+ */
+export async function boostCreateUnlimitedCheckout({ feudId, playerId, playerToken, returnPath } = {}) {
+  try {
+    const res = await apiClient.request({
+      baseURL: PAYMENTS_BASE_URL,
+      url: "/payment/boost/unlimited/checkout",
+      method: "POST",
+      data: {
+        feud_id: feudId,
+        player_id: playerId,
+        player_token: playerToken,
+        return_path: returnPath || null,
+      },
+    });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+/**
  * Settle a checkout session as soon as the player lands back on the feud page,
  * so boosts appear immediately instead of waiting on webhook delivery. The
  * webhook remains the authoritative fallback; both re-verify with Stripe and
@@ -156,6 +188,7 @@ const boostService = {
   boostGetLeaderboardFlags,
   boostCreateCheckout,
   boostCreateComboCheckout,
+  boostCreateUnlimitedCheckout,
   boostConfirmCheckout,
 };
 

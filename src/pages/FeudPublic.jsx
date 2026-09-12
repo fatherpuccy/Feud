@@ -1,7 +1,9 @@
 // ...existing code...
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, Check, RotateCcw, BadgeCheck, Lightbulb, BookOpen, Star, Zap, Snowflake, Ghost } from "lucide-react";
+// Infinity is aliased: lucide exports an icon by that name, and importing it
+// unaliased would shadow the JS global inside this module.
+import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, Check, RotateCcw, BadgeCheck, Lightbulb, BookOpen, Star, Zap, Snowflake, Ghost, Infinity as InfinityIcon } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
@@ -36,6 +38,7 @@ import {
   boostConfirmCheckout,
   boostCreateCheckout,
   boostCreateComboCheckout,
+  boostCreateUnlimitedCheckout,
   boostGetBalance,
   boostGetLeaderboardFlags,
 } from "../api/boostService";
@@ -196,6 +199,13 @@ const FEUD_PUBLIC_TEXT = {
     boostGetCta: "Get {count} Now — {price}",
     boostComboGetCta: "Get {count} of Each — {price}",
     boostComboFallbackName: "Boost Combo",
+    boostUnlimitedFallbackName: "Unlimited Boost Pass",
+    boostUnlimitedGetCta: "Go Unlimited for {hours}h — {price}",
+    boostUnlimitedPitch: "Every Boost, uncapped, for {hours} hours straight. One Boost of each kind per attempt still applies.",
+    boostUnlimitedActiveTitle: "Unlimited Boost Pass active",
+    boostUnlimitedActiveBody: "Your Boosts are uncapped for the next {time}. One of each kind per attempt, as always.",
+    boostUnlimitedReady: "Use {name} — unlimited",
+    boostUnlimitedBadge: "∞",
     boostRenewsInDaysNote: "Free refill in 72 hours — buy a pack now to skip the wait.",
     boostInfoToggle: "What does this Boost do?",
     boostPanelHint: "A temporary advantage lasting {seconds} seconds during your run. Sold in packs of {bundle}.",
@@ -215,6 +225,7 @@ const FEUD_PUBLIC_TEXT = {
     boostActivateFailed: "Could not activate your Boost. Please try again.",
     boostActivateFailedNetwork: "Could not activate your Boost — this usually means a weak connection. Check your signal and try again.",
     boostPurchaseComplete: "Boosts added. Fire one from the strip during your run.",
+    boostUnlimitedPurchaseComplete: "Unlimited Boost Pass active. Every Boost is uncapped until it ends — still one of each kind per attempt.",
     boostedRunTooltip: "Best time set on a boosted run",
     boostedRunWith: "Best time set using {boost}",
     exitTestBody: "You are in Try for Free practice mode. Exit now and start a recorded attempt when you're ready to post an official score. Every attempt is free.",
@@ -1748,6 +1759,13 @@ export default function FeudPublic() {
   const [boostCatalog, setBoostCatalog] = useState([]);
   const [boostCombo, setBoostCombo] = useState(null);
 
+  // The Unlimited Boost Pass, split the way the server reports it: what the
+  // game sells (catalogue copy and price) and whether this player currently
+  // holds a live one. A pass lifts the balance cap on every boost at once, so
+  // it is a property of the player rather than of any one wallet.
+  const [boostPassOffer, setBoostPassOffer] = useState(null);
+  const [boostPassExpiresAt, setBoostPassExpiresAt] = useState(null);
+
   // Boosts are temporarily unavailable platform-wide. They stay listed and
   // visible; buying and using are what's switched off. Defaults to locked so a
   // failed catalogue read never leaves the buttons live.
@@ -1828,23 +1846,69 @@ export default function FeudPublic() {
     });
   }, [t]);
 
+  const boostPassExpiresMs = useMemo(
+    () => parseTimestampMs(boostPassExpiresAt),
+    [boostPassExpiresAt]
+  );
+
+  // The pass expires against wall-clock time, so the panel needs its own clock
+  // to count down to it. Every 30s: the label is rendered in whole minutes, so
+  // a faster tick would re-render the page for nothing — and this page is
+  // mounted for the whole run.
+  const [boostPassNowMs, setBoostPassNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (boostPassExpiresMs == null) return undefined;
+    setBoostPassNowMs(Date.now());
+    const intervalId = setInterval(() => setBoostPassNowMs(Date.now()), 30000);
+    return () => clearInterval(intervalId);
+  }, [boostPassExpiresMs]);
+
+  // A lapsed pass drops back to pack-by-pack within a tick of its deadline,
+  // rather than waiting for the next catalogue refresh to notice. This is a
+  // display decision only — the server re-checks the window on every
+  // activation, so the worst a stale clock here can do is offer a button the
+  // server then refuses.
+  const boostUnlimited = boostPassExpiresMs != null && boostPassExpiresMs > boostPassNowMs;
+
+  const boostPassTimeLeft = useMemo(() => {
+    if (!boostUnlimited) return "";
+    const totalMinutes = Math.max(0, Math.round((boostPassExpiresMs - boostPassNowMs) / 60000));
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    if (hours <= 0) return `${minutes}m`;
+    return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+  }, [boostUnlimited, boostPassExpiresMs, boostPassNowMs]);
+
+  // A boost the player can actually fire: one they hold, or any of them while
+  // a pass is live. Every "do they have this" question below goes through
+  // here so the pass can never be honoured in one place and forgotten in
+  // another.
+  const hasBoostToSpend = useCallback(
+    (boost) => boostUnlimited || Number(boost?.balance) > 0,
+    [boostUnlimited]
+  );
+
   // The combo tops up every boost at once, so it has nothing left to offer a
   // player who is already stocked on all of them — same "already holds one"
   // gate the individual buy buttons use, just applied across the whole
-  // catalogue instead of one boost at a time.
+  // catalogue instead of one boost at a time. A live pass moots it entirely:
+  // there is no cap left for a pack to raise.
   const comboWorthOffering = useMemo(() => {
+    if (boostUnlimited) return false;
     return boostCatalog.length > 0 && boostCatalog.some((boost) => Number(boost?.balance) <= 0);
-  }, [boostCatalog]);
+  }, [boostCatalog, boostUnlimited]);
 
   // The boost the space bar fires: the first one in catalogue order the player
   // actually holds and hasn't already spent this attempt, so the shortcut
-  // stays useful without silently picking an empty or exhausted wallet.
+  // stays useful without silently picking an empty or exhausted wallet. Under
+  // a pass every boost qualifies, so this is simply the first one not yet
+  // fired this run.
   const defaultBoostKey = useMemo(() => {
     const held = boostCatalog.find(
-      (boost) => Number(boost?.balance) > 0 && !boostUsedKeys.has(boost?.boost_key)
+      (boost) => hasBoostToSpend(boost) && !boostUsedKeys.has(boost?.boost_key)
     );
     return held ? held.boost_key : null;
-  }, [boostCatalog, boostUsedKeys]);
+  }, [boostCatalog, boostUsedKeys, hasBoostToSpend]);
 
   // Maps a physical key to a boost this game actually offers. Space falls back
   // to whatever the player holds so it stays useful in games that don't have a
@@ -1890,6 +1954,11 @@ export default function FeudPublic() {
       if (res && typeof res === "object" && !res.status && Array.isArray(res.boosts)) {
         setBoostCatalog(res.boosts);
         setBoostCombo(res.combo || null);
+        setBoostPassOffer(res.unlimited_pass || null);
+        // Only the deadline is kept. The server's `active` flag was true at
+        // the instant it answered; the deadline stays true afterwards, which
+        // is what lets the panel count down without re-asking.
+        setBoostPassExpiresAt(res.unlimited?.active ? (res.unlimited.expires_at ?? null) : null);
         // Locked means the boosts still exist and still render — they just
         // can't be bought or spent yet. The server refuses both regardless of
         // what the UI does; this only keeps the buttons honest.
@@ -1986,6 +2055,35 @@ export default function FeudPublic() {
     }
   }, [boostsLocked, feud?.id, feud?.slug, slug, registrationSummary?.player_id, getPlayerToken, t]);
 
+  const handleBuyUnlimited = useCallback(async () => {
+    if (boostsLocked) return;
+    const playerId = registrationSummary?.player_id;
+    const token = getPlayerToken();
+    if (!feud?.id || !playerId || !token) {
+      setBoostNotice(t("boostNeedSession"));
+      return;
+    }
+    setBoostBusyKey("unlimited");
+    setBoostNotice("");
+    try {
+      const res = await boostCreateUnlimitedCheckout({
+        feudId: feud.id,
+        playerId,
+        playerToken: token,
+        returnPath: `/feud/${feud.slug || slug}`,
+      });
+      if (res?.checkout_url) {
+        window.location.assign(res.checkout_url);
+        return;
+      }
+      setBoostNotice(res?.message || t("boostCheckoutFailed"));
+    } catch (err) {
+      setBoostNotice(err?.message || t("boostCheckoutFailed"));
+    } finally {
+      setBoostBusyKey(null);
+    }
+  }, [boostsLocked, feud?.id, feud?.slug, slug, registrationSummary?.player_id, getPlayerToken, t]);
+
   const handleActivateBoost = useCallback(async (boostKey) => {
     if (boostsLocked) return;
     // The game iframe does not exist yet during the 3-2-1, so an activation here
@@ -2003,7 +2101,7 @@ export default function FeudPublic() {
     }
 
     const entry = boostCatalog.find((boost) => boost?.boost_key === key);
-    if (!entry || Number(entry.balance) <= 0) return;
+    if (!entry || !hasBoostToSpend(entry)) return;
 
     setBoostBusyKey(key);
     setBoostNotice("");
@@ -2026,6 +2124,9 @@ export default function FeudPublic() {
         return;
       }
 
+      // Under a pass the server debits nothing and echoes the wallet back
+      // untouched, so this writes the same number it already held — the
+      // count only starts moving again once the pass lapses.
       const remaining = Number(res.balance_remaining) || 0;
       setBoostCatalog((current) =>
         current.map((boost) => (boost?.boost_key === key ? { ...boost, balance: remaining } : boost))
@@ -2052,6 +2153,7 @@ export default function FeudPublic() {
     boostBusyKey,
     boostUsedKeys,
     boostCatalog,
+    hasBoostToSpend,
     feud?.id,
     registrationSummary?.player_id,
     getPlayerToken,
@@ -2151,7 +2253,13 @@ export default function FeudPublic() {
         });
         if (cancelled) return;
         if (res && !res.status) {
-          setBoostNotice(res.settled ? t("boostPurchaseComplete") : "");
+          // A pass adds no boosts to count, so it gets its own confirmation —
+          // "Boosts added" would leave the player looking for a number that
+          // never moved.
+          const message = res.kind === "unlimited"
+            ? t("boostUnlimitedPurchaseComplete")
+            : t("boostPurchaseComplete");
+          setBoostNotice(res.settled ? message : "");
           await refreshBoostBalance();
         }
       } catch (_) {
@@ -4769,6 +4877,21 @@ export default function FeudPublic() {
                               {boostNotice}
                             </p>
                           )}
+                          {/* A live pass replaces every buy button below with
+                              a single statement of what the player already
+                              has, and for how much longer. Nothing on this
+                              panel is worth selling them until it lapses. */}
+                          {boostUnlimited && (
+                            <div className="mt-2.5 rounded-sm border border-yellow-400 bg-yellow-50 px-3 py-2.5">
+                              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-yellow-900">
+                                <InfinityIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                <span>{t("boostUnlimitedActiveTitle")}</span>
+                              </div>
+                              <p className="mt-1 text-[11px] font-light leading-relaxed text-yellow-900/80">
+                                {t("boostUnlimitedActiveBody", { time: boostPassTimeLeft })}
+                              </p>
+                            </div>
+                          )}
                           <div className="mt-2.5 space-y-3">
                             {boostCatalog.map((boost) => {
                               const key = boost?.boost_key;
@@ -4792,7 +4915,7 @@ export default function FeudPublic() {
                                     <Icon className="h-4 w-4 shrink-0 text-yellow-500" />
                                     <span className="truncate">{boost?.name || t("boostLabel")}</span>
                                     <span className="ml-auto shrink-0 text-xs font-mono font-normal text-neutral-500">
-                                      ×{balance}
+                                      ×{boostUnlimited ? t("boostUnlimitedBadge") : balance}
                                     </span>
                                     <ChevronDown
                                       className={`h-4 w-4 shrink-0 text-neutral-400 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
@@ -4813,8 +4936,11 @@ export default function FeudPublic() {
                                       cleaner as just name and count.
                                       Same dimensions as Start Attempt, in
                                       purple so the paid action never reads as
-                                      the primary one. */}
-                                  {balance <= 0 && (
+                                      the primary one.
+                                      A live pass hides it for the same
+                                      reason: there is no cap left for a pack
+                                      to raise. */}
+                                  {balance <= 0 && !boostUnlimited && (
                                     <>
                                       {/* Renewal terms sit above the button so
                                           they are read before the purchase,
@@ -4867,6 +4993,40 @@ export default function FeudPublic() {
                                   : t("boostComboGetCta", {
                                       count: Number(boostCombo.bundle_size) || 4,
                                       price: formatBoostPrice(boostCombo.bundle_price_cents, boostCombo.currency),
+                                    })}
+                              </button>
+                            </div>
+                          )}
+                          {/* The third way to buy, and the only one that sells
+                              time rather than a quantity — so it sits last,
+                              below both pack options, and states the
+                              per-attempt rule on its face. Someone paying for
+                              "unlimited" must not discover afterwards that it
+                              never meant two of the same boost in one run. */}
+                          {boostPassOffer && !boostUnlimited && (
+                            <div className="mt-3 rounded-sm border border-green-300 bg-gradient-to-br from-green-50 to-emerald-50 px-3 py-2.5">
+                              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-green-900">
+                                <InfinityIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                <span>{boostPassOffer.name || t("boostUnlimitedFallbackName")}</span>
+                              </div>
+                              <p className="mt-1 text-[11px] font-light leading-relaxed text-green-900/80">
+                                {boostPassOffer.description
+                                  || t("boostUnlimitedPitch", {
+                                    hours: Number(boostPassOffer.duration_hours) || 12,
+                                  })}
+                              </p>
+                              <button
+                                type="button"
+                                onClick={handleBuyUnlimited}
+                                disabled={boostsLocked || Boolean(boostBusyKey)}
+                                title={boostsLocked ? t("boostComingSoonTitle") : undefined}
+                                className="mt-2.5 w-full rounded-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-green-600 hover:bg-green-500 hover:shadow-[0_0_24px_6px_rgba(22,163,74,0.5)] hover:scale-[1.02] active:scale-100"
+                              >
+                                {boostsLocked
+                                  ? t("boostComingSoonCta")
+                                  : t("boostUnlimitedGetCta", {
+                                      hours: Number(boostPassOffer.duration_hours) || 12,
+                                      price: formatBoostPrice(boostPassOffer.price_cents, boostPassOffer.currency),
                                     })}
                               </button>
                             </div>
@@ -5228,19 +5388,25 @@ export default function FeudPublic() {
                     const balance = Number(boost?.balance) || 0;
                     const running = boostActiveKey === key;
                     const spent = boostUsedKeys.has(key);
-                    const usable = !boostsLocked && balance > 0 && !spent && !boostActiveKey;
+                    // A pass makes every boost affordable; `spent` is
+                    // untouched by it, which is what keeps one-of-each-per-
+                    // attempt true for pass holders too.
+                    const affordable = hasBoostToSpend(boost);
+                    const usable = !boostsLocked && affordable && !spent && !boostActiveKey;
                     return (
                       <button
                         key={key}
                         type="button"
                         onClick={() => handleActivateBoost(key)}
-                        disabled={boostsLocked || balance <= 0 || Boolean(boostActiveKey) || Boolean(boostBusyKey) || spent}
+                        disabled={boostsLocked || !affordable || Boolean(boostActiveKey) || Boolean(boostBusyKey) || spent}
                         aria-label={boost?.name || t("boostLabel")}
                         title={
                           boostsLocked
                             ? t("boostComingSoonTitle")
                             : spent
                             ? t("boostOnePerAttempt")
+                            : boostUnlimited
+                            ? t("boostUnlimitedReady", { name: boost?.name || t("boostLabel") })
                             : balance > 0
                               ? t("boostReady", { name: boost?.name || t("boostLabel"), count: balance })
                               : t("boostBuyHint", {
@@ -5264,9 +5430,9 @@ export default function FeudPublic() {
                         style={shouldRotateGameForMobile ? { transform: "rotate(90deg)" } : undefined}
                       >
                         <Icon className="h-4 w-4" />
-                        {balance > 0 && (
+                        {affordable && (
                           <span className="absolute -bottom-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-yellow-400 px-1 text-[10px] font-bold text-black">
-                            {balance}
+                            {boostUnlimited ? t("boostUnlimitedBadge") : balance}
                           </span>
                         )}
                         {/* Keyboard players get the shortcut on the button

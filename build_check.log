@@ -1,0 +1,68 @@
+(node:17296) [DEP0176] DeprecationWarning: fs.F_OK is deprecated, use fs.constants.F_OK instead
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Creating an optimized production build...
+Browserslist: browsers data (caniuse-lite) is 8 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+Browserslist: browsers data (caniuse-lite) is 8 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+Compiled successfully.
+
+File sizes after gzip:
+
+  124.15 kB  build\static\js\main.9826b155.js
+  59.33 kB   build\static\js\287.2e653ef6.chunk.js
+  41.8 kB    build\static\js\483.20ecf1f9.chunk.js
+  32.15 kB   build\static\js\391.326d07e2.chunk.js
+  17.93 kB   build\static\js\433.7dd383e7.chunk.js
+  16.87 kB   build\static\css\main.8f41e22b.css
+  11.31 kB   build\static\js\356.c60db6b1.chunk.js
+  10.8 kB    build\static\js\491.ad3c12cd.chunk.js
+  8.96 kB    build\static\js\342.ae38d264.chunk.js
+  8.66 kB    build\static\js\962.4653015e.chunk.js
+  6.84 kB    build\static\js\568.309aef3c.chunk.js
+  6.09 kB    build\static\js\493.12fa0c02.chunk.js
+  4.74 kB    build\static\js\621.355dbd92.chunk.js
+  4.44 kB    build\static\js\982.d5af58d7.chunk.js
+  4.09 kB    build\static\js\334.604903ed.chunk.js
+  4.04 kB    build\static\js\537.16b96d76.chunk.js
+  4.02 kB    build\static\js\180.8a1c3db8.chunk.js
+  3.49 kB    build\static\js\260.937acd3e.chunk.js
+  3.25 kB    build\static\js\123.23d51fd6.chunk.js
+  3.16 kB    build\static\js\95.ce63c6af.chunk.js
+  3.14 kB    build\static\js\370.3db8082a.chunk.js
+  3.12 kB    build\static\js\103.3b9c004c.chunk.js
+  3.08 kB    build\static\js\607.9402c6cd.chunk.js
+  3.04 kB    build\static\js\230.3ee30a02.chunk.js
+  3.02 kB    build\static\js\449.642ac9b3.chunk.js
+  2.9 kB     build\static\js\968.68624a70.chunk.js
+  2.87 kB    build\static\js\852.460293aa.chunk.js
+  2.82 kB    build\static\js\719.00918cf3.chunk.js
+  2.82 kB    build\static\js\205.99a1eb62.chunk.js
+  2.77 kB    build\static\js\24.c968c0ce.chunk.js
+  2.49 kB    build\static\js\292.27de2b00.chunk.js
+  2.09 kB    build\static\js\51.7d7dd849.chunk.js
+  1.87 kB    build\static\js\638.dc0b2c20.chunk.js
+  1.76 kB    build\static\js\453.d489dd39.chunk.js
+  1.69 kB    build\static\js\56.852a729d.chunk.js
+  1.53 kB    build\static\js\426.8ba6ff86.chunk.js
+  1.19 kB    build\static\js\853.98bd9d78.chunk.js
+  1.05 kB    build\static\js\484.9194bcc4.chunk.js
+  945 B      build\static\js\437.467ee405.chunk.js
+  470 B      build\static\js\243.381c1eeb.chunk.js
+
+The project was built assuming it is hosted at /.
+You can control this with the homepage field in your package.json.
+
+The build folder is ready to be deployed.
+You may serve it with a static server:
+
+  npm install -g serve
+  serve -s build
+
+Find out more about deployment here:
+
+  https://cra.link/deployment
+
+EXIT=0
