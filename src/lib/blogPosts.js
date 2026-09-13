@@ -67,7 +67,7 @@ export const BLOG_POSTS = [
             items: [
               "One Boost per attempt — all kinds counted together. Holding a hundred Boosts does not let you chain them. A run gets one, the same as a run made by a player holding exactly one.",
               "You cannot buy one mid-run. There is deliberately no checkout inside the game. Boosts are stocked before you press Start Attempt, so nobody rescues a collapsing run with a credit card.",
-              "A boosted best time is publicly marked. If your best time was set on a boosted run, a marker appears next to your name on the leaderboard, and the icon shows which Boost was used.",
+              "A boosted leaderboard time is publicly marked. If your leaderboard time was set on a boosted run, a marker appears next to your name on the leaderboard, and the icon shows which Boost was used.",
               "The marker is not optional. It is derived on the server from the moment the Boost was debited, matched against the attempt you then submitted. Nothing in that chain reads a 'was this boosted?' field from your browser, so dropping a request or editing a payload cannot hide it.",
             ],
           },
@@ -82,7 +82,7 @@ export const BLOG_POSTS = [
         blocks: [
           {
             type: "p",
-            text: "Consistency, mostly. Attempts are unlimited and only your best valid time counts, so the real cost of a mistake is not the run you lost — it is the run you had going. A Boost lets you protect one promising run through one bad patch. It converts a five-second window of risk into a five-second window of certainty.",
+            text: "Consistency, mostly. Attempts are unlimited and every completed run replaces your leaderboard time, so the real cost of a mistake is not just the run you had going — a slow finish can cost you your position. A Boost lets you protect one promising run through one bad patch. It converts a five-second window of risk into a five-second window of certainty.",
           },
           {
             type: "p",
@@ -119,7 +119,7 @@ export const BLOG_POSTS = [
     readingTime: "6 min read",
     tag: "How Feud works",
     lead:
-      "Every claim Feud makes — skill decides, everyone competes on equal terms, the best valid time wins — depends on one thing: the leaderboard being real. I am the developer behind the platform, and in this post I want to open the hood a little and show what actually happens between you pressing Start Attempt and a time appearing on the board. Not because you need to know it to play, but because a competition is easier to trust when you can see how it protects itself.",
+      "Every claim Feud makes — skill decides, everyone competes on equal terms, the fastest valid time wins — depends on one thing: the leaderboard being real. I am the developer behind the platform, and in this post I want to open the hood a little and show what actually happens between you pressing Start Attempt and a time appearing on the board. Not because you need to know it to play, but because a competition is easier to trust when you can see how it protects itself.",
     sections: [
       {
         heading: "What happens when you press Start Attempt",
@@ -252,7 +252,7 @@ export const BLOG_POSTS = [
               "Use test-play for the reading phase. Work out lines with nothing recorded, then switch to recorded attempts to execute them.",
               "Drill the execution separately. Once you know the line, the remaining time is pure input crispness — practice the sequence until it flows without checking.",
               "Bank a safe solve early in the feud, then optimize. A recorded clean solve puts you on the board; refinement passes shave the seconds that win it.",
-              "Remember only your best valid time counts — an experimental line that collapses costs you nothing but the attempt.",
+              "Try experimental lines in Try for Free practice mode, where runs are never recorded — every recorded run replaces your leaderboard time, even one that collapses.",
             ],
           },
           {
@@ -379,7 +379,7 @@ export const BLOG_POSTS = [
     readingTime: "7 min read",
     tag: "Beginner",
     lead:
-      "Feud turns winning real items into a competition: instead of a random draw, the player with the best valid completion time wins the item. That sounds intimidating if you have never done it, but winning your first feud is mostly about approach, not raw talent. Here is the path a smart beginner takes.",
+      "Feud turns winning real items into a competition: instead of a random draw, the player holding the fastest valid leaderboard time when the feud ends wins the item. That sounds intimidating if you have never done it, but winning your first feud is mostly about approach, not raw talent. Here is the path a smart beginner takes.",
     sections: [
       {
         heading: "Understand what you are actually competing for",
@@ -416,7 +416,7 @@ export const BLOG_POSTS = [
         blocks: [
           {
             type: "p",
-            text: "The single biggest beginner mistake is sprinting on attempt one. Your first few runs should be reconnaissance: learn the controls, the layout, and where you tend to lose time. Only your best valid time is ever kept, so a slow learning run literally cannot hurt your standing.",
+            text: "The single biggest beginner mistake is sprinting on attempt one. Your first few runs should be reconnaissance: learn the controls, the layout, and where you tend to lose time. Do this in Try for Free practice mode, where runs are never recorded — every recorded attempt you finish becomes your leaderboard time, even a slow one.",
           },
           {
             type: "p",
@@ -443,7 +443,7 @@ export const BLOG_POSTS = [
         blocks: [
           {
             type: "p",
-            text: "Leaderboards move. A top time posted early in a feud can be beaten an hour later. Because only your best time counts, it is smart to lock in a strong time early so you are safe, then come back near the deadline to see whether you need to improve. The player who checks in during the final stretch — and still has practice in their hands — often wins.",
+            text: "Leaderboards move. A top time posted early in a feud can be beaten an hour later — and because every completed run replaces your leaderboard time, your own next run can knock you down too. Post a strong time early, then come back near the deadline and only start another recorded attempt when you are confident you can match or beat it. The player who checks in during the final stretch — and still has practice in their hands — often wins.",
           },
         ],
       },
@@ -555,7 +555,7 @@ export const BLOG_POSTS = [
         blocks: [
           {
             type: "p",
-            text: "If you want to improve quickly, stop running the whole maze end to end every time. Instead, isolate the two junctions that cost you the most and run just those sections until they are automatic. Then string the level back together. Because Feud keeps only your best valid time, this kind of focused, repetitive practice has no downside — and it is the fastest way to turn a good Astray run into a winning one.",
+            text: "If you want to improve quickly, stop running the whole maze end to end every time. Instead, isolate the two junctions that cost you the most and run just those sections until they are automatic. Then string the level back together. Do this kind of focused, repetitive practice in Try for Free mode, where runs are never recorded — it is the fastest way to turn a good Astray run into a winning one.",
           },
         ],
       },
@@ -641,7 +641,7 @@ export const BLOG_POSTS = [
           },
           {
             type: "p",
-            text: "Because only your best valid time counts in a feud, you can afford to be aggressive on practice runs and learn exactly where your forward bias pays off and where it gets you into trouble. Push the pace, study your near-misses, and your finish times will steadily drop.",
+            text: "Try for Free practice runs are never recorded, so be aggressive there and learn exactly where your forward bias pays off and where it gets you into trouble. Save recorded attempts for runs you can finish cleanly — every one of them replaces your leaderboard time. Push the pace in practice, study your near-misses, and your finish times will steadily drop.",
           },
         ],
       },
@@ -758,7 +758,7 @@ export const BLOG_POSTS = [
         blocks: [
           {
             type: "p",
-            text: "Every player faces the same game under the same rules, with no advantage tied to how long you have had an account. Boosts exist in some games, but they cannot be bought mid-run, only one can be used per attempt, every player is given three free ones of each kind on registration, and any best time set with one is marked on the leaderboard. Nothing on sale posts a time for you — how well you play is still the variable that decides the result.",
+            text: "Every player faces the same game under the same rules, with no advantage tied to how long you have had an account. Boosts exist in some games, but they cannot be bought mid-run, only one can be used per attempt, every player is given three free ones of each kind on registration, and any leaderboard time set with one is marked on the leaderboard. Nothing on sale posts a time for you — how well you play is still the variable that decides the result.",
           },
         ],
       },
@@ -767,7 +767,7 @@ export const BLOG_POSTS = [
         blocks: [
           {
             type: "p",
-            text: "Winners are decided by the best valid completion time, not by a random draw. Two players can run the same feud a hundred times and the better player will consistently post the better time. That repeatability is the signature of a game of skill — chance does not reward practice, but skill does.",
+            text: "Winners are decided by the fastest valid leaderboard time, not by a random draw. Two players can run the same feud a hundred times and the better player will consistently post the better time. That repeatability is the signature of a game of skill — chance does not reward practice, but skill does.",
           },
           {
             type: "p",
@@ -780,30 +780,30 @@ export const BLOG_POSTS = [
   {
     slug: "reading-the-leaderboard",
     path: "/blog/reading-the-leaderboard",
-    title: "Reading a leaderboard: how 'best valid time' decides winners",
+    title: "Reading a leaderboard: how your latest run decides winners",
     excerpt:
-      "The leaderboard is the whole game. Here is what 'best valid time' really means, why replaying never hurts you, and how to read your position as the clock runs down.",
+      "The leaderboard is the whole game. Here is how your leaderboard time is set, why every completed run counts, and how to read your position as the clock runs down.",
     date: "2026-04-28",
     readingTime: "5 min read",
     tag: "How Feud works",
     lead:
-      "Everything in a feud comes down to one number: your best valid completion time, and where it sits on the leaderboard when the timer ends. Understanding exactly how that board works changes how you practice and when you make your move.",
+      "Everything in a feud comes down to one number: your leaderboard time, and where it sits when the timer ends. Understanding exactly how that board works changes how you practice and when you make your move.",
     sections: [
       {
-        heading: "What 'best valid time' means",
+        heading: "What your leaderboard time means",
         blocks: [
           {
             type: "p",
-            text: "The leaderboard does not track your average, your last run, or your total attempts. It keeps a single number for each player: your fastest legitimate completion of the game. Post a faster valid run and it replaces your old one; post a slower run and nothing changes. At the scheduled end of the feud, whoever holds the top valid time wins the item.",
+            text: "The leaderboard does not keep your fastest run, your average, or your total attempts. It keeps a single number for each player: the time of your most recent valid completed run. Post a faster run and you move up; post a slower run and it replaces your old time, so you can move down. At the scheduled end of the feud, whoever holds the top valid time wins the item.",
           },
         ],
       },
       {
-        heading: "Why replaying can never hurt you",
+        heading: "Why every run counts",
         blocks: [
           {
             type: "p",
-            text: "Because only your best time is kept, a bad run is harmless. This is the most important thing for new players to internalize: there is no risk in trying. You cannot drop down the board by playing more — you can only stay the same or move up. That makes aggressive practice not just safe but optimal.",
+            text: "Because every completed run replaces your leaderboard time, a bad run is not harmless — it can drop you down the board. This is the most important thing for new players to internalize: practice in Try for Free mode, where runs are never recorded, and start a recorded attempt when you are ready to post a time you can stand behind.",
           },
         ],
       },
@@ -829,7 +829,7 @@ export const BLOG_POSTS = [
         blocks: [
           {
             type: "p",
-            text: "Check the gap between your time and the one above you — that tells you how much you need to find. Early in a feud, a strong time can sit at the top for a while; late in a feud, the board tends to tighten as serious players post their final runs. The savvy move is to bank a safe time early, then return near the deadline to see whether the board has moved and whether you need one more clean run to hold the top spot.",
+            text: "Check the gap between your time and the one above you — that tells you how much you need to find. Early in a feud, a strong time can sit at the top for a while; late in a feud, the board tends to tighten as serious players post their final runs. The savvy move is to bank a safe time early, then return near the deadline to see whether the board has moved and whether one more run is worth the risk — a slower finish would replace the time you banked.",
           },
         ],
       },

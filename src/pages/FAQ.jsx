@@ -4,7 +4,7 @@ import EligibilityBanner from "../components/EligibilityBanner";
 const FAQS = [
   {
     q: "What is Feud?",
-    a: "Feud is a skill-based competitive hub. Hosts list real items as prizes, choose a game, and host a feud. Players compete head-to-head, and the player with the best valid completion time when the feud ends wins the item.",
+    a: "Feud is a skill-based competitive hub. Hosts list real items as prizes, choose a game, and host a feud. Players compete head-to-head, and the player with the fastest leaderboard time when the feud ends wins the item.",
   },
   {
     q: "Does it cost anything to enter? Is Feud free?",
@@ -16,11 +16,11 @@ const FAQS = [
   },
   {
     q: "How do I win an item?",
-    a: "Open a feud, start an attempt, and record the best valid completion time you can in the selected game. Your best time is saved to the leaderboard automatically. If you hold the top valid time at the moment the feud ends, you win.",
+    a: "Open a feud, start an attempt, and complete the selected game as fast as you can. Every completed attempt is saved to the leaderboard automatically, and your most recent run is your leaderboard time. If you hold the top time at the moment the feud ends, you win.",
   },
   {
     q: "How many times can I play a feud?",
-    a: "You can attempt a feud's game as many times as you like before it ends. Only your single best valid time counts toward the leaderboard.",
+    a: "You can attempt a feud's game as many times as you like before it ends. Every completed attempt counts: your most recent valid time replaces your previous one on the leaderboard, so a slower run can move you down. Try for Free practice runs are never recorded.",
   },
   {
     q: "How long does a feud last?",
@@ -64,7 +64,7 @@ const FAQS = [
   },
   {
     q: "How do I get a better time?",
-    a: "Practice and route knowledge matter more than raw speed. Because only your best valid time counts, early attempts are for learning the layout and later attempts are for posting a clean, fast run. Each game guide breaks down the specific techniques that save the most time.",
+    a: "Practice and route knowledge matter more than raw speed. Because every recorded run replaces your leaderboard time, learn the layout in Try for Free practice mode, where runs are never recorded, and start a recorded attempt when you can post a clean, fast run. Each game guide breaks down the specific techniques that save the most time.",
   },
   {
     q: "How do I contact Feud?",

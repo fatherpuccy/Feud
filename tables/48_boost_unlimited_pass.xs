@@ -36,10 +36,10 @@ table boost_unlimited_pass {
     // rather than boost_type's duration_ms because this is a purchase window,
     // not an effect window — the two are unrelated and sharing units would
     // invite confusing one for the other.
-    int duration_hours?=12 filters=min:1
+    int duration_hours?=6 filters=min:1
 
     // Flat price for one pass, in minor units (cents). Road Hopper and Astray
-    // are both seeded at 2999 ($29.99) for a 12-hour window.
+    // are both seeded at 2999 ($29.99) for a 6-hour window.
     int price_cents filters=min:1
     text currency?=usd filters=trim
 

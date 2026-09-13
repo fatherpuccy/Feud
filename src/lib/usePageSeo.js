@@ -8,7 +8,7 @@ const SITE_URL = "https://feuds.ca";
 
 const DEFAULT_TITLE = "Feud - Shop. Compete. Win! | Feuds.ca";
 const DEFAULT_DESCRIPTION =
-  "Feud is a skill-based competitive hub where hosts list real items, choose a game, and host feuds. Players compete head-to-head and the best valid completion time wins the item.";
+  "Feud is a skill-based competitive hub where hosts list real items, choose a game, and host feuds. Players compete head-to-head and the fastest valid leaderboard time wins the item.";
 
 const TITLE_SUFFIX = " | Feud";
 

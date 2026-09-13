@@ -128,7 +128,7 @@ query "payment/boost/unlimited/checkout" verb=POST {
     conditional {
       if ($duration_hours < 1) {
         var.update $duration_hours {
-          value = 12
+          value = 6
         }
       }
     }

@@ -13,7 +13,7 @@ const POINTS = [
   {
     icon: Trophy,
     title: "Skill-based, not gambling",
-    body: "Winners are decided by best valid completion time — performance, not chance.",
+    body: "Winners are decided by the fastest valid leaderboard time — performance, not chance.",
   },
   {
     icon: ShieldCheck,

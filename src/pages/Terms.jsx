@@ -56,11 +56,13 @@ export default function Terms() {
         </p>
       </ContentSection>
 
-      <ContentSection heading="4. Win by best completion time">
+      <ContentSection heading="4. Win by fastest leaderboard time">
         <p>
-          Each game is a race for the best valid completion time. Your best valid attempt is recorded
-          to the leaderboard automatically. The player with the fastest valid completion time when the
-          feud ends is declared the winner.
+          Each game is a race for the fastest valid completion time. Every completed attempt is
+          recorded to the leaderboard automatically, and your leaderboard time is always your most
+          recent completed attempt — a faster run moves you up, and a slower run replaces your previous
+          time and can move you down. Practice runs in Try for Free mode are never recorded. The player
+          with the fastest leaderboard time when the feud ends is declared the winner.
         </p>
       </ContentSection>
 
@@ -81,8 +83,8 @@ export default function Terms() {
 
       <ContentSection heading="7. Winner determination">
         <p>
-          The winner is the player with the best valid completion time at the scheduled end of the
-          feud. The winner's details are made available to the host through the Winners page upon feud
+          The winner is the player with the fastest leaderboard time — their most recent valid
+          completed attempt — at the scheduled end of the feud. The winner's details are made available to the host through the Winners page upon feud
           conclusion, and the winner receives an email notification confirming their win.
         </p>
       </ContentSection>

@@ -1,5 +1,5 @@
 // ...existing code...
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 // Infinity is aliased: lucide exports an icon by that name, and importing it
 // unaliased would shadow the JS global inside this module.
@@ -127,8 +127,8 @@ const FEUD_PUBLIC_TEXT = {
     registrationRequired: "Registration Required",
     howToPlay: "How to Play",
     howItWorksTitle: "How it works",
-    howItWorksBody1: "Register below for this Feud, then play the game as many times as you want before the countdown ends \u2014 it is completely free and only your best valid time counts. Some games offer Boosts, temporary in-game advantages you get for free on a 72-hour refill cycle, or can buy instantly instead of waiting \u2014 but a Boost never posts a time for you, so you still have to make the run yourself. When the timer reaches zero, the player holding the fastest valid completion time wins the item. There is no entry fee and no random draw: the winner is simply the most skilled player.",
-    howItWorksBody2: "If you finish with the best time, your registration details are shared with the host so they can get in touch with you and arrange delivery of the prize. The host is the only person who receives this information, and only if you win.",
+    howItWorksBody1: "Register below for this Feud, then play the game as many times as you want before the countdown ends \u2014 it is completely free, and every completed run counts: your most recent time is your leaderboard time, so a slower run can move you down. Some games offer Boosts, temporary in-game advantages you get for free on a 72-hour refill cycle, or can buy instantly instead of waiting \u2014 but a Boost never posts a time for you, so you still have to make the run yourself. When the timer reaches zero, the player holding the fastest leaderboard time wins the item. There is no entry fee and no random draw: the winner is simply the most skilled player.",
+    howItWorksBody2: "If you hold the fastest leaderboard time when the feud ends, your registration details are shared with the host so they can get in touch with you and arrange delivery of the prize. The host is the only person who receives this information, and only if you win.",
     howItWorksBody3: "Your personal information is kept only for as long as it is needed to run this Feud and arrange delivery, and is automatically deleted afterwards. See our {privacyLink} for full details on how your data is handled.",
     privacyPolicyLinkLabel: "Privacy Policy",
     registrationIntro: "Secure your spot in the competition. All entries are verified and monitored for fair play.",
@@ -168,7 +168,7 @@ const FEUD_PUBLIC_TEXT = {
     register: "Register",
     youAreRegistered: "You are registered",
     welcomeUser: "Welcome, {username}.",
-    yourBestScore: "Your best score",
+    yourBestScore: "Your leaderboard time",
     logOut: "Log Out",
     leaderboard: "Leaderboard",
     totalEntries: "Total Entries",
@@ -211,7 +211,7 @@ const FEUD_PUBLIC_TEXT = {
     boostPanelHint: "A temporary advantage lasting {seconds} seconds during your run. Sold in packs of {bundle}.",
     boostPanelHintInstant: "A one-shot advantage you fire once during your run. Sold in packs of {bundle}.",
     boostNotPayToWinTitle: "Boosts are not pay-to-win.",
-    boostNotPayToWinBody: "One Boost per attempt, no matter how many you hold, and none can be bought once a run has started. A Boost never posts a time for you — it buys you a few seconds of relief in a run you still have to make. Any best time set with one is marked on the leaderboard for everyone to see.",
+    boostNotPayToWinBody: "One Boost per attempt, no matter how many you hold, and none can be bought once a run has started. A Boost never posts a time for you — it buys you a few seconds of relief in a run you still have to make. Any leaderboard time set with one is marked on the leaderboard for everyone to see.",
     boostWelcomeGrantNote: "You get 2 free Boosts of each kind when you register, topping back up every 72 hours — or buy a pack any time to skip the wait.",
     boostReadMore: "How Boosts work, and why they can't buy a feud",
     boostOptionalNote: "Every feud is free to play. Fire a Boost from the strip at the top of the game.",
@@ -226,8 +226,8 @@ const FEUD_PUBLIC_TEXT = {
     boostActivateFailedNetwork: "Could not activate your Boost — this usually means a weak connection. Check your signal and try again.",
     boostPurchaseComplete: "Boosts added. Fire one from the strip during your run.",
     boostUnlimitedPurchaseComplete: "Unlimited Boost Pass active. Every Boost is uncapped until it ends — still one of each kind per attempt.",
-    boostedRunTooltip: "Best time set on a boosted run",
-    boostedRunWith: "Best time set using {boost}",
+    boostedRunTooltip: "Leaderboard time set on a boosted run",
+    boostedRunWith: "Leaderboard time set using {boost}",
     exitTestBody: "You are in Try for Free practice mode. Exit now and start a recorded attempt when you're ready to post an official score. Every attempt is free.",
     exitRecordedBody: "Are you sure you want to exit? You may lose your attempt if you leave before finishing the game.",
     yesExit: "Yes, Exit",
@@ -236,8 +236,9 @@ const FEUD_PUBLIC_TEXT = {
     testRunOnly: "Test run only - score not recorded",
     runNotRecorded: "Run completed - score not recorded",
     runNotRecordedNetwork: "Run completed, but your score couldn't reach our servers — this usually means a weak or dropped connection. It was not recorded; please try again with a stronger signal.",
-    newBestTime: "New Best Time!",
-    yourBest: "Your best: {time}",
+    newBestTime: "Faster than your last run!",
+    firstRankedRun: "Attempt recorded",
+    yourBest: "Slower than your last run ({time}) — this run now counts",
     rankLabel: "Rank #{rank}",
     scoreToBeat: "The score to beat:",
     restartFreeTrial: "Restart Free Trial",
@@ -252,7 +253,7 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "your@email.com",
     sendResetLink: "Send Reset Link",
     sending: "Sending...",
-    landingNotice: "Player with the best completion time (fastest) wins the item. Register now!",
+    landingNotice: "Your latest run is your leaderboard time — the fastest when the feud ends wins the item. Register now!",
     spamNotice: "Check your spam folder for future communications from the host. You may be the winner.",
     closeNotice: "Close Notice",
     close: "Close",
@@ -366,7 +367,7 @@ const FEUD_PUBLIC_TEXT = {
     register: "S'inscrire",
     youAreRegistered: "Vous \u00eates inscrit",
     welcomeUser: "Bienvenue, {username}.",
-    yourBestScore: "Votre meilleur score",
+    yourBestScore: "Votre temps au classement",
     logOut: "Se d\u00e9connecter",
     leaderboard: "Classement",
     totalEntries: "Total des entr\u00e9es",
@@ -395,8 +396,9 @@ const FEUD_PUBLIC_TEXT = {
     runCompleted: "Partie termin\u00e9e",
     testRunOnly: "Essai uniquement - score non enregistr\u00e9",
     runNotRecorded: "Partie termin\u00e9e - score non enregistr\u00e9",
-    newBestTime: "Nouveau meilleur temps !",
-    yourBest: "Votre meilleur : {time}",
+    newBestTime: "Plus rapide que votre dernière partie !",
+    firstRankedRun: "Tentative enregistrée",
+    yourBest: "Plus lent que votre dernière partie ({time}) — cette partie compte désormais",
     rankLabel: "Rang #{rank}",
     scoreToBeat: "Le score \u00e0 battre :",
     restartFreeTrial: "Recommencer l'essai gratuit",
@@ -411,7 +413,7 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "votre@email.com",
     sendResetLink: "Envoyer le lien",
     sending: "Envoi...",
-    landingNotice: "Le joueur avec le meilleur temps remporte l'objet. Inscrivez-vous maintenant !",
+    landingNotice: "Votre dernière partie est votre temps au classement — le plus rapide à la fin du feud remporte l'objet. Inscrivez-vous maintenant !",
     spamNotice: "V\u00e9rifiez votre dossier spam pour les futures communications de l'h\u00f4te. Vous pourriez \u00eatre le gagnant.",
     closeNotice: "Fermer l'avis",
     close: "Fermer",
@@ -524,7 +526,7 @@ const FEUD_PUBLIC_TEXT = {
     register: "Registrarse",
     youAreRegistered: "Ya est\u00e1s registrado",
     welcomeUser: "Bienvenido, {username}.",
-    yourBestScore: "Tu mejor puntuaci\u00f3n",
+    yourBestScore: "Tu tiempo en la clasificaci\u00f3n",
     logOut: "Cerrar sesi\u00f3n",
     leaderboard: "Clasificaci\u00f3n",
     totalEntries: "Entradas totales",
@@ -553,8 +555,9 @@ const FEUD_PUBLIC_TEXT = {
     runCompleted: "Partida completada",
     testRunOnly: "Solo prueba - puntuaci\u00f3n no registrada",
     runNotRecorded: "Partida completada - puntuaci\u00f3n no registrada",
-    newBestTime: "\u00a1Nuevo mejor tiempo!",
-    yourBest: "Tu mejor: {time}",
+    newBestTime: "\u00a1M\u00e1s r\u00e1pido que tu \u00faltima partida!",
+    firstRankedRun: "Intento registrado",
+    yourBest: "M\u00e1s lento que tu \u00faltima partida ({time}) \u2014 esta partida cuenta ahora",
     rankLabel: "Puesto #{rank}",
     scoreToBeat: "Marca a batir:",
     restartFreeTrial: "Reiniciar prueba gratis",
@@ -569,7 +572,7 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "tu@email.com",
     sendResetLink: "Enviar enlace",
     sending: "Enviando...",
-    landingNotice: "El jugador con el mejor tiempo gana el art\u00edculo. \u00a1Reg\u00edstrate ahora!",
+    landingNotice: "Tu \u00faltima partida es tu tiempo en la clasificaci\u00f3n \u2014 el m\u00e1s r\u00e1pido al terminar el feud gana el art\u00edculo. \u00a1Reg\u00edstrate ahora!",
     spamNotice: "Revisa tu carpeta de spam para futuras comunicaciones del anfitri\u00f3n. Podr\u00edas ser el ganador.",
     closeNotice: "Cerrar aviso",
     close: "Cerrar",
@@ -684,7 +687,7 @@ const FEUD_PUBLIC_TEXT = {
     register: "Registrar",
     youAreRegistered: "Voc\u00ea est\u00e1 registrado",
     welcomeUser: "Bem-vindo, {username}.",
-    yourBestScore: "Sua melhor pontua\u00e7\u00e3o",
+    yourBestScore: "Seu tempo no ranking",
     logOut: "Sair",
     leaderboard: "Classifica\u00e7\u00e3o",
     totalEntries: "Total de entradas",
@@ -713,8 +716,9 @@ const FEUD_PUBLIC_TEXT = {
     runCompleted: "Partida conclu\u00edda",
     testRunOnly: "Apenas teste - pontua\u00e7\u00e3o n\u00e3o registrada",
     runNotRecorded: "Partida conclu\u00edda - pontua\u00e7\u00e3o n\u00e3o registrada",
-    newBestTime: "Novo melhor tempo!",
-    yourBest: "Seu melhor: {time}",
+    newBestTime: "Mais rápido que sua última partida!",
+    firstRankedRun: "Tentativa registrada",
+    yourBest: "Mais lento que sua última partida ({time}) — esta partida agora conta",
     rankLabel: "Posi\u00e7\u00e3o #{rank}",
     scoreToBeat: "Marca a bater:",
     restartFreeTrial: "Reiniciar teste gr\u00e1tis",
@@ -729,7 +733,7 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "seu@email.com",
     sendResetLink: "Enviar link",
     sending: "Enviando...",
-    landingNotice: "O jogador com o melhor tempo vence o item. Cadastre-se agora!",
+    landingNotice: "Sua última partida é seu tempo no ranking — o mais rápido ao fim do feud vence o item. Cadastre-se agora!",
     spamNotice: "Verifique sua pasta de spam para futuras comunica\u00e7\u00f5es do anfitri\u00e3o. Voc\u00ea pode ser o vencedor.",
     closeNotice: "Fechar aviso",
     close: "Fechar",
@@ -842,7 +846,7 @@ const FEUD_PUBLIC_TEXT = {
     register: "Registrieren",
     youAreRegistered: "Du bist registriert",
     welcomeUser: "Willkommen, {username}.",
-    yourBestScore: "Dein bester Wert",
+    yourBestScore: "Deine Ranglistenzeit",
     logOut: "Abmelden",
     leaderboard: "Bestenliste",
     totalEntries: "Gesamteintr\u00e4ge",
@@ -871,8 +875,9 @@ const FEUD_PUBLIC_TEXT = {
     runCompleted: "Lauf abgeschlossen",
     testRunOnly: "Nur Testlauf - Score nicht gespeichert",
     runNotRecorded: "Lauf abgeschlossen - Score nicht gespeichert",
-    newBestTime: "Neue Bestzeit!",
-    yourBest: "Deine Bestzeit: {time}",
+    newBestTime: "Schneller als dein letzter Lauf!",
+    firstRankedRun: "Versuch gespeichert",
+    yourBest: "Langsamer als dein letzter Lauf ({time}) — dieser Lauf zählt jetzt",
     rankLabel: "Rang #{rank}",
     scoreToBeat: "Zu schlagende Zeit:",
     restartFreeTrial: "Gratis-Test neu starten",
@@ -887,7 +892,7 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "dein@email.com",
     sendResetLink: "Link senden",
     sending: "Wird gesendet...",
-    landingNotice: "Der Spieler mit der besten Zeit gewinnt den Artikel. Jetzt registrieren!",
+    landingNotice: "Dein letzter Lauf ist deine Ranglistenzeit — die schnellste bei Feud-Ende gewinnt den Artikel. Jetzt registrieren!",
     spamNotice: "Pr\u00fcfe deinen Spam-Ordner auf k\u00fcnftige Nachrichten des Hosts. Vielleicht bist du der Gewinner.",
     closeNotice: "Hinweis schlie\u00dfen",
     close: "Schlie\u00dfen",
@@ -1000,7 +1005,7 @@ const FEUD_PUBLIC_TEXT = {
     register: "Registrati",
     youAreRegistered: "Sei registrato",
     welcomeUser: "Benvenuto, {username}.",
-    yourBestScore: "Il tuo miglior punteggio",
+    yourBestScore: "Il tuo tempo in classifica",
     logOut: "Esci",
     leaderboard: "Classifica",
     totalEntries: "Totale iscrizioni",
@@ -1029,8 +1034,9 @@ const FEUD_PUBLIC_TEXT = {
     runCompleted: "Partita completata",
     testRunOnly: "Solo prova - punteggio non registrato",
     runNotRecorded: "Partita completata - punteggio non registrato",
-    newBestTime: "Nuovo miglior tempo!",
-    yourBest: "Il tuo migliore: {time}",
+    newBestTime: "Più veloce della tua ultima partita!",
+    firstRankedRun: "Tentativo registrato",
+    yourBest: "Più lento della tua ultima partita ({time}) — ora conta questa partita",
     rankLabel: "Posizione #{rank}",
     scoreToBeat: "Tempo da battere:",
     restartFreeTrial: "Riavvia prova gratuita",
@@ -1045,7 +1051,7 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "tu@email.com",
     sendResetLink: "Invia link",
     sending: "Invio...",
-    landingNotice: "Il giocatore con il miglior tempo vince l'articolo. Registrati ora!",
+    landingNotice: "La tua ultima partita è il tuo tempo in classifica — il più veloce alla fine del feud vince l'articolo. Registrati ora!",
     spamNotice: "Controlla la cartella spam per future comunicazioni dell'host. Potresti essere il vincitore.",
     closeNotice: "Chiudi avviso",
     close: "Chiudi",
@@ -1159,7 +1165,7 @@ const FEUD_PUBLIC_TEXT = {
     register: "\u6ce8\u518c",
     youAreRegistered: "\u4f60\u5df2\u6ce8\u518c",
     welcomeUser: "\u6b22\u8fce\uff0c{username}\u3002",
-    yourBestScore: "\u4f60\u7684\u6700\u4f73\u6210\u7ee9",
+    yourBestScore: "\u4f60\u7684\u6392\u884c\u699c\u6210\u7ee9",
     logOut: "\u9000\u51fa\u767b\u5f55",
     leaderboard: "\u6392\u884c\u699c",
     totalEntries: "\u603b\u53c2\u8d5b\u6570",
@@ -1188,8 +1194,9 @@ const FEUD_PUBLIC_TEXT = {
     runCompleted: "\u672c\u8f6e\u5df2\u5b8c\u6210",
     testRunOnly: "\u4ec5\u8bd5\u73a9 - \u6210\u7ee9\u4e0d\u4f1a\u8bb0\u5f55",
     runNotRecorded: "\u672c\u8f6e\u5df2\u5b8c\u6210 - \u6210\u7ee9\u4e0d\u4f1a\u8bb0\u5f55",
-    newBestTime: "\u65b0\u7684\u6700\u4f73\u65f6\u95f4\uff01",
-    yourBest: "\u4f60\u7684\u6700\u4f73: {time}",
+    newBestTime: "\u6bd4\u4e0a\u4e00\u5c40\u66f4\u5feb\uff01",
+    firstRankedRun: "\u5c1d\u8bd5\u5df2\u8bb0\u5f55",
+    yourBest: "\u6bd4\u4e0a\u4e00\u5c40\uff08{time}\uff09\u6162 \u2014\u2014 \u672c\u5c40\u6210\u7ee9\u73b0\u5df2\u8ba1\u5165",
     rankLabel: "\u6392\u540d #{rank}",
     scoreToBeat: "\u9700\u8981\u51fb\u8d25\u7684\u6210\u7ee9\uff1a",
     restartFreeTrial: "\u91cd\u65b0\u5f00\u59cb\u514d\u8d39\u8bd5\u73a9",
@@ -1204,7 +1211,7 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "your@email.com",
     sendResetLink: "\u53d1\u9001\u91cd\u7f6e\u94fe\u63a5",
     sending: "\u53d1\u9001\u4e2d...",
-    landingNotice: "\u5b8c\u6210\u65f6\u95f4\u6700\u5feb\u7684\u73a9\u5bb6\u5c06\u8d62\u5f97\u8be5\u7269\u54c1\u3002\u7acb\u5373\u6ce8\u518c\uff01",
+    landingNotice: "\u4f60\u6700\u8fd1\u4e00\u5c40\u7684\u6210\u7ee9\u5373\u6392\u884c\u699c\u6210\u7ee9\u2014\u2014\u6d3b\u52a8\u7ed3\u675f\u65f6\u6700\u5feb\u7684\u73a9\u5bb6\u8d62\u5f97\u8be5\u7269\u54c1\u3002\u7acb\u5373\u6ce8\u518c\uff01",
     spamNotice: "\u8bf7\u68c0\u67e5\u5783\u573e\u90ae\u4ef6\u6587\u4ef6\u5939\uff0c\u4ee5\u514d\u9519\u8fc7\u4e3b\u529e\u65b9\u7684\u540e\u7eed\u901a\u77e5\u3002\u4f60\u53ef\u80fd\u5c31\u662f\u8d62\u5bb6\u3002",
     closeNotice: "\u5173\u95ed\u901a\u77e5",
     close: "\u5173\u95ed",
@@ -1317,7 +1324,7 @@ const FEUD_PUBLIC_TEXT = {
     register: "\u767b\u9332\u3059\u308b",
     youAreRegistered: "\u767b\u9332\u6e08\u307f\u3067\u3059",
     welcomeUser: "\u3088\u3046\u3053\u305d\u3001{username} \u3055\u3093\u3002",
-    yourBestScore: "\u3042\u306a\u305f\u306e\u30d9\u30b9\u30c8\u30b9\u30b3\u30a2",
+    yourBestScore: "\u30e9\u30f3\u30ad\u30f3\u30b0\u30bf\u30a4\u30e0",
     logOut: "\u30ed\u30b0\u30a2\u30a6\u30c8",
     leaderboard: "\u30ea\u30fc\u30c0\u30fc\u30dc\u30fc\u30c9",
     totalEntries: "\u53c2\u52a0\u7dcf\u6570",
@@ -1346,8 +1353,9 @@ const FEUD_PUBLIC_TEXT = {
     runCompleted: "\u30d7\u30ec\u30a4\u5b8c\u4e86",
     testRunOnly: "\u30c6\u30b9\u30c8\u30d7\u30ec\u30a4\u306e\u307f - \u30b9\u30b3\u30a2\u306f\u8a18\u9332\u3055\u308c\u307e\u305b\u3093",
     runNotRecorded: "\u30d7\u30ec\u30a4\u5b8c\u4e86 - \u30b9\u30b3\u30a2\u306f\u8a18\u9332\u3055\u308c\u307e\u305b\u3093",
-    newBestTime: "\u65b0\u8a18\u9332\uff01",
-    yourBest: "\u81ea\u5df1\u30d9\u30b9\u30c8: {time}",
+    newBestTime: "\u524d\u56de\u3088\u308a\u901f\u3044\uff01",
+    firstRankedRun: "\u6311\u6226\u3092\u8a18\u9332\u3057\u307e\u3057\u305f",
+    yourBest: "\u524d\u56de\uff08{time}\uff09\u3088\u308a\u9045\u3044\u30bf\u30a4\u30e0 \u2014 \u4eca\u56de\u306e\u8a18\u9332\u304c\u53cd\u6620\u3055\u308c\u307e\u3059",
     rankLabel: "\u9806\u4f4d #{rank}",
     scoreToBeat: "\u8d85\u3048\u308b\u3079\u304d\u30b9\u30b3\u30a2\uff1a",
     restartFreeTrial: "\u7121\u6599\u30c8\u30e9\u30a4\u30a2\u30eb\u3092\u518d\u958b",
@@ -1362,7 +1370,7 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "your@email.com",
     sendResetLink: "\u30ea\u30f3\u30af\u3092\u9001\u4fe1",
     sending: "\u9001\u4fe1\u4e2d...",
-    landingNotice: "\u6700\u901f\u30bf\u30a4\u30e0\u306e\u30d7\u30ec\u30a4\u30e4\u30fc\u304c\u5546\u54c1\u3092\u7372\u5f97\u3057\u307e\u3059\u3002\u4eca\u3059\u3050\u767b\u9332\u3057\u307e\u3057\u3087\u3046\uff01",
+    landingNotice: "\u6700\u65b0\u306e\u30d7\u30ec\u30a4\u304c\u30e9\u30f3\u30ad\u30f3\u30b0\u30bf\u30a4\u30e0\u306b\u306a\u308a\u307e\u3059\u3002\u7d42\u4e86\u6642\u306b\u6700\u901f\u306e\u30d7\u30ec\u30a4\u30e4\u30fc\u304c\u5546\u54c1\u3092\u7372\u5f97\u3002\u4eca\u3059\u3050\u767b\u9332\u3057\u307e\u3057\u3087\u3046\uff01",
     spamNotice: "\u4eca\u5f8c\u306e\u9023\u7d61\u306e\u305f\u3081\u3001\u30db\u30b9\u30c8\u304b\u3089\u306e\u30e1\u30fc\u30eb\u304c\u8ff7\u60d1\u30e1\u30fc\u30eb\u30d5\u30a9\u30eb\u30c0\u306b\u5165\u3063\u3066\u3044\u306a\u3044\u304b\u78ba\u8a8d\u3057\u3066\u304f\u3060\u3055\u3044\u3002\u3042\u306a\u305f\u304c\u52dd\u8005\u304b\u3082\u3057\u308c\u307e\u305b\u3093\u3002",
     closeNotice: "\u901a\u77e5\u3092\u9589\u3058\u308b",
     close: "\u9589\u3058\u308b",
@@ -2552,9 +2560,11 @@ export default function FeudPublic() {
           attempts_available: res.attempts_available ?? prev.attempts_available,
           boosts_available: res.boosts_available ?? prev.boosts_available,
         }));
-        // Initialize best time from player's existing score
+        // Initialize the leaderboard time from the player's existing score. It
+        // is their most recent completed run, not their fastest, so it replaces
+        // whatever is held locally rather than taking the minimum.
         if (res.score_time_ms != null && res.score_time_ms > 0) {
-          setBestTimeMs((prev) => prev === null ? res.score_time_ms : Math.min(prev, res.score_time_ms));
+          setBestTimeMs(res.score_time_ms);
         }
       } catch (_) {
         // ignore refresh issues
@@ -2944,6 +2954,7 @@ export default function FeudPublic() {
       const roundedTime = Math.round(completion.timeMs);
 
       let isNewBest = false;
+      let previousTime = null;
       let scoreRecorded = false;
       let resolvedBestTime = bestTimeMs;
       let submitErrorMsg = null;
@@ -2951,7 +2962,8 @@ export default function FeudPublic() {
       let freshLeaderboard = null;
 
       if (!isTestPlay) {
-        // Submit attempt to backend (which keeps best time automatically)
+        // Submit attempt to backend. Every completed run becomes the player's
+        // leaderboard time, whether it is faster or slower than the last one.
         const playerId = registrationSummary?.player_id;
         if (playerId && feud?.id) {
           let token = registrationSummary?.session_token;
@@ -2977,16 +2989,16 @@ export default function FeudPublic() {
             attemptNonceRef.current = null;
             scoreRecorded = true;
 
-            const serverBest = Number(submitRes?.best_time_ms);
-            const nextBest = Number.isFinite(serverBest) && serverBest > 0
-              ? Math.round(serverBest)
+            // The server records every completed run as the leaderboard time,
+            // so this run replaces the previous one even when it is slower.
+            const serverTime = Number(submitRes?.best_time_ms);
+            const rankedTime = Number.isFinite(serverTime) && serverTime > 0
+              ? Math.round(serverTime)
               : roundedTime;
-            const priorBest = resolvedBestTime;
-            if (priorBest === null || nextBest < priorBest) {
-              resolvedBestTime = nextBest;
-              setBestTimeMs(nextBest);
-            }
-            isNewBest = roundedTime === nextBest && (priorBest === null || roundedTime < priorBest);
+            previousTime = resolvedBestTime;
+            resolvedBestTime = rankedTime;
+            setBestTimeMs(rankedTime);
+            isNewBest = previousTime === null || roundedTime < previousTime;
 
             // Fetch fresh leaderboard and compute rank from the updated data
             try {
@@ -3035,6 +3047,7 @@ export default function FeudPublic() {
         completionTime: roundedTime,
         bestTime: resolvedBestTime,
         isNewBest,
+        previousTime,
         isTestRun: isTestPlay,
         isRecorded: scoreRecorded,
         rank: playerRank > 0 ? playerRank : null,
@@ -4450,7 +4463,7 @@ export default function FeudPublic() {
                     {[
                       { href: "/blog/how-to-win-your-first-feud", label: "How to win your first feud: a beginner's guide to skill-based Feuds" },
                       { href: "/blog/fair-play-valid-attempts", label: "Fair play on Feud: what counts as a valid attempt (and what gets you flagged)" },
-                      { href: "/blog/reading-the-leaderboard", label: "Reading a leaderboard: how 'best valid time' decides winners" },
+                      { href: "/blog/reading-the-leaderboard", label: "Reading a leaderboard: how your latest run decides winners" },
                       { href: "/blog/boosts-are-not-pay-to-win", label: "Boosts, honestly: what they do, what they don't, and why they aren't pay-to-win" },
                     ].map((article) => (
                       <li key={article.href}>
@@ -4882,13 +4895,25 @@ export default function FeudPublic() {
                               has, and for how much longer. Nothing on this
                               panel is worth selling them until it lapses. */}
                           {boostUnlimited && (
-                            <div className="mt-2.5 rounded-sm border border-yellow-400 bg-yellow-50 px-3 py-2.5">
-                              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-yellow-900">
+                            <div className="mt-2.5 rounded-sm border border-green-300 bg-gradient-to-br from-green-50 to-emerald-50 px-3 py-2.5">
+                              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-green-900">
                                 <InfinityIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
                                 <span>{t("boostUnlimitedActiveTitle")}</span>
                               </div>
-                              <p className="mt-1 text-[11px] font-light leading-relaxed text-yellow-900/80">
-                                {t("boostUnlimitedActiveBody", { time: boostPassTimeLeft })}
+                              {/* The copy is split around {time} rather than
+                                  filled in, so the countdown alone can be set
+                                  in red while the sentence keeps the card's
+                                  colour. t() without vars leaves the
+                                  placeholder in place to split on. */}
+                              <p className="mt-1 text-[11px] font-light leading-relaxed text-green-900/80">
+                                {t("boostUnlimitedActiveBody").split("{time}").map((part, index) => (
+                                  <Fragment key={index}>
+                                    {index > 0 && (
+                                      <span className="font-semibold text-red-600">{boostPassTimeLeft}</span>
+                                    )}
+                                    {part}
+                                  </Fragment>
+                                ))}
                               </p>
                             </div>
                           )}
@@ -5012,7 +5037,7 @@ export default function FeudPublic() {
                               <p className="mt-1 text-[11px] font-light leading-relaxed text-green-900/80">
                                 {boostPassOffer.description
                                   || t("boostUnlimitedPitch", {
-                                    hours: Number(boostPassOffer.duration_hours) || 12,
+                                    hours: Number(boostPassOffer.duration_hours) || 6,
                                   })}
                               </p>
                               <button
@@ -5025,7 +5050,7 @@ export default function FeudPublic() {
                                 {boostsLocked
                                   ? t("boostComingSoonCta")
                                   : t("boostUnlimitedGetCta", {
-                                      hours: Number(boostPassOffer.duration_hours) || 12,
+                                      hours: Number(boostPassOffer.duration_hours) || 6,
                                       price: formatBoostPrice(boostPassOffer.price_cents, boostPassOffer.currency),
                                     })}
                               </button>
@@ -5646,13 +5671,15 @@ export default function FeudPublic() {
                 </div>
               ) : gameResult.isNewBest ? (
                 <div className="inline-block px-4 py-1 bg-emerald-500/20 border border-emerald-500/30 rounded-full text-xs uppercase tracking-widest text-emerald-400 mb-4">
-                  {t("newBestTime")}
+                  {gameResult.previousTime == null ? t("firstRankedRun") : t("newBestTime")}
                 </div>
-              ) : (
-                <div className="text-sm text-white/50 mb-4">
-                  {t("yourBest", { time: formatTimeMs(gameResult.bestTime) })}
+              ) : gameResult.previousTime != null ? (
+                // A slower run now replaces the player's leaderboard time, so
+                // say so plainly instead of implying the old time still stands.
+                <div className="text-sm text-red-400/80 mb-4">
+                  {t("yourBest", { time: formatTimeMs(gameResult.previousTime) })}
                 </div>
-              )}
+              ) : null}
 
               {gameResult.rank && (
                  <div className="inline-block px-4 py-1 bg-white/5 border border-white/5 rounded-full text-xs uppercase tracking-widest text-white/60 mb-4 sm:mb-5">

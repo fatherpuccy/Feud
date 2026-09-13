@@ -105,7 +105,7 @@ export default function FeudPlay() {
       try {
         const entry = await feudSubmitAttempt(slug, { time_ms: Math.round(timeMs) });
         setLastTime(entry?.best_time_ms ?? timeMs);
-        setSuccess("Attempt submitted. Your best time has been updated.");
+        setSuccess("Attempt submitted. Your leaderboard time has been updated.");
       } catch (err) {
         setError(err);
       } finally {
@@ -213,7 +213,7 @@ export default function FeudPlay() {
                       disabled={submitting || !localRegistration}
                       className="inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-white disabled:opacity-50"
                     >
-                      Submit best time
+                      Submit time
                     </button>
                     <p className="text-xs text-gray-500">Use if the game does not send a completion signal.</p>
                   </div>
@@ -224,9 +224,9 @@ export default function FeudPlay() {
 
           <div className="space-y-4">
             <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-              <div className="text-xs uppercase tracking-[0.25em] text-gray-500">Your best time</div>
+              <div className="text-xs uppercase tracking-[0.25em] text-gray-500">Your leaderboard time</div>
               <div className="mt-2 text-3xl font-semibold text-gray-900">{formatTimeMs(lastTime)}</div>
-              <div className="text-xs text-gray-500 mt-1">Best attempt only counts toward the leaderboard.</div>
+              <div className="text-xs text-gray-500 mt-1">Your most recent completed attempt counts toward the leaderboard.</div>
             </div>
 
             <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">

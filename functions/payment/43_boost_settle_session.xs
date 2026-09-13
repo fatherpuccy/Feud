@@ -279,7 +279,7 @@ function "payment/boost_settle_session" {
                 conditional {
                   if ($pass_hours < 1) {
                     var.update $pass_hours {
-                      value = 12
+                      value = 6
                     }
                   }
                 }

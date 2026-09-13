@@ -5,7 +5,7 @@ export default function Disclaimer() {
     <ContentPageLayout
       title="Disclaimer"
       documentTitle="Disclaimer"
-      description="How Feud works: a free-to-play, skill-based competition platform — not gambling. Entry is always free, players must be 18 or older, and winners are decided by best valid completion time."
+      description="How Feud works: a free-to-play, skill-based competition platform — not gambling. Entry is always free, players must be 18 or older, and winners are decided by the fastest valid leaderboard time."
       subtitle="Feud is a skill-based competition platform, not a gambling service."
     >
       <ContentSection heading="Skill-based games only">
@@ -31,17 +31,18 @@ export default function Disclaimer() {
         </p>
       </ContentSection>
 
-      <ContentSection heading="Win by best completion time">
+      <ContentSection heading="Win by fastest leaderboard time">
         <p>
-          Each game is a race for the best valid completion time. The player with the fastest valid
-          completion when the feud ends is declared the winner.
+          Each game is a race for the fastest valid completion time. Every completed attempt counts:
+          your leaderboard time is your most recent completed attempt, so a slower run can move you
+          down. The player with the fastest leaderboard time when the feud ends is declared the winner.
         </p>
       </ContentSection>
 
       <ContentSection heading="Winner determination">
         <p>
-          The winner is the player with the best valid completion time at the scheduled end of the
-          feud. Winner details are made available to the host through the Winners page upon feud
+          The winner is the player with the fastest leaderboard time — their most recent valid
+          completed attempt — at the scheduled end of the feud. Winner details are made available to the host through the Winners page upon feud
           conclusion. The winner will also receive an email notification confirming their win.
         </p>
       </ContentSection>

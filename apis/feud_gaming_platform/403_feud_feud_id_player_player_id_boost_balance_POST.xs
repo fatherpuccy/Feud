@@ -131,7 +131,7 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
                 pass_id       : $pass_offer.id
                 name          : $pass_offer.name
                 description   : $pass_offer.description
-                duration_hours: $pass_offer.duration_hours|first_notnull:12|to_int
+                duration_hours: $pass_offer.duration_hours|first_notnull:6|to_int
                 price_cents   : $pass_offer.price_cents|first_notnull:0|to_int
                 currency      : ($pass_offer.currency|first_notnull:"usd")|to_text|to_lower
               }

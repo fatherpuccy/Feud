@@ -11,7 +11,7 @@ export default function GameGuides() {
     >
       <ContentSection heading="Why these guides exist">
         <p>
-          On Feud, the player with the best valid completion time when a feud ends wins the item.
+          On Feud, the player with the fastest leaderboard time when a feud ends wins the item.
           That means the difference between watching and winning is almost always technique — knowing
           the route, reading the board ahead of your character, and avoiding the small mistakes that
           add seconds to your time. Each guide below is written for that goal: practical, game-specific
@@ -20,8 +20,8 @@ export default function GameGuides() {
         <p>
           Pick the game you are competing in, read the strategy section, then jump into a feud and put
           it into practice. You can attempt a feud&apos;s game as many times as you like before it ends,
-          and only your single best valid time counts — so every guide is really about getting that one
-          clean, fast run.
+          and every completed run counts — your most recent time is your leaderboard time — so every
+          guide is really about running clean and fast, every time.
         </p>
       </ContentSection>
 
@@ -57,8 +57,9 @@ export default function GameGuides() {
         </p>
         <ul className="list-disc space-y-2 pl-5">
           <li>
-            <strong>Your best valid time counts.</strong> Replaying is encouraged. The leaderboard only
-            keeps your single fastest legitimate completion, so a bad run never hurts you.
+            <strong>Your latest valid time counts.</strong> Every completed run replaces your leaderboard
+            time, so a slower run can move you down. Practice in Try for Free mode, where runs are never
+            recorded.
           </li>
           <li>
             <strong>Everyone starts equal.</strong> No advantage is tied to account age or activity, and

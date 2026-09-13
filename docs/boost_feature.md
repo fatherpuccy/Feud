@@ -123,7 +123,7 @@ endpoint so the existing single-boost path stays untouched:
 ## Unlimited Boost Pass
 
 The third and last way Boosts are sold. One flat price lifts the balance cap
-on **every** enabled Boost the game offers, for a fixed window — 12 hours at
+on **every** enabled Boost the game offers, for a fixed window — 6 hours at
 $29.99 on both games today. `boost_unlimited_pass` holds one row per game
 (`duration_hours`, `price_cents`, `currency`, `name`, `description`,
 `enabled`); like `boost_type` and `boost_combo` it never lists which
@@ -188,8 +188,8 @@ exists. Both games that have boosts have one, seeded to match their combos
 
 | `id` | `game_id` | game | `duration_hours` | `price_cents` | `sort_order` | `enabled` |
 |---|---|---|---|---|---|---|
-| 1 | 2 | Road Hopper | 12 | 2999 | 3 | true |
-| 2 | 1 | Astray | 12 | 2999 | 3 | true |
+| 1 | 2 | Road Hopper | 6 | 2999 | 3 | true |
+| 2 | 1 | Astray | 6 | 2999 | 3 | true |
 
 Both are named `Unlimited Boost Pass` and carry a description naming that
 game's two boosts and restating the per-attempt rule.
@@ -201,7 +201,7 @@ Give them boosts first, then a pass.
 ## Fairness marker
 
 A yellow star appears next to a player's name on the leaderboard when their
-**best** time was set on a boosted run. It sits immediately right of the
+**leaderboard** time (their most recent completed run) was set on a boosted run. It sits immediately right of the
 username, before the rank change arrow.
 
 The flag is derived server-side and is not something a player can decline:
