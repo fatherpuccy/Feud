@@ -3,7 +3,7 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useS
 import { Link, useLocation, useParams } from "react-router-dom";
 // Infinity is aliased: lucide exports an icon by that name, and importing it
 // unaliased would shadow the JS global inside this module.
-import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, ArrowUp, ArrowDown, Check, RotateCcw, BadgeCheck, Lightbulb, BookOpen, Star, Zap, Snowflake, Ghost, Infinity as InfinityIcon } from "lucide-react";
+import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, Check, RotateCcw, BadgeCheck, Lightbulb, BookOpen, Star, Zap, Snowflake, Ghost, Infinity as InfinityIcon } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
@@ -5684,19 +5684,18 @@ export default function FeudPublic() {
                 </div>
               ) : gameResult.rankDelta ? (
                 // No wording here on purpose: the run's outcome is shown purely
-                // as how many places it moved the player on the leaderboard.
+                // as how many places it moved the player. Same triangle markers
+                // and colors the leaderboard rows use for rank movement, sized
+                // up for the modal, and on its own line above the rank pill.
                 <div
-                  className={`inline-flex items-center gap-1 mb-4 text-lg sm:text-xl font-semibold tabular-nums ${
-                    gameResult.rankDelta > 0 ? "text-emerald-400" : "text-red-400"
+                  className={`flex items-center justify-center mb-2 text-xl sm:text-2xl font-semibold leading-none whitespace-nowrap ${
+                    gameResult.rankDelta > 0 ? "text-green-500" : "text-red-500"
                   }`}
-                  aria-label={`${gameResult.rankDelta > 0 ? "+" : ""}${gameResult.rankDelta} ${t("rank")}`}
+                  title={gameResult.rankDelta > 0 ? "Moved up" : "Moved down"}
                 >
-                  {gameResult.rankDelta > 0 ? (
-                    <ArrowUp className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
-                  ) : (
-                    <ArrowDown className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
-                  )}
-                  <span>{gameResult.rankDelta > 0 ? `+${gameResult.rankDelta}` : gameResult.rankDelta}</span>
+                  {gameResult.rankDelta > 0
+                    ? `▲ +${gameResult.rankDelta}`
+                    : `▼ -${Math.abs(gameResult.rankDelta)}`}
                 </div>
               ) : null}
 
