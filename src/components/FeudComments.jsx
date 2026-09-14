@@ -447,10 +447,10 @@ function CommentComposer({
         <div
           ref={overlayRef}
           aria-hidden="true"
-          className={cn(
-            "pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900",
-            isReply ? "min-h-[72px]" : "min-h-[96px]"
-          )}
+          // No min-height here on purpose: inset-0 pins the overlay to the
+          // textarea's box, so it can never stick out past the field and hide
+          // whatever sits below it.
+          className="comment-composer-overlay pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900"
         >
           {renderTagged(value, mentionPattern)}
         </div>
@@ -466,7 +466,7 @@ function CommentComposer({
           aria-label={placeholder}
           disabled={sending}
           className={cn(
-            "relative z-10 flex w-full resize-y rounded-md border border-transparent bg-transparent px-3 py-2 text-sm text-transparent caret-neutral-900 placeholder:text-neutral-400 focus:border-neutral-500 focus:outline-none",
+            "comment-composer-input relative z-10 flex w-full resize-y rounded-md border border-transparent bg-transparent px-3 py-2 text-sm text-transparent caret-neutral-900 placeholder:text-neutral-400 focus:border-neutral-500 focus:outline-none",
             isReply ? "min-h-[72px]" : "min-h-[96px]"
           )}
         />
