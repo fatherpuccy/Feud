@@ -20,7 +20,7 @@ query "host/comment_notifications" verb=GET {
         }
       }
     
-      where = $db.feud.user_id == $auth.id
+      where = $db.feud.user_id == $auth.id && ($db.feud_comment.author_type == null || $db.feud_comment.author_type != "host") && ($db.feud_comment.is_deleted == null || $db.feud_comment.is_deleted == false)
       sort = {feud_comment.created_at: "desc"}
       return = {
         type  : "list"
@@ -41,7 +41,7 @@ query "host/comment_notifications" verb=GET {
         }
       }
     
-      where = $db.feud.user_id == $auth.id && $db.feud_comment.status == "open"
+      where = $db.feud.user_id == $auth.id && $db.feud_comment.status == "open" && ($db.feud_comment.author_type == null || $db.feud_comment.author_type != "host") && ($db.feud_comment.is_deleted == null || $db.feud_comment.is_deleted == false)
       return = {type: "count"}
     } as $unaddressed_count
   

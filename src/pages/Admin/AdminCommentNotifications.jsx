@@ -158,15 +158,46 @@ export default function AdminCommentNotifications() {
                   <div className="text-[11px] text-gray-400">{formatDate(c.created_at)}</div>
                 </div>
 
-                {c.feud_title_snapshot && (
-                  <a
-                    href={c.feud_slug_snapshot ? `/feud/${c.feud_slug_snapshot}` : undefined}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs text-blue-600 underline"
-                  >
-                    {c.feud_title_snapshot}
-                  </a>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {c.feud_title_snapshot && (
+                    <a
+                      href={c.feud_slug_snapshot ? `/feud/${c.feud_slug_snapshot}` : undefined}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs text-blue-600 underline"
+                    >
+                      {c.feud_title_snapshot}
+                    </a>
+                  )}
+                  {c.feud_slug_snapshot && (
+                    <a
+                      href={`/feud/${c.feud_slug_snapshot}?commentId=${encodeURIComponent(c.id)}#ask-host`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs text-gray-500 underline"
+                    >
+                      View on Feud
+                    </a>
+                  )}
+                </div>
+
+                {/* A reply shows what it answers, so it can be read in context. */}
+                {c.parent && (
+                  <div className="mt-2 text-xs text-gray-500 border-l-2 border-gray-200 pl-2">
+                    {c.parent.admin_reply_message ? (
+                      <>
+                        Reply to the Feud answer on {c.parent.author_username || "a player"}&apos;s comment:{" "}
+                        <span className="text-gray-700">{c.parent.admin_reply_message}</span>
+                      </>
+                    ) : (
+                      <>
+                        Reply to {c.parent.author_username || "a comment"}:{" "}
+                        <span className="text-gray-700">
+                          {c.parent.is_deleted ? "[deleted]" : c.parent.message}
+                        </span>
+                      </>
+                    )}
+                  </div>
                 )}
 
                 <p className="mt-2 text-sm text-gray-800 whitespace-pre-wrap">

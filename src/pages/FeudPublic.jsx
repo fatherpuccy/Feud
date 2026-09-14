@@ -7,7 +7,7 @@ import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown
 import { motion, AnimatePresence } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
-import AskTheHost from "../components/AskTheHost";
+import FeudComments from "../components/FeudComments";
 import { ConfettiZone } from "../components/ConfettiButton";
 import { BeanheadAvatar } from "../components/BeanheadAvatar";
 import LiveCommentator from "../components/LiveCommentator";
@@ -21,9 +21,6 @@ import {
 } from "../api/feudMarketplaceService";
 import {
   feudGamingPlatformCheckUsernamePOST,
-  feudGamingPlatformFeudFeudIdCommentsCommentIdReplyPOST,
-  feudGamingPlatformFeudFeudIdCommentsCommentIdFollowupPOST,
-  feudGamingPlatformFeudFeudIdPlayerPlayerIdCommentsPOST,
   feudGamingPlatformFeudFeudIdRegisterPlayerPOST,
   feudGamingPlatformFeudFeudIdPlayerLoginPOST,
   feudGamingPlatformFeudFeudIdPlayerGooglePOST,
@@ -31,7 +28,6 @@ import {
   feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptPOST,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptStartPOST,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdVerifySessionPOST,
-  feudGamingPlatformFeudFeudRefCommentsGET,
 } from "../api/feudgamingplatformService";
 import {
   boostActivate,
@@ -280,6 +276,46 @@ const FEUD_PUBLIC_TEXT = {
     sessionExpired: "Session expired. Please log out and log back in to continue playing.",
     sessionExpiredShort: "Session expired",
     askHostTitle: "Ask the host",
+    commentsTitle: "Comments",
+    commentsSubtitle: "Talk with other players and the host. Reply, tag each other, share pictures and like what you agree with.",
+    commentsSortLabel: "Sort comments",
+    commentsSortTop: "Top",
+    commentsSortNew: "New",
+    commentsCount: "{n} comments",
+    commentsCountOne: "1 comment",
+    commentsPlaceholder: "Add a comment",
+    commentsReplyPlaceholder: "Write a reply",
+    commentsPost: "Comment",
+    commentsReply: "Reply",
+    commentsReplyToFeudTeam: "Reply to the Feud team",
+    commentsDelete: "Delete",
+    commentsDeleteConfirm: "Delete this comment?",
+    commentsDeleted: "This comment was deleted.",
+    commentsDeletedAuthor: "[deleted]",
+    commentsLike: "Like",
+    commentsLikedBy: "Liked by {names}",
+    commentsEmpty: "No comments yet. Start the conversation!",
+    commentsRegisterNotice: "Register as a player on this Feud to comment, reply and like.",
+    commentsClosedNotice: "Comments are closed because this Feud is no longer active.",
+    commentsMentionNotice: "Type @Feud anywhere in a comment to send it straight to the platform's moderators.",
+    commentsMentionModerators: "moderators",
+    commentsAddImage: "Image",
+    commentsAddGif: "GIF",
+    commentsGifSearch: "Search GIFs",
+    commentsGifPowered: "Powered by GIPHY",
+    commentsGifUnavailable: "GIF search is unavailable right now.",
+    commentsImageTooLarge: "Images must be 5 MB or smaller.",
+    commentsImageType: "Only JPEG, PNG, WebP or GIF images.",
+    commentsRemoveAttachment: "Remove",
+    commentsContinueThread: "Continue this thread ({n})",
+    commentsCollapse: "Collapse replies",
+    commentsExpand: "Show {n} more replies",
+    commentsHostBadge: "Host",
+    commentsLoadError: "Unable to load comments.",
+    commentsPostError: "Unable to post your comment.",
+    commentsLikeError: "Unable to update your like.",
+    commentsDeleteError: "Unable to delete the comment.",
+    commentsMediaAlt: "Attached image",
     askHostSubtitle: "Public questions and replies are visible to everyone viewing this Feud.",
     askHostPlaceholder: "Ask a question",
     askHostPlaceholderDisabled: "Register to ask a public question",
@@ -440,6 +476,46 @@ const FEUD_PUBLIC_TEXT = {
     sessionExpired: "Session expir\u00e9e. Veuillez vous d\u00e9connecter et vous reconnecter pour continuer \u00e0 jouer.",
     sessionExpiredShort: "Session expir\u00e9e",
     askHostTitle: "Poser une question",
+    commentsTitle: "Commentaires",
+    commentsSubtitle: "Discutez avec les autres joueurs et l'hôte. Répondez, identifiez-vous, partagez des images et aimez ce qui vous plaît.",
+    commentsSortLabel: "Trier les commentaires",
+    commentsSortTop: "Populaires",
+    commentsSortNew: "Récents",
+    commentsCount: "{n} commentaires",
+    commentsCountOne: "1 commentaire",
+    commentsPlaceholder: "Ajouter un commentaire",
+    commentsReplyPlaceholder: "Écrire une réponse",
+    commentsPost: "Commenter",
+    commentsReply: "Répondre",
+    commentsReplyToFeudTeam: "Répondre à l'équipe Feud",
+    commentsDelete: "Supprimer",
+    commentsDeleteConfirm: "Supprimer ce commentaire ?",
+    commentsDeleted: "Ce commentaire a été supprimé.",
+    commentsDeletedAuthor: "[supprimé]",
+    commentsLike: "J'aime",
+    commentsLikedBy: "Aimé par {names}",
+    commentsEmpty: "Aucun commentaire pour le moment. Lancez la conversation !",
+    commentsRegisterNotice: "Inscrivez-vous comme joueur sur ce Feud pour commenter, répondre et aimer.",
+    commentsClosedNotice: "Les commentaires sont fermés car ce Feud n'est plus actif.",
+    commentsMentionNotice: "Tapez @Feud n'importe où dans un commentaire pour l'envoyer directement aux modérateurs de la plateforme.",
+    commentsMentionModerators: "modérateurs",
+    commentsAddImage: "Image",
+    commentsAddGif: "GIF",
+    commentsGifSearch: "Rechercher des GIF",
+    commentsGifPowered: "Powered by GIPHY",
+    commentsGifUnavailable: "La recherche de GIF est indisponible pour le moment.",
+    commentsImageTooLarge: "Les images doivent faire 5 Mo maximum.",
+    commentsImageType: "Images JPEG, PNG, WebP ou GIF uniquement.",
+    commentsRemoveAttachment: "Retirer",
+    commentsContinueThread: "Continuer ce fil ({n})",
+    commentsCollapse: "Masquer les réponses",
+    commentsExpand: "Afficher {n} réponses de plus",
+    commentsHostBadge: "Hôte",
+    commentsLoadError: "Impossible de charger les commentaires.",
+    commentsPostError: "Impossible de publier votre commentaire.",
+    commentsLikeError: "Impossible de mettre à jour votre j'aime.",
+    commentsDeleteError: "Impossible de supprimer le commentaire.",
+    commentsMediaAlt: "Image jointe",
     askHostSubtitle: "Les questions et r\u00e9ponses publiques sont visibles par tous ceux qui consultent ce Feud.",
     askHostPlaceholder: "Poser une question",
     askHostPlaceholderDisabled: "Inscrivez-vous pour poser une question publique",
@@ -599,6 +675,46 @@ const FEUD_PUBLIC_TEXT = {
     sessionExpired: "Sesi\u00f3n expirada. Cierra sesi\u00f3n y vuelve a iniciar sesi\u00f3n para seguir jugando.",
     sessionExpiredShort: "Sesi\u00f3n expirada",
     askHostTitle: "Preguntar al anfitri\u00f3n",
+    commentsTitle: "Comentarios",
+    commentsSubtitle: "Habla con otros jugadores y con el anfitrión. Responde, etiqueta, comparte imágenes y dale me gusta a lo que te guste.",
+    commentsSortLabel: "Ordenar comentarios",
+    commentsSortTop: "Destacados",
+    commentsSortNew: "Recientes",
+    commentsCount: "{n} comentarios",
+    commentsCountOne: "1 comentario",
+    commentsPlaceholder: "Añade un comentario",
+    commentsReplyPlaceholder: "Escribe una respuesta",
+    commentsPost: "Comentar",
+    commentsReply: "Responder",
+    commentsReplyToFeudTeam: "Responder al equipo de Feud",
+    commentsDelete: "Eliminar",
+    commentsDeleteConfirm: "¿Eliminar este comentario?",
+    commentsDeleted: "Este comentario fue eliminado.",
+    commentsDeletedAuthor: "[eliminado]",
+    commentsLike: "Me gusta",
+    commentsLikedBy: "Les gusta a {names}",
+    commentsEmpty: "Aún no hay comentarios. ¡Empieza la conversación!",
+    commentsRegisterNotice: "Regístrate como jugador en este Feud para comentar, responder y dar me gusta.",
+    commentsClosedNotice: "Los comentarios están cerrados porque este Feud ya no está activo.",
+    commentsMentionNotice: "Escribe @Feud en cualquier parte de un comentario para enviarlo directamente a los moderadores de la plataforma.",
+    commentsMentionModerators: "moderadores",
+    commentsAddImage: "Imagen",
+    commentsAddGif: "GIF",
+    commentsGifSearch: "Buscar GIF",
+    commentsGifPowered: "Powered by GIPHY",
+    commentsGifUnavailable: "La búsqueda de GIF no está disponible ahora.",
+    commentsImageTooLarge: "Las imágenes deben pesar 5 MB o menos.",
+    commentsImageType: "Solo imágenes JPEG, PNG, WebP o GIF.",
+    commentsRemoveAttachment: "Quitar",
+    commentsContinueThread: "Continuar este hilo ({n})",
+    commentsCollapse: "Ocultar respuestas",
+    commentsExpand: "Mostrar {n} respuestas más",
+    commentsHostBadge: "Anfitrión",
+    commentsLoadError: "No se pudieron cargar los comentarios.",
+    commentsPostError: "No se pudo publicar tu comentario.",
+    commentsLikeError: "No se pudo actualizar tu me gusta.",
+    commentsDeleteError: "No se pudo eliminar el comentario.",
+    commentsMediaAlt: "Imagen adjunta",
     askHostSubtitle: "Las preguntas y respuestas p\u00fablicas son visibles para todos los que ven este Feud.",
     askHostPlaceholder: "Hacer una pregunta",
     askHostPlaceholderDisabled: "Reg\u00edstrate para hacer una pregunta p\u00fablica",
@@ -760,6 +876,46 @@ const FEUD_PUBLIC_TEXT = {
     sessionExpired: "Sess\u00e3o expirada. Saia e entre novamente para continuar jogando.",
     sessionExpiredShort: "Sess\u00e3o expirada",
     askHostTitle: "Perguntar ao anfitri\u00e3o",
+    commentsTitle: "Comentários",
+    commentsSubtitle: "Converse com outros jogadores e com o anfitrião. Responda, marque pessoas, compartilhe imagens e curta o que gostar.",
+    commentsSortLabel: "Ordenar comentários",
+    commentsSortTop: "Em alta",
+    commentsSortNew: "Recentes",
+    commentsCount: "{n} comentários",
+    commentsCountOne: "1 comentário",
+    commentsPlaceholder: "Adicionar um comentário",
+    commentsReplyPlaceholder: "Escreva uma resposta",
+    commentsPost: "Comentar",
+    commentsReply: "Responder",
+    commentsReplyToFeudTeam: "Responder à equipe Feud",
+    commentsDelete: "Excluir",
+    commentsDeleteConfirm: "Excluir este comentário?",
+    commentsDeleted: "Este comentário foi excluído.",
+    commentsDeletedAuthor: "[excluído]",
+    commentsLike: "Curtir",
+    commentsLikedBy: "Curtido por {names}",
+    commentsEmpty: "Nenhum comentário ainda. Comece a conversa!",
+    commentsRegisterNotice: "Registre-se como jogador neste Feud para comentar, responder e curtir.",
+    commentsClosedNotice: "Os comentários estão fechados porque este Feud não está mais ativo.",
+    commentsMentionNotice: "Digite @Feud em qualquer parte de um comentário para enviá-lo diretamente aos moderadores da plataforma.",
+    commentsMentionModerators: "moderadores",
+    commentsAddImage: "Imagem",
+    commentsAddGif: "GIF",
+    commentsGifSearch: "Buscar GIFs",
+    commentsGifPowered: "Powered by GIPHY",
+    commentsGifUnavailable: "A busca de GIFs está indisponível no momento.",
+    commentsImageTooLarge: "As imagens devem ter no máximo 5 MB.",
+    commentsImageType: "Apenas imagens JPEG, PNG, WebP ou GIF.",
+    commentsRemoveAttachment: "Remover",
+    commentsContinueThread: "Continuar esta conversa ({n})",
+    commentsCollapse: "Recolher respostas",
+    commentsExpand: "Mostrar mais {n} respostas",
+    commentsHostBadge: "Anfitrião",
+    commentsLoadError: "Não foi possível carregar os comentários.",
+    commentsPostError: "Não foi possível publicar seu comentário.",
+    commentsLikeError: "Não foi possível atualizar sua curtida.",
+    commentsDeleteError: "Não foi possível excluir o comentário.",
+    commentsMediaAlt: "Imagem anexada",
     askHostSubtitle: "Perguntas e respostas p\u00fablicas s\u00e3o vis\u00edveis para todos que visualizam este Feud.",
     askHostPlaceholder: "Fazer uma pergunta",
     askHostPlaceholderDisabled: "Registre-se para fazer uma pergunta p\u00fablica",
@@ -919,6 +1075,46 @@ const FEUD_PUBLIC_TEXT = {
     sessionExpired: "Sitzung abgelaufen. Bitte abmelden und erneut anmelden, um weiterzuspielen.",
     sessionExpiredShort: "Sitzung abgelaufen",
     askHostTitle: "Frage an den Host",
+    commentsTitle: "Kommentare",
+    commentsSubtitle: "Sprich mit anderen Spielern und dem Host. Antworte, markiere andere, teile Bilder und like, was dir gefällt.",
+    commentsSortLabel: "Kommentare sortieren",
+    commentsSortTop: "Beliebt",
+    commentsSortNew: "Neu",
+    commentsCount: "{n} Kommentare",
+    commentsCountOne: "1 Kommentar",
+    commentsPlaceholder: "Kommentar schreiben",
+    commentsReplyPlaceholder: "Antwort schreiben",
+    commentsPost: "Kommentieren",
+    commentsReply: "Antworten",
+    commentsReplyToFeudTeam: "Dem Feud-Team antworten",
+    commentsDelete: "Löschen",
+    commentsDeleteConfirm: "Diesen Kommentar löschen?",
+    commentsDeleted: "Dieser Kommentar wurde gelöscht.",
+    commentsDeletedAuthor: "[gelöscht]",
+    commentsLike: "Gefällt mir",
+    commentsLikedBy: "Gefällt {names}",
+    commentsEmpty: "Noch keine Kommentare. Starte das Gespräch!",
+    commentsRegisterNotice: "Registriere dich als Spieler für dieses Feud, um zu kommentieren, zu antworten und zu liken.",
+    commentsClosedNotice: "Die Kommentare sind geschlossen, weil dieses Feud nicht mehr aktiv ist.",
+    commentsMentionNotice: "Schreibe @Feud irgendwo in einen Kommentar, um ihn direkt an die Moderatoren der Plattform zu senden.",
+    commentsMentionModerators: "Moderatoren",
+    commentsAddImage: "Bild",
+    commentsAddGif: "GIF",
+    commentsGifSearch: "GIFs suchen",
+    commentsGifPowered: "Powered by GIPHY",
+    commentsGifUnavailable: "Die GIF-Suche ist gerade nicht verfügbar.",
+    commentsImageTooLarge: "Bilder dürfen höchstens 5 MB groß sein.",
+    commentsImageType: "Nur JPEG-, PNG-, WebP- oder GIF-Bilder.",
+    commentsRemoveAttachment: "Entfernen",
+    commentsContinueThread: "Diesen Thread fortsetzen ({n})",
+    commentsCollapse: "Antworten einklappen",
+    commentsExpand: "{n} weitere Antworten anzeigen",
+    commentsHostBadge: "Host",
+    commentsLoadError: "Kommentare konnten nicht geladen werden.",
+    commentsPostError: "Dein Kommentar konnte nicht gepostet werden.",
+    commentsLikeError: "Dein Like konnte nicht aktualisiert werden.",
+    commentsDeleteError: "Der Kommentar konnte nicht gelöscht werden.",
+    commentsMediaAlt: "Angehängtes Bild",
     askHostSubtitle: "\u00d6ffentliche Fragen und Antworten sind f\u00fcr alle sichtbar, die dieses Feud ansehen.",
     askHostPlaceholder: "Eine Frage stellen",
     askHostPlaceholderDisabled: "Registriere dich, um eine \u00f6ffentliche Frage zu stellen",
@@ -1078,6 +1274,46 @@ const FEUD_PUBLIC_TEXT = {
     sessionExpired: "Sessione scaduta. Effettua il logout e accedi di nuovo per continuare a giocare.",
     sessionExpiredShort: "Sessione scaduta",
     askHostTitle: "Chiedi all'host",
+    commentsTitle: "Commenti",
+    commentsSubtitle: "Parla con gli altri giocatori e con l'host. Rispondi, tagga, condividi immagini e metti mi piace a ciò che ti piace.",
+    commentsSortLabel: "Ordina commenti",
+    commentsSortTop: "Popolari",
+    commentsSortNew: "Recenti",
+    commentsCount: "{n} commenti",
+    commentsCountOne: "1 commento",
+    commentsPlaceholder: "Aggiungi un commento",
+    commentsReplyPlaceholder: "Scrivi una risposta",
+    commentsPost: "Commenta",
+    commentsReply: "Rispondi",
+    commentsReplyToFeudTeam: "Rispondi al team Feud",
+    commentsDelete: "Elimina",
+    commentsDeleteConfirm: "Eliminare questo commento?",
+    commentsDeleted: "Questo commento è stato eliminato.",
+    commentsDeletedAuthor: "[eliminato]",
+    commentsLike: "Mi piace",
+    commentsLikedBy: "Piace a {names}",
+    commentsEmpty: "Ancora nessun commento. Inizia la conversazione!",
+    commentsRegisterNotice: "Registrati come giocatore su questo Feud per commentare, rispondere e mettere mi piace.",
+    commentsClosedNotice: "I commenti sono chiusi perché questo Feud non è più attivo.",
+    commentsMentionNotice: "Scrivi @Feud in qualsiasi punto di un commento per inviarlo direttamente ai moderatori della piattaforma.",
+    commentsMentionModerators: "moderatori",
+    commentsAddImage: "Immagine",
+    commentsAddGif: "GIF",
+    commentsGifSearch: "Cerca GIF",
+    commentsGifPowered: "Powered by GIPHY",
+    commentsGifUnavailable: "La ricerca GIF non è disponibile al momento.",
+    commentsImageTooLarge: "Le immagini devono pesare al massimo 5 MB.",
+    commentsImageType: "Solo immagini JPEG, PNG, WebP o GIF.",
+    commentsRemoveAttachment: "Rimuovi",
+    commentsContinueThread: "Continua questa discussione ({n})",
+    commentsCollapse: "Comprimi risposte",
+    commentsExpand: "Mostra altre {n} risposte",
+    commentsHostBadge: "Host",
+    commentsLoadError: "Impossibile caricare i commenti.",
+    commentsPostError: "Impossibile pubblicare il tuo commento.",
+    commentsLikeError: "Impossibile aggiornare il tuo mi piace.",
+    commentsDeleteError: "Impossibile eliminare il commento.",
+    commentsMediaAlt: "Immagine allegata",
     askHostSubtitle: "Le domande e le risposte pubbliche sono visibili a tutti coloro che visualizzano questo Feud.",
     askHostPlaceholder: "Fai una domanda",
     askHostPlaceholderDisabled: "Registrati per fare una domanda pubblica",
@@ -1238,6 +1474,46 @@ const FEUD_PUBLIC_TEXT = {
     sessionExpired: "\u4f1a\u8bdd\u5df2\u8fc7\u671f\u3002\u8bf7\u9000\u51fa\u5e76\u91cd\u65b0\u767b\u5f55\u4ee5\u7ee7\u7eed\u6e38\u620f\u3002",
     sessionExpiredShort: "\u4f1a\u8bdd\u5df2\u8fc7\u671f",
     askHostTitle: "\u5411\u4e3b\u529e\u65b9\u63d0\u95ee",
+    commentsTitle: "评论",
+    commentsSubtitle: "与其他玩家和主办方交流。回复、互相提及、分享图片，为你认同的内容点赞。",
+    commentsSortLabel: "评论排序",
+    commentsSortTop: "热门",
+    commentsSortNew: "最新",
+    commentsCount: "{n} 条评论",
+    commentsCountOne: "1 条评论",
+    commentsPlaceholder: "发表评论",
+    commentsReplyPlaceholder: "写下回复",
+    commentsPost: "评论",
+    commentsReply: "回复",
+    commentsReplyToFeudTeam: "回复 Feud 团队",
+    commentsDelete: "删除",
+    commentsDeleteConfirm: "确定删除这条评论吗？",
+    commentsDeleted: "这条评论已被删除。",
+    commentsDeletedAuthor: "[已删除]",
+    commentsLike: "点赞",
+    commentsLikedBy: "{names} 赞了",
+    commentsEmpty: "还没有评论，快来开启话题吧！",
+    commentsRegisterNotice: "注册成为此 Feud 的玩家即可评论、回复和点赞。",
+    commentsClosedNotice: "此 Feud 已结束，评论已关闭。",
+    commentsMentionNotice: "在评论中任意位置输入 @Feud，即可直接发送给平台管理员。",
+    commentsMentionModerators: "管理员",
+    commentsAddImage: "图片",
+    commentsAddGif: "GIF",
+    commentsGifSearch: "搜索 GIF",
+    commentsGifPowered: "Powered by GIPHY",
+    commentsGifUnavailable: "GIF 搜索暂时不可用。",
+    commentsImageTooLarge: "图片不能超过 5 MB。",
+    commentsImageType: "仅支持 JPEG、PNG、WebP 或 GIF 图片。",
+    commentsRemoveAttachment: "移除",
+    commentsContinueThread: "继续查看此讨论（{n}）",
+    commentsCollapse: "收起回复",
+    commentsExpand: "显示另外 {n} 条回复",
+    commentsHostBadge: "主办方",
+    commentsLoadError: "无法加载评论。",
+    commentsPostError: "无法发布你的评论。",
+    commentsLikeError: "无法更新你的点赞。",
+    commentsDeleteError: "无法删除这条评论。",
+    commentsMediaAlt: "附加图片",
     askHostSubtitle: "\u516c\u5f00\u95ee\u9898\u548c\u56de\u590d\u5bf9\u6240\u6709\u67e5\u770b\u6b64 Feud \u7684\u4eba\u53ef\u89c1\u3002",
     askHostPlaceholder: "\u63d0\u4e00\u4e2a\u95ee\u9898",
     askHostPlaceholderDisabled: "\u6ce8\u518c\u540e\u53ef\u63d0\u95ee\u516c\u5f00\u95ee\u9898",
@@ -1397,6 +1673,46 @@ const FEUD_PUBLIC_TEXT = {
     sessionExpired: "\u30bb\u30c3\u30b7\u30e7\u30f3\u304c\u671f\u9650\u5207\u308c\u3067\u3059\u3002\u30ed\u30b0\u30a2\u30a6\u30c8\u3057\u3066\u518d\u5ea6\u30ed\u30b0\u30a4\u30f3\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
     sessionExpiredShort: "\u30bb\u30c3\u30b7\u30e7\u30f3\u671f\u9650\u5207\u308c",
     askHostTitle: "\u30db\u30b9\u30c8\u306b\u8cea\u554f",
+    commentsTitle: "コメント",
+    commentsSubtitle: "他のプレイヤーやホストと話しましょう。返信、メンション、画像の共有、共感したコメントへのいいねができます。",
+    commentsSortLabel: "コメントの並び替え",
+    commentsSortTop: "人気",
+    commentsSortNew: "新着",
+    commentsCount: "{n} 件のコメント",
+    commentsCountOne: "1 件のコメント",
+    commentsPlaceholder: "コメントを追加",
+    commentsReplyPlaceholder: "返信を書く",
+    commentsPost: "コメントする",
+    commentsReply: "返信",
+    commentsReplyToFeudTeam: "Feud チームに返信",
+    commentsDelete: "削除",
+    commentsDeleteConfirm: "このコメントを削除しますか？",
+    commentsDeleted: "このコメントは削除されました。",
+    commentsDeletedAuthor: "[削除済み]",
+    commentsLike: "いいね",
+    commentsLikedBy: "{names} がいいねしました",
+    commentsEmpty: "まだコメントはありません。会話を始めましょう！",
+    commentsRegisterNotice: "この Feud にプレイヤーとして登録すると、コメント・返信・いいねができます。",
+    commentsClosedNotice: "この Feud は終了したため、コメントは締め切られました。",
+    commentsMentionNotice: "コメントのどこかに @Feud と入力すると、プラットフォームのモデレーターに直接届きます。",
+    commentsMentionModerators: "モデレーター",
+    commentsAddImage: "画像",
+    commentsAddGif: "GIF",
+    commentsGifSearch: "GIF を検索",
+    commentsGifPowered: "Powered by GIPHY",
+    commentsGifUnavailable: "現在 GIF 検索は利用できません。",
+    commentsImageTooLarge: "画像は 5 MB 以下にしてください。",
+    commentsImageType: "JPEG、PNG、WebP、GIF 画像のみ対応しています。",
+    commentsRemoveAttachment: "取り除く",
+    commentsContinueThread: "このスレッドの続きを見る（{n}）",
+    commentsCollapse: "返信を折りたたむ",
+    commentsExpand: "さらに {n} 件の返信を表示",
+    commentsHostBadge: "ホスト",
+    commentsLoadError: "コメントを読み込めませんでした。",
+    commentsPostError: "コメントを投稿できませんでした。",
+    commentsLikeError: "いいねを更新できませんでした。",
+    commentsDeleteError: "コメントを削除できませんでした。",
+    commentsMediaAlt: "添付画像",
     askHostSubtitle: "\u516c\u958b\u306e\u8cea\u554f\u3068\u56de\u7b54\u306f\u3001\u3053\u306e Feud \u3092\u95b2\u89a7\u3057\u3066\u3044\u308b\u5168\u54e1\u306b\u8868\u793a\u3055\u308c\u307e\u3059\u3002",
     askHostPlaceholder: "\u8cea\u554f\u3059\u308b",
     askHostPlaceholderDisabled: "\u767b\u9332\u3057\u3066\u516c\u958b\u8cea\u554f\u3092\u6295\u7a3f",
@@ -1725,16 +2041,6 @@ export default function FeudPublic() {
   const [sessionExpired, setSessionExpired] = useState(false);
   const [similarFeuds, setSimilarFeuds] = useState([]);
   const [similarFeudsLoading, setSimilarFeudsLoading] = useState(false);
-  const [comments, setComments] = useState([]);
-  const [commentsLoading, setCommentsLoading] = useState(false);
-  const [commentsError, setCommentsError] = useState(null);
-  const [commentSubmitting, setCommentSubmitting] = useState(false);
-  const [replySubmittingCommentId, setReplySubmittingCommentId] = useState(null);
-  const [followupSubmittingCommentId, setFollowupSubmittingCommentId] = useState(null);
-  const [highlightedCommentId, setHighlightedCommentId] = useState(null);
-  const commentSectionRef = useRef(null);
-  const commentItemRefs = useRef({});
-  const commentHighlightTimerRef = useRef(null);
   const copy = FEUD_PUBLIC_TEXT[language] || FEUD_PUBLIC_TEXT.en;
   const t = useCallback((key, vars) => fillTemplate(copy?.[key] ?? FEUD_PUBLIC_TEXT.en?.[key] ?? key, vars), [copy]);
   const formatSpecLabel = useCallback(
@@ -2616,37 +2922,6 @@ export default function FeudPublic() {
     }
   }, [feud?.slug, slug, refreshBoostFlags]);
 
-  const fetchComments = useCallback(async () => {
-    const feudRef = feud?.slug ?? slug;
-    if (!feudRef) return;
-
-    setCommentsLoading(true);
-    setCommentsError(null);
-    try {
-      const response = await feudGamingPlatformFeudFeudRefCommentsGET({
-        pathParams: { feud_ref: feudRef },
-        query: { page: 1, per_page: 100 },
-      });
-
-      if (response?.status && response?.message) {
-        throw new Error(response.message);
-      }
-
-      const items = Array.isArray(response?.items)
-        ? response.items
-        : Array.isArray(response)
-          ? response
-          : [];
-
-      setComments(items);
-    } catch (err) {
-      setComments([]);
-      setCommentsError(err?.message || "Unable to load Ask the Host comments.");
-    } finally {
-      setCommentsLoading(false);
-    }
-  }, [feud?.slug, slug]);
-
   useEffect(() => {
     let cancelled = false;
     async function load() {
@@ -2674,155 +2949,6 @@ export default function FeudPublic() {
       cancelled = true;
     };
   }, [fetchFeud, fetchLeaderboard, slug]);
-
-  useEffect(() => {
-    fetchComments();
-  }, [fetchComments]);
-
-  const handleCommentSubmit = useCallback(async (message) => {
-    const trimmedMessage = String(message || "").trim();
-
-    if (!registrationSummary?.player_id) {
-      setCommentsError("Only registered players can post public comments.");
-      return;
-    }
-
-    if (!trimmedMessage) return;
-
-    setCommentSubmitting(true);
-    setCommentsError(null);
-
-    try {
-      await feudGamingPlatformFeudFeudIdPlayerPlayerIdCommentsPOST({
-        pathParams: {
-          feud_id: feud?.id,
-          player_id: registrationSummary.player_id,
-        },
-        data: { message: trimmedMessage },
-      });
-
-      await fetchComments();
-    } catch (err) {
-      setCommentsError(err?.message || "Unable to send your comment.");
-    } finally {
-      setCommentSubmitting(false);
-    }
-  }, [feud?.id, fetchComments, registrationSummary?.player_id]);
-
-  const handleCommentReply = useCallback(async (commentId, message) => {
-    const trimmedMessage = String(message || "").trim();
-    const authenticatedUserId = user?.id;
-    const feudOwnerId = feud?.user_id ?? feud?.seller_public?.id ?? feud?.seller_user?.user?.id ?? feud?.seller_user?.id ?? feud?.user?.id ?? null;
-    const canReplyAsHost = authenticatedUserId != null && feudOwnerId != null && String(authenticatedUserId) === String(feudOwnerId);
-
-    if (!canReplyAsHost) {
-      setCommentsError("Only the authenticated feud host can reply to comments.");
-      return;
-    }
-
-    if (!feud?.id || !commentId || !trimmedMessage) return;
-
-    setReplySubmittingCommentId(String(commentId));
-    setCommentsError(null);
-
-    try {
-      await feudGamingPlatformFeudFeudIdCommentsCommentIdReplyPOST({
-        pathParams: {
-          feud_id: feud.id,
-          comment_id: commentId,
-        },
-        data: { message: trimmedMessage },
-      });
-
-      await fetchComments();
-    } catch (err) {
-      setCommentsError(err?.message || "Unable to send your reply.");
-    } finally {
-      setReplySubmittingCommentId(null);
-    }
-  }, [
-    feud?.id,
-    feud?.seller_public?.id,
-    feud?.seller_user?.id,
-    feud?.seller_user?.user?.id,
-    feud?.user?.id,
-    feud?.user_id,
-    fetchComments,
-    user?.id,
-  ]);
-
-  const handleFollowupSubmit = useCallback(async (commentId, message) => {
-    const trimmedMessage = String(message || "").trim();
-    const playerId = registrationSummary?.player_id;
-    if (!playerId || !feud?.id || !commentId || !trimmedMessage) return;
-
-    setFollowupSubmittingCommentId(String(commentId));
-    setCommentsError(null);
-
-    try {
-      await feudGamingPlatformFeudFeudIdCommentsCommentIdFollowupPOST({
-        pathParams: { feud_id: feud.id, comment_id: commentId },
-        data: { player_id: playerId, message: trimmedMessage },
-      });
-      await fetchComments();
-    } catch (err) {
-      setCommentsError(err?.message || "Unable to send your follow-up.");
-    } finally {
-      setFollowupSubmittingCommentId(null);
-    }
-  }, [feud?.id, fetchComments, registrationSummary?.player_id]);
-
-  useEffect(() => {
-    return () => {
-      if (commentHighlightTimerRef.current) {
-        clearTimeout(commentHighlightTimerRef.current);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!highlightedCommentIdFromSearch || commentsLoading || comments.length === 0) return;
-
-    const targetId = String(highlightedCommentIdFromSearch);
-
-    // Set highlighted state immediately so AskTheHost can auto-expand paginated comments
-    setHighlightedCommentId(targetId);
-
-    // Retry until the DOM element is available (AskTheHost may need a render cycle to expand)
-    let attempts = 0;
-    const maxAttempts = 15;
-    let retryTimer = null;
-
-    const tryScroll = () => {
-      const targetElement = commentItemRefs.current[targetId];
-      if (targetElement) {
-        targetElement.scrollIntoView({ behavior: "smooth", block: "center" });
-
-        if (commentHighlightTimerRef.current) {
-          clearTimeout(commentHighlightTimerRef.current);
-        }
-        commentHighlightTimerRef.current = setTimeout(() => {
-          setHighlightedCommentId(null);
-        }, 2600);
-        return;
-      }
-
-      attempts++;
-      if (attempts < maxAttempts) {
-        retryTimer = setTimeout(tryScroll, 200);
-      } else {
-        // Final fallback: scroll to the comment section itself
-        commentSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-    };
-
-    // Initial delay to let the page layout settle on fresh loads
-    retryTimer = setTimeout(tryScroll, 300);
-
-    return () => {
-      if (retryTimer) clearTimeout(retryTimer);
-    };
-  }, [comments, commentsLoading, highlightedCommentIdFromSearch]);
 
   useEffect(() => {
     if (!feud?.slug || feud.status !== "active") return undefined;
@@ -3170,6 +3296,13 @@ export default function FeudPublic() {
     if (authenticatedUserId == null || feudOwnerId == null) return false;
     return String(authenticatedUserId) === String(feudOwnerId);
   }, [feud?.user?.id, feud?.user_id, sellerProfile?.id, user?.id]);
+
+  // The comment section acts for a registered player through their session token.
+  const commentPlayer = useMemo(() => {
+    const playerId = registrationSummary?.player_id;
+    if (!playerId) return null;
+    return { id: playerId, token: getPlayerToken(), username: registrationSummary?.username || null };
+  }, [getPlayerToken, registrationSummary?.player_id, registrationSummary?.username]);
 
   const [showGameWarning, setShowGameWarning] = useState(false);  const [pendingPlay, setPendingPlay] = useState(false);
   const openWarningForRecordedPlay = () => {
@@ -5098,25 +5231,18 @@ export default function FeudPublic() {
             </div>
           </section>
 
-          <section id="ask-host" ref={commentSectionRef} className="relative z-10 w-full pb-24 lg:pb-32">
+          <section id="ask-host" className="relative z-10 w-full pb-24 lg:pb-32">
             <div className="max-w-6xl mx-auto px-6">
-              <AskTheHost
+              <FeudComments
                 copy={copy}
+                feudId={feud?.id}
+                feudRef={feud?.slug ?? slug}
+                feudActive={feud?.status === "active"}
                 hostUser={hostDisplayUser}
-                comments={comments}
-                loading={commentsLoading}
-                error={commentsError}
-                canComment={Boolean(registrationSummary?.player_id)}
-                canReply={isAuthenticatedHost}
-                onSubmitComment={handleCommentSubmit}
-                onSubmitReply={handleCommentReply}
-                replySubmittingCommentId={replySubmittingCommentId}
-                submitting={commentSubmitting}
-                highlightedCommentId={highlightedCommentId}
-                commentRefs={commentItemRefs}
-                currentPlayerId={registrationSummary?.player_id ?? null}
-                onSubmitFollowup={handleFollowupSubmit}
-                followupSubmittingCommentId={followupSubmittingCommentId}
+                isHost={isAuthenticatedHost}
+                hostUserId={isAuthenticatedHost ? user?.id : null}
+                player={commentPlayer}
+                highlightedCommentId={highlightedCommentIdFromSearch}
               />
 
               {/* Suggested Feuds */}
