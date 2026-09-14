@@ -3079,6 +3079,14 @@ export default function FeudPublic() {
 
       const roundedTime = Math.round(completion.timeMs);
 
+      // Snapshot the player's standing before this attempt is submitted, so the
+      // result modal can show how many places the run moved them.
+      const preAttemptBoard = leaderboardRef.current?.length ? leaderboardRef.current : leaderboard;
+      const preAttemptIndex = (preAttemptBoard || []).findIndex(
+        (p) => p.id === registrationSummary?.player_id
+      );
+      const previousRank = preAttemptIndex >= 0 ? preAttemptIndex + 1 : null;
+
       let isNewBest = false;
       let previousTime = null;
       let scoreRecorded = false;
@@ -3164,6 +3172,9 @@ export default function FeudPublic() {
 
       const rankSource = freshLeaderboard || leaderboard;
       const playerRank = rankSource.findIndex((p) => p.id === registrationSummary?.player_id) + 1;
+      // Positive means the player climbed (a smaller rank number is better).
+      const rankDelta =
+        previousRank != null && playerRank > 0 ? previousRank - playerRank : null;
 
       // Always close the games overlay once a run is completed.
       setShowExitConfirm(false);
@@ -3177,6 +3188,8 @@ export default function FeudPublic() {
         isTestRun: isTestPlay,
         isRecorded: scoreRecorded,
         rank: playerRank > 0 ? playerRank : null,
+        previousRank,
+        rankDelta,
         username: registrationSummary?.username,
         errorDetail: submitErrorMsg,
         errorIsNetwork: submitErrorIsNetwork,
@@ -5795,15 +5808,20 @@ export default function FeudPublic() {
                     </>
                   )}
                 </div>
-              ) : gameResult.isNewBest ? (
-                <div className="inline-block px-4 py-1 bg-emerald-500/20 border border-emerald-500/30 rounded-full text-xs uppercase tracking-widest text-emerald-400 mb-4">
-                  {gameResult.previousTime == null ? t("firstRankedRun") : t("newBestTime")}
-                </div>
-              ) : gameResult.previousTime != null ? (
-                // A slower run now replaces the player's leaderboard time, so
-                // say so plainly instead of implying the old time still stands.
-                <div className="text-sm text-red-400/80 mb-4">
-                  {t("yourBest", { time: formatTimeMs(gameResult.previousTime) })}
+              ) : gameResult.rankDelta ? (
+                // No wording here on purpose: the run's outcome is shown purely
+                // as how many places it moved the player. Same triangle markers
+                // and colors the leaderboard rows use for rank movement, sized
+                // up for the modal, and on its own line above the rank pill.
+                <div
+                  className={`flex items-center justify-center mb-2 text-xl sm:text-2xl font-semibold leading-none whitespace-nowrap ${
+                    gameResult.rankDelta > 0 ? "text-green-500" : "text-red-500"
+                  }`}
+                  title={gameResult.rankDelta > 0 ? "Moved up" : "Moved down"}
+                >
+                  {gameResult.rankDelta > 0
+                    ? `▲ +${gameResult.rankDelta}`
+                    : `▼ -${Math.abs(gameResult.rankDelta)}`}
                 </div>
               ) : null}
 
