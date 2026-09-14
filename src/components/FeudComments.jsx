@@ -510,7 +510,9 @@ function CommentComposer({
             type="button"
             onClick={clearAttachment}
             aria-label={copy?.commentsRemoveAttachment || "Remove"}
-            className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white hover:bg-black/80"
+            // inline-flex centering keeps the glyph in the middle of the circle even
+            // when the mobile 44px tap-target rule stretches the button past its padding.
+            className="absolute right-1 top-1 inline-flex items-center justify-center rounded-full bg-black/60 p-1 text-white hover:bg-black/80"
           >
             <X className="h-3.5 w-3.5" />
           </button>
