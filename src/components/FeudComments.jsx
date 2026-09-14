@@ -1257,10 +1257,6 @@ export default function FeudComments({
       <div className="mb-6 flex flex-col gap-4 border-b border-black/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h3 className="text-3xl font-light text-neutral-900">{copy?.commentsTitle || "Comments"}</h3>
-          <p className="mt-2 max-w-2xl text-sm text-neutral-500">
-            {copy?.commentsSubtitle ||
-              "Talk with other players and the host. Reply, tag each other, share pictures and like what you agree with."}
-          </p>
         </div>
         <div className="flex shrink-0 items-center gap-3">
           {thread && <span className="text-xs text-neutral-500">{countLabel}</span>}
@@ -1277,7 +1273,7 @@ export default function FeudComments({
                 onClick={() => changeSort(key)}
                 className={cn(
                   "rounded-full px-3 py-1 font-medium transition-colors",
-                  sort === key ? "bg-neutral-900 text-white" : "text-neutral-600 hover:text-neutral-900"
+                  sort === key ? "bg-orange-500 text-white" : "text-neutral-600 hover:text-neutral-900"
                 )}
               >
                 {label}
