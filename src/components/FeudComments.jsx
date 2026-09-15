@@ -1253,7 +1253,16 @@ export default function FeudComments({
       : fill(copy?.commentsCount || "{n} comments", { n: model.visibleCount });
 
   return (
-    <div className={cn("mt-12 w-full rounded-sm border border-black/10 bg-white p-6 shadow-sm sm:p-8", className)}>
+    <div
+      className={cn(
+        // Full bleed on phones: -mx-6 cancels the section's px-6 gutter so the panel
+        // spans the whole screen, while px-4 keeps the text off the edges. The card
+        // treatment (corners, full border, shadow) comes back at sm and up.
+        "mt-12 -mx-6 w-auto border-y border-black/10 bg-white px-4 py-6",
+        "sm:mx-0 sm:w-full sm:rounded-sm sm:border sm:px-8 sm:py-8 sm:shadow-sm",
+        className
+      )}
+    >
       <div className="mb-6 flex flex-col gap-4 border-b border-black/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h3 className="text-3xl font-light text-neutral-900">{copy?.commentsTitle || "Comments"}</h3>
