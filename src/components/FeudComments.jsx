@@ -447,10 +447,10 @@ function CommentComposer({
         <div
           ref={overlayRef}
           aria-hidden="true"
-          className={cn(
-            "pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900",
-            isReply ? "min-h-[72px]" : "min-h-[96px]"
-          )}
+          // No min-height here on purpose: inset-0 pins the overlay to the
+          // textarea's box, so it can never stick out past the field and hide
+          // whatever sits below it.
+          className="comment-composer-overlay pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900"
         >
           {renderTagged(value, mentionPattern)}
         </div>
@@ -466,7 +466,7 @@ function CommentComposer({
           aria-label={placeholder}
           disabled={sending}
           className={cn(
-            "relative z-10 flex w-full resize-y rounded-md border border-transparent bg-transparent px-3 py-2 text-sm text-transparent caret-neutral-900 placeholder:text-neutral-400 focus:border-neutral-500 focus:outline-none",
+            "comment-composer-input relative z-10 flex w-full resize-y rounded-md border border-transparent bg-transparent px-3 py-2 text-sm text-transparent caret-neutral-900 placeholder:text-neutral-400 focus:border-neutral-500 focus:outline-none",
             isReply ? "min-h-[72px]" : "min-h-[96px]"
           )}
         />
@@ -510,7 +510,9 @@ function CommentComposer({
             type="button"
             onClick={clearAttachment}
             aria-label={copy?.commentsRemoveAttachment || "Remove"}
-            className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white hover:bg-black/80"
+            // inline-flex centering keeps the glyph in the middle of the circle even
+            // when the mobile 44px tap-target rule stretches the button past its padding.
+            className="absolute right-1 top-1 inline-flex items-center justify-center rounded-full bg-black/60 p-1 text-white hover:bg-black/80"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -1251,14 +1253,19 @@ export default function FeudComments({
       : fill(copy?.commentsCount || "{n} comments", { n: model.visibleCount });
 
   return (
-    <div className={cn("mt-12 w-full rounded-sm border border-black/10 bg-white p-6 shadow-sm sm:p-8", className)}>
+    <div
+      className={cn(
+        // Full bleed on phones: -mx-6 cancels the section's px-6 gutter so the panel
+        // spans the whole screen, while px-4 keeps the text off the edges. The card
+        // treatment (corners, full border, shadow) comes back at sm and up.
+        "mt-12 -mx-6 w-auto border-y border-black/10 bg-white px-4 py-6",
+        "sm:mx-0 sm:w-full sm:rounded-sm sm:border sm:px-8 sm:py-8 sm:shadow-sm",
+        className
+      )}
+    >
       <div className="mb-6 flex flex-col gap-4 border-b border-black/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h3 className="text-3xl font-light text-neutral-900">{copy?.commentsTitle || "Comments"}</h3>
-          <p className="mt-2 max-w-2xl text-sm text-neutral-500">
-            {copy?.commentsSubtitle ||
-              "Talk with other players and the host. Reply, tag each other, share pictures and like what you agree with."}
-          </p>
         </div>
         <div className="flex shrink-0 items-center gap-3">
           {thread && <span className="text-xs text-neutral-500">{countLabel}</span>}
@@ -1275,7 +1282,7 @@ export default function FeudComments({
                 onClick={() => changeSort(key)}
                 className={cn(
                   "rounded-full px-3 py-1 font-medium transition-colors",
-                  sort === key ? "bg-neutral-900 text-white" : "text-neutral-600 hover:text-neutral-900"
+                  sort === key ? "bg-orange-500 text-white" : "text-neutral-600 hover:text-neutral-900"
                 )}
               >
                 {label}

@@ -9,9 +9,19 @@
   }
 
   /* Inputs - touch-friendly */
-  input, select, textarea {
+  input, select, textarea:not(.comment-composer-input) {
     min-height: 44px !important;
     font-size: 1rem !important; /* 16px to prevent zoom on iOS */
+  }
+
+  /* The comment composer paints its text through a highlight overlay that sits
+     behind the textarea, so both layers have to share the same box and the same
+     text metrics. Collapsing the textarea to 44px left the overlay standing at
+     its full height, showing up as a stray second panel over the copy below it. */
+  .comment-composer-input,
+  .comment-composer-overlay {
+    font-size: 1rem !important; /* 16px to prevent zoom on iOS */
+    line-height: 1.5rem !important;
   }
 
   /* Labels */
