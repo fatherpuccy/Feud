@@ -1,0 +1,124 @@
+import { ContentSection } from "../../components/ContentPageLayout";
+import GuideLayout from "./GuideLayout";
+
+export default function RainbowRacersGuide() {
+  return (
+    <GuideLayout
+      slug="rainbow-racers"
+      title="Rainbow Racers Guide: Two Laps Against the Clock"
+      subtitle="Rainbow Racers is a 3D unicorn race over two laps of a giant, hilly rainbow circuit. This guide covers the one-thumb controls, how booster pads and bumps change your speed, and the lines that take seconds off a run."
+    >
+      <ContentSection heading="What Rainbow Racers is">
+        <p>
+          Rainbow Racers puts you on a unicorn at the start line of Fractal Curve, a giant, hilly
+          circuit striped in the colors of the rainbow. Six rival unicorns line up with you, and the
+          race is two laps. On Feud the clock starts the moment the countdown ends and stops when you
+          cross the line at the end of lap two. Your finishing time is what the leaderboard ranks.
+        </p>
+        <p>
+          Your place in the race is shown for fun, but it does not affect your score. A run where you
+          finish fourth in a fast time beats a run where you win the race slowly. The circuit, the
+          booster pads and the rivals are the same for every player, so times are directly
+          comparable. Only the color of the sky changes from one attempt to the next.
+        </p>
+      </ContentSection>
+
+      <ContentSection heading="Controls">
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <strong>Running:</strong> your unicorn gallops forward on its own. You only have to steer.
+          </li>
+          <li>
+            <strong>Steer on a keyboard:</strong> <strong>A</strong> and <strong>D</strong>, or the
+            left and right arrow keys.
+          </li>
+          <li>
+            <strong>Steer on a phone or tablet:</strong> hold the left or right half of the screen.
+            Let go to run straight.
+          </li>
+          <li>
+            <strong>Brake (keyboard only):</strong> <strong>S</strong> or the down arrow. You will
+            rarely want it, since braking always costs time.
+          </li>
+        </ul>
+      </ContentSection>
+
+      <ContentSection heading="How a run is scored on Feud">
+        <p>
+          The timer runs from the end of the countdown until you complete the second lap. The top of
+          the screen shows your lap and race position, and your running time is in the bottom-left
+          corner. A clean run takes just under a minute. You can replay freely before the feud ends,
+          and your best valid time is the one that counts.
+        </p>
+      </ContentSection>
+
+      <ContentSection heading="What changes your speed">
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <strong>Leaving the track.</strong> Fractal Curve is a narrow circuit. Once your unicorn is
+            off the rainbow, it slows to a crawl, and it cannot go past the edge. Cutting a corner
+            across the grass is always slower than staying on the track.
+          </li>
+          <li>
+            <strong>Booster pads.</strong> Gold strips, each one lane wide, sit on the track three
+            times per lap. Running over one gives a short burst above top speed.
+          </li>
+          <li>
+            <strong>Bumps.</strong> A collision shoves both unicorns. Being bumped from behind pushes
+            you forward, but running into the back of a rival slows you down.
+          </li>
+        </ul>
+      </ContentSection>
+
+      <ContentSection heading="Strategy: drive the shortest clean line">
+        <ol className="list-decimal space-y-2 pl-5">
+          <li>
+            <strong>Hug the inside of every bend.</strong> Your unicorn does not lose speed when it
+            turns, so the shortest route around the circuit is the fastest one. Stay close to the
+            inside edge without crossing it. The tightest bends are slightly sharper than your unicorn
+            can turn at full speed, so swing to the outside just before them and cut back to the inside.
+          </li>
+          <li>
+            <strong>Link the S-bends.</strong> The circuit flicks left and right many times per lap.
+            Finish each bend already lined up for the next one instead of straightening out in between.
+          </li>
+          <li>
+            <strong>Steer in short taps.</strong> Holding a direction for too long swings you wide on
+            a track this narrow. Small, early corrections keep you on the inside line.
+          </li>
+          <li>
+            <strong>Take boosters that are on your line.</strong> A booster in the lane you were
+            already using is free time. Crossing the whole track to reach one usually costs more than
+            it gives.
+          </li>
+          <li>
+            <strong>Get clear of the pack early.</strong> The first corners are crowded. Go around
+            rivals rather than into them, and use the opening straight to find open track.
+          </li>
+          <li>
+            <strong>Learn the circuit once, then race it.</strong> The layout never changes. Spend an
+            attempt learning where the bends tighten and where the hills hide the next turn, then run
+            for time.
+          </li>
+        </ol>
+      </ContentSection>
+
+      <ContentSection heading="Common mistakes">
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <strong>Oversteering into the edge.</strong> A long, held turn carries you off the track,
+            where you slow to a crawl. Tap instead.
+          </li>
+          <li>
+            <strong>Chasing position.</strong> Passing rivals only matters if it is on your line. The
+            clock is the only score.
+          </li>
+          <li>
+            <strong>Tailgating.</strong> Running into the back of a slower unicorn scrubs your speed.
+            Move to a free lane before you catch up.
+          </li>
+        </ul>
+      </ContentSection>
+    </GuideLayout>
+  );
+}

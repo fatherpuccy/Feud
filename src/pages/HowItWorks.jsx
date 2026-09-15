@@ -116,6 +116,12 @@ export default function HowItWorks() {
             </Link>{" "}
             — a logic puzzle about pressing blocks flat in the fewest moves.
           </li>
+          <li>
+            <Link className="text-orange-500 hover:underline" to="/guides/rainbow-racers">
+              Rainbow Racers
+            </Link>{" "}
+            — a two-lap 3D unicorn race against six rivals.
+          </li>
         </ul>
         <p>
           New to the library? Start with the{" "}

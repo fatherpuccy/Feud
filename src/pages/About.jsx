@@ -91,6 +91,10 @@ export default function About() {
           <li>
             <strong>Hexahedral</strong> is adapted from the MIT-licensed puzzle by Matthew Miner.
           </li>
+          <li>
+            <strong>Rainbow Racers</strong> is adapted from the MIT-licensed js13k 2026 racing game by
+            Antix Development.
+          </li>
         </ul>
         <p>
           Full license texts ship with each game (for example{" "}

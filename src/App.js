@@ -47,6 +47,7 @@ const AstrayGuide = lazy(() => import('./pages/guides/AstrayGuide'));
 const RoadHopperGuide = lazy(() => import('./pages/guides/RoadHopperGuide'));
 const TiltMazeGuide = lazy(() => import('./pages/guides/TiltMazeGuide'));
 const HexahedralGuide = lazy(() => import('./pages/guides/HexahedralGuide'));
+const RainbowRacersGuide = lazy(() => import('./pages/guides/RainbowRacersGuide'));
 
 const WINNER_BADGE_FETCH_STATUSES = ["completed", "disputed", "cancelled"];
 const WINNER_BADGE_DISPLAY_STATUSES = new Set(["completed", "disputed"]);
@@ -328,6 +329,7 @@ function AppShell() {
       <Route path="/guides/crossy-road" element={<Navigate to="/guides/road-hopper" replace />} />
       <Route path="/guides/tilt-maze" element={<TiltMazeGuide />} />
       <Route path="/guides/hexahedral" element={<HexahedralGuide />} />
+      <Route path="/guides/rainbow-racers" element={<RainbowRacersGuide />} />
       <Route path="/blog" element={<Blog />} />
       <Route path="/blog/:slug" element={<BlogPost />} />
       <Route path="/about" element={<About />} />
