@@ -90,8 +90,8 @@ Two boosts, each sold in packs of 4:
 
 | Boost | `boost_key` | Effect | Pack |
 |---|---|---|---|
-| Need 4 Speed Boost | `nitro` | 2× top speed for 5 seconds, on autopilot. | $7.99 |
-| Light Year Boost | `lightyear` | 3× top speed for 5 seconds, on autopilot. | $9.99 |
+| Need 4 Speed Boost | `nitro` | 2× top speed for 3 seconds, on autopilot. | $7.99 |
+| Light Year Boost | `lightyear` | 3× top speed for 3 seconds, on autopilot. | $9.99 |
 
 Shortcuts: **N** for Need 4 Speed, **L** for Light Year. Space also fires the
 first boost the player still holds, via the parent's `defaultBoostKey`
@@ -99,8 +99,8 @@ fallback. Deliberately not `speed`/`S` like Astray's 2× boost: **S** is Rainbow
 Racers' brake, so that key would fire a boost every time a player slowed.
 
 Both raise `_maxSpeed` and hand steering to an autopilot for the window.
-Speed alone was the first cut and it played badly: Fractal Curve's tightest
-bend is ~240 units against a 250-unit full-speed turn radius, so a hand-steered
+Speed alone was the first cut and it played badly: Nova Mile's hairpin is a
+~210-unit radius against a 250-unit full-speed turn radius, so a hand-steered
 2× (let alone 3×) mostly ended in the grass, where the game slows you to a
 crawl — the boost was a liability. Now `autopilotSteer` aims a fixed *time*
 ahead (so 3× looks further down the track than 2×) and `holdRacingLine` eases
@@ -118,9 +118,9 @@ player, and the car's existing `BOOST_FALLOFF` path bleeds the extra speed off
 smoothly, the same way the track's own gold pads already decay.
 
 Note the anti-cheat floor: `game_library.min_time_ms` is **28000** for this
-game, below a two-boost run (a line-following bot finishes around 37.5s
-boosted, 52.6s clean) rather than below a clean one, or every boosted run would
-be rejected as impossible.
+game, below a two-boost run (a line-following bot finishes Nova Mile in about
+40.5s boosted, 49.2s clean) rather than below a clean one, or every boosted run
+would be rejected as impossible.
 
 ## Combo bundle
 

@@ -6,12 +6,12 @@ export default function RainbowRacersGuide() {
     <GuideLayout
       slug="rainbow-racers"
       title="Rainbow Racers Guide: Two Laps Against the Clock"
-      subtitle="Rainbow Racers is a 3D unicorn race over two laps of a giant, hilly rainbow circuit. This guide covers the one-thumb controls, how booster pads and bumps change your speed, and the lines that take seconds off a run."
+      subtitle="Rainbow Racers is a 3D unicorn race over two laps of a giant rainbow circuit of steep hills and S-bends. This guide covers the one-thumb controls, how booster pads and bumps change your speed, and the lines that take seconds off a run."
     >
       <ContentSection heading="What Rainbow Racers is">
         <p>
-          Rainbow Racers puts you on a unicorn at the start line of Fractal Curve, a giant, hilly
-          circuit striped in the colors of the rainbow. Six rival unicorns line up with you, and the
+          Rainbow Racers puts you on a unicorn at the start line of Nova Mile, a giant circuit of
+          steep hills and quick S-bends, striped in the colors of the rainbow. Six rival unicorns line up with you, and the
           race is two laps. On Feud the clock starts the moment the countdown ends and stops when you
           cross the line at the end of lap two. Your finishing time is what the leaderboard ranks.
         </p>
@@ -55,12 +55,12 @@ export default function RainbowRacersGuide() {
       <ContentSection heading="What changes your speed">
         <ul className="list-disc space-y-2 pl-5">
           <li>
-            <strong>Leaving the track.</strong> Fractal Curve is a narrow circuit. Once your unicorn is
+            <strong>Leaving the track.</strong> Nova Mile is a narrow circuit. Once your unicorn is
             off the rainbow, it slows to a crawl, and it cannot go past the edge. Cutting a corner
             across the grass is always slower than staying on the track.
           </li>
           <li>
-            <strong>Booster pads.</strong> Gold strips, each one lane wide, sit on the track three
+            <strong>Booster pads.</strong> Gold strips, each one lane wide, sit on the track five
             times per lap. Running over one gives a short burst above top speed.
           </li>
           <li>
@@ -79,8 +79,13 @@ export default function RainbowRacersGuide() {
             can turn at full speed, so swing to the outside just before them and cut back to the inside.
           </li>
           <li>
-            <strong>Link the S-bends.</strong> The circuit flicks left and right many times per lap.
+            <strong>Link the S-bends.</strong> The circuit flicks left and right sixteen times a lap.
             Finish each bend already lined up for the next one instead of straightening out in between.
+          </li>
+          <li>
+            <strong>Open up the hairpin.</strong> One corner is far tighter than the rest, and it is
+            the one place a straight-line approach will run you off the rainbow. Move to the outside
+            before you reach it, turn in late, and let the unicorn drift back out on the way through.
           </li>
           <li>
             <strong>Steer in short taps.</strong> Holding a direction for too long swings you wide on

@@ -256,9 +256,13 @@ const generateTrack = (baseRadius, numPoints, hillAmplitude1, hillAmplitude2) =>
   const p1 = randomFloat() * 6;
   const p2 = randomFloat() * 6;
 
+  // Feud: third wave — 5 to 7 lobes of tighter, linked turns.
+  const f3 = 5 + ((randomFloat() * 3) | 0);
+  const p3 = randomFloat() * 6;
+
   for (let i = 0; i < numPoints; i++) {
     const angle = (i / numPoints) * Math.PI * 2; // Step angle uniformly around the full circle in radians.
-    let v = Math.sin(angle * f1 + p1) * 520 + Math.sin(angle * f2 + p2) * 280; // Radial perturbation: Superimpose major turn wave + minor chicane wave.
+    let v = Math.sin(angle * f1 + p1) * 520 + Math.sin(angle * f2 + p2) * 280 + Math.sin(angle * f3 + p3) * 150; // Radial perturbation: major turn wave + minor chicane wave + Feud's switchback wave.
     if (v < 0) v *= 1.1; // Asymmetry: Sharpen inward turns (hairpins) slightly more than outward curves.
     const r = Math.max(850, baseRadius + v); // Final radius with safety clamp to prevent self-intersecting center pinches.
     const y = Math.sin(angle * 2 + p1) * hillAmplitude1 + Math.cos(angle * 5 + p2) * hillAmplitude2; // Vertical elevation: Overlapping waves create seamless looping hills.
@@ -2515,9 +2519,12 @@ let b=["Runway","Speedway","Circuit","Pass","Trail","Dash","Ridge","Vortex","Ben
 // Feud: one Instant Race instead of the seven-track Rainbow Cup, with the
 // values the original instant race menu applies for these choices:
 // size GIGANTIC, hilliness HILLY, opponents ADEPT, laps TWO.
-// The seed is fixed so every player races the identical circuit ("Fractal
-// Curve", picked for its run of S-bends); only the sky changes between attempts.
-const RACE_SEED = 36213587;
+// The seed is fixed so every player races the identical circuit ("Nova Mile"),
+// picked out of 30,000 for the most cornering of any drivable layout: 16
+// left-right switches a lap and a hairpin down to a 210-unit radius, which the
+// 130-wide track lets you carry speed through on a good line. Only the sky
+// changes between attempts.
+const RACE_SEED = 201300980;
 
 const raceTrack = {
   _seed: RACE_SEED,
@@ -2525,14 +2532,14 @@ const raceTrack = {
   _radius: 1600,    // GIGANTIC.
   _numPoints: 28,   // GIGANTIC.
   _trackWidth: 130, // GIGANTIC.
-  _hillAmp1: 50,    // HILLY.
-  _hillAmp2: 45,    // HILLY.
+  _hillAmp1: 90,    // EXTREME.
+  _hillAmp2: 90,    // EXTREME.
   _aiSkill: .70,    // ADEPT.
   _aiSpeed: 7.35,   // ADEPT.
   _numberOfLaps: 2, // TWO.
   _gradient: (Math.random() * 7) | 0, // A fresh sky each attempt.
   _aiCarCount: 6,
-  _boosterCount: 3,
+  _boosterCount: 5, // More gold on a twistier circuit: something to aim at out of the turns.
   _checkPointCount: 5,
 };
 
@@ -2915,7 +2922,7 @@ const finishRun = place => {
 // ---------------------------------------------------------------------------
 const BOOST_MULTIPLIERS = { nitro: 2, lightyear: 3 };
 const BOOST_LABELS = { nitro: 'NEED 4 SPEED', lightyear: 'LIGHT YEAR' };
-const BOOST_DEFAULT_MS = 5000;
+const BOOST_DEFAULT_MS = 3000;
 
 let boostMultiplier = 1;
 let boostActiveKey = null;
