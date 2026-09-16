@@ -2189,21 +2189,24 @@ const render = draw => {
 
     if (playersEnabled && !playerCar._finished) { // Process player movement if players are enabled.
 
-      // Steering left/right: keyboard, or holding a side of the screen.
-      const steerLeft = keys[options.L] || touchSteer > 0;
-      const steerRight = keys[options.R] || touchSteer < 0;
+      if (boostActiveKey) {
+        // A boost drives for you: steering input is ignored for its window and
+        // the unicorn follows the circuit itself. See autopilotSteer.
+        autopilotSteer(playerCar);
 
-      // Steering scales with a boost: turn rate over speed is the cornering
-      // radius, so leaving it alone would make a boosted unicorn unable to
-      // hold any bend on the circuit.
-      const turnRate = playerCar._turnSpeed * boostMultiplier;
-
-      if (steerLeft && !steerRight) {
-        playerCar._yaw += turnRate; playerCar._roll += (0.25 - playerCar._roll) * 0.1;
-      } else if (steerRight && !steerLeft) {
-        playerCar._yaw -= turnRate; playerCar._roll += (-0.25 - playerCar._roll) * 0.1;
       } else {
-        playerCar._roll *= 0.9;
+
+        // Steering left/right: keyboard, or holding a side of the screen.
+        const steerLeft = keys[options.L] || touchSteer > 0;
+        const steerRight = keys[options.R] || touchSteer < 0;
+
+        if (steerLeft && !steerRight) {
+          playerCar._yaw += playerCar._turnSpeed; playerCar._roll += (0.25 - playerCar._roll) * 0.1;
+        } else if (steerRight && !steerLeft) {
+          playerCar._yaw -= playerCar._turnSpeed; playerCar._roll += (-0.25 - playerCar._roll) * 0.1;
+        } else {
+          playerCar._roll *= 0.9;
+        }
       }
 
       // Feud: the unicorn always gallops, so a phone needs only one thumb.
@@ -2220,6 +2223,8 @@ const render = draw => {
     // const centerTrack = updateCar(playerCar);
     updateCar(playerCar);
 
+    if (boostActiveKey) holdRacingLine(playerCar);
+
     // 
     // Handle collisions between cars.
     // 
@@ -2227,6 +2232,7 @@ const render = draw => {
     // const allCars = [playerCar, ...aiCars];
     for (let i = 0; i < allCars.length; i++) {
       for (let j = i + 1; j < allCars.length; j++) {
+        if (boostActiveKey && (allCars[i] === playerCar || allCars[j] === playerCar)) continue;
         resolveCollision(allCars[i], allCars[j]);
       }
     }
@@ -2914,6 +2920,46 @@ const BOOST_DEFAULT_MS = 5000;
 let boostMultiplier = 1;
 let boostActiveKey = null;
 let boostEndsAt = 0;
+
+// Autopilot. While a boost runs, the unicorn drives itself: it aims at a point
+// up the circuit and holds the middle of the rainbow. Player steering is
+// ignored for the window — at 2x, and especially 3x, hand steering mostly ends
+// in the grass, where the game slows you to a crawl and the boost is worth
+// less than nothing.
+const AUTOPILOT_LOOKAHEAD_STEPS = 9;
+
+const autopilotSteer = car => {
+  const here = findClosestTrackPoint(car._x, car._z);
+  const at = splinePoints[here._index];
+  const next = splinePoints[(here._index + 1) % totalSplinePoints];
+
+  // Aim a fixed time ahead rather than a fixed distance, so a 3x boost looks
+  // further down the track than a 2x one and both hold the same line.
+  const spacing = Math.hypot(next[0] - at[0], next[2] - at[2]) || 14;
+  const ahead = Math.max(6, Math.min(40, Math.round(car._speed * AUTOPILOT_LOOKAHEAD_STEPS / spacing)));
+  const target = splinePoints[(here._index + ahead) % totalSplinePoints];
+
+  let diff = Math.atan2(target[0] - car._x, target[2] - car._z) - car._yaw;
+  diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+
+  // Not rate-limited by _turnSpeed: this is the autopilot, not the player.
+  car._yaw += diff * 0.35;
+  car._roll += (Math.max(-0.25, Math.min(0.25, diff * 2)) - car._roll) * 0.1;
+};
+
+// The guarantee behind "it never touches a wall". The steering above is
+// already close, but a bump or a hairpin entered badly can still drift wide,
+// so a boosted unicorn is eased back whenever it strays past the inner part of
+// the track. Well inside the edge, so it is never seen to touch one.
+const holdRacingLine = car => {
+  const on = findClosestTrackPoint(car._x, car._z);
+  const limit = halfTrack * 0.45;
+  if (on._dist <= limit) return;
+
+  const pull = (on._dist - limit) / on._dist;
+  car._x += (on._point[0] - car._x) * pull;
+  car._z += (on._point[2] - car._z) * pull;
+};
 
 const tellParent = (type, payload) => {
   if (!window.parent || window.parent === window) return;

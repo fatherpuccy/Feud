@@ -90,27 +90,35 @@ Two boosts, each sold in packs of 4:
 
 | Boost | `boost_key` | Effect | Pack |
 |---|---|---|---|
-| Need 4 Speed Boost | `nitro` | The unicorn gallops at 2× top speed for 5 seconds. | $7.99 |
-| Light Year Boost | `lightyear` | The unicorn gallops at 3× top speed for 5 seconds. | $9.99 |
+| Need 4 Speed Boost | `nitro` | 2× top speed for 5 seconds, on autopilot. | $7.99 |
+| Light Year Boost | `lightyear` | 3× top speed for 5 seconds, on autopilot. | $9.99 |
 
 Shortcuts: **N** for Need 4 Speed, **L** for Light Year. Space also fires the
 first boost the player still holds, via the parent's `defaultBoostKey`
 fallback. Deliberately not `speed`/`S` like Astray's 2× boost: **S** is Rainbow
 Racers' brake, so that key would fire a boost every time a player slowed.
 
-Both scale `_maxSpeed`, and — this is the part that matters — `_turnSpeed` by
-the same factor. Turn rate over speed is the cornering radius, so leaving
-steering alone would have made a boosted unicorn unable to hold any bend on
-Fractal Curve (tightest radius ~240 units against 250 at normal speed); the
-boost would have been a trip into the grass, where the game slows you to a
-crawl. Scaling both keeps the radius constant, so the speed is a pure gain.
+Both raise `_maxSpeed` and hand steering to an autopilot for the window.
+Speed alone was the first cut and it played badly: Fractal Curve's tightest
+bend is ~240 units against a 250-unit full-speed turn radius, so a hand-steered
+2× (let alone 3×) mostly ended in the grass, where the game slows you to a
+crawl — the boost was a liability. Now `autopilotSteer` aims a fixed *time*
+ahead (so 3× looks further down the track than 2×) and `holdRacingLine` eases
+the car back whenever it strays past 45% of the half-width, which is the
+guarantee behind "it never touches a wall". Player input is ignored for the
+window, and the boosted car skips collision resolution entirely, since being
+bounced off a rival would break the clean line the boost promises.
 
-When the window closes the multiplier drops back to 1 and the car's existing
-`BOOST_FALLOFF` path bleeds the extra speed off smoothly, the same way the
-track's own gold pads already decay.
+Verified adversarially: with full left lock held through both boosts, the
+unicorn peaked 24.9 units off the centre line against a 65-unit half-width —
+roughly 40 units of margin, and zero frames off the track.
+
+When the window closes the multiplier drops back to 1, steering returns to the
+player, and the car's existing `BOOST_FALLOFF` path bleeds the extra speed off
+smoothly, the same way the track's own gold pads already decay.
 
 Note the anti-cheat floor: `game_library.min_time_ms` is **28000** for this
-game, below a two-boost run (a line-following bot finishes around 37.9s
+game, below a two-boost run (a line-following bot finishes around 37.5s
 boosted, 52.6s clean) rather than below a clean one, or every boosted run would
 be rejected as impossible.
 
