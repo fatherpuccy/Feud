@@ -19,8 +19,11 @@ function "feud/update_feud" {
     // Whether this feud is private (not listed on the Marketplace)
     bool is_private?
 
-    // How many top players win this feud
-    int winners_count? filters=min:1|max:10
+    // How many top players win this feud.
+    // No min:1 filter: an omitted int arrives as 0, and min:1 would reject
+    // every caller that leaves it out (the edit form always does, since the
+    // count is locked once a feud exists). "Not supplied" is handled below.
+    int winners_count? filters=max:10
   }
 
   stack {
@@ -244,7 +247,7 @@ function "feud/update_feud" {
     }
 
     conditional {
-      if ($input.winners_count != null) {
+      if ($input.winners_count >= 1) {
         var.update $next_winners_count {
           value = $input.winners_count|to_int
         }
