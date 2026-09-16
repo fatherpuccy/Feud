@@ -147,6 +147,7 @@ const FEUD_PUBLIC_TEXT = {
     enterCompetition: "Enter Competition",
     secureEntryHint: "Secure entry \u2022 Instant access",
     activeChallenge: "Active Challenge",
+    gameCredit: "By {name}",
     challengeFallback: "The Challenge",
     challengeDescriptionFallback: "Push your limits. Beat the clock. Win the prize.",
     startAttempt: "Start Attempt",
@@ -389,6 +390,7 @@ const FEUD_PUBLIC_TEXT = {
     enterCompetition: "Entrer dans la comp\u00e9tition",
     secureEntryHint: "Entr\u00e9e s\u00e9curis\u00e9e \u2022 Acc\u00e8s instantan\u00e9",
     activeChallenge: "D\u00e9fi actif",
+    gameCredit: "Par {name}",
     challengeFallback: "Le d\u00e9fi",
     challengeDescriptionFallback: "Repoussez vos limites. Battez le chrono. Gagnez le prix.",
     startAttempt: "Commencer la tentative",
@@ -587,6 +589,7 @@ const FEUD_PUBLIC_TEXT = {
     enterCompetition: "Entrar a la competencia",
     secureEntryHint: "Entrada segura \u2022 Acceso instant\u00e1neo",
     activeChallenge: "Desaf\u00edo activo",
+    gameCredit: "Por {name}",
     challengeFallback: "El desaf\u00edo",
     challengeDescriptionFallback: "Supera tus l\u00edmites. Vence al reloj. Gana el premio.",
     startAttempt: "Comenzar intento",
@@ -785,6 +788,7 @@ const FEUD_PUBLIC_TEXT = {
     enterCompetition: "Entrar na competi\u00e7\u00e3o",
     secureEntryHint: "Entrada segura \u2022 Acesso instant\u00e2neo",
     activeChallenge: "Desafio ativo",
+    gameCredit: "Por {name}",
     challengeFallback: "O desafio",
     challengeDescriptionFallback: "Supere seus limites. Ven\u00e7a o rel\u00f3gio. Conquiste o pr\u00eamio.",
     startAttempt: "Iniciar tentativa",
@@ -4417,9 +4421,18 @@ export default function FeudPublic() {
                   <span className="px-4 py-1.5 rounded-full border border-black/10 bg-white/85 backdrop-blur text-[10px] font-bold uppercase tracking-widest text-neutral-700 mb-4 sm:mb-6">
                     {t("activeChallenge")}
                   </span>
-                  <h2 className="text-3xl sm:text-6xl font-sans font-medium text-neutral-900 mb-4 sm:mb-6">
+                  <h2 className="text-3xl sm:text-6xl font-sans font-medium text-neutral-900 mb-2 sm:mb-3">
                     {game?.title || t("challengeFallback")}
                   </h2>
+                  {/* Credit to whoever made the original game. Every game in
+                      the library is adapted from someone else's work, and the
+                      name comes from game_library.developer so a new game is
+                      still a data change. */}
+                  {game?.developer && (
+                    <p className="mb-4 sm:mb-6 text-[11px] sm:text-sm font-semibold uppercase tracking-widest text-neutral-500">
+                      {t("gameCredit", { name: game.developer })}
+                    </p>
+                  )}
                   <p className="max-w-[92%] sm:max-w-xl text-neutral-600 text-sm sm:text-lg font-light leading-relaxed mb-6 sm:mb-10">
                     {game?.description || t("challengeDescriptionFallback")}
                   </p>

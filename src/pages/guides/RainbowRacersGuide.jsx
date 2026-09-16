@@ -6,12 +6,12 @@ export default function RainbowRacersGuide() {
     <GuideLayout
       slug="rainbow-racers"
       title="Rainbow Racers Guide: Two Laps Against the Clock"
-      subtitle="Rainbow Racers is a 3D unicorn race over two laps of a giant rainbow circuit of steep hills and S-bends. This guide covers the one-thumb controls, how booster pads and bumps change your speed, and the lines that take seconds off a run."
+      subtitle="Rainbow Racers is a 3D unicorn race over two laps of a giant rainbow circuit of rolling hills and S-bends. This guide covers the one-thumb controls, how booster pads and bumps change your speed, and the lines that take seconds off a run."
     >
       <ContentSection heading="What Rainbow Racers is">
         <p>
           Rainbow Racers puts you on a unicorn at the start line of Nova Mile, a giant circuit of
-          steep hills and quick S-bends, striped in the colors of the rainbow. Six rival unicorns line up with you, and the
+          rolling hills and quick S-bends, striped in the colors of the rainbow. Six rival unicorns line up with you, and the
           race is two laps. On Feud the clock starts the moment the countdown ends and stops when you
           cross the line at the end of lap two. Your finishing time is what the leaderboard ranks.
         </p>

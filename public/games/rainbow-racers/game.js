@@ -2532,8 +2532,8 @@ const raceTrack = {
   _radius: 1600,    // GIGANTIC.
   _numPoints: 28,   // GIGANTIC.
   _trackWidth: 130, // GIGANTIC.
-  _hillAmp1: 90,    // EXTREME.
-  _hillAmp2: 90,    // EXTREME.
+  _hillAmp1: 50,    // HILLY.
+  _hillAmp2: 45,    // HILLY.
   _aiSkill: .70,    // ADEPT.
   _aiSpeed: 7.35,   // ADEPT.
   _numberOfLaps: 2, // TWO.
