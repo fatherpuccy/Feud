@@ -2939,7 +2939,7 @@ const BOOST_EFFECTS = {
   nitro : {label: 'NEED 4 SPEED', multiplier: 2, autopilot: true, glow: true},
   freeze: {label: 'FREEZE', multiplier: 1, freeze: true},
 };
-const BOOST_DEFAULT_MS = 3000;
+const BOOST_DEFAULT_MS = 6000;
 
 let boostMultiplier = 1;
 let boostActiveKey = null;
