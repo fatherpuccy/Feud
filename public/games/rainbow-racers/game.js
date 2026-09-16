@@ -680,7 +680,7 @@ if (!gl) {
 const skyVsSource=`#version 300 es\nout vec2 _vUv;void main(){vec2 p=vec2((gl_VertexID == 2)?3.0:-1.0,(gl_VertexID == 1)?3.0:-1.0);_vUv=p*0.5+0.5;gl_Position=vec4(p,0.9999,1.0);}`;
 const skyFsSource = `#version 300 es\nprecision highp float;uniform vec3 _uSky[2];in vec2 _vUv;out vec4 fragColor;void main(){fragColor=vec4(mix(_uSky[0],_uSky[1],_vUv.y),1.0);}`;
 const vsSource = `#version 300 es\nlayout(location=0) in vec3 _aPos;layout(location=1) in vec3 _aColor;uniform vec3 _uPos,_uCamEye,_uCamLook;uniform vec2 _uRot,_uLean,_uProj;out vec3 _vColor;out vec3 _worldPos;void main(){_vColor=_aColor;vec3 p=_aPos;float h=max(0.0,p.y+2.0);float h2=h*h;p.x+=_uLean.x*h2*0.015;float _pt=_uRot.x+_uLean.y*h2*0.0025,sx=sin(_pt),cx=cos(_pt);p=vec3(p.x,p.y*cx-p.z*sx,p.y*sx+p.z*cx);float sy=sin(_uRot.y),cy=cos(_uRot.y);p=vec3(p.x*cy+p.z*sy,p.y,-p.x*sy+p.z*cy);_worldPos=p+_uPos;vec3 F=normalize(_uCamLook-_uCamEye);vec3 R=normalize(cross(F,vec3(0,1,0)));vec3 U=cross(R,F);vec3 _rel=_worldPos-_uCamEye;vec3 _vPos=vec3(dot(_rel,R),dot(_rel,U),dot(_rel,F));gl_Position=vec4(_vPos.x*_uProj.x,_vPos.y*_uProj.y,_vPos.z*1.00025-2.0,_vPos.z);}`;
-const fsSource = `#version 300 es\nprecision highp float;in vec3 _vColor;in vec3 _worldPos;uniform vec3 _uSky[2];uniform float _uH;out vec4 fragColor;void main(){vec3 N=normalize(cross(dFdx(_worldPos),dFdy(_worldPos)));vec3 _lightDir=normalize(vec3(-0.4,0.8,-0.5));float _diff=max(dot(N,_lightDir),0.0);float _light=0.70+0.30*_diff;float _depth=gl_FragCoord.z/gl_FragCoord.w;float _fog=clamp((_depth-500.0)/4500.0,0.0,1.0);float _skyY=clamp(gl_FragCoord.y/_uH,0.0,1.0);vec3 _fogColor=mix(_uSky[0],_uSky[1],_skyY);fragColor=vec4(mix(_vColor*_light,_fogColor,_fog),1.0);}`;
+const fsSource = `#version 300 es\nprecision highp float;in vec3 _vColor;in vec3 _worldPos;uniform vec3 _uSky[2];uniform float _uH,_uGray,_uWhite;out vec4 fragColor;void main(){vec3 N=normalize(cross(dFdx(_worldPos),dFdy(_worldPos)));vec3 _lightDir=normalize(vec3(-0.4,0.8,-0.5));float _diff=max(dot(N,_lightDir),0.0);float _light=0.70+0.30*_diff;float _depth=gl_FragCoord.z/gl_FragCoord.w;float _fog=clamp((_depth-500.0)/4500.0,0.0,1.0);float _skyY=clamp(gl_FragCoord.y/_uH,0.0,1.0);vec3 _fogColor=mix(_uSky[0],_uSky[1],_skyY);vec3 _col=mix(_vColor*_light,_fogColor,_fog);_col=mix(_col,vec3(dot(_col,vec3(0.299,0.587,0.114))),_uGray);fragColor=vec4(mix(_col,vec3(1.0),_uWhite),1.0);}`;
 
 const createProgram = (vs, fs) => {
   const p = gl.createProgram();
@@ -1168,6 +1168,8 @@ const saveoptions = e => {};
 // keep the original 60 degree vertical view; tall ones keep its horizontal view.
 const uProjLoc = gl.getUniformLocation(sceneProgram, '_uProj');
 const uHeightLoc = gl.getUniformLocation(sceneProgram, '_uH');
+const uGrayLoc = gl.getUniformLocation(sceneProgram, '_uGray');
+const uWhiteLoc = gl.getUniformLocation(sceneProgram, '_uWhite');
 
 const fitCanvases = e => {
   const aspect = Math.max(innerWidth, 1) / Math.max(innerHeight, 1);
@@ -2146,7 +2148,7 @@ const render = draw => {
   if (draw) {
     gl.disable(DEPTH_TEST);
     gl.useProgram(skyProgram);
-    gl.uniform3fv(uSkyLoc, currentSky);
+    gl.uniform3fv(uSkyLoc, skyForRender());
     gl.bindVertexArray(emptyVAO);
     gl.drawArrays(TRIANGLES, 0, 3);
     gl.enable(DEPTH_TEST);
@@ -2158,7 +2160,7 @@ const render = draw => {
   } else { // MODE_PLAYING.
 
     // Spawn an upwards moving particle near each boostPad.
-    boostData._boostPads.forEach(pad => {
+    if (!isFrozen()) boostData._boostPads.forEach(pad => {
       newParticle(
         pad.x - 10 + Math.random() * 20, // _x
         pad.y -4, // _y
@@ -2193,9 +2195,10 @@ const render = draw => {
 
     if (playersEnabled && !playerCar._finished) { // Process player movement if players are enabled.
 
-      if (boostActiveKey) {
-        // A boost drives for you: steering input is ignored for its window and
-        // the unicorn follows the circuit itself. See autopilotSteer.
+      if (boostEffect && boostEffect.autopilot) {
+        // Nitro drives for you: steering input is ignored for its window and
+        // the unicorn follows the circuit itself. See autopilotSteer. Freeze
+        // does not — the whole point there is that you still drive.
         autopilotSteer(playerCar);
 
       } else {
@@ -2227,7 +2230,7 @@ const render = draw => {
     // const centerTrack = updateCar(playerCar);
     updateCar(playerCar);
 
-    if (boostActiveKey) holdRacingLine(playerCar);
+    if (boostEffect && boostEffect.autopilot) holdRacingLine(playerCar);
 
     // 
     // Handle collisions between cars.
@@ -2282,7 +2285,9 @@ const render = draw => {
 
     if (draw) {
     gl.useProgram(sceneProgram);
-    gl.uniform3fv(uSceneSkyLoc, currentSky);
+    gl.uniform3fv(uSceneSkyLoc, skyForRender());
+    gl.uniform1f(uGrayLoc, isFrozen() ? 1 : 0);
+    gl.uniform1f(uWhiteLoc, 0);
     gl.uniform3fv(uCamEye, camEye);
     gl.uniform3fv(uCamLook, camLook);
 
@@ -2313,10 +2318,12 @@ const render = draw => {
 
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
-      p._x += p._vx;
-      p._y += p._vy;
-      p._z += p._vz;
-      p._life -= 0.05;
+      if (!isFrozen()) {
+        p._x += p._vx;
+        p._y += p._vy;
+        p._z += p._vz;
+        p._life -= 0.05;
+      }
 
       if (p._life <= 0) {
         particles.splice(i, 1);
@@ -2348,7 +2355,7 @@ const render = draw => {
       gl.disable(BLEND);
     }
 
-    updateAiCars();
+    if (!isFrozen()) updateAiCars();
 
     allCars.forEach(car => {
 
@@ -2385,6 +2392,8 @@ const render = draw => {
 
       // Render.
       if (draw) {
+        gl.uniform1f(uGrayLoc, (isFrozen() && car !== playerCar) ? 1 : 0);
+        gl.uniform1f(uWhiteLoc, car === playerCar ? glowAmount() : 0);
         gl.uniform2f(uLeanLoc, car._steer || 0, car._pitch || 0);
         gl.uniform3f(uPos, car._x, car._y + floatHeight, car._z);
         gl.uniform2f(uRot, -car._pitch, car._yaw + car._roll);
@@ -2440,7 +2449,7 @@ const render = draw => {
           }
         }
 
-        if (finshedCarCount > 2) targetVolume = 0;
+        if (finshedCarCount > 2 || (isFrozen() && car !== playerCar)) targetVolume = 0;
 
         gain.gain.setTargetAtTime(targetVolume, zzfxAudioContext.currentTime, 0.05);
       });
@@ -2895,7 +2904,7 @@ const finishRun = place => {
   if (runPosted) return;
   runPosted = true;
 
-  raceTimeMs = Math.round(performance.now() - raceStartedAt);
+  raceTimeMs = Math.round(raceElapsedMs());
   finishPlace = place;
 
   if (window.parent && window.parent !== window) {
@@ -2916,17 +2925,64 @@ const finishRun = place => {
 // has already debited one from the player's wallet, so everything here is the
 // effect itself. Duration is server-owned and arrives with the message.
 //
-// Both boosts raise top speed. Steering scales with them (see the movement
-// code), so a boosted unicorn corners on the same radius it always did and the
-// speed is a straight gain rather than a trip into the grass.
+// The two boosts differ in kind, not degree:
+//
+//   nitro  - 2x top speed, and the unicorn drives itself for the window (see
+//            autopilotSteer). At 2x, hand steering mostly ends in the grass,
+//            where the game slows you to a crawl.
+//   freeze - the world stops. Rivals hold still, the scenery drains to black
+//            and white, and the race clock stops counting. The player keeps
+//            their own speed and their own steering, so the window buys free
+//            distance instead of speed.
 // ---------------------------------------------------------------------------
-const BOOST_MULTIPLIERS = { nitro: 2, lightyear: 3 };
-const BOOST_LABELS = { nitro: 'NEED 4 SPEED', lightyear: 'LIGHT YEAR' };
+const BOOST_EFFECTS = {
+  nitro : {label: 'NEED 4 SPEED', multiplier: 2, autopilot: true, glow: true},
+  freeze: {label: 'FREEZE', multiplier: 1, freeze: true},
+};
 const BOOST_DEFAULT_MS = 3000;
 
 let boostMultiplier = 1;
 let boostActiveKey = null;
+let boostEffect = null;
 let boostEndsAt = 0;
+
+const isFrozen = e => !!(boostEffect && boostEffect.freeze);
+
+// Nitro turns the unicorn into light: its mesh is drawn white for the window,
+// pulsing a little so it reads as a glow rather than a flat cut-out. Only the
+// player's own car is ever passed a non-zero value (see the car draw).
+const glowAmount = e => {
+  if (!boostEffect || !boostEffect.glow) return 0;
+  // 0.82 to 1.0: never below 0.82, or the unicorn's own colours start showing
+  // through and it stops reading as light.
+  return 0.91 + 0.09 * Math.sin(performance.now() / 70);
+};
+
+// Wall-clock milliseconds the race clock has spent frozen. Subtracted from
+// every reading, so a frozen second costs the player nothing — that, not
+// speed, is what the freeze boost sells.
+let frozenMs = 0;
+let frozenSince = 0;
+
+const raceElapsedMs = e => {
+  if (!raceStarted) return 0;
+  const frozenNow = frozenSince ? performance.now() - frozenSince : 0;
+  return performance.now() - raceStartedAt - frozenMs - frozenNow;
+};
+
+// Freeze drains the scene to black and white. Meshes are desaturated by the
+// _uGray uniform in the fragment shader, but the sky and the fog it tints are
+// colours sent from here, so those are desaturated in JS.
+const graySky = [];
+
+const skyForRender = e => {
+  if (!isFrozen()) return currentSky;
+  for (let i = 0; i < currentSky.length; i += 3) {
+    const g = currentSky[i] * 0.299 + currentSky[i + 1] * 0.587 + currentSky[i + 2] * 0.114;
+    graySky[i] = graySky[i + 1] = graySky[i + 2] = g;
+  }
+  return graySky;
+};
 
 // Autopilot. While a boost runs, the unicorn drives itself: it aims at a point
 // up the circuit and holds the middle of the rainbow. Player steering is
@@ -2976,13 +3032,17 @@ const tellParent = (type, payload) => {
 };
 
 const startBoost = (key, ms) => {
-  const multiplier = BOOST_MULTIPLIERS[key];
-  if (!multiplier || !raceStarted || runPosted) return;
+  const effect = BOOST_EFFECTS[key];
+  if (!effect || !raceStarted || runPosted) return;
 
   const duration = Number(ms) > 0 ? Number(ms) : BOOST_DEFAULT_MS;
   boostActiveKey = key;
-  boostMultiplier = multiplier;
+  boostEffect = effect;
+  boostMultiplier = effect.multiplier;
   boostEndsAt = performance.now() + duration;
+
+  // The clock stops here and resumes in tickBoost.
+  if (effect.freeze) frozenSince = performance.now();
 
   playSound(FX_BOOSTER);
   tellParent('feud_boost_started', { boost_key: key, duration_ms: duration });
@@ -2993,7 +3053,14 @@ const tickBoost = e => {
   if (!boostActiveKey || performance.now() < boostEndsAt) return;
 
   const endedKey = boostActiveKey;
+
+  if (frozenSince) {
+    frozenMs += performance.now() - frozenSince;
+    frozenSince = 0;
+  }
+
   boostActiveKey = null;
+  boostEffect = null;
   boostMultiplier = 1;
   tellParent('feud_boost_ended', { boost_key: endedKey });
 };
@@ -3008,7 +3075,7 @@ addEventListener('message', e => {
 // to the parent rather than acted on here: only the parent can spend a boost.
 addEventListener('keydown', e => {
   const pressed = keyName(e);
-  if (pressed !== ' ' && pressed !== 'n' && pressed !== 'l') return;
+  if (pressed !== ' ' && pressed !== 'n' && pressed !== 'f') return;
   tellParent('feud_boost_requested', { key: pressed });
 });
 
@@ -3024,7 +3091,7 @@ const renderHUD = e => {
   order.forEach((car, i) => car._racePosition = i + 1);
 
   const lap = Math.min(Math.max(playerCar._lap, 1), numberOfLaps);
-  const elapsed = runPosted ? raceTimeMs : raceStarted ? performance.now() - raceStartedAt : 0;
+  const elapsed = runPosted ? raceTimeMs : raceElapsedMs();
 
   // The HUD is laid out for 1920x1080, scaled to fit the screen's short side
   // and pinned to the edges of whatever shape the page is.
@@ -3039,14 +3106,16 @@ const renderHUD = e => {
   drawText('!POSITION', W - 220, 50, 50);
   drawText(`#${playerCar._racePosition}/${allCars.length}`, W - 220, 170, 130);
 
-  // Bottom-left: race time, the only thing Feud scores.
+  // Bottom-left: race time, the only thing Feud scores. It turns blue and
+  // stops moving while a freeze boost holds it.
   drawText('!TIME', 150, H - 200, 50);
-  drawText(`$${formatRaceTime(elapsed)}`, 60, H - 120, 70, 'left');
+  drawText(`${isFrozen() ? '%' : '$'}${formatRaceTime(elapsed)}`, 60, H - 120, 70, 'left');
 
   // Active boost, above the clock: which one, and how long is left.
   if (boostActiveKey) {
     const secondsLeft = Math.max(0, (boostEndsAt - performance.now()) / 1e3);
-    drawText(`^${BOOST_LABELS[boostActiveKey] || 'BOOST'} ${secondsLeft.toFixed(1)}s`, 60, H - 270, 45, 'left');
+    const label = (boostEffect && boostEffect.label) || 'BOOST';
+    drawText(`^${label} ${secondsLeft.toFixed(1)}s`, 60, H - 270, 45, 'left');
   }
 
   if (countingDown) {

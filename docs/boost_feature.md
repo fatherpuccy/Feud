@@ -90,32 +90,59 @@ Two boosts, each sold in packs of 4:
 
 | Boost | `boost_key` | Effect | Pack |
 |---|---|---|---|
-| Need 4 Speed Boost | `nitro` | 2× top speed for 3 seconds, on autopilot. | $7.99 |
-| Light Year Boost | `lightyear` | 3× top speed for 3 seconds, on autopilot. | $9.99 |
+| Need 4 Speed Boost | `nitro` | 2× top speed for 3 seconds, on autopilot, unicorn glowing white. | $7.99 |
+| Freeze Boost | `freeze` | The world stops for 5 seconds while you keep riding. | $9.99 |
 
-Shortcuts: **N** for Need 4 Speed, **L** for Light Year. Space also fires the
-first boost the player still holds, via the parent's `defaultBoostKey`
-fallback. Deliberately not `speed`/`S` like Astray's 2× boost: **S** is Rainbow
-Racers' brake, so that key would fire a boost every time a player slowed.
+Shortcuts: **N** for Need 4 Speed, **F** for Freeze. Space also fires the first
+boost the player still holds, via the parent's `defaultBoostKey` fallback.
+Deliberately not `speed`/`S` like Astray's 2× boost: **S** is Rainbow Racers'
+brake, so that key would fire a boost every time a player slowed. `freeze`
+reuses the key Road Hopper's retired boost had, which is why the snowflake icon
+and the F shortcut were already in the frontend's maps.
 
-Both raise `_maxSpeed` and hand steering to an autopilot for the window.
+The two differ in kind, not degree — `BOOST_EFFECTS` in `game.js` is the one
+place that says which is which.
+
+**Nitro** raises `_maxSpeed` and hands steering to an autopilot for the window.
 Speed alone was the first cut and it played badly: Nova Mile's hairpin is a
 ~210-unit radius against a 250-unit full-speed turn radius, so a hand-steered
-2× (let alone 3×) mostly ended in the grass, where the game slows you to a
-crawl — the boost was a liability. Now `autopilotSteer` aims a fixed *time*
-ahead (so 3× looks further down the track than 2×) and `holdRacingLine` eases
-the car back whenever it strays past 45% of the half-width, which is the
-guarantee behind "it never touches a wall". Player input is ignored for the
-window, and the boosted car skips collision resolution entirely, since being
-bounced off a rival would break the clean line the boost promises.
+2× mostly ended in the grass, where the game slows you to a crawl — the boost
+was a liability. `autopilotSteer` aims a fixed *time* ahead (so a faster boost
+looks further down the track) and `holdRacingLine` eases the car back whenever
+it strays past 45% of the half-width, which is the guarantee behind "it never
+touches a wall". Player input is ignored for the window, and the boosted car
+skips collision resolution, since being bounced off a rival would break the
+clean line the boost promises. Verified adversarially: with full left lock held
+through the window, the unicorn peaked 24.9 units off the centre line against a
+65-unit half-width, and zero frames off the track.
 
-Verified adversarially: with full left lock held through both boosts, the
-unicorn peaked 24.9 units off the centre line against a 65-unit half-width —
-roughly 40 units of margin, and zero frames off the track.
+It also turns to light for the window: `glowAmount` drives `_uWhite`, which
+mixes the fragment toward white after the grayscale step, so the unicorn reads
+as a glowing shape rather than its usual colours. The value pulses between 0.82
+and 1.0 — flat 1.0 is a featureless cut-out, and the pulse keeps the silhouette
+alive. It is passed per car and only ever for the player's own, so rivals are
+never lit by someone else's boost.
 
-When the window closes the multiplier drops back to 1, steering returns to the
-player, and the car's existing `BOOST_FALLOFF` path bleeds the extra speed off
-smoothly, the same way the track's own gold pads already decay.
+**Freeze** leaves speed and steering alone and stops everything else:
+
+- rivals hold position (`updateAiCars` is skipped) and their engines go silent
+- the scene renders in grayscale except the player's own unicorn — `_uGray`
+  mixes each fragment toward its luminance, set per draw, and `skyForRender`
+  desaturates the sky and the fog colour it tints, which are sent from JS
+  rather than coming from vertex data
+- particles stop spawning, drifting and ageing, so the air holds still too
+- **the race clock stops.** `frozenMs` accumulates the frozen wall-clock time
+  and `raceElapsedMs` subtracts it, so those 5 seconds cost the player nothing
+  and the HUD clock visibly stops (and turns blue) while they ride
+
+That last point is the whole product: freeze sells *free distance*, where nitro
+sells speed. It also means a boosted leaderboard time is up to 5 seconds under
+what the wall clock saw — deliberate, server-priced, and flagged on the
+leaderboard by the same star every boosted run gets.
+
+When either window closes the multiplier drops back to 1, steering returns to
+the player, the clock resumes, and the car's existing `BOOST_FALLOFF` path
+bleeds off any extra speed the same way the track's own gold pads already do.
 
 Note the anti-cheat floor: `game_library.min_time_ms` is **28000** for this
 game, below a two-boost run (a line-following bot finishes Nova Mile in about
