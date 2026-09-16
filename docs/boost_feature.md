@@ -84,6 +84,36 @@ damps velocity by a fixed factor every step, so top speed is proportional to
 the impulse and scaling it by 2 gives exactly 2× speed; the ball's current
 velocity is also scaled once on activation so the boost is felt on the press.
 
+## Rainbow Racers
+
+Two boosts, each sold in packs of 4:
+
+| Boost | `boost_key` | Effect | Pack |
+|---|---|---|---|
+| Need 4 Speed Boost | `nitro` | The unicorn gallops at 2× top speed for 5 seconds. | $7.99 |
+| Light Year Boost | `lightyear` | The unicorn gallops at 3× top speed for 5 seconds. | $9.99 |
+
+Shortcuts: **N** for Need 4 Speed, **L** for Light Year. Space also fires the
+first boost the player still holds, via the parent's `defaultBoostKey`
+fallback. Deliberately not `speed`/`S` like Astray's 2× boost: **S** is Rainbow
+Racers' brake, so that key would fire a boost every time a player slowed.
+
+Both scale `_maxSpeed`, and — this is the part that matters — `_turnSpeed` by
+the same factor. Turn rate over speed is the cornering radius, so leaving
+steering alone would have made a boosted unicorn unable to hold any bend on
+Fractal Curve (tightest radius ~240 units against 250 at normal speed); the
+boost would have been a trip into the grass, where the game slows you to a
+crawl. Scaling both keeps the radius constant, so the speed is a pure gain.
+
+When the window closes the multiplier drops back to 1 and the car's existing
+`BOOST_FALLOFF` path bleeds the extra speed off smoothly, the same way the
+track's own gold pads already decay.
+
+Note the anti-cheat floor: `game_library.min_time_ms` is **28000** for this
+game, below a two-boost run (a line-following bot finishes around 37.9s
+boosted, 52.6s clean) rather than below a clean one, or every boosted run would
+be rejected as impossible.
+
 ## Combo bundle
 
 Each game may also offer one **combo**: a single purchase that credits some

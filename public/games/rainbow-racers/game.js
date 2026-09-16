@@ -2193,10 +2193,15 @@ const render = draw => {
       const steerLeft = keys[options.L] || touchSteer > 0;
       const steerRight = keys[options.R] || touchSteer < 0;
 
+      // Steering scales with a boost: turn rate over speed is the cornering
+      // radius, so leaving it alone would make a boosted unicorn unable to
+      // hold any bend on the circuit.
+      const turnRate = playerCar._turnSpeed * boostMultiplier;
+
       if (steerLeft && !steerRight) {
-        playerCar._yaw += playerCar._turnSpeed; playerCar._roll += (0.25 - playerCar._roll) * 0.1;
+        playerCar._yaw += turnRate; playerCar._roll += (0.25 - playerCar._roll) * 0.1;
       } else if (steerRight && !steerLeft) {
-        playerCar._yaw -= playerCar._turnSpeed; playerCar._roll += (-0.25 - playerCar._roll) * 0.1;
+        playerCar._yaw -= turnRate; playerCar._roll += (-0.25 - playerCar._roll) * 0.1;
       } else {
         playerCar._roll *= 0.9;
       }
@@ -2206,8 +2211,9 @@ const render = draw => {
       if (keys[options.B]) {
         playerCar._speed = Math.max(-2.5, playerCar._speed - playerCar._braking);
       } else {
-        const rate = playerCar._speed > playerCar._maxSpeed ? BOOST_FALLOFF : 0.05;
-        playerCar._speed += (playerCar._maxSpeed - playerCar._speed) * rate;
+        const topSpeed = playerCar._maxSpeed * boostMultiplier;
+        const rate = playerCar._speed > topSpeed ? BOOST_FALLOFF : 0.05;
+        playerCar._speed += (topSpeed - playerCar._speed) * rate;
       }
     }
 
@@ -2436,6 +2442,8 @@ const render = draw => {
   // Render UI.
   // 
   if (countingDown && --countdownTimer <= 0) countdownFunction();
+
+  tickBoost();
 
   if (draw) {
     ctx.clearRect(0, 0, u.width, u.height);
@@ -2887,6 +2895,70 @@ const finishRun = place => {
   }
 };
 
+// ---------------------------------------------------------------------------
+// Boosts.
+//
+// This file never decides whether the player may have a boost. The buttons
+// live in the parent page and only send "feud_boost_activate" after the server
+// has already debited one from the player's wallet, so everything here is the
+// effect itself. Duration is server-owned and arrives with the message.
+//
+// Both boosts raise top speed. Steering scales with them (see the movement
+// code), so a boosted unicorn corners on the same radius it always did and the
+// speed is a straight gain rather than a trip into the grass.
+// ---------------------------------------------------------------------------
+const BOOST_MULTIPLIERS = { nitro: 2, lightyear: 3 };
+const BOOST_LABELS = { nitro: 'NEED 4 SPEED', lightyear: 'LIGHT YEAR' };
+const BOOST_DEFAULT_MS = 5000;
+
+let boostMultiplier = 1;
+let boostActiveKey = null;
+let boostEndsAt = 0;
+
+const tellParent = (type, payload) => {
+  if (!window.parent || window.parent === window) return;
+  try {
+    window.parent.postMessage(Object.assign({ type, game: GAME_SLUG }, payload || {}), '*');
+  } catch (e) {}
+};
+
+const startBoost = (key, ms) => {
+  const multiplier = BOOST_MULTIPLIERS[key];
+  if (!multiplier || !raceStarted || runPosted) return;
+
+  const duration = Number(ms) > 0 ? Number(ms) : BOOST_DEFAULT_MS;
+  boostActiveKey = key;
+  boostMultiplier = multiplier;
+  boostEndsAt = performance.now() + duration;
+
+  playSound(FX_BOOSTER);
+  tellParent('feud_boost_started', { boost_key: key, duration_ms: duration });
+};
+
+// Called once per simulation step; ends a boost when its window closes.
+const tickBoost = e => {
+  if (!boostActiveKey || performance.now() < boostEndsAt) return;
+
+  const endedKey = boostActiveKey;
+  boostActiveKey = null;
+  boostMultiplier = 1;
+  tellParent('feud_boost_ended', { boost_key: endedKey });
+};
+
+addEventListener('message', e => {
+  const data = e && e.data;
+  if (!data || typeof data !== 'object') return;
+  if (data.type === 'feud_boost_activate') startBoost(data.boost_key || data.boostKey, data.duration_ms || data.durationMs);
+});
+
+// The frame holds keyboard focus for the whole run, so shortcuts are relayed
+// to the parent rather than acted on here: only the parent can spend a boost.
+addEventListener('keydown', e => {
+  const pressed = keyName(e);
+  if (pressed !== ' ' && pressed !== 'n' && pressed !== 'l') return;
+  tellParent('feud_boost_requested', { key: pressed });
+});
+
 // Draw HUD.
 const renderHUD = e => {
 
@@ -2917,6 +2989,12 @@ const renderHUD = e => {
   // Bottom-left: race time, the only thing Feud scores.
   drawText('!TIME', 150, H - 200, 50);
   drawText(`$${formatRaceTime(elapsed)}`, 60, H - 120, 70, 'left');
+
+  // Active boost, above the clock: which one, and how long is left.
+  if (boostActiveKey) {
+    const secondsLeft = Math.max(0, (boostEndsAt - performance.now()) / 1e3);
+    drawText(`^${BOOST_LABELS[boostActiveKey] || 'BOOST'} ${secondsLeft.toFixed(1)}s`, 60, H - 270, 45, 'left');
+  }
 
   if (countingDown) {
     drawText(`${'!@#$%^&'[countDownTextColor]}${countdownText}`, W / 2, H / 2 - 140, countdownTextSize);

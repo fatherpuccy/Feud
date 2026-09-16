@@ -57,12 +57,42 @@ import {
 // down every public-feud page load.
 const SimilarFeudsCarousel = lazy(() => import("../components/SimilarFeudsCarousel"));
 
+// Light Year's mark: two distinct stars, a large one with a smaller one off
+// its upper right. Same props as a lucide icon (className, fill), so it drops
+// into BOOST_ICONS and the leaderboard's fill toggle without a special case.
+// The stars are placed apart on purpose — overlapping them reads as a single
+// smudged star at the 14px leaderboard size.
+const STAR_POINTS = "12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26";
+
+const DoubleStar = ({ className, fill = "none", ...rest }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    className={className}
+    fill={fill}
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    {...rest}
+  >
+    <polygon points={STAR_POINTS} transform="translate(-0.9 5.5) scale(0.78)" vectorEffect="non-scaling-stroke" />
+    <polygon points={STAR_POINTS} transform="translate(12.2 0.95) scale(0.44)" vectorEffect="non-scaling-stroke" />
+  </svg>
+);
+
 // Boost presentation, keyed by the boost_key the server sends. Unknown keys
 // fall back to the star, so adding a boost to the catalogue never breaks the
 // page — it just looks generic until it gets an entry here.
-const BOOST_ICONS = { transparent: Ghost, jetpack: Zap, freeze: Snowflake, ghost: Ghost, speed: Zap };
-const BOOST_SHORTCUTS = { transparent: " ", jetpack: "j", freeze: "f", ghost: " ", speed: "s" };
-const BOOST_SHORTCUT_LABELS = { transparent: "SPC", jetpack: "J", freeze: "F", ghost: "SPC", speed: "S" };
+// Rainbow Racers uses its own keys rather than Astray's `speed`: its S key is
+// the brake, so that boost's S shortcut would fire a boost every time a player
+// slowed down.
+const BOOST_ICONS = { transparent: Ghost, jetpack: Zap, freeze: Snowflake, ghost: Ghost, speed: Zap, nitro: Zap, lightyear: DoubleStar };
+const BOOST_SHORTCUTS = { transparent: " ", jetpack: "j", freeze: "f", ghost: " ", speed: "s", nitro: "n", lightyear: "l" };
+const BOOST_SHORTCUT_LABELS = { transparent: "SPC", jetpack: "J", freeze: "F", ghost: "SPC", speed: "S", nitro: "N", lightyear: "L" };
 
 // Icons drawn as outlines rather than filled shapes. Filling these turns them
 // into unreadable blobs at leaderboard size.
