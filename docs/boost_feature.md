@@ -90,8 +90,8 @@ Two boosts, each sold in packs of 4:
 
 | Boost | `boost_key` | Effect | Pack |
 |---|---|---|---|
-| Need 4 Speed Boost | `nitro` | 2× top speed for 6 seconds, on autopilot, unicorn glowing white. | $7.99 |
-| Freeze Boost | `freeze` | The world stops for 6 seconds while you keep riding. | $9.99 |
+| Need 4 Speed Boost | `nitro` | 2× top speed for 5 seconds, on autopilot, unicorn glowing white. | $7.99 |
+| Freeze Boost | `freeze` | The world stops for 5 seconds while you keep riding. | $9.99 |
 
 Shortcuts: **N** for Need 4 Speed, **F** for Freeze. Space also fires the first
 boost the player still holds, via the parent's `defaultBoostKey` fallback.
@@ -132,11 +132,11 @@ never lit by someone else's boost.
   rather than coming from vertex data
 - particles stop spawning, drifting and ageing, so the air holds still too
 - **the race clock stops.** `frozenMs` accumulates the frozen wall-clock time
-  and `raceElapsedMs` subtracts it, so those 6 seconds cost the player nothing
+  and `raceElapsedMs` subtracts it, so those 5 seconds cost the player nothing
   and the HUD clock visibly stops (and turns blue) while they ride
 
 That last point is the whole product: freeze sells *free distance*, where nitro
-sells speed. It also means a boosted leaderboard time is up to 6 seconds under
+sells speed. It also means a boosted leaderboard time is up to 5 seconds under
 what the wall clock saw — deliberate, server-priced, and flagged on the
 leaderboard by the same star every boosted run gets.
 
@@ -146,7 +146,7 @@ bleeds off any extra speed the same way the track's own gold pads already do.
 
 Note the anti-cheat floor: `game_library.min_time_ms` is **28000** for this
 game, below a two-boost run (a line-following bot finishes Nova Mile in about
-37.5s with both boosts, 49.2s clean) rather than below a clean one, or every boosted run
+39.5s with both boosts, 49.2s clean) rather than below a clean one, or every boosted run
 would be rejected as impossible.
 
 ## Combo bundle
