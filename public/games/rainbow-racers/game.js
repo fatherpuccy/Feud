@@ -3191,6 +3191,17 @@ const tickBoost = e => {
   boostActiveKey = null;
   boostEffect = null;
   boostMultiplier = 1;
+
+  // A boost makes the pads harmless while it runs. If it happens to run out
+  // while the player is sitting on one, they get a moment's grace to clear it:
+  // being knocked back because a timer expired under them is not something the
+  // player did wrong.
+  if (!playerCar._setback && slipPadData._slipPads.some(
+    pad => Math.hypot(playerCar._x - pad.x, playerCar._z - pad.z) < pad._padRadius + CAR_RADIUS
+  )) {
+    playerCar._setbackImmune = Math.max(playerCar._setbackImmune, SETBACK_IMMUNE_TICKS);
+  }
+
   tellParent('feud_boost_ended', { boost_key: endedKey });
 };
 
