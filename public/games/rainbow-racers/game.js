@@ -1882,27 +1882,40 @@ const resolveCollision = (a, b) => {
                     : (b !== playerCar && b._attacking && a === playerCar) ? b
                     : null;
     const playerSpeedBefore = playerCar._speed;
+    const rival = (a === playerCar && b !== playerCar) ? b
+                : (b === playerCar && a !== playerCar) ? a
+                : null;
 
     // Direct Positional Shove.
     const push = (minDist - dist) * 0.5 + impulse * 0.6;
-    a._x -= nx * push;
-    a._z -= nz * push;
-    b._x += nx * push;
-    b._z += nz * push;
+    let aPushX = -nx * push, aPushZ = -nz * push;
+    let bPushX =  nx * push, bPushZ =  nz * push;
 
-    if (aggressor) {
-      // The extra shove a deliberate hit earns is applied ACROSS the player's
-      // heading only. Shoving them up the road would hand a unicorn that rammed
-      // them from behind free distance — which is exactly how the first cut of
-      // this made the pack a help rather than a hindrance.
-      const dirX = aggressor === a ? nx : -nx;
-      const dirZ = aggressor === a ? nz : -nz;
+    if (rival) {
+      // Feud: a rival must never shove the player UP THE ROAD. The rivals hunt
+      // the player now (see updateAiCars), so they are forever arriving at the
+      // player's back bumper, and the original nose-to-tail shove would hand
+      // out free distance on every one of those hits — enough, measured, to
+      // make the pack a help rather than a hindrance. The player's share of the
+      // shove keeps its sideways part and loses any forward part; a unicorn
+      // that meant it (shove, ram or a blocker parked in the way) also gets its
+      // sideways part amplified, which is what puts the player on the grass.
       const sin = Math.sin(playerCar._yaw), cos = Math.cos(playerCar._yaw);
-      const sideways = dirX * cos - dirZ * sin;
-      const bonus = push * 0.9;
-      playerCar._x += cos * sideways * bonus;
-      playerCar._z += -sin * sideways * bonus;
+      const pX = a === playerCar ? aPushX : bPushX;
+      const pZ = a === playerCar ? aPushZ : bPushZ;
+
+      const forward = Math.min(0, pX * sin + pZ * cos);
+      const sideways = (pX * cos - pZ * sin) * (aggressor ? 1.9 : 1);
+
+      const newX = sin * forward + cos * sideways;
+      const newZ = cos * forward - sin * sideways;
+      if (a === playerCar) { aPushX = newX; aPushZ = newZ; } else { bPushX = newX; bPushZ = newZ; }
     }
+
+    a._x += aPushX;
+    a._z += aPushZ;
+    b._x += bPushX;
+    b._z += bPushZ;
 
     // Forward Speed Re-projection (nose to tail bumps).
     const v1x = Math.sin(a._yaw) * speedA;
@@ -1918,16 +1931,18 @@ const resolveCollision = (a, b) => {
     a._speed = newV1x * Math.sin(a._yaw) + newV1z * Math.cos(a._yaw);
     b._speed = newV2x * Math.sin(b._yaw) + newV2z * Math.cos(b._yaw);
 
-    if (aggressor) {
-      // The one that got hit carries the cost, not the one that meant it. The
-      // re-projection above can hand the player speed on a nose-to-tail bump,
-      // so cap them at what they arrived with before scrubbing: a hit that was
-      // aimed at them must never leave them better off. Running into the back
-      // of a unicorn parked in the player's path costs more than being leaned
-      // on in a bend.
-      playerCar._speed = Math.min(playerCar._speed, playerSpeedBefore)
-        * (aggressor._attacking === 2 ? 0.7 : 0.85);
-      aggressor._speed = Math.max(aggressor._speed, 2.0);
+    if (rival) {
+      // The re-projection above can hand the player speed on a nose-to-tail
+      // bump, so cap them at what they arrived with: being hit by a unicorn
+      // that is hunting them must never leave them better off than not being
+      // hit. One that meant it also takes a scrub out of them — more for a
+      // blocker parked in their path than for being leaned on in a bend — and
+      // keeps enough of its own speed to stay in the fight.
+      playerCar._speed = Math.min(playerCar._speed, playerSpeedBefore);
+      if (aggressor) {
+        playerCar._speed *= aggressor._attacking === 2 ? 0.7 : 0.85;
+        aggressor._speed = Math.max(aggressor._speed, 2.0);
+      }
     }
 
     // Create a few random sparks.
