@@ -1360,6 +1360,7 @@ const newCar = (
   _checkCooldown = 0, // Ticks before it may brake-check again.
   _playerLane = 0,    // Player's lane offset last tick, for cut-off leading.
   _padLane = 0,       // Lane locked in for the boost pad it is coming up on.
+  _attacking = 0,     // 1 while it is deliberately driving into the player.
 
 ) => 
 ({
@@ -1404,6 +1405,7 @@ const newCar = (
   _checkCooldown, 
   _playerLane, 
   _padLane, 
+  _attacking, 
 });
 
 // Note: Particles are currently kind of dogshit.
@@ -1874,12 +1876,22 @@ const resolveCollision = (a, b) => {
     const bounciness = 0.6;
     const impulse = totalSpeed * (1 + bounciness) * 0.25;
 
+    // Feud: a rival that drove into the player on purpose (see updateAiCars)
+    // wins the exchange. It braced for the hit and the player did not, so the
+    // player takes most of the shove and loses a little speed with it, which
+    // is what turns "a unicorn touched me" into "a unicorn cost me the corner".
+    const aggressor = (a !== playerCar && a._attacking && b === playerCar) ? a
+                    : (b !== playerCar && b._attacking && a === playerCar) ? b
+                    : null;
+    const aShare = aggressor === a ? 0.35 : aggressor === b ? 1.65 : 1;
+    const bShare = aggressor === b ? 0.35 : aggressor === a ? 1.65 : 1;
+
     // Direct Positional Shove.
     const push = (minDist - dist) * 0.5 + impulse * 0.6;
-    a._x -= nx * push;
-    a._z -= nz * push;
-    b._x += nx * push;
-    b._z += nz * push;
+    a._x -= nx * push * aShare;
+    a._z -= nz * push * aShare;
+    b._x += nx * push * bShare;
+    b._z += nz * push * bShare;
 
     // Forward Speed Re-projection (nose to tail bumps).
     const v1x = Math.sin(a._yaw) * speedA;
@@ -1894,6 +1906,12 @@ const resolveCollision = (a, b) => {
 
     a._speed = newV1x * Math.sin(a._yaw) + newV1z * Math.cos(a._yaw);
     b._speed = newV2x * Math.sin(b._yaw) + newV2z * Math.cos(b._yaw);
+
+    if (aggressor) {
+      // The one that got hit carries the cost, not the one that meant it.
+      playerCar._speed *= 0.82;
+      aggressor._speed = Math.max(aggressor._speed, 2.0);
+    }
 
     // Create a few random sparks.
     for (let i = 0; i < 2; i++) {
@@ -2135,7 +2153,7 @@ const HUNT_WAIT  = 4; // Too far ahead, or backing off after a hit: loiter.
 
 const ENGAGE_RANGE = 220;   // Beyond this it drives the circuit, not the player.
 const CONTACT_RANGE = CAR_RADIUS * 2 + 6;
-const HIT_COOLDOWN = 80;    // ~1.3s peeling off, so the pack attacks in waves.
+const HIT_COOLDOWN = 55;    // ~0.9s peeling off, so the pack attacks in waves.
 const BRAKE_CHECK_MS = 45;  // Ticks of a near-stop planted in the player's way.
 
 let huntTick = 0;
@@ -2206,10 +2224,14 @@ const updateAiCars = e => {
         else if (car._hitCooldown > 0) mode = HUNT_WAIT;
         else if (range > ENGAGE_RANGE * car._aggression && gap < 0) mode = HUNT_CHASE;
         else if (gap > car._blockLead * 2.5) mode = HUNT_WAIT;
-        else if (gap > CAR_LENGTH) mode = HUNT_BLOCK;
+        else if (gap > CAR_LENGTH * 0.8) mode = HUNT_BLOCK;
         else if (gap > -CAR_LENGTH * 1.5) mode = HUNT_SHOVE;
         else if (range < ENGAGE_RANGE) mode = HUNT_RAM;
         else mode = HUNT_CHASE;
+
+        // Contact from these two modes is deliberate, and resolveCollision
+        // makes the player pay for it rather than splitting the shove evenly.
+        car._attacking = (mode === HUNT_SHOVE || mode === HUNT_RAM) ? 1 : 0;
 
         // Lane the unicorn wants to be in, and the speed it wants to do it at.
         let targetOffset = car._baseOffset;
@@ -2261,10 +2283,10 @@ const updateAiCars = e => {
           if (car._brakeCheck > 0) {
             targetSpeed = 1.4;
           } else {
-            targetSpeed = Math.max(2.2, playerCar._speed * 0.72);
-            if (car._checkCooldown === 0 && gap < car._blockLead && range < 60 && aiRandom() < 0.02) {
+            targetSpeed = Math.max(1.8, playerCar._speed * 0.6);
+            if (car._checkCooldown === 0 && gap < car._blockLead && range < 70 && aiRandom() < 0.04) {
               car._brakeCheck = BRAKE_CHECK_MS;
-              car._checkCooldown = 240;
+              car._checkCooldown = 170;
             }
           }
 
