@@ -120,7 +120,7 @@ export default function HowItWorks() {
             <Link className="text-orange-500 hover:underline" to="/guides/rainbow-racers">
               Rainbow Racers
             </Link>{" "}
-            — a two-lap 3D unicorn race against six rivals.
+            — a two-lap 3D unicorn run, with six rivals trying to hold you up.
           </li>
         </ul>
         <p>

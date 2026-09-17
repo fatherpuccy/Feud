@@ -1349,6 +1349,18 @@ const newCar = (
   _carVAO = null, 
   _place = '-', 
 
+  // Feud: saboteur state. The rival unicorns are not racing the player, they
+  // are hunting them (see updateAiCars), and these are the knobs each one
+  // hunts with. Seeded at spawn so the pack behaves identically every run.
+  _aggression = 1,    // Temperament multiplier on ranges and closing speed.
+  _blockLead = 30,    // How far in front it likes to sit when cutting in.
+  _engageAt = 0,      // Tick it first goes after the player.
+  _hitCooldown = 0,   // Ticks left peeling away after a contact.
+  _brakeCheck = 0,    // Ticks left of a full stop in the player's path.
+  _checkCooldown = 0, // Ticks before it may brake-check again.
+  _playerLane = 0,    // Player's lane offset last tick, for cut-off leading.
+  _padLane = 0,       // Lane locked in for the boost pad it is coming up on.
+
 ) => 
 ({
   _name, 
@@ -1384,6 +1396,14 @@ const newCar = (
   _progress, 
   // _fly, 
   _place, 
+  _aggression, 
+  _blockLead, 
+  _engageAt, 
+  _hitCooldown, 
+  _brakeCheck, 
+  _checkCooldown, 
+  _playerLane, 
+  _padLane, 
 });
 
 // Note: Particles are currently kind of dogshit.
@@ -1568,6 +1588,9 @@ let currentTrack;
 
 let trackWidth; // Width of the current track.
 let halfTrack;
+// Feud: average world distance between two spline points, so the saboteur AI
+// can talk about along-track gaps in track units instead of point counts.
+let splineSpacing = 12;
 let maxEdgeDistance;
 
 let numberOfLaps;
@@ -1687,6 +1710,13 @@ const newTrack = (t, trackOnly = false) => {
 
   buildTrackMesh();
 
+  let splineLength = 0;
+  for (let i = 0; i < totalSplinePoints; i++) {
+    const a = splinePoints[i], b = splinePoints[(i + 1) % totalSplinePoints];
+    splineLength += Math.hypot(b[0] - a[0], b[2] - a[2]);
+  }
+  splineSpacing = splineLength / totalSplinePoints;
+
   if (trackOnly) return;
 
   cloudData = buildOuterCloudsMesh();
@@ -1746,6 +1776,7 @@ const newTrack = (t, trackOnly = false) => {
   const initialIdx = findClosestTrackPoint(playerCar._x, playerCar._z)._index;
   playerCar._lap = initialIdx > totalSplinePoints / 2 ? 0 : 1;
   playerCar._lastIdx = initialIdx;
+  playerCar._progress = playerCar._lap * totalSplinePoints + initialIdx;
 
   // Set AI colors & handle Lap 0 starting positions.
   aiCars.forEach((ai, i) => {
@@ -1753,7 +1784,15 @@ const newTrack = (t, trackOnly = false) => {
     // If AI starts behind the finish line (high spline index), start on Lap 0.
     ai._lap = initialIdx > totalSplinePoints / 2 ? 0 : 1;
     ai._lastIdx = initialIdx;
+    ai._progress = ai._lap * totalSplinePoints + initialIdx;
     ai._color = ROYGBIV[i % ROYGBIV.length]; // Assign ROYGBIV color.
+
+    // Feud: saboteur temperament, off the seeded RNG so every player meets the
+    // same six unicorns behaving the same way. They engage in a stagger rather
+    // than all at once, or the grid would turn into one pile-up at the lights.
+    ai._aggression = 0.8 + aiRandom() * 0.5;
+    ai._blockLead = 22 + aiRandom() * 26;
+    ai._engageAt = Math.floor(30 + i * 45 + aiRandom() * 90);
   });
 
   // Get track bounds (used for drawing minimap).
@@ -2041,12 +2080,14 @@ const updateCar = car => {
     }
   }
 
-  // Overtaking.
+  // Overtaking. Rivals still keep out of each other's way so the pack does not
+  // knot itself up, but they never dodge the player: running into that one is
+  // the job (see updateAiCars).
   if (car !== playerCar) {
     let avoidSteer = 0;
 
     for (const other of allCars) {
-      if (other === car) continue;
+      if (other === car || other === playerCar) continue;
 
       const dx = other._x - car._x;
       const dz = other._z - car._z;
@@ -2077,38 +2118,180 @@ const updateCar = car => {
   return centerTrack;
 };
 
+// Feud: the rival unicorns are not racing. Their whole job is to spoil the
+// player's lap — chase it down, sit in front of it, lean on it in the corners
+// and generally cost it seconds, because seconds are the only thing scored.
+//
+// The pack never runs away with the race: a unicorn too far ahead of the
+// player dawdles until they arrive, and one left behind gets a catch-up
+// allowance so it can come back and have another go. Every decision comes off
+// the player's own state and the seeded RNG, so the field is identical for
+// everyone and only driving decides the time.
+const HUNT_CHASE = 0; // Behind and out of touch: close the gap.
+const HUNT_RAM   = 1; // Right behind the tail: run into it.
+const HUNT_SHOVE = 2; // Alongside: lean on it and push it wide.
+const HUNT_BLOCK = 3; // Just ahead: sit in its line and slow it down.
+const HUNT_WAIT  = 4; // Too far ahead, or backing off after a hit: loiter.
+
+const ENGAGE_RANGE = 220;   // Beyond this it drives the circuit, not the player.
+const CONTACT_RANGE = CAR_RADIUS * 2 + 6;
+const HIT_COOLDOWN = 80;    // ~1.3s peeling off, so the pack attacks in waves.
+const BRAKE_CHECK_MS = 45;  // Ticks of a near-stop planted in the player's way.
+
+let huntTick = 0;
+
+// Signed distance from the centre line, in the same direction the lane offsets
+// above are measured, so a unicorn can mirror the lane the player is using.
+const laneOffsetOf = (car, nearest) => {
+  const at = nearest || findClosestTrackPoint(car._x, car._z);
+  const a = splinePoints[at._index];
+  const b = splinePoints[(at._index + 1) % totalSplinePoints];
+  const dx = b[0] - a[0], dz = b[2] - a[2];
+  const len = Math.hypot(dx, dz) || 1;
+  return (car._x - a[0]) * (-dz / len) + (car._z - a[2]) * (dx / len);
+};
+
 // Update AI driven cars.
 const updateAiCars = e => {
   if (playersEnabled) {
+
+    huntTick++;
+
+    const playerNearest = findClosestTrackPoint(playerCar._x, playerCar._z);
+    const playerLane = laneOffsetOf(playerCar, playerNearest);
+    // Keep a unicorn's own steering inside the track even when the line it
+    // wants runs through the player and out over the edge.
+    const laneLimit = halfTrack - CAR_WIDTH * 0.5;
 
     aiCars.forEach(car => {
       if (!car._finished) {
 
         const nearest = findClosestTrackPoint(car._x, car._z);
-        let targetingPad = false;
 
-        // One-time decision zone per boost pad (~40 spline points ahead).
-        for (const pad of boostData._boostPads) {
-          const pointsAhead = (pad._idx - nearest._index + totalSplinePoints) % totalSplinePoints;
+        // Along-track gap to the player in track units: positive means this
+        // unicorn is up the road, negative means it is trailing. _progress
+        // counts laps as well as spline points, so this stays a true signed
+        // gap across the start/finish line instead of flipping sign there.
+        const gap = (car._progress - playerCar._progress) * splineSpacing;
 
-          if (pointsAhead > 5 && pointsAhead < 45) {
-            targetingPad = true;
-            // Lock decision so it only rolls ONCE per pad encounter
-            if (car._nextPad !== pad) {
-              car._nextPad = pad;
-              car._targetOffset = (aiRandom() < car._skill) ? -pad._padOffset : car._baseOffset;
+        const toPlayerX = playerCar._x - car._x;
+        const toPlayerZ = playerCar._z - car._z;
+        const range = Math.hypot(toPlayerX, toPlayerZ);
+
+        const myLane = laneOffsetOf(car, nearest);
+        // How fast the player is sliding across the track, so a blocker can
+        // lead the cut-off instead of always arriving a moment late.
+        const playerDrift = playerLane - car._playerLane;
+        car._playerLane = playerLane;
+
+        if (car._hitCooldown > 0) car._hitCooldown--;
+        if (car._checkCooldown > 0) car._checkCooldown--;
+        if (car._brakeCheck > 0) car._brakeCheck--;
+
+        // Contact made: peel off for a moment rather than grind along the
+        // player's flank forever, and let the next unicorn have its turn.
+        if (range < CONTACT_RANGE && car._hitCooldown === 0 && huntTick > car._engageAt) {
+          car._hitCooldown = HIT_COOLDOWN;
+          car._brakeCheck = 0;
+        }
+
+        // A boost makes the player untouchable (collisions with them are
+        // skipped for its window), so there is nothing to be gained diving at
+        // them through it — the pack keeps its own line and stays in touch.
+        const untouchable = !!boostActiveKey;
+
+        let mode;
+        if (huntTick < car._engageAt || playerCar._finished) mode = HUNT_WAIT;
+        else if (untouchable) mode = HUNT_CHASE;
+        else if (car._hitCooldown > 0) mode = HUNT_WAIT;
+        else if (range > ENGAGE_RANGE * car._aggression && gap < 0) mode = HUNT_CHASE;
+        else if (gap > car._blockLead * 2.5) mode = HUNT_WAIT;
+        else if (gap > CAR_LENGTH) mode = HUNT_BLOCK;
+        else if (gap > -CAR_LENGTH * 1.5) mode = HUNT_SHOVE;
+        else if (range < ENGAGE_RANGE) mode = HUNT_RAM;
+        else mode = HUNT_CHASE;
+
+        // Lane the unicorn wants to be in, and the speed it wants to do it at.
+        let targetOffset = car._baseOffset;
+        let targetSpeed = car._maxSpeed;
+        // Aim straight at the player instead of at the racing line: only the
+        // modes that want contact do this, and only once they are close.
+        let aimAtPlayer = 0;
+
+        if (mode === HUNT_CHASE) {
+          // Run it down. The catch-up allowance is capped and only applies
+          // while it is genuinely behind, so it is a tow rope, not a cheat.
+          targetOffset = untouchable ? car._baseOffset : playerLane;
+          targetSpeed = Math.min(car._maxSpeed * 1.25, Math.max(playerCar._speed + 1.5, car._maxSpeed));
+
+          // Boost pads are worth the detour while closing a gap.
+          for (const pad of boostData._boostPads) {
+            const pointsAhead = (pad._idx - nearest._index + totalSplinePoints) % totalSplinePoints;
+            if (pointsAhead > 5 && pointsAhead < 45) {
+              // Lock the decision so it only rolls ONCE per pad encounter.
+              if (car._nextPad !== pad) {
+                car._nextPad = pad;
+                car._padLane = (aiRandom() < car._skill) ? -pad._padOffset : targetOffset;
+              }
+              targetOffset = car._padLane;
+              break;
             }
-            break;
+          }
+
+        } else if (mode === HUNT_RAM) {
+          // Close the last few lengths nose-first into the player's tail.
+          targetOffset = playerLane;
+          targetSpeed = Math.min(car._maxSpeed * 1.15, playerCar._speed + 2.0);
+          aimAtPlayer = range < 70 ? 1 : 0;
+
+        } else if (mode === HUNT_SHOVE) {
+          // Alongside: drive at the line just past the player so the bodywork
+          // does the work and the player is carried towards the edge.
+          const side = Math.sign(playerLane - myLane) || (car._aggression > 1.05 ? 1 : -1);
+          targetOffset = playerLane + side * CAR_WIDTH * 1.6;
+          targetSpeed = Math.min(car._maxSpeed * 1.15, playerCar._speed + 0.6);
+          aimAtPlayer = range < 45 ? 0.75 : 0;
+
+        } else if (mode === HUNT_BLOCK) {
+          // Sit in the player's path, leading their lane change so they cannot
+          // simply steer around, and brake into them. Every so often it plants
+          // itself and nearly stops — the move the player has to read.
+          targetOffset = playerLane + playerDrift * 14;
+
+          if (car._brakeCheck > 0) {
+            targetSpeed = 1.4;
+          } else {
+            targetSpeed = Math.max(2.2, playerCar._speed * 0.72);
+            if (car._checkCooldown === 0 && gap < car._blockLead && range < 60 && aiRandom() < 0.02) {
+              car._brakeCheck = BRAKE_CHECK_MS;
+              car._checkCooldown = 240;
+            }
+          }
+
+        } else { // HUNT_WAIT
+          // Not engaged: hold a lane and loiter. After a hit, or while it is
+          // far enough up the road not to be a threat yet, it uses its own lane
+          // rather than sitting in the player's.
+          targetOffset = (car._hitCooldown > 0 || playerCar._finished || gap > 150)
+            ? car._baseOffset
+            : playerLane;
+
+          if (gap > 0) {
+            // Up the road with nothing to do: the further ahead it is, the
+            // slower it goes, right down to a crawl. The pack can never run
+            // away with the race — there is always a unicorn in the way.
+            const slack = Math.min(1, gap / 300);
+            targetSpeed = Math.max(1.2, Math.min(car._maxSpeed, playerCar._speed * (0.75 - 0.6 * slack)));
+          } else {
+            targetSpeed = car._maxSpeed;
           }
         }
 
-        // Return to base lane when out of pad targeting zone.
-        if (!targetingPad) {
-          car._targetOffset = car._baseOffset;
-        }
+        car._targetOffset = Math.max(-laneLimit, Math.min(laneLimit, targetOffset));
 
-        // Smoothly lerp lane offset toward target.
-        car._laneOffset += (car._targetOffset - car._laneOffset) * 0.05;
+        // Lane changes are quicker than the old racing line's drift — cutting
+        // a player off is the whole point — but still smooth enough to read.
+        car._laneOffset += (car._targetOffset - car._laneOffset) * 0.09;
 
         // Track spline lookahead & steering.
         const lookAheadIdx = (nearest._index + 12) % totalSplinePoints;
@@ -2117,17 +2300,28 @@ const updateAiCars = e => {
         const dx = nextPt[0] - targetPt[0], dz = nextPt[2] - targetPt[2];
         const len = Math.hypot(dx, dz) || 1;
 
-        const targetX = targetPt[0] + (-dz / len) * car._laneOffset;
-        const targetZ = targetPt[2] + (dx / len) * car._laneOffset;
+        let targetX = targetPt[0] + (-dz / len) * car._laneOffset;
+        let targetZ = targetPt[2] + (dx / len) * car._laneOffset;
+
+        if (aimAtPlayer > 0) {
+          // Blend the racing line towards the player themselves, so the last
+          // few lengths of a run-down or a shove actually connect.
+          targetX += (playerCar._x - targetX) * aimAtPlayer;
+          targetZ += (playerCar._z - targetZ) * aimAtPlayer;
+        }
 
         const desiredYaw = Math.atan2(targetX - car._x, targetZ - car._z);
         let diff = desiredYaw - car._yaw;
         diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-        car._yaw += diff * 0.08;
+        car._yaw += diff * (aimAtPlayer > 0 ? 0.11 : 0.08);
 
-        // Update speed, accounting for boost.
-        const rate = car._speed > car._maxSpeed ? BOOST_FALLOFF : 0.05; // 0.015 gives a long, smooth roll-off
-        car._speed += (car._maxSpeed - car._speed) * rate;
+        // Update speed, accounting for boost. Slowing down bites harder than
+        // speeding up, or a unicorn planting itself in front of the player
+        // would coast for half the corner before it actually slowed.
+        const rate = car._speed > Math.max(car._maxSpeed, targetSpeed)
+          ? BOOST_FALLOFF // 0.015 gives a long, smooth roll-off
+          : targetSpeed < car._speed ? 0.12 : 0.05;
+        car._speed += (targetSpeed - car._speed) * rate;
       }
 
       updateCar(car);
