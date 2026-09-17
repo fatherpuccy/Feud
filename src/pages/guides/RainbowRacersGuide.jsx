@@ -72,9 +72,9 @@ export default function RainbowRacersGuide() {
             times per lap. Running over one gives a short burst above top speed.
           </li>
           <li>
-            <strong>Bumps.</strong> A collision shoves both unicorns. Being bumped from behind pushes
-            you forward, but running into the back of a rival slows you down — which is exactly why
-            they keep putting themselves there.
+            <strong>Bumps.</strong> A collision shoves both unicorns, and a rival can never shove you
+            further up the road — being hit by one only ever costs you. Running into the back of a
+            rival costs you most of all, which is exactly why they keep putting themselves there.
           </li>
           <li>
             <strong>Being leaned on.</strong> A rival alongside you in a bend is steering into you, not
