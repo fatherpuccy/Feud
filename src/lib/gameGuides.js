@@ -61,7 +61,7 @@ export const GAME_GUIDES = [
     game: "Rainbow Racers",
     tagline: "Race six rival unicorns over two laps of a giant rainbow track.",
     summary:
-      "A 3D unicorn race where only your finishing time counts. Learn the one-thumb steering, how booster pads and bumps change your speed, and the cornering line that takes seconds off every lap.",
+      "A 3D unicorn race where only your finishing time counts. Learn the one-thumb steering, how to dodge the sliding gold pads that spin you out, and the cornering line that takes seconds off every lap.",
     difficulty: "Easy to learn",
     levels: "2-lap race",
     bestFor: "Players who like arcade racing and clean cornering.",

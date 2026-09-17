@@ -15,10 +15,10 @@ _vertices,d
 _indices,e
 _checkpoints,f
 _splinePoints,g
-_boostPads,h
+_slipPads,h
 _padRadius,i
 _idx,j
-_padOffset,k
+_padLane,k
 
 _AUDIO,a
 _module,a
@@ -397,16 +397,23 @@ const buildCheckpointsMesh = checkPointCount => {
 };
 
 // Create booster pad meshes.
-const buildBoostPadsMesh = boosterCount => {
-  const vertices = [], indices = [];
-  const _boostPads = [];
-  const step = totalSplinePoints / boosterCount;
+// Feud: the gold pads are hazards, not boosters. Each one slides left and
+// right across the rainbow on its own slow sweep, and a unicorn that touches
+// one spins out (see spinOut). Each pad is built as its own little mesh around
+// the origin and drawn at wherever it has slid to this tick, since a pad baked
+// into the track mesh could not move. Everything about the sweep comes off the
+// seeded track RNG and a tick count, so the pads dance identically for every
+// player and only driving decides the time.
+const buildSlipPadsMesh = padCount => {
+  const _slipPads = [];
+  const step = totalSplinePoints / padCount;
 
   const padWidth = trackWidth / 7;  // Exactly 1 rainbow stripe wide.
   const padLength = trackWidth / 3; // Extended length along track direction.
   const padHeight = 0.3; // Thin flush strip above asphalt.
 
-  for (let b = 0; b < boosterCount; b++) {
+  for (let b = 0; b < padCount; b++) {
+    const vertices = [], indices = [];
     // Step along track points.
     const _idx = Math.floor((b + 0.5) * step) % totalSplinePoints;
     const curr = splinePoints[_idx];
@@ -427,32 +434,57 @@ const buildBoostPadsMesh = boosterCount => {
       -dz * dy / (len * lenXZ)
     ];
 
-    // Pick a random rainbow lane (0 to 6) and align pad center to that stripe.
-    const laneIndex = Math.floor(randomFloat() * 7);
-    const laneFrac = (laneIndex + 0.5) / 7 - 0.5;
-    const lateralOffset = laneFrac * trackWidth;
+    // Anchor on the centre line, slightly above the surface to prevent
+    // Z-fighting. The pad slides away from here along R every tick.
+    const anchorX = curr[0] + U[0] * 0.3;
+    const anchorY = curr[1] + U[1] * 0.3;
+    const anchorZ = curr[2] + U[2] * 0.3;
 
-    // Center coordinates slightly above surface to prevent Z-fighting.
-    const padX = curr[0] + R[0] * lateralOffset + U[0] * 0.3;
-    const padY = curr[1] + R[1] * lateralOffset + U[1] * 0.3;
-    const padZ = curr[2] + R[2] * lateralOffset + U[2] * 0.3;
-
+    // Built around the origin so it can be drawn wherever it has slid to.
     addBox(
       vertices, indices,
-      padX, padY, padZ,
+      0, 0, 0,
       padWidth, padHeight, padLength,
       R, ROYGBIV[COLOR_GOLD], U, F
     );
 
-    _boostPads.push({ x: padX, y: padY, z: padZ, _padRadius: padWidth * 0.95, _idx, _padOffset: lateralOffset });
+    // How far across it sweeps, and how fast. The sweep stays clear of the
+    // edge so a pad never hangs off the rainbow, and the periods are all
+    // different so the five of them never fall into step.
+    const travel = (halfTrack - padWidth * 0.75) * (0.55 + randomFloat() * 0.45);
+    const periodTicks = (4 + randomFloat() * 5) * 60;
+    const phase = randomFloat() * Math.PI * 2;
 
+    _slipPads.push({
+      _mesh: { _vertices: new Float32Array(vertices), _indices: new Uint16Array(indices) },
+      _vao: null,
+      _anchorX: anchorX, _anchorY: anchorY, _anchorZ: anchorZ,
+      _rx: R[0], _rz: R[2],
+      _travel: travel,
+      _rate: Math.PI * 2 / periodTicks,
+      _phase: phase,
+      // Where it is right now, and how far off the centre line that is.
+      x: anchorX + R[0] * Math.sin(phase) * travel,
+      y: anchorY,
+      z: anchorZ + R[2] * Math.sin(phase) * travel,
+      _padLane: Math.sin(phase) * travel,
+      _padRadius: padWidth * 0.95,
+      _idx,
+    });
   }
 
-  return {
-    _vertices: new Float32Array(vertices), 
-    _indices: new Uint16Array(indices), 
-    _boostPads
-  };
+  return { _slipPads };
+};
+
+// Slide every pad along its own sweep. Driven by the simulation tick rather
+// than a wall clock, so the pads are in the same place at the same point of
+// the race for everybody.
+const updateSlipPads = e => {
+  slipPadData._slipPads.forEach(pad => {
+    pad._padLane = Math.sin(simTick * pad._rate + pad._phase) * pad._travel;
+    pad.x = pad._anchorX + pad._rx * pad._padLane;
+    pad.z = pad._anchorZ + pad._rz * pad._padLane;
+  });
 };
 
 // Fluff up the clouds.
@@ -1344,6 +1376,11 @@ const newCar = (
   _lastIdx = 0, 
   _nextPad = 0, 
   _progress = 0, 
+  // Feud: slip-pad spin state. See spinOut.
+  _spin = 0,        // Ticks left of the spin.
+  _spinRate = 0,    // Radians added to the yaw each of those ticks.
+  _spinImmune = 0,  // Ticks before it can be spun again.
+  _dodgePad = 0,    // Whether it is bothering to avoid the pad it is coming up on.
   // _fly = false, 
   _accentColor = 0, 
   _carVAO = null, 
@@ -1382,6 +1419,10 @@ const newCar = (
   _lastIdx, 
   _nextPad, 
   _progress, 
+  _spin, 
+  _spinRate, 
+  _spinImmune, 
+  _dodgePad, 
   // _fly, 
   _place, 
 });
@@ -1607,13 +1648,16 @@ let totalSplinePoints;
 let cloudData;
 let cliffData;
 let checkpointData;
-let boostData;
+let slipPadData;
+// Feud: counts simulation steps once the race is running, so the slip pads
+// sweep on the race's own clock rather than on wall time.
+let simTick = 0;
 
 let trackVAO;
 let cloudVAO;
 let cliffVAO;
 let checkpointVAO;
-let boostVAO;
+let slipPadVAOs = [];
 
 let currentTrackVAOs = []; // Keep track of previous track objects.
 
@@ -1675,6 +1719,8 @@ const newTrack = (t, trackOnly = false) => {
   // Clean up GPU memory from the last level.
   currentTrackVAOs.forEach(obj => gl.deleteVertexArray(obj.vao));
   currentTrackVAOs = [];
+  slipPadVAOs.forEach(obj => gl.deleteVertexArray(obj.vao));
+  slipPadVAOs = [];
 
   randomState = t._seed;
   
@@ -1692,15 +1738,21 @@ const newTrack = (t, trackOnly = false) => {
   cloudData = buildOuterCloudsMesh();
   cliffData = buildInnerCliffMesh();
   checkpointData = buildCheckpointsMesh(t._checkPointCount);
-  boostData = buildBoostPadsMesh(t._boosterCount);
+  slipPadData = buildSlipPadsMesh(t._boosterCount);
+  simTick = 0;
 
   trackVAO = createBufferObject(trackData);
   cloudVAO = createBufferObject(cloudData);
   cliffVAO = createBufferObject(cliffData);
   checkpointVAO = createBufferObject(checkpointData);
-  boostVAO = createBufferObject(boostData);
+  // Each pad owns its VAO: they are drawn one at a time at wherever they have
+  // slid to, so they cannot ride along in the static track batch.
+  slipPadVAOs = slipPadData._slipPads.map(pad => (pad._vao = createBufferObject(pad._mesh)));
 
-  currentTrackVAOs.push(trackVAO, cloudVAO, cliffVAO, checkpointVAO, boostVAO);
+  // Pads are deliberately NOT in currentTrackVAOs: that list is drawn in one
+  // batch at the origin, and a pad has to be drawn at its own position. They
+  // are freed with the rest of the track above.
+  currentTrackVAOs.push(trackVAO, cloudVAO, cliffVAO, checkpointVAO);
 
   const startPosition = splinePoints[0], initP1 = splinePoints[1];
   const startYaw = Math.atan2(initP1[0] - startPosition[0], initP1[2] - startPosition[2]);
@@ -1873,6 +1925,42 @@ const resolveCollision = (a, b) => {
   }
 };
 
+// Feud: a unicorn that touches a gold pad slips, exactly like running over a
+// banana. It turns a full circle on the spot and comes out of it pointing the
+// way it went in — the player is never left facing backwards down the track —
+// and it cannot steer or pull away until it is straight again. The lost time
+// is the whole cost, so the spin is short and the speed loss is what hurts.
+const SPIN_TICKS = 70;        // ~1.2s of spinning.
+const SPIN_TURNS = 2;         // Full turns in that time, so it ends square.
+const SPIN_SPEED = 1.3;       // Speed it is pinned to while it spins.
+const SPIN_IMMUNE_TICKS = 60; // Grace after, so one pad cannot re-trigger.
+
+const spinOut = car => {
+  car._spin = SPIN_TICKS;
+  // Which way it slips comes from the side of the pad it clipped, so the spin
+  // looks like it came out of the contact rather than being tossed on.
+  car._spinRate = (Math.PI * 2 * SPIN_TURNS / SPIN_TICKS) * (car._speed < 0 ? -1 : 1);
+  car._spinImmune = SPIN_TICKS + SPIN_IMMUNE_TICKS;
+  car._speed = Math.min(car._speed, SPIN_SPEED);
+
+  playSpatialFX(FX_COLLIDE, car);
+
+  // A scatter of gold where the unicorn lost its footing.
+  for (let i = 0; i < 8; i++) {
+    newParticle(
+      car._x + (Math.random() - 0.5) * CAR_WIDTH,
+      car._y + 3 + Math.random() * 2,
+      car._z + (Math.random() - 0.5) * CAR_LENGTH,
+      (Math.random() - 0.5) * 5,
+      1 + Math.random() * 2,
+      (Math.random() - 0.5) * 5,
+      1.0,
+      0.6 + Math.random() * 0.6,
+      [1.0, 0.85, 0.2]
+    );
+  }
+};
+
 // Upate the given car.
 const updateCar = car => {
 
@@ -1911,6 +1999,16 @@ const updateCar = car => {
     diff = Math.atan2(Math.sin(diff), Math.cos(diff)); // Normalize to [-PI, PI].
     car._yaw += diff * 0.07;
   }    
+
+  // Spinning out: turn on the spot and stay slow until it is straight again.
+  if (car._spin > 0) {
+    car._spin--;
+    car._yaw += car._spinRate;
+    car._speed = Math.min(car._speed, SPIN_SPEED);
+    car._roll += (Math.sign(car._spinRate) * 0.3 - car._roll) * 0.2;
+  } else if (car._spinImmune > 0) {
+    car._spinImmune--;
+  }
 
   // Process car whether finished or not.
   car._x += Math.sin(car._yaw) * car._speed;
@@ -2087,16 +2185,31 @@ const updateAiCars = e => {
         const nearest = findClosestTrackPoint(car._x, car._z);
         let targetingPad = false;
 
-        // One-time decision zone per boost pad (~40 spline points ahead).
-        for (const pad of boostData._boostPads) {
+        // One-time decision zone per slip pad (~40 spline points ahead). The
+        // pads spin you out now, so the better drivers aim to be on the far
+        // side of the track from wherever the pad has slid to, and the rest
+        // hold their lane and take their chances.
+        for (const pad of slipPadData._slipPads) {
           const pointsAhead = (pad._idx - nearest._index + totalSplinePoints) % totalSplinePoints;
 
           if (pointsAhead > 5 && pointsAhead < 45) {
             targetingPad = true;
-            // Lock decision so it only rolls ONCE per pad encounter
+            // Whether it can be bothered is rolled ONCE per pad encounter, but
+            // where it dodges to is re-read every tick: the pad is still
+            // sliding, and a line picked forty points back would be aimed at
+            // wherever the pad used to be.
             if (car._nextPad !== pad) {
               car._nextPad = pad;
-              car._targetOffset = (aiRandom() < car._skill) ? -pad._padOffset : car._baseOffset;
+              car._dodgePad = aiRandom() < car._skill ? 1 : 0;
+            }
+            if (car._dodgePad) {
+              // A pad's lane is measured along R, the AI's along the opposite
+              // normal, hence the sign flip. Dodge to the roomier side of it.
+              const padLane = -pad._padLane;
+              const room = halfTrack - CAR_WIDTH;
+              car._targetOffset = Math.max(-room, Math.min(room, padLane + (padLane > 0 ? -1 : 1) * trackWidth * 0.35));
+            } else {
+              car._targetOffset = car._baseOffset;
             }
             break;
           }
@@ -2120,14 +2233,16 @@ const updateAiCars = e => {
         const targetX = targetPt[0] + (-dz / len) * car._laneOffset;
         const targetZ = targetPt[2] + (dx / len) * car._laneOffset;
 
-        const desiredYaw = Math.atan2(targetX - car._x, targetZ - car._z);
-        let diff = desiredYaw - car._yaw;
-        diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-        car._yaw += diff * 0.08;
+        if (!car._spin) {
+          const desiredYaw = Math.atan2(targetX - car._x, targetZ - car._z);
+          let diff = desiredYaw - car._yaw;
+          diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+          car._yaw += diff * 0.08;
 
-        // Update speed, accounting for boost.
-        const rate = car._speed > car._maxSpeed ? BOOST_FALLOFF : 0.05; // 0.015 gives a long, smooth roll-off
-        car._speed += (car._maxSpeed - car._speed) * rate;
+          // Update speed, accounting for boost.
+          const rate = car._speed > car._maxSpeed ? BOOST_FALLOFF : 0.05; // 0.015 gives a long, smooth roll-off
+          car._speed += (car._maxSpeed - car._speed) * rate;
+        }
       }
 
       updateCar(car);
@@ -2159,8 +2274,13 @@ const render = draw => {
 
   } else { // MODE_PLAYING.
 
-    // Spawn an upwards moving particle near each boostPad.
-    if (!isFrozen()) boostData._boostPads.forEach(pad => {
+    // Slide the pads along their sweeps, then spawn a shimmer over each one.
+    if (!isFrozen() && playersEnabled) {
+      simTick++;
+      updateSlipPads();
+    }
+
+    if (!isFrozen()) slipPadData._slipPads.forEach(pad => {
       newParticle(
         pad.x - 10 + Math.random() * 20, // _x
         pad.y -4, // _y
@@ -2174,26 +2294,21 @@ const render = draw => {
       );
     });
 
-    // Boost cars.
+    // Anyone who touches a pad spins out. A boost makes the player untouchable
+    // for its window, the same as it does for collisions with other unicorns.
     allCars.forEach(car => {
+      if (car._spin > 0 || car._spinImmune > 0 || car._finished) return;
+      if (car === playerCar && boostActiveKey) return;
 
-      if (car._speed < (car._maxSpeed + .01)) { // Can only boost if not boosting already (speed > max speed).
-
-        for (const pad of boostData._boostPads) {
-
-          if (Math.hypot(car._x - pad.x, car._z - pad.z) < pad._padRadius) {
-
-            car._speed = Math.min(car._maxSpeed * 1.5, car._speed + 1.6);
-
-            playSpatialFX(FX_BOOSTER, car);
-
-            break;
-          }
+      for (const pad of slipPadData._slipPads) {
+        if (Math.hypot(car._x - pad.x, car._z - pad.z) < pad._padRadius + CAR_RADIUS) {
+          spinOut(car);
+          break;
         }
       }
     });
 
-    if (playersEnabled && !playerCar._finished) { // Process player movement if players are enabled.
+    if (playersEnabled && !playerCar._finished && !playerCar._spin) { // Process player movement if players are enabled.
 
       if (boostEffect && boostEffect.autopilot) {
         // Nitro drives for you: steering input is ignored for its window and
@@ -2295,7 +2410,6 @@ const render = draw => {
     // Render static world objects:
     // - Track.
     // - Checkpoints.
-    // - Boost pads.
     // - Cliffs.
     // - Clouds.
     // 
@@ -2307,6 +2421,14 @@ const render = draw => {
       gl.bindVertexArray(obj.vao);
       gl.drawElements(TRIANGLES, obj.count, UNSIGNED_SHORT, 0);
     });
+
+    // The slip pads move, so each is drawn at wherever its sweep has taken it.
+    slipPadData._slipPads.forEach(pad => {
+      gl.uniform3f(uPos, pad.x, pad.y, pad.z);
+      gl.bindVertexArray(pad._vao.vao);
+      gl.drawElements(TRIANGLES, pad._vao.count, UNSIGNED_SHORT, 0);
+    });
+    gl.uniform3f(uPos, 0, 0, 0);
     }
 
     // 

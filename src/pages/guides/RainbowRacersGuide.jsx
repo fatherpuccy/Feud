@@ -6,7 +6,7 @@ export default function RainbowRacersGuide() {
     <GuideLayout
       slug="rainbow-racers"
       title="Rainbow Racers Guide: Two Laps Against the Clock"
-      subtitle="Rainbow Racers is a 3D unicorn race over two laps of a giant rainbow circuit of rolling hills and S-bends. This guide covers the one-thumb controls, how booster pads and bumps change your speed, and the lines that take seconds off a run."
+      subtitle="Rainbow Racers is a 3D unicorn race over two laps of a giant rainbow circuit of rolling hills and S-bends. This guide covers the one-thumb controls, the sliding gold pads that spin you out, and the lines that take seconds off a run."
     >
       <ContentSection heading="What Rainbow Racers is">
         <p>
@@ -18,7 +18,7 @@ export default function RainbowRacersGuide() {
         <p>
           Your place in the race is shown for fun, but it does not affect your score. A run where you
           finish fourth in a fast time beats a run where you win the race slowly. The circuit, the
-          booster pads and the rivals are the same for every player, so times are directly
+          gold pads and the rivals are the same for every player, so times are directly
           comparable. Only the color of the sky changes from one attempt to the next.
         </p>
       </ContentSection>
@@ -60,8 +60,12 @@ export default function RainbowRacersGuide() {
             across the grass is always slower than staying on the track.
           </li>
           <li>
-            <strong>Booster pads.</strong> Gold strips, each one lane wide, sit on the track five
-            times per lap. Running over one gives a short burst above top speed.
+            <strong>Gold pads.</strong> Five gold strips, each one lane wide, sit on the circuit
+            once a lap each — and they do not stay put. Every pad slides slowly left and right
+            across the rainbow on its own sweep, so the lane that was clear on lap one may not be on
+            lap two. Clip one and your unicorn slips: it spins a full turn on the spot, you lose your
+            speed and your steering until it comes out of it, and the seconds are gone. It always
+            ends the spin pointing the way you were going, so you are never left facing backwards.
           </li>
           <li>
             <strong>Bumps.</strong> A collision shoves both unicorns. Being bumped from behind pushes
@@ -92,9 +96,10 @@ export default function RainbowRacersGuide() {
             a track this narrow. Small, early corrections keep you on the inside line.
           </li>
           <li>
-            <strong>Take boosters that are on your line.</strong> A booster in the lane you were
-            already using is free time. Crossing the whole track to reach one usually costs more than
-            it gives.
+            <strong>Pick your side of a pad early.</strong> Watch which way a gold pad is drifting
+            as you come up on it and commit to the side it is moving away from. Deciding late, or
+            following it across the track, is how you end up spinning on it — and a spin costs far
+            more than the wider line you would have taken.
           </li>
           <li>
             <strong>Get clear of the pack early.</strong> The first corners are crowded. Go around
@@ -121,6 +126,11 @@ export default function RainbowRacersGuide() {
           <li>
             <strong>Tailgating.</strong> Running into the back of a slower unicorn scrubs your speed.
             Move to a free lane before you catch up.
+          </li>
+          <li>
+            <strong>Reading a pad from where it was.</strong> The gold pads move. Remembering one as
+            "the pad on the blue stripe" will spin you out on the next lap, when it has slid two
+            lanes over. Look at where it is now, not where it was.
           </li>
         </ul>
       </ContentSection>
