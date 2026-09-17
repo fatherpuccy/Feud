@@ -2903,11 +2903,17 @@ export default function FeudPublic() {
     return data;
   }, [slug]);
 
-  const fetchLeaderboard = useCallback(async (refOverride) => {
-    setLeaderboardLoading(true);
+  // `silent` is used by the background poll: flipping the loading flag there
+  // would swap the rendered table for the short "loading" placeholder on every
+  // refresh, collapsing this section and shoving the rest of the page up and
+  // down twice a minute (and resetting the table's own scroll position). A
+  // silent refresh swaps the data underneath the table that is already on
+  // screen, so nothing below it moves.
+  const fetchLeaderboard = useCallback(async (refOverride, { silent = false } = {}) => {
+    if (!silent) setLeaderboardLoading(true);
     const feudRef = refOverride ?? feud?.slug ?? slug;
     if (!feudRef) {
-      setLeaderboardLoading(false);
+      if (!silent) setLeaderboardLoading(false);
       return;
     }
     try {
@@ -2918,7 +2924,7 @@ export default function FeudPublic() {
       setLeaderboardMeta({ total: list.length });
       refreshBoostFlags(feudRef);
     } finally {
-      setLeaderboardLoading(false);
+      if (!silent) setLeaderboardLoading(false);
     }
   }, [feud?.slug, slug, refreshBoostFlags]);
 
@@ -2953,7 +2959,7 @@ export default function FeudPublic() {
   useEffect(() => {
     if (!feud?.slug || feud.status !== "active") return undefined;
     const intervalId = setInterval(() => {
-      fetchLeaderboard(feud.slug).catch(() => {});
+      fetchLeaderboard(feud.slug, { silent: true }).catch(() => {});
     }, 10000);
     return () => clearInterval(intervalId);
   }, [feud?.slug, feud?.status, fetchLeaderboard]);
