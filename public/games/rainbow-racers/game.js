@@ -1926,20 +1926,21 @@ const resolveCollision = (a, b) => {
 };
 
 // Feud: a unicorn that touches a gold pad slips, exactly like running over a
-// banana. It turns a full circle on the spot and comes out of it pointing the
-// way it went in — the player is never left facing backwards down the track —
-// and it cannot steer or pull away until it is straight again. The lost time
-// is the whole cost, so the spin is short and the speed loss is what hurts.
-const SPIN_TICKS = 70;        // ~1.2s of spinning.
-const SPIN_TURNS = 2;         // Full turns in that time, so it ends square.
-const SPIN_SPEED = 1.3;       // Speed it is pinned to while it spins.
-const SPIN_IMMUNE_TICKS = 60; // Grace after, so one pad cannot re-trigger.
+// banana. Three fast turns on the spot over two seconds, then it is set back
+// on its race pointing down the track, whatever direction the slip left it
+// facing. It cannot steer or pull away while it spins, so the lost time is the
+// whole cost of a pad.
+const SPIN_TICKS = 120;        // 2s from the slip to being straight again.
+const SPIN_RECOVER_TICKS = 30; // The last 0.5s of that, straightening up.
+const SPIN_TURNS = 3;          // Fast turns, all inside the spinning part.
+const SPIN_SPEED = 1.3;        // Speed it is pinned to while it spins.
+const SPIN_IMMUNE_TICKS = 60;  // Grace after, so one pad cannot re-trigger.
 
 const spinOut = car => {
   car._spin = SPIN_TICKS;
   // Which way it slips comes from the side of the pad it clipped, so the spin
   // looks like it came out of the contact rather than being tossed on.
-  car._spinRate = (Math.PI * 2 * SPIN_TURNS / SPIN_TICKS) * (car._speed < 0 ? -1 : 1);
+  car._spinRate = (Math.PI * 2 * SPIN_TURNS / (SPIN_TICKS - SPIN_RECOVER_TICKS)) * (car._speed < 0 ? -1 : 1);
   car._spinImmune = SPIN_TICKS + SPIN_IMMUNE_TICKS;
   car._speed = Math.min(car._speed, SPIN_SPEED);
 
@@ -2000,12 +2001,33 @@ const updateCar = car => {
     car._yaw += diff * 0.07;
   }    
 
-  // Spinning out: turn on the spot and stay slow until it is straight again.
+  // Spinning out: three fast turns on the spot, then straighten onto the track
+  // and start rolling again. Aiming the recovery at the track rather than at
+  // the heading it came in with is what sets it back on its race: a slip in a
+  // bend would otherwise leave it pointing across the circuit.
   if (car._spin > 0) {
     car._spin--;
-    car._yaw += car._spinRate;
-    car._speed = Math.min(car._speed, SPIN_SPEED);
-    car._roll += (Math.sign(car._spinRate) * 0.3 - car._roll) * 0.2;
+
+    if (car._spin > SPIN_RECOVER_TICKS) {
+      car._yaw += car._spinRate;
+      car._speed = Math.min(car._speed, SPIN_SPEED);
+      car._roll += (Math.sign(car._spinRate) * 0.3 - car._roll) * 0.2;
+
+    } else {
+      const on = findClosestTrackPoint(car._x, car._z);
+      const at = splinePoints[on._index];
+      const next = splinePoints[(on._index + 1) % totalSplinePoints];
+      const trackYaw = Math.atan2(next[0] - at[0], next[2] - at[2]);
+
+      let diff = trackYaw - car._yaw;
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff)); // Shortest way round.
+      car._yaw += diff * 0.35;
+      car._roll *= 0.8;
+
+      // Back on the power as it comes straight, so the pad costs time rather
+      // than leaving the unicorn standing.
+      car._speed += (car._maxSpeed * 0.6 - car._speed) * 0.08;
+    }
   } else if (car._spinImmune > 0) {
     car._spinImmune--;
   }

@@ -63,9 +63,10 @@ export default function RainbowRacersGuide() {
             <strong>Gold pads.</strong> Five gold strips, each one lane wide, sit on the circuit
             once a lap each — and they do not stay put. Every pad slides slowly left and right
             across the rainbow on its own sweep, so the lane that was clear on lap one may not be on
-            lap two. Clip one and your unicorn slips: it spins a full turn on the spot, you lose your
-            speed and your steering until it comes out of it, and the seconds are gone. It always
-            ends the spin pointing the way you were going, so you are never left facing backwards.
+            lap two. Clip one and your unicorn slips: three fast turns on the spot over about two
+            seconds, with no steering and no speed until it comes out of them. It is then set back
+            on its race pointing down the track, so a slip in a bend never leaves you facing across
+            the circuit — but the seconds are gone.
           </li>
           <li>
             <strong>Bumps.</strong> A collision shoves both unicorns. Being bumped from behind pushes
