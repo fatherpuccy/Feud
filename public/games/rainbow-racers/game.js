@@ -1909,7 +1909,9 @@ const resolveCollision = (a, b) => {
 
     if (aggressor) {
       // The one that got hit carries the cost, not the one that meant it.
-      playerCar._speed *= 0.82;
+      // Running into the back of a unicorn that parked in your path costs more
+      // than being leaned on in a bend.
+      playerCar._speed *= aggressor._attacking === 2 ? 0.7 : 0.85;
       aggressor._speed = Math.max(aggressor._speed, 2.0);
     }
 
@@ -2206,13 +2208,6 @@ const updateAiCars = e => {
         if (car._checkCooldown > 0) car._checkCooldown--;
         if (car._brakeCheck > 0) car._brakeCheck--;
 
-        // Contact made: peel off for a moment rather than grind along the
-        // player's flank forever, and let the next unicorn have its turn.
-        if (range < CONTACT_RANGE && car._hitCooldown === 0 && huntTick > car._engageAt) {
-          car._hitCooldown = HIT_COOLDOWN;
-          car._brakeCheck = 0;
-        }
-
         // A boost makes the player untouchable (collisions with them are
         // skipped for its window), so there is nothing to be gained diving at
         // them through it — the pack keeps its own line and stays in touch.
@@ -2229,9 +2224,23 @@ const updateAiCars = e => {
         else if (range < ENGAGE_RANGE) mode = HUNT_RAM;
         else mode = HUNT_CHASE;
 
-        // Contact from these two modes is deliberate, and resolveCollision
-        // makes the player pay for it rather than splitting the shove evenly.
-        car._attacking = (mode === HUNT_SHOVE || mode === HUNT_RAM) ? 1 : 0;
+        // Contact in these modes is deliberate, and resolveCollision makes the
+        // player pay for it rather than splitting the shove evenly. A unicorn
+        // parked in the player's path counts too: it planted itself there, so
+        // running into the back of it should cost the player, not punt the
+        // unicorn out of the way like a skittle.
+        car._attacking = (mode === HUNT_SHOVE || mode === HUNT_RAM) ? 1
+                       : mode === HUNT_BLOCK ? 2
+                       : 0;
+
+        // Contact made: an attacker peels off for a moment and lets the next
+        // unicorn have its turn, rather than grinding along the player's flank
+        // forever. A blocker does not — giving up its station the instant the
+        // player touches it is exactly how a roadblock stops being one.
+        if (car._attacking === 1 && range < CONTACT_RANGE && car._hitCooldown === 0 && huntTick > car._engageAt) {
+          car._hitCooldown = HIT_COOLDOWN;
+          car._brakeCheck = 0;
+        }
 
         // Lane the unicorn wants to be in, and the speed it wants to do it at.
         let targetOffset = car._baseOffset;
