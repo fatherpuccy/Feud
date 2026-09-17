@@ -1877,21 +1877,32 @@ const resolveCollision = (a, b) => {
     const impulse = totalSpeed * (1 + bounciness) * 0.25;
 
     // Feud: a rival that drove into the player on purpose (see updateAiCars)
-    // wins the exchange. It braced for the hit and the player did not, so the
-    // player takes most of the shove and loses a little speed with it, which
-    // is what turns "a unicorn touched me" into "a unicorn cost me the corner".
+    // wins the exchange. It braced for the hit and the player did not.
     const aggressor = (a !== playerCar && a._attacking && b === playerCar) ? a
                     : (b !== playerCar && b._attacking && a === playerCar) ? b
                     : null;
-    const aShare = aggressor === a ? 0.35 : aggressor === b ? 1.65 : 1;
-    const bShare = aggressor === b ? 0.35 : aggressor === a ? 1.65 : 1;
+    const playerSpeedBefore = playerCar._speed;
 
     // Direct Positional Shove.
     const push = (minDist - dist) * 0.5 + impulse * 0.6;
-    a._x -= nx * push * aShare;
-    a._z -= nz * push * aShare;
-    b._x += nx * push * bShare;
-    b._z += nz * push * bShare;
+    a._x -= nx * push;
+    a._z -= nz * push;
+    b._x += nx * push;
+    b._z += nz * push;
+
+    if (aggressor) {
+      // The extra shove a deliberate hit earns is applied ACROSS the player's
+      // heading only. Shoving them up the road would hand a unicorn that rammed
+      // them from behind free distance — which is exactly how the first cut of
+      // this made the pack a help rather than a hindrance.
+      const dirX = aggressor === a ? nx : -nx;
+      const dirZ = aggressor === a ? nz : -nz;
+      const sin = Math.sin(playerCar._yaw), cos = Math.cos(playerCar._yaw);
+      const sideways = dirX * cos - dirZ * sin;
+      const bonus = push * 0.9;
+      playerCar._x += cos * sideways * bonus;
+      playerCar._z += -sin * sideways * bonus;
+    }
 
     // Forward Speed Re-projection (nose to tail bumps).
     const v1x = Math.sin(a._yaw) * speedA;
@@ -1908,10 +1919,14 @@ const resolveCollision = (a, b) => {
     b._speed = newV2x * Math.sin(b._yaw) + newV2z * Math.cos(b._yaw);
 
     if (aggressor) {
-      // The one that got hit carries the cost, not the one that meant it.
-      // Running into the back of a unicorn that parked in your path costs more
-      // than being leaned on in a bend.
-      playerCar._speed *= aggressor._attacking === 2 ? 0.7 : 0.85;
+      // The one that got hit carries the cost, not the one that meant it. The
+      // re-projection above can hand the player speed on a nose-to-tail bump,
+      // so cap them at what they arrived with before scrubbing: a hit that was
+      // aimed at them must never leave them better off. Running into the back
+      // of a unicorn parked in the player's path costs more than being leaned
+      // on in a bend.
+      playerCar._speed = Math.min(playerCar._speed, playerSpeedBefore)
+        * (aggressor._attacking === 2 ? 0.7 : 0.85);
       aggressor._speed = Math.max(aggressor._speed, 2.0);
     }
 
