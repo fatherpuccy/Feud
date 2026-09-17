@@ -396,14 +396,13 @@ const buildCheckpointsMesh = checkPointCount => {
   };
 };
 
-// Create booster pad meshes.
 // Feud: the gold pads are hazards, not boosters. Each one slides left and
 // right across the rainbow on its own slow sweep, and a unicorn that touches
-// one spins out (see spinOut). Each pad is built as its own little mesh around
-// the origin and drawn at wherever it has slid to this tick, since a pad baked
-// into the track mesh could not move. Everything about the sweep comes off the
-// seeded track RNG and a tick count, so the pads dance identically for every
-// player and only driving decides the time.
+// one is knocked back down the track (see setBack). Each pad is its own little
+// mesh around the origin, drawn at wherever it has slid to this tick, since a
+// pad baked into the track mesh could not move. Everything about the sweep
+// comes off the seeded track RNG and a tick count, so the pads dance
+// identically for every player and only driving decides the time.
 const buildSlipPadsMesh = padCount => {
   const _slipPads = [];
   const step = totalSplinePoints / padCount;
@@ -1376,11 +1375,10 @@ const newCar = (
   _lastIdx = 0, 
   _nextPad = 0, 
   _progress = 0, 
-  // Feud: slip-pad spin state. See spinOut.
-  _spin = 0,        // Ticks left of the spin.
-  _spinRate = 0,    // Radians added to the yaw each of those ticks.
-  _spinImmune = 0,  // Ticks before it can be spun again.
-  _dodgePad = 0,    // Whether it is bothering to avoid the pad it is coming up on.
+  // Feud: slip-pad state. See setBack.
+  _setback = 0,       // Ticks left of being pushed back down the track.
+  _setbackImmune = 0, // Ticks before a pad can catch it again.
+  _dodgePad = 0,      // Whether it is bothering to avoid the pad it is coming up on.
   // _fly = false, 
   _accentColor = 0, 
   _carVAO = null, 
@@ -1419,9 +1417,8 @@ const newCar = (
   _lastIdx, 
   _nextPad, 
   _progress, 
-  _spin, 
-  _spinRate, 
-  _spinImmune, 
+  _setback, 
+  _setbackImmune, 
   _dodgePad, 
   // _fly, 
   _place, 
@@ -1925,24 +1922,19 @@ const resolveCollision = (a, b) => {
   }
 };
 
-// Feud: a unicorn that touches a gold pad slips, exactly like running over a
-// banana. Three fast turns on the spot over two seconds, then it is set back
-// on its race pointing down the track, whatever direction the slip left it
-// facing. It cannot steer or pull away while it spins, so the lost time is the
-// whole cost of a pad.
-const SPIN_TICKS = 120;        // 2s from the slip to being straight again.
-const SPIN_RECOVER_TICKS = 30; // The last 0.5s of that, straightening up.
-const SPIN_TURNS = 3;          // Fast turns, all inside the spinning part.
-const SPIN_SPEED = 1.3;        // Speed it is pinned to while it spins.
-const SPIN_IMMUNE_TICKS = 60;  // Grace after, so one pad cannot re-trigger.
+// Feud: a unicorn that touches a gold pad is knocked back down the track. It
+// keeps facing the way it was going and slides backwards along the circuit,
+// losing the ground it had just made along with all its speed, then picks up
+// again from where the pad put it. Steering is locked while it slides, so the
+// lost ground and the lost momentum are the whole cost of a pad.
+const SETBACK_TICKS = 40;         // ~0.7s of being pushed back.
+const SETBACK_SPEED = 3.0;        // Units per tick backwards: ~120 in total.
+const SETBACK_IMMUNE_TICKS = 60;  // Grace after, so one pad cannot re-trigger.
 
-const spinOut = car => {
-  car._spin = SPIN_TICKS;
-  // Which way it slips comes from the side of the pad it clipped, so the spin
-  // looks like it came out of the contact rather than being tossed on.
-  car._spinRate = (Math.PI * 2 * SPIN_TURNS / (SPIN_TICKS - SPIN_RECOVER_TICKS)) * (car._speed < 0 ? -1 : 1);
-  car._spinImmune = SPIN_TICKS + SPIN_IMMUNE_TICKS;
-  car._speed = Math.min(car._speed, SPIN_SPEED);
+const setBack = car => {
+  car._setback = SETBACK_TICKS;
+  car._setbackImmune = SETBACK_TICKS + SETBACK_IMMUNE_TICKS;
+  car._speed = 0;
 
   playSpatialFX(FX_COLLIDE, car);
 
@@ -2001,35 +1993,27 @@ const updateCar = car => {
     car._yaw += diff * 0.07;
   }    
 
-  // Spinning out: three fast turns on the spot, then straighten onto the track
-  // and start rolling again. Aiming the recovery at the track rather than at
-  // the heading it came in with is what sets it back on its race: a slip in a
-  // bend would otherwise leave it pointing across the circuit.
-  if (car._spin > 0) {
-    car._spin--;
+  // Knocked back: hold the track's own direction and slide backwards along it,
+  // so the unicorn loses ground rather than its bearings. Negative speed with
+  // the nose pointing forwards is what makes it read as being shoved back down
+  // the circuit instead of driving off in reverse.
+  if (car._setback > 0) {
+    car._setback--;
 
-    if (car._spin > SPIN_RECOVER_TICKS) {
-      car._yaw += car._spinRate;
-      car._speed = Math.min(car._speed, SPIN_SPEED);
-      car._roll += (Math.sign(car._spinRate) * 0.3 - car._roll) * 0.2;
+    const on = findClosestTrackPoint(car._x, car._z);
+    const at = splinePoints[on._index];
+    const next = splinePoints[(on._index + 1) % totalSplinePoints];
+    const trackYaw = Math.atan2(next[0] - at[0], next[2] - at[2]);
 
-    } else {
-      const on = findClosestTrackPoint(car._x, car._z);
-      const at = splinePoints[on._index];
-      const next = splinePoints[(on._index + 1) % totalSplinePoints];
-      const trackYaw = Math.atan2(next[0] - at[0], next[2] - at[2]);
+    let diff = trackYaw - car._yaw;
+    diff = Math.atan2(Math.sin(diff), Math.cos(diff)); // Shortest way round.
+    car._yaw += diff * 0.35;
+    car._roll *= 0.85;
 
-      let diff = trackYaw - car._yaw;
-      diff = Math.atan2(Math.sin(diff), Math.cos(diff)); // Shortest way round.
-      car._yaw += diff * 0.35;
-      car._roll *= 0.8;
+    car._speed = car._setback > 0 ? -SETBACK_SPEED : 0;
 
-      // Back on the power as it comes straight, so the pad costs time rather
-      // than leaving the unicorn standing.
-      car._speed += (car._maxSpeed * 0.6 - car._speed) * 0.08;
-    }
-  } else if (car._spinImmune > 0) {
-    car._spinImmune--;
+  } else if (car._setbackImmune > 0) {
+    car._setbackImmune--;
   }
 
   // Process car whether finished or not.
@@ -2255,7 +2239,7 @@ const updateAiCars = e => {
         const targetX = targetPt[0] + (-dz / len) * car._laneOffset;
         const targetZ = targetPt[2] + (dx / len) * car._laneOffset;
 
-        if (!car._spin) {
+        if (!car._setback) {
           const desiredYaw = Math.atan2(targetX - car._x, targetZ - car._z);
           let diff = desiredYaw - car._yaw;
           diff = Math.atan2(Math.sin(diff), Math.cos(diff));
@@ -2316,21 +2300,22 @@ const render = draw => {
       );
     });
 
-    // Anyone who touches a pad spins out. A boost makes the player untouchable
-    // for its window, the same as it does for collisions with other unicorns.
+    // Anyone who touches a pad is knocked back. A boost makes the player
+    // untouchable for its window, the same as it does for collisions with
+    // other unicorns.
     allCars.forEach(car => {
-      if (car._spin > 0 || car._spinImmune > 0 || car._finished) return;
+      if (car._setback > 0 || car._setbackImmune > 0 || car._finished) return;
       if (car === playerCar && boostActiveKey) return;
 
       for (const pad of slipPadData._slipPads) {
         if (Math.hypot(car._x - pad.x, car._z - pad.z) < pad._padRadius + CAR_RADIUS) {
-          spinOut(car);
+          setBack(car);
           break;
         }
       }
     });
 
-    if (playersEnabled && !playerCar._finished && !playerCar._spin) { // Process player movement if players are enabled.
+    if (playersEnabled && !playerCar._finished && !playerCar._setback) { // Process player movement if players are enabled.
 
       if (boostEffect && boostEffect.autopilot) {
         // Nitro drives for you: steering input is ignored for its window and

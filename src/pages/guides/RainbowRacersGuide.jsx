@@ -6,7 +6,7 @@ export default function RainbowRacersGuide() {
     <GuideLayout
       slug="rainbow-racers"
       title="Rainbow Racers Guide: Two Laps Against the Clock"
-      subtitle="Rainbow Racers is a 3D unicorn race over two laps of a giant rainbow circuit of rolling hills and S-bends. This guide covers the one-thumb controls, the sliding gold pads that spin you out, and the lines that take seconds off a run."
+      subtitle="Rainbow Racers is a 3D unicorn race over two laps of a giant rainbow circuit of rolling hills and S-bends. This guide covers the one-thumb controls, the sliding gold pads that knock you back down the track, and the lines that take seconds off a run."
     >
       <ContentSection heading="What Rainbow Racers is">
         <p>
@@ -63,10 +63,10 @@ export default function RainbowRacersGuide() {
             <strong>Gold pads.</strong> Five gold strips, each one lane wide, sit on the circuit
             once a lap each — and they do not stay put. Every pad slides slowly left and right
             across the rainbow on its own sweep, so the lane that was clear on lap one may not be on
-            lap two. Clip one and your unicorn slips: three fast turns on the spot over about two
-            seconds, with no steering and no speed until it comes out of them. It is then set back
-            on its race pointing down the track, so a slip in a bend never leaves you facing across
-            the circuit — but the seconds are gone.
+            lap two. Clip one and your unicorn is knocked back down the circuit: it keeps facing
+            the way it was going but slides backwards for about two thirds of a second, losing
+            roughly a hundred units of track and every bit of its speed, and you have no steering
+            until it lets go. You then have to make that ground again from a standing start.
           </li>
           <li>
             <strong>Bumps.</strong> A collision shoves both unicorns. Being bumped from behind pushes
@@ -99,8 +99,8 @@ export default function RainbowRacersGuide() {
           <li>
             <strong>Pick your side of a pad early.</strong> Watch which way a gold pad is drifting
             as you come up on it and commit to the side it is moving away from. Deciding late, or
-            following it across the track, is how you end up spinning on it — and a spin costs far
-            more than the wider line you would have taken.
+            following it across the track, is how you end up on it — and being knocked back costs
+            far more than the wider line you would have taken.
           </li>
           <li>
             <strong>Get clear of the pack early.</strong> The first corners are crowded. Go around
@@ -130,7 +130,7 @@ export default function RainbowRacersGuide() {
           </li>
           <li>
             <strong>Reading a pad from where it was.</strong> The gold pads move. Remembering one as
-            "the pad on the blue stripe" will spin you out on the next lap, when it has slid two
+            "the pad on the blue stripe" will catch you out on the next lap, when it has slid two
             lanes over. Look at where it is now, not where it was.
           </li>
         </ul>
