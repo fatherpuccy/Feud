@@ -57,6 +57,12 @@ import {
 // down every public-feud page load.
 const SimilarFeudsCarousel = lazy(() => import("../components/SimilarFeudsCarousel"));
 
+// Kept in step with RAIL_BLEED in that module. It is duplicated rather than
+// imported because importing a value from the lazy chunk would load it eagerly
+// and undo the code split above.
+const RAIL_BLEED = "max(calc(50% - 50vw), -1.5rem)";
+const railBleedStyle = { marginLeft: RAIL_BLEED, marginRight: RAIL_BLEED };
+
 // Boost presentation, keyed by the boost_key the server sends. Unknown keys
 // fall back to the star, so adding a boost to the catalogue never breaks the
 // page — it just looks generic until it gets an entry here.
@@ -4336,7 +4342,7 @@ export default function FeudPublic() {
                   </div>
 
                   {similarFeudsLoading ? (
-                    <div className="flex gap-5 overflow-hidden -mx-4 sm:-mx-6 px-4 sm:px-6">
+                    <div className="flex gap-5 overflow-hidden px-4 sm:px-6" style={railBleedStyle}>
                       {[...Array(4)].map((_, i) => (
                         <div key={i} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[300px] rounded-2xl bg-neutral-100 animate-pulse" style={{ height: 320 }} />
                       ))}
@@ -4347,13 +4353,13 @@ export default function FeudPublic() {
                     </div>
                   ) : (
                     <Suspense fallback={(
-                      <div className="flex gap-5 overflow-hidden -mx-4 sm:-mx-6 px-4 sm:px-6">
+                      <div className="flex gap-5 overflow-hidden px-4 sm:px-6" style={railBleedStyle}>
                         {[...Array(4)].map((_, i) => (
                           <div key={i} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[300px] rounded-2xl bg-neutral-100 animate-pulse" style={{ height: 320 }} />
                         ))}
                       </div>
                     )}>
-                      <SimilarFeudsCarousel similarFeuds={similarFeuds} copy={copy} className="-mx-4 sm:-mx-6" contentClassName="px-4 sm:px-6" />
+                      <SimilarFeudsCarousel similarFeuds={similarFeuds} copy={copy} contentClassName="px-4 sm:px-6" />
                     </Suspense>
                   )}
                 </div>
@@ -5310,20 +5316,20 @@ export default function FeudPublic() {
                   </div>
 
                   {similarFeudsLoading ? (
-                    <div className="flex gap-5 overflow-hidden -mx-6 px-6">
+                    <div className="flex gap-5 overflow-hidden px-6" style={railBleedStyle}>
                       {[...Array(4)].map((_, i) => (
                         <div key={i} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[300px] rounded-2xl bg-neutral-100 animate-pulse" style={{ height: 320 }} />
                       ))}
                     </div>
                   ) : (
                     <Suspense fallback={(
-                      <div className="flex gap-5 overflow-hidden -mx-6 px-6">
+                      <div className="flex gap-5 overflow-hidden px-6" style={railBleedStyle}>
                         {[...Array(4)].map((_, i) => (
                           <div key={i} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[300px] rounded-2xl bg-neutral-100 animate-pulse" style={{ height: 320 }} />
                         ))}
                       </div>
                     )}>
-                      <SimilarFeudsCarousel similarFeuds={similarFeuds} copy={copy} className="-mx-6" contentClassName="px-6" />
+                      <SimilarFeudsCarousel similarFeuds={similarFeuds} copy={copy} contentClassName="px-6" />
                     </Suspense>
                   )}
                 </div>
