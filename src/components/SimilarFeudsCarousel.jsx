@@ -5,10 +5,13 @@ import { Card as MarketplaceCard, toItem as toMarketplaceItem } from "../pages/F
 // FeudPublic, deferring marketplace JS until the suggested-feuds carousel is
 // actually rendered.
 //
-// `className` is where the caller cancels its own container padding with
-// negative margins (e.g. "-mx-6" inside a "px-6" wrapper) so the scroll track
-// runs edge to edge instead of stopping short on both sides.
-export default function SimilarFeudsCarousel({ similarFeuds, copy, className = "" }) {
+// The caller passes two things: `className` cancels its own container padding
+// with negative margins so the scroll track runs the full width of the screen,
+// and `contentClassName` puts that padding back on the row inside, so the
+// first and last card still sit off the edge instead of touching it. The
+// gutter lives on the row rather than on the scroller because iOS Safari
+// drops a scroll container's end padding from its scrollable width.
+export default function SimilarFeudsCarousel({ similarFeuds, copy, className = "", contentClassName = "" }) {
   const now = Date.now();
   return (
     <div
@@ -16,7 +19,7 @@ export default function SimilarFeudsCarousel({ similarFeuds, copy, className = "
       className={`overflow-x-auto pb-4 pt-1 scroll-smooth ${className}`}
       style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
     >
-      <div className="flex min-w-max gap-5">
+      <div className={`flex min-w-max gap-5 ${contentClassName}`}>
         {similarFeuds.map((raw) => {
           const item = toMarketplaceItem(raw);
           if (!item) return null;

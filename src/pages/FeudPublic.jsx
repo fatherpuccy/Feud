@@ -4336,7 +4336,7 @@ export default function FeudPublic() {
                   </div>
 
                   {similarFeudsLoading ? (
-                    <div className="flex gap-5 overflow-hidden -mx-4 sm:-mx-6">
+                    <div className="flex gap-5 overflow-hidden -mx-4 sm:-mx-6 px-4 sm:px-6">
                       {[...Array(4)].map((_, i) => (
                         <div key={i} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[300px] rounded-2xl bg-neutral-100 animate-pulse" style={{ height: 320 }} />
                       ))}
@@ -4347,13 +4347,13 @@ export default function FeudPublic() {
                     </div>
                   ) : (
                     <Suspense fallback={(
-                      <div className="flex gap-5 overflow-hidden -mx-4 sm:-mx-6">
+                      <div className="flex gap-5 overflow-hidden -mx-4 sm:-mx-6 px-4 sm:px-6">
                         {[...Array(4)].map((_, i) => (
                           <div key={i} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[300px] rounded-2xl bg-neutral-100 animate-pulse" style={{ height: 320 }} />
                         ))}
                       </div>
                     )}>
-                      <SimilarFeudsCarousel similarFeuds={similarFeuds} copy={copy} className="-mx-4 sm:-mx-6" />
+                      <SimilarFeudsCarousel similarFeuds={similarFeuds} copy={copy} className="-mx-4 sm:-mx-6" contentClassName="px-4 sm:px-6" />
                     </Suspense>
                   )}
                 </div>
@@ -5310,20 +5310,20 @@ export default function FeudPublic() {
                   </div>
 
                   {similarFeudsLoading ? (
-                    <div className="flex gap-5 overflow-hidden -mx-6">
+                    <div className="flex gap-5 overflow-hidden -mx-6 px-6">
                       {[...Array(4)].map((_, i) => (
                         <div key={i} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[300px] rounded-2xl bg-neutral-100 animate-pulse" style={{ height: 320 }} />
                       ))}
                     </div>
                   ) : (
                     <Suspense fallback={(
-                      <div className="flex gap-5 overflow-hidden -mx-6">
+                      <div className="flex gap-5 overflow-hidden -mx-6 px-6">
                         {[...Array(4)].map((_, i) => (
                           <div key={i} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[300px] rounded-2xl bg-neutral-100 animate-pulse" style={{ height: 320 }} />
                         ))}
                       </div>
                     )}>
-                      <SimilarFeudsCarousel similarFeuds={similarFeuds} copy={copy} className="-mx-6" />
+                      <SimilarFeudsCarousel similarFeuds={similarFeuds} copy={copy} className="-mx-6" contentClassName="px-6" />
                     </Suspense>
                   )}
                 </div>

@@ -1370,7 +1370,7 @@ function SectionRow({ id, title, items, now, copy, href, showWhenEmpty = false, 
       </div>
       {items?.length ? (
         <div ref={scrollRef} className="overflow-x-auto pb-6 pt-2 -mx-4 sm:-mx-6 lg:-mx-8 no-scrollbar scroll-smooth">
-          <div className="flex min-w-max gap-5">
+          <div className="flex min-w-max gap-5 px-4 sm:px-6 lg:px-8">
             {items.map((i) => <div key={`${title}-${i.id}`} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[320px]"><Card item={i} now={now} compact copy={copy} /></div>)}
           </div>
         </div>
@@ -2849,7 +2849,7 @@ export default function FeudMarketplace() {
                     </div>
                   ) : (
                     <div className="mt-4 overflow-x-auto no-scrollbar pb-4 pt-2 -mx-4 sm:-mx-6 lg:-mx-8 scroll-smooth">
-                      <div className="flex min-w-max items-end gap-2 sm:gap-3">
+                      <div className="flex min-w-max items-end gap-2 sm:gap-3 px-4 sm:px-6 lg:px-8">
                         {trendingFeuds.map((item, idx) => (
                           <TrendingMiniCard key={`trend-${item.id}`} item={item} rank={idx + 1} now={now} copy={cardCopy} />
                         ))}
