@@ -34,6 +34,9 @@ const FEUD_MIN_DURATION_MS = FEUD_MIN_DURATION_HOURS * 60 * 60 * 1000;
 const FEUD_MIN_WINNERS = 1;
 const FEUD_MAX_WINNERS = 10;
 
+// Only games that sell boosts (individually or as a combo) can host a feud.
+const gameHasBoosts = (game) => Boolean(game?.boosts?.length > 0 || game?.boost_combo);
+
 // Boost prices come from the API in minor units, per the boost_type schema.
 const formatBoostPrice = (cents, currency) => {
   const amount = Number(cents);
@@ -442,8 +445,11 @@ export default function CreateFeud() {
   }, [title, descriptionText, validItemSpecifics, totalImages]);
 
   const canProceedGame = useMemo(() => {
-    return Boolean(gameId);
-  }, [gameId]);
+    if (!gameId) return false;
+    const game = games.find((g) => String(g.id) === String(gameId));
+    // Games may still be loading; the Choose buttons already block boost-less games.
+    return !game || gameHasBoosts(game);
+  }, [gameId, games]);
 
   const maxEndTime = isEditing ? getMaxEndTime(startDateAnchor) : getMaxEndTime(new Date());
   const minEndTime = isEditing ? getMinEndTime(startDateAnchor) : getMinEndTime(new Date());
@@ -1075,6 +1081,7 @@ export default function CreateFeud() {
               <div className='max-h-[560px] overflow-y-auto rounded-xl border border-gray-200 w-full'>
                 {games.map((game) => {
                   const selected = String(game.id) === String(gameId);
+                  const selectable = gameHasBoosts(game);
                   const previewUrl = resolveVideoUrl(game.preview_video);
                   return (
                     <div
@@ -1128,7 +1135,7 @@ export default function CreateFeud() {
 
                           {/* Boost catalogue players will be offered on a feud
                               using this game. A game with none renders nothing. */}
-                          {(game.boosts?.length > 0 || game.boost_combo) && (
+                          {selectable && (
                             <div className='mt-3'>
                               <button
                                 type='button'
@@ -1180,13 +1187,17 @@ export default function CreateFeud() {
                       <button
                         type='button'
                         onClick={() => setGameId(String(game.id))}
+                        disabled={!selectable}
+                        title={selectable ? undefined : 'This game has no boosts yet'}
                         className={`inline-flex items-center rounded-lg px-4 py-2 text-sm font-semibold ${
                           selected
                             ? 'bg-orange-600 text-white'
-                            : 'border border-orange-200 text-orange-700 hover:bg-orange-50'
+                            : selectable
+                              ? 'border border-orange-200 text-orange-700 hover:bg-orange-50'
+                              : 'cursor-not-allowed border border-gray-200 text-gray-400'
                         }`}
                       >
-                        {selected ? 'Selected' : 'Choose'}
+                        {selected ? 'Selected' : selectable ? 'Choose' : 'Unavailable'}
                       </button>
                     </div>
                   );
