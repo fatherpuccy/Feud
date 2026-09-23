@@ -4,13 +4,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { MessageSquareText, Volume2, VolumeX } from "lucide-react";
 import { BeanheadAvatar } from "./BeanheadAvatar";
 
-// TODO(debug): flip this back to false before shipping. While true, the
-// commentator fires random lines on a timer regardless of real leaderboard
-// activity, purely so it can be eyeballed on localhost without needing a
-// live leaderboard to react to.
-const DEBUG_RANDOM_COMMENTS = true;
-const DEBUG_NAMES = ["Alex", "Jordan", "Sam", "Riley", "Taylor", "Morgan", "Chris", "Jamie"];
-
 const DISPLAY_MS = 22000;
 const TOTAL_TRAVEL_VW = 170; // from the 110vw start to the -60vw end
 const TINY_GAP_VW = 3;
@@ -18,7 +11,9 @@ const MIN_STAGGER_MS = 300;
 const MAX_POOL = 6;
 const CLOSE_RACE_MS = 500;
 const CLOSE_RACE_RESET_MS = 2000;
-const MUTE_STORAGE_KEY = "feud_commentator_muted";
+// Bumped from "feud_commentator_muted" so every viewer starts muted once;
+// an explicit unmute is remembered after that.
+const MUTE_STORAGE_KEY = "feud_commentator_muted_v2";
 
 const pick = (lines) => lines[Math.floor(Math.random() * lines.length)];
 const nameOf = (entry) => entry?.username || entry?.full_name || "Someone";
@@ -85,15 +80,14 @@ const NEWCOMER = {
   ],
 };
 
-const ALL_POOLS = [LEAD, ENTERED, KNOCKED, CLIMB, CLOSE_RACE, NEWCOMER];
-
 export default function LiveCommentator({ entries = [], winnersCount = 1 }) {
   const [activeItems, setActiveItems] = useState([]);
   const [muted, setMuted] = useState(() => {
     try {
-      return localStorage.getItem(MUTE_STORAGE_KEY) === "1";
+      // Muted by default — only an explicit unmute turns commentary on.
+      return localStorage.getItem(MUTE_STORAGE_KEY) !== "0";
     } catch (_) {
-      return false;
+      return true;
     }
   });
 
@@ -294,39 +288,6 @@ export default function LiveCommentator({ entries = [], winnersCount = 1 }) {
       }))
     );
   }, [entries, winnersCount, enqueue]);
-
-  // DEBUG ONLY — see TODO above. Fires a random line every few seconds so
-  // the widget can be tested without a live, moving leaderboard.
-  useEffect(() => {
-    if (!DEBUG_RANDOM_COMMENTS) return undefined;
-    console.warn(
-      "[LiveCommentator] DEBUG_RANDOM_COMMENTS is ON — firing random commentary with no real leaderboard activity. Turn this off before shipping."
-    );
-    let cancelled = false;
-    let timer = null;
-    const seedFor = (nameStr) => {
-      const match = entries.find((e) => nameOf(e) === nameStr);
-      return match ? seedOf(match) : nameStr;
-    };
-    const fireRandom = () => {
-      if (cancelled) return;
-      const names = entries.length >= 2 ? entries.map(nameOf) : DEBUG_NAMES;
-      const a = names[Math.floor(Math.random() * names.length)];
-      const rest = names.filter((x) => x !== a);
-      const b = rest.length ? rest[Math.floor(Math.random() * rest.length)] : DEBUG_NAMES[0];
-      const delta = Math.ceil(Math.random() * 6) + 2;
-      const pool = pick(ALL_POOLS);
-      const line = pick(pool.lines)(a, b, delta);
-      const subjects = pool.layout === "vs" ? [seedFor(a), seedFor(b)] : [seedFor(a)];
-      enqueue([{ id: `debug-${Date.now()}`, text: line, layout: pool.layout, subjects }]);
-      timer = setTimeout(fireRandom, 3000 + Math.random() * 4000);
-    };
-    timer = setTimeout(fireRandom, 1500);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [entries, enqueue]);
 
   const toggleMute = () => {
     setMuted((was) => {
