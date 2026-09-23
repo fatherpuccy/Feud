@@ -5,7 +5,7 @@ import { Loading } from './components/Loading';
 import { AuthProvider } from './hooks/useAuth';
 import { useAuth } from './hooks/useAuth';
 import { Sidebar, SidebarBody, SidebarLink, useSidebar } from './components/Sidebar';
-import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings, FileText, Store, Bell, Globe } from 'lucide-react';
+import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings, Store, Bell, Globe } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { getMissingRequiredSettingsFieldsFromUser } from './lib/profileCompleteness';
 import { getStoredAppLanguage, readAppLanguageFromSearch, setStoredAppLanguage } from './lib/appLanguage';
@@ -33,7 +33,6 @@ const Disclaimer = lazy(() => import('./pages/Disclaimer'));
 const Contact = lazy(() => import('./pages/Contact'));
 const PublicHostProfile = lazy(() => import('./pages/PublicHostProfile'));
 const SettingsPage = lazy(() => import('./pages/Settings'));
-const Guidelines = lazy(() => import('./pages/Guidelines'));
 const ReferralInfo = lazy(() => import('./pages/ReferralInfo'));
 const HowItWorks = lazy(() => import('./pages/HowItWorks'));
 const FAQ = lazy(() => import('./pages/FAQ'));
@@ -211,7 +210,6 @@ function AppSidebarContent() {
       badgeCount: commentNotificationCount,
       badgeAriaLabel: `${commentNotificationCount} Ask the Host comments need action`,
     },
-    { label: 'Guidelines', href: '/guidelines', icon: <FileText className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Contact', href: '/contact', icon: <Mail className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
     { label: 'Disclaimer', href: '/disclaimer', icon: <Info className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
   ];
@@ -396,14 +394,6 @@ function AppShell() {
         element={(
           <RequireAuth>
             <Notifications />
-          </RequireAuth>
-        )}
-      />
-      <Route
-        path="/guidelines"
-        element={(
-          <RequireAuth>
-            <Guidelines />
           </RequireAuth>
         )}
       />
