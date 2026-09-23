@@ -164,15 +164,6 @@ html.dark-mode .feud-board::before {
   animation: c-rainbow-bounce 1.5s ease-in-out infinite;
 }
 
-/* Only the white top layer is outlined, so the colors trailing it stay visible. */
-.c-rainbow__layer:first-child {
-  text-shadow:
-    -1px -1px 0 #000,
-    1px -1px 0 #000,
-    -1px 1px 0 #000,
-    1px 1px 0 #000;
-}
-
 .c-rainbow__layer:not(:first-child) {
   position: absolute;
   inset: 0;
@@ -186,7 +177,8 @@ html.dark-mode .feud-board::before {
 .c-rainbow__layer:nth-child(6) { z-index: 2; left: calc(var(--rainbow-axis-x) * 5); animation-delay: calc(6s / var(--rainbow-delay)); }
 .c-rainbow__layer:nth-child(7) { z-index: 1; left: calc(var(--rainbow-axis-x) * 6); animation-delay: calc(7s / var(--rainbow-delay)); }
 
-.c-rainbow__layer--white { --rainbow-text: #fff; }
+/* Top layer keeps the heading's original text-gray-900. */
+.c-rainbow__layer--top { --rainbow-text: #111827; }
 .c-rainbow__layer--orange { --rainbow-text: #d49c3d; }
 .c-rainbow__layer--red { --rainbow-text: #d14b3d; }
 .c-rainbow__layer--violet { --rainbow-text: #cf52eb; }
