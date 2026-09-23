@@ -2676,8 +2676,15 @@ export default function FeudMarketplace() {
               <section className="w-full border-b border-neutral-200 bg-[#e8d8bd]">
                 <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-6 px-4 py-12 text-center sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8 lg:py-14 lg:text-left">
                   <div className="max-w-xl">
-                    <h2 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
-                      Got something worth competing for?
+                    {/* Rainbow trail: a white top layer over six colored copies that
+                        bounce on a stagger (see .c-rainbow in index.css). */}
+                    <h2 className="c-rainbow text-2xl font-bold tracking-tight sm:text-3xl">
+                      <span className="c-rainbow__layer c-rainbow__layer--white">Got something worth competing for?</span>
+                      {["orange", "red", "violet", "blue", "green", "yellow"].map((color) => (
+                        <span key={color} aria-hidden="true" className={`c-rainbow__layer c-rainbow__layer--${color}`}>
+                          Got something worth competing for?
+                        </span>
+                      ))}
                     </h2>
                     <p className="mt-3 text-sm leading-relaxed text-neutral-600 sm:text-base">
                       Sign up free and turn any item into a skill-based Feud in minutes. No fees, no luck involved — just the fastest time wins.

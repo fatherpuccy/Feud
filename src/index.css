@@ -144,3 +144,61 @@ html.dark-mode .feud-board::before {
 .feud-board iframe {
   filter: none !important;
 }
+
+/* Rainbow trail heading (marketplace host CTA), after "Rainbow and Trail Effect"
+   by Mateus Generoso: https://codepen.io/mtsgeneroso/pen/mdJRpxX */
+.c-rainbow {
+  --rainbow-axis-x: 2px;
+  --rainbow-axis-y: 0.15em;
+  --rainbow-delay: 10;
+  position: relative;
+  display: block;
+  isolation: isolate;
+}
+
+.c-rainbow__layer {
+  --rainbow-text: #fff;
+  position: relative;
+  display: block;
+  color: var(--rainbow-text);
+  animation: c-rainbow-bounce 1.5s ease-in-out infinite;
+}
+
+/* Only the white top layer is outlined, so the colors trailing it stay visible. */
+.c-rainbow__layer:first-child {
+  text-shadow:
+    -1px -1px 0 #000,
+    1px -1px 0 #000,
+    -1px 1px 0 #000,
+    1px 1px 0 #000;
+}
+
+.c-rainbow__layer:not(:first-child) {
+  position: absolute;
+  inset: 0;
+}
+
+.c-rainbow__layer:nth-child(1) { z-index: 7; animation-delay: calc(1s / var(--rainbow-delay)); }
+.c-rainbow__layer:nth-child(2) { z-index: 6; left: calc(var(--rainbow-axis-x) * 1); animation-delay: calc(2s / var(--rainbow-delay)); }
+.c-rainbow__layer:nth-child(3) { z-index: 5; left: calc(var(--rainbow-axis-x) * 2); animation-delay: calc(3s / var(--rainbow-delay)); }
+.c-rainbow__layer:nth-child(4) { z-index: 4; left: calc(var(--rainbow-axis-x) * 3); animation-delay: calc(4s / var(--rainbow-delay)); }
+.c-rainbow__layer:nth-child(5) { z-index: 3; left: calc(var(--rainbow-axis-x) * 4); animation-delay: calc(5s / var(--rainbow-delay)); }
+.c-rainbow__layer:nth-child(6) { z-index: 2; left: calc(var(--rainbow-axis-x) * 5); animation-delay: calc(6s / var(--rainbow-delay)); }
+.c-rainbow__layer:nth-child(7) { z-index: 1; left: calc(var(--rainbow-axis-x) * 6); animation-delay: calc(7s / var(--rainbow-delay)); }
+
+.c-rainbow__layer--white { --rainbow-text: #fff; }
+.c-rainbow__layer--orange { --rainbow-text: #d49c3d; }
+.c-rainbow__layer--red { --rainbow-text: #d14b3d; }
+.c-rainbow__layer--violet { --rainbow-text: #cf52eb; }
+.c-rainbow__layer--blue { --rainbow-text: #44a3f7; }
+.c-rainbow__layer--green { --rainbow-text: #5acb3c; }
+.c-rainbow__layer--yellow { --rainbow-text: #debf40; }
+
+@keyframes c-rainbow-bounce {
+  0%, 100% { transform: translateY(var(--rainbow-axis-y)); }
+  50% { transform: translateY(calc(var(--rainbow-axis-y) * -1)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c-rainbow__layer { animation: none; }
+}
