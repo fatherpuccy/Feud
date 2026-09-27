@@ -2212,7 +2212,8 @@ export default function FeudPublic() {
   // player who is already stocked on all of them — same "already holds one"
   // gate the individual buy buttons use, just applied across the whole
   // catalogue instead of one boost at a time. A live pass moots it entirely:
-  // there is no cap left for a pack to raise.
+  // there is no cap left for a pack to raise. The Unlimited Boost Pass offer
+  // rides the same gate.
   const comboWorthOffering = useMemo(() => {
     if (boostUnlimited) return false;
     return boostCatalog.length > 0 && boostCatalog.some((boost) => Number(boost?.balance) <= 0);
@@ -5194,8 +5195,11 @@ export default function FeudPublic() {
                               below both pack options, and states the
                               per-attempt rule on its face. Someone paying for
                               "unlimited" must not discover afterwards that it
-                              never meant two of the same boost in one run. */}
-                          {boostPassOffer && !boostUnlimited && (
+                              never meant two of the same boost in one run.
+                              Same gate as the combo: stay quiet while the
+                              player still holds one of every boost, so a fresh
+                              registration isn't greeted with a sales pitch. */}
+                          {boostPassOffer && comboWorthOffering && (
                             <div className="mt-3 rounded-sm border border-green-300 bg-gradient-to-br from-green-50 to-emerald-50 px-3 py-2.5">
                               <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-green-900">
                                 <InfinityIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
