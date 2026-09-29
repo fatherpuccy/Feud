@@ -4,6 +4,16 @@ query "auth/google" verb=POST {
 
   input {
     text id_token filters=trim|min:1
+
+    // Host referral code, only used when this sign-in creates a new account
+    text referral? filters=trim
+
+    // True when the person clicked "I don't have a referral code"
+    bool skip_referral?
+
+    // Sent by frontends that can show the referral prompt; older clients
+    // that omit it keep creating the account straight away
+    bool ask_referral?
   }
 
   stack {
@@ -91,6 +101,18 @@ query "auth/google" verb=POST {
     var $is_new_user {
       value = false
     }
+
+    var $needs_referral {
+      value = false
+    }
+
+    var $referral_input {
+      value = $input.referral|first_notnull:""|trim|to_upper
+    }
+
+    var $referrer_id {
+      value = null
+    }
   
     conditional {
       if ($user == null) {
@@ -114,6 +136,34 @@ query "auth/google" verb=POST {
           }
         
           else {
+            // New account: only create it once the person has entered a
+            // referral code or clicked "I don't have a referral code".
+            conditional {
+              if ($input.ask_referral == true && $referral_input == "" && $input.skip_referral != true) {
+                var.update $needs_referral {
+                  value = true
+                }
+              }
+
+              else {
+            conditional {
+              if ($referral_input != "") {
+                db.query user {
+                  where = $db.user.referral_code == $referral_input
+                  return = {type: "single"}
+                } as $referrer
+
+                precondition ($referrer != null) {
+                  error_type = "inputerror"
+                  error = "That referral code doesn't exist. Check it or continue without one."
+                }
+
+                var.update $referrer_id {
+                  value = $referrer.id
+                }
+              }
+            }
+
             security.create_password {
               character_count = 32
               require_lowercase = true
@@ -185,30 +235,50 @@ query "auth/google" verb=POST {
                 state_region        : ""
                 postal_code         : ""
                 profile_picture     : $profile_picture_payload
+                referred_by_user_id : $referrer_id
               }
             } as $user
-          
+
             var.update $is_new_user {
               value = true
+            }
+
+            function.run "user/ensure_referral_code" {
+              input = {user_id: $user.id}
+            } as $own_referral_code
+              }
             }
           }
         }
       }
     }
   
-    precondition ($user.moderation_status == null || $user.moderation_status != "closed") {
-      error_type = "accessdenied"
-      error = "Account is closed."
+    // No account yet: tell the frontend to ask for a referral code
+    var $out {
+      value = {needs_referral: true, is_new_user: true}
     }
-  
-    security.create_auth_token {
-      table = "user"
-      extras = {}
-      expiration = 86400
-      id = $user.id
-    } as $authToken
+
+    conditional {
+      if ($needs_referral == false) {
+        precondition ($user.moderation_status == null || $user.moderation_status != "closed") {
+          error_type = "accessdenied"
+          error = "Account is closed."
+        }
+
+        security.create_auth_token {
+          table = "user"
+          extras = {}
+          expiration = 86400
+          id = $user.id
+        } as $authToken
+
+        var.update $out {
+          value = {authToken: $authToken, is_new_user: $is_new_user}
+        }
+      }
+    }
   }
 
-  response = {authToken: $authToken, is_new_user: $is_new_user}
+  response = $out
   guid = "reVST7Gw3_y0CWxupBp-A366OtQ"
 }

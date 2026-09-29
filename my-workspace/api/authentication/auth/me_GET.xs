@@ -40,8 +40,15 @@ query "auth/me" verb=GET {
       where = $db.feud.user_id == $auth.id
       return = {type: "count"}
     } as $total_feuds
+
+    // Accounts created before referral codes existed get one on first load
+    function.run "user/ensure_referral_code" {
+      input = {user_id: $auth.id}
+    } as $referral_code
   }
 
-  response = $user|set:"total_feuds":$total_feuds
+  response = $user
+    |set:"total_feuds":$total_feuds
+    |set:"referral_code":$referral_code
   guid = "GVUHQ3ZiWbrVJBoARWtZ0cQ6qe8"
 }

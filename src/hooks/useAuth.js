@@ -141,11 +141,16 @@ export function AuthProvider({ children }) {
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const loginWithGoogle = useCallback(
-    async (idToken) => {
+    async (idToken, referralOptions = {}) => {
       setError(null);
       setLoading(true);
       try {
-        const res = await authenticationAuthGooglePOST({ data: { id_token: idToken } });
+        const res = await authenticationAuthGooglePOST({
+          data: { id_token: idToken, ask_referral: true, ...referralOptions },
+        });
+        // New Google account: no account is created until the person enters a
+        // referral code or skips, so the caller shows the referral prompt.
+        if (res?.needs_referral) return res;
         const accessToken = res?.accessToken || res?.token || res?.authToken;
         if (!accessToken) throw new Error("Google sign-in did not return an authentication token.");
         setAuthTokens({ accessToken });

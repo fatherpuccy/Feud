@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { MoreVertical, ExternalLink, Copy, Check, X, Pencil, Trash2, Upload, ChevronDown, Users, Activity, Eye, Sparkles } from "lucide-react";
+import { MoreVertical, ExternalLink, Copy, Check, X, Pencil, Trash2, Upload, ChevronDown, Users, Activity, Eye, Sparkles, DollarSign } from "lucide-react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
 import { useAuth } from "../hooks/useAuth";
@@ -8,6 +8,7 @@ import { feudCancel, feudGetList, feudUpdate, feudDelete, feudGetStats, gameLibr
 import { authenticationUserUpdateProfilePATCH } from "../api/authenticationService";
 import { feudGamingPlatformUploadPOST } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
+import ReferredHostsTab from "../components/profile/ReferredHostsTab";
 
 
 const ACTIVE_STATUSES = ["active"];
@@ -97,6 +98,7 @@ export default function Profile() {
   const navigate = useNavigate();
   const { user, loading, refresh, setUser } = useAuth();
   const [filter, setFilter] = useState(STATUS_FILTERS[0]);
+  const [showReferrals, setShowReferrals] = useState(false);
   const [feuds, setFeuds] = useState([]);
   const [loadingFeuds, setLoadingFeuds] = useState(false);
   const [games, setGames] = useState([]);
@@ -219,6 +221,20 @@ export default function Profile() {
     },
     [buildFeudUrl]
   );
+
+  const referralCode = user?.referral_code || "";
+  const [referralCopied, setReferralCopied] = useState(false);
+
+  const handleCopyReferralCode = useCallback(async () => {
+    if (!referralCode) return;
+    try {
+      await navigator.clipboard.writeText(referralCode);
+      setReferralCopied(true);
+      setTimeout(() => setReferralCopied(false), 2000);
+    } catch (e) {
+      console.error("Failed to copy referral code", e);
+    }
+  }, [referralCode]);
 
   // Handle clicking on profile picture
   const handleAvatarClick = () => {
@@ -818,14 +834,42 @@ export default function Profile() {
             </div>
           </div>
 
+          {referralCode && (
+            <div className="mt-6 rounded-xl border border-orange-200 bg-orange-50/60 p-4 sm:flex sm:items-center sm:justify-between sm:gap-6">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-gray-900">Refer a host, earn 5%</div>
+                <p className="mt-1 text-sm text-gray-600">
+                  Share your code with someone who wants to host feuds. When they enter it at signup, you earn 5% of the
+                  Boost revenue from their first feud. It comes out of Feud's share, so they still keep their full 50%.
+                </p>
+              </div>
+              <div className="mt-3 flex shrink-0 items-center gap-2 sm:mt-0">
+                <span className="rounded-lg border border-orange-300 bg-white px-3 py-2 font-mono text-sm font-bold tracking-wider text-gray-900">
+                  {referralCode}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyReferralCode}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                >
+                  {referralCopied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+                  {referralCopied ? "Copied" : "Copy"}
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="mt-8 flex items-center gap-1 border-b border-gray-200">
             {STATUS_FILTERS.map((option) => {
-              const isActive = option.id === filter.id;
+              const isActive = !showReferrals && option.id === filter.id;
               return (
                 <button
                   key={option.id}
                   type="button"
-                  onClick={() => setFilter(option)}
+                  onClick={() => {
+                    setShowReferrals(false);
+                    setFilter(option);
+                  }}
                   className={`px-4 py-3 text-sm font-semibold transition-all border-b-2 ${
                     isActive
                       ? "border-orange-500 text-orange-600"
@@ -837,14 +881,28 @@ export default function Profile() {
                 </button>
               );
             })}
+            <button
+              type="button"
+              onClick={() => setShowReferrals(true)}
+              className={`px-4 py-3 text-sm font-semibold transition-all border-b-2 ${
+                showReferrals
+                  ? "border-orange-500 text-orange-600"
+                  : "border-transparent text-gray-600 hover:text-gray-900"
+              }`}
+              aria-current={showReferrals ? "true" : "false"}
+            >
+              Referrals
+            </button>
           </div>
         </div>
       </div>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
-        {error && <ErrorAlert error={error} />}
-        {(
+        {showReferrals ? (
+          <ReferredHostsTab />
+        ) : (
           <>
+            {error && <ErrorAlert error={error} />}
             {loadingFeuds && <Loading />}
             {!loadingFeuds && feuds.length === 0 && (
               <div className="rounded-xl bg-white px-6 py-8 text-center text-sm text-gray-600 shadow-sm">
@@ -966,6 +1024,14 @@ export default function Profile() {
                       const playersValue = stats?.players_count ?? getFeudPlayerCount(feud);
                       const attemptsValue = stats?.attempts_count ?? feud.attempts_count ?? 0;
                       const impressionsValue = stats?.impressions_count ?? feud.impressions_count ?? 0;
+                      // Host's 50% share, computed server-side in cents: recorded earnings after
+                      // Stripe's fee (settlement currency) once payouts are live, else a gross estimate
+                      const hostRevenueCents = Number(stats?.revenue_cents ?? stats?.host_revenue_cents ?? 0) || 0;
+                      const revenueCurrency = String(stats?.revenue_currency || "usd").toUpperCase();
+                      const revenueValue = (hostRevenueCents / 100).toLocaleString("en-US", {
+                        style: "currency",
+                        currency: revenueCurrency,
+                      });
                       return (
                         <div className="mt-3">
                           <button
@@ -978,7 +1044,7 @@ export default function Profile() {
                             Analytics
                           </button>
                           {isExpanded && (
-                            <div className="mt-2 grid grid-cols-1 gap-2 rounded-lg border border-gray-200 bg-gray-50 p-3 sm:grid-cols-3">
+                            <div className="mt-2 grid grid-cols-1 gap-2 rounded-lg border border-gray-200 bg-gray-50 p-3 sm:grid-cols-4">
                               <div className="flex items-center gap-2">
                                 <Users className="h-4 w-4 text-blue-600" />
                                 <div>
@@ -1006,6 +1072,13 @@ export default function Profile() {
                                     )}
                                   </div>
                                   <div className="text-sm font-bold text-gray-900">{impressionsValue}</div>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <DollarSign className="h-4 w-4 text-emerald-600" />
+                                <div>
+                                  <div className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">Revenue</div>
+                                  <div className="text-sm font-bold text-gray-900">{revenueValue}</div>
                                 </div>
                               </div>
                             </div>

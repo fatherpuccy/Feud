@@ -33,7 +33,34 @@ query "auth/signup" verb=POST {
       error_type = "accessdenied"
       error = "This username is already in use."
     }
-  
+
+    // Optional host referral code; an unknown code is rejected rather than ignored
+    var $referral_input {
+      value = $input.referral|first_notnull:""|trim|to_upper
+    }
+
+    var $referrer_id {
+      value = null
+    }
+
+    conditional {
+      if ($referral_input != "") {
+        db.query user {
+          where = $db.user.referral_code == $referral_input
+          return = {type: "single"}
+        } as $referrer
+
+        precondition ($referrer != null) {
+          error_type = "inputerror"
+          error = "That referral code doesn't exist. Check it or leave the field empty."
+        }
+
+        var.update $referrer_id {
+          value = $referrer.id
+        }
+      }
+    }
+
     db.add user {
       data = {
         created_at          : "now"
@@ -44,9 +71,14 @@ query "auth/signup" verb=POST {
         last_name           : $input.last_name
         phone               : $input.phone
         country_of_residence: $input.country_of_residence
+        referred_by_user_id : $referrer_id
       }
     } as $user
-  
+
+    function.run "user/ensure_referral_code" {
+      input = {user_id: $user.id}
+    } as $own_referral_code
+
     security.create_auth_token {
       table = "user"
       extras = {}

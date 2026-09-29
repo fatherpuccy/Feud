@@ -3066,7 +3066,7 @@ const finishRun = place => {
 // ---------------------------------------------------------------------------
 const BOOST_EFFECTS = {
   nitro : {label: 'NEED 4 SPEED', multiplier: 2, autopilot: true, glow: true},
-  freeze: {label: 'FREEZE', multiplier: 1, freeze: true},
+  freeze: {label: 'TIME FREEZE', multiplier: 1, freeze: true},
 };
 const BOOST_DEFAULT_MS = 5000;
 

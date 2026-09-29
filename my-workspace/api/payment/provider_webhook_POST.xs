@@ -619,9 +619,39 @@ query provider_webhook verb=POST {
             }
           }
         }
+
+        // Boost purchases: a full refund marks the purchase refunded, and the
+        // payout job then cancels the host's and referrer's earnings or claws
+        // them back from the next payout. Only charges on Feud's own account;
+        // wrapped so a lookup failure never fails the webhook.
+        conditional {
+          if ($connected_account_id == "") {
+            var $refund_charge_id {
+              value = ($event_object.id|first_notnull:"")|to_text|trim
+            }
+
+            conditional {
+              if ($refund_charge_id|starts_with:"ch_") {
+                try_catch {
+                  try {
+                    function.run "payment/boost_mark_refunded" {
+                      input = {charge_id: $refund_charge_id}
+                    } as $boost_refund
+                  }
+
+                  catch {
+                    var $boost_refund_error {
+                      value = $error.message
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
-  
+
     // ===== CHARGE.DISPUTE.CREATED =====
     // Acknowledged — dispute handling to be extended in future phases
   

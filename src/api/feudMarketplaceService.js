@@ -65,6 +65,16 @@ export async function feudGetStats(feudRef) {
   return res.data;
 }
 
+// Hosts the logged-in host referred, with the referrer's 5% of each one's first revenue feud.
+export async function hostReferralsGet() {
+  const res = await apiClient.request({
+    baseURL: BASE_URL,
+    url: "/host_referrals",
+    method: "GET",
+  });
+  return res.data;
+}
+
 export async function feudGetTopPlayers(feudRef, params = {}) {
   const res = await apiClient.request({
     baseURL: BASE_URL,

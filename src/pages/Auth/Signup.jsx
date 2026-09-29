@@ -4,6 +4,7 @@ import { Eye, EyeOff, Mail } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { useAuth } from "../../hooks/useAuth";
 import GoogleAuthButton from "../../components/auth/GoogleAuthButton";
+import GoogleReferralPrompt from "../../components/auth/GoogleReferralPrompt";
 import { SHIPS_FROM_COUNTRIES } from "../../constants/shipsFromCountries";
 
 const inputClass =
@@ -22,7 +23,18 @@ export default function Signup({ onSwitchToLogin, onSuccess }) {
   const [country, setCountry] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const referral = "";
+  const [referralCode, setReferralCode] = useState("");
+  const [pendingGoogleCredential, setPendingGoogleCredential] = useState(null);
+
+  // Finish a new Google account once the person answers the referral prompt
+  const handleGoogleReferral = useCallback(
+    async (referralOptions) => {
+      const res = await loginWithGoogle(pendingGoogleCredential, referralOptions);
+      if (res?.needs_referral) throw new Error("Google sign-in failed. Please try again.");
+      setPendingGoogleCredential(null);
+    },
+    [loginWithGoogle, pendingGoogleCredential]
+  );
 
   useEffect(() => {
     if (authLoading || !isAuthenticated) return;
@@ -40,7 +52,8 @@ export default function Signup({ onSwitchToLogin, onSuccess }) {
       setError("");
       setIsLoading(true);
       try {
-        await loginWithGoogle(credential);
+        const res = await loginWithGoogle(credential);
+        if (res?.needs_referral) setPendingGoogleCredential(credential);
       } catch (err) {
         setError(err?.message || "Google sign-in failed. Please try again.");
         throw new Error(err?.message || "Google sign-in failed. Please try again.");
@@ -64,8 +77,7 @@ export default function Signup({ onSwitchToLogin, onSuccess }) {
         last_name: String(lastName || "").trim(),
         phone: String(phone || "").trim(),
         country_of_residence: String(country || "").trim(),
-        referral,
-        referral_code: String(username || "").trim(),
+        referral: String(referralCode || "").trim(),
       });
     } catch (err) {
       setError(err?.message || "Failed to sign up. Please try again.");
@@ -76,6 +88,9 @@ export default function Signup({ onSwitchToLogin, onSuccess }) {
 
   return (
     <div className="relative min-h-screen text-neutral-900 selection:bg-neutral-900 selection:text-white font-sans antialiased">
+      {pendingGoogleCredential ? (
+        <GoogleReferralPrompt onSubmit={handleGoogleReferral} onCancel={() => setPendingGoogleCredential(null)} />
+      ) : null}
       <div className="pointer-events-none fixed inset-0 z-0 bg-[#f7f8fa]">
         <div className="absolute -left-[10%] -top-[12%] h-[36%] w-[36%] rounded-full bg-white/80 blur-[120px]" />
         <div className="absolute -bottom-[8%] -right-[10%] h-[36%] w-[36%] rounded-full bg-black/[0.04] blur-[130px]" />
@@ -236,6 +251,22 @@ export default function Signup({ onSwitchToLogin, onSuccess }) {
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="referral_code" className="text-sm font-medium text-neutral-900">
+                  Referral code <span className="font-normal text-neutral-500">(optional)</span>
+                </label>
+                <input
+                  id="referral_code"
+                  type="text"
+                  placeholder="e.g. A1B2C3D4"
+                  value={referralCode}
+                  onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                  autoComplete="off"
+                  className={`${inputClass} uppercase tracking-wider`}
+                />
+                <p className="text-xs text-neutral-500">Referred by another host? Enter their code.</p>
               </div>
 
               {error ? (

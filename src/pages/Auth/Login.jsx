@@ -5,6 +5,7 @@ import { Button } from "../../components/ui/button";
 import { useAuth } from "../../hooks/useAuth";
 import { authenticationAuthForgotPasswordPOST } from "../../api/authenticationService";
 import GoogleAuthButton from "../../components/auth/GoogleAuthButton";
+import GoogleReferralPrompt from "../../components/auth/GoogleReferralPrompt";
 
 const inputClass =
   "h-12 w-full rounded-md border border-black/15 bg-white px-3 text-sm text-neutral-900 shadow-sm outline-none transition focus:border-neutral-500";
@@ -21,6 +22,17 @@ export default function Login({ onSwitchToSignup, onSuccess }) {
   const [resetError, setResetError] = useState("");
   const [resetLoading, setResetLoading] = useState(false);
   const [isForgotMode, setIsForgotMode] = useState(false);
+  const [pendingGoogleCredential, setPendingGoogleCredential] = useState(null);
+
+  // Finish a new Google account once the person answers the referral prompt
+  const handleGoogleReferral = useCallback(
+    async (referralOptions) => {
+      const res = await loginWithGoogle(pendingGoogleCredential, referralOptions);
+      if (res?.needs_referral) throw new Error("Google sign-in failed. Please try again.");
+      setPendingGoogleCredential(null);
+    },
+    [loginWithGoogle, pendingGoogleCredential]
+  );
 
   useEffect(() => {
     if (authLoading || !isAuthenticated) return;
@@ -40,7 +52,8 @@ export default function Login({ onSwitchToSignup, onSuccess }) {
       setResetError("");
       setIsLoading(true);
       try {
-        await loginWithGoogle(credential);
+        const res = await loginWithGoogle(credential);
+        if (res?.needs_referral) setPendingGoogleCredential(credential);
       } catch (err) {
         setError(err?.message || "Google sign-in failed. Please try again.");
         throw new Error(err?.message || "Google sign-in failed. Please try again.");
@@ -111,6 +124,9 @@ export default function Login({ onSwitchToSignup, onSuccess }) {
 
   return (
     <div className="relative min-h-screen text-neutral-900 selection:bg-neutral-900 selection:text-white font-sans antialiased">
+      {pendingGoogleCredential ? (
+        <GoogleReferralPrompt onSubmit={handleGoogleReferral} onCancel={() => setPendingGoogleCredential(null)} />
+      ) : null}
       <div className="pointer-events-none fixed inset-0 z-0 bg-[#f7f8fa]">
         <div className="absolute -left-[10%] -top-[12%] h-[36%] w-[36%] rounded-full bg-white/80 blur-[120px]" />
         <div className="absolute -bottom-[8%] -right-[10%] h-[36%] w-[36%] rounded-full bg-black/[0.04] blur-[130px]" />

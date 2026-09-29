@@ -54,6 +54,15 @@ table user {
     int pending_closure_requested_by_admin_id?
     timestamp pending_closure_requested_at?
     text pending_closure_reason? filters=trim
+
+    // Stable host referral code (uppercase). Not the username, since usernames can change.
+    text referral_code? filters=trim
+
+    // Host whose referral code was entered at signup. The referrer earns 5% of
+    // the boost revenue from this user's first feud, taken from Feud's share.
+    int referred_by_user_id? {
+      table = "user"
+    }
   }
 
   index = [
@@ -65,6 +74,11 @@ table user {
       field: [{name: "username", op: "asc"}]
     }
     {type: "btree", field: [{name: "google_sub", op: "asc"}]}
+    {type: "btree", field: [{name: "referral_code", op: "asc"}]}
+    {
+      type : "btree"
+      field: [{name: "referred_by_user_id", op: "asc"}]
+    }
   ]
 
   guid = "gO6otNjhwZb_mH35rg6SDA-HEoQ"

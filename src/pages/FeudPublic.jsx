@@ -215,8 +215,8 @@ const FEUD_PUBLIC_TEXT = {
     boostUnlimitedBadge: "∞",
     boostRenewsInDaysNote: "Free refill in 72 hours — buy a pack now to skip the wait.",
     boostInfoToggle: "What does this Boost do?",
-    boostPanelHint: "A temporary advantage lasting {seconds} seconds during your run. Sold in packs of {bundle}.",
-    boostPanelHintInstant: "A one-shot advantage you fire once during your run. Sold in packs of {bundle}.",
+    boostPanelHint: "A temporary advantage lasting {seconds} seconds during your run.",
+    boostPanelHintInstant: "A one-shot advantage you fire once during your run.",
     boostNotPayToWinTitle: "Boosts are not pay-to-win.",
     boostNotPayToWinBody: "One Boost per attempt, no matter how many you hold, and none can be bought once a run has started. A Boost never posts a time for you — it buys you a few seconds of relief in a run you still have to make. Any leaderboard time set with one is marked on the leaderboard for everyone to see.",
     boostWelcomeGrantNote: "You get 2 free Boosts of each kind when you register, topping back up every 72 hours — or buy a pack any time to skip the wait.",
@@ -2155,15 +2155,13 @@ export default function FeudPublic() {
   const describeBoost = useCallback((boost) => {
     const written = String(boost?.description || "").trim();
     if (written) return written;
-    const bundle = Number(boost?.bundle_size) || 4;
     const durationMs = Number(boost?.duration_ms) || 0;
     // Instant boosts carry a nominal duration only to satisfy the activation
     // row's min:1 filter, so quoting it back at the player would be a lie.
-    if (durationMs < 1000) return t("boostPanelHintInstant", { bundle });
-    return t("boostPanelHint", {
-      seconds: Math.round(durationMs / 1000),
-      bundle,
-    });
+    if (durationMs < 1000) return t("boostPanelHintInstant");
+    // Pack size is deliberately absent: the buy button underneath already
+    // states it, next to the price it belongs to.
+    return t("boostPanelHint", { seconds: Math.round(durationMs / 1000) });
   }, [t]);
 
   const boostPassExpiresMs = useMemo(

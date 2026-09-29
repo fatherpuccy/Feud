@@ -38,7 +38,8 @@ dead code — nothing can ever activate it now that no catalog row exists for it
 Packs are bought **before** entering the game, from the registered-player panel
 on the feud page (next to Start Attempt). Each boost gets its own card there,
 with the description folded behind a chevron so both explainers don't bury the
-Start button.
+Start button. Pack size is stated on the buy button ("Get 4 Now — $10.00") and
+deliberately not repeated in the description behind the chevron.
 
 During a run the overlay shows one button per boost, each with its balance and
 its keyboard shortcut: **Space** for Ghost, **J** for Jet Pack. Each button is
@@ -91,9 +92,14 @@ Two boosts, each sold in packs of 4:
 | Boost | `boost_key` | Effect | Pack |
 |---|---|---|---|
 | Need 4 Speed Boost | `nitro` | 2× top speed for 5 seconds, on autopilot, unicorn glowing white. | $7.99 |
-| Freeze Boost | `freeze` | The world stops for 5 seconds while you keep riding. | $9.99 |
+| Time Freeze Boost | `freeze` | The world stops for 5 seconds while you keep riding. | $9.99 |
 
-Shortcuts: **N** for Need 4 Speed, **F** for Freeze. Space also fires the first
+The player-facing name is **Time Freeze Boost**; the `boost_key` stays `freeze`,
+which is what the game's JS, the icon map and the shortcut map all switch on.
+It was called "Light Year" earlier, and that older name survives in catalogue
+copy — see [Renaming a boost](#renaming-a-boost).
+
+Shortcuts: **N** for Need 4 Speed, **F** for Time Freeze. Space also fires the first
 boost the player still holds, via the parent's `defaultBoostKey` fallback.
 Deliberately not `speed`/`S` like Astray's 2× boost: **S** is Rainbow Racers'
 brake, so that key would fire a boost every time a player slowed. `freeze`
@@ -244,6 +250,51 @@ In the buy panel the pass renders below both pack options, and a live one
 replaces every buy button with a single banner counting down to its expiry —
 there is nothing worth selling a player whose cap is already lifted. The
 in-game strip shows `∞` where the count badge normally sits.
+
+## Why all three stay on the panel
+
+A single pack is dominated on price — on Road Hopper, $8 + $10 buys the same
+4 + 4 the combo sells for $13 — so it is never the option a player weighing all
+three should land on. It stays anyway, for two reasons: it is the cheapest
+entry point ($8 against $13, which matters for an impulse buy taken seconds
+before a run), and its price is what makes the combo read as a saving rather
+than as the cost of admission. Delete it and $13 becomes the floor, unanchored.
+
+It also serves the player who wants one kind and not the other — the two boosts
+on a game are rarely equally useful (Ghost buys time, Jet Pack buys distance),
+and the asymmetric pack prices already say so.
+
+All three are full-width buttons, and all three are only offered to a player
+who is actually out of something. A demoted treatment for the single pack (an
+orange link inside the 72-hour refill sentence, in place of the button) was
+built and reverted — it read as more text on the panel, not less, because the
+sentence had to repeat per boost.
+
+## Renaming a boost
+
+A boost's player-facing name is **not in this repo**. Nothing in `src/`,
+`apis/`, `functions/` or `tables/` contains it: the frontend renders
+`boost.name` from the balance endpoint, and the icon, shortcut and effect maps
+all key off `boost_key`, which never changes. A rename is therefore a data
+edit in Xano, and it touches more rows than the obvious one, because two of the
+three sell copies name the game's boosts in prose:
+
+| Table | Column | Why it holds the name |
+|---|---|---|
+| `boost_type` | `name` | The boost's own row — the card heading and the in-game button label. |
+| `boost_type` | `description` | Host-written copy; may name the boost in its own text. |
+| `boost_combo` | `name` | e.g. "Need 4 Speed + Light Year Combo". |
+| `boost_combo` | `description` | e.g. "4 Need 4 Speed Boosts and 4 Light Year Boosts in one pack…". |
+| `boost_unlimited_pass` | `description` | Names the game's two boosts and restates the per-attempt rule. |
+
+The combo and pass rows never *reference* a `boost_key` — "every enabled
+`boost_type` row for this game" is their contents — which is exactly why their
+copy goes stale silently when a boost is renamed. There is no join to update
+and nothing breaks; the old name simply keeps being displayed.
+
+One in-repo thing does carry a name: `BOOST_EFFECTS[key].label` in each game's
+`game.js`, drawn above the race clock while the boost is running (Rainbow
+Racers: `TIME FREEZE`). Keep it in step with `boost_type.name` by hand.
 
 ### Catalogue rows
 

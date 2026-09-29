@@ -4,6 +4,7 @@ import { authenticationUserUpdateProfilePATCH } from "../api/authenticationServi
 import { authenticationAuthMeGET } from "../api/authenticationService";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
+import PayoutSetupCard from "../components/settings/PayoutSetupCard";
 
 import { useAuth } from "../hooks/useAuth";
 import { SHIPS_FROM_COUNTRIES } from "../constants/shipsFromCountries";
@@ -288,6 +289,8 @@ export default function Settings() {
             Update the information you provided when signing up. These details are used for your profile and payouts.
           </p>
         </div>
+
+        <PayoutSetupCard />
 
         {error && (
           <div className="mb-4">
