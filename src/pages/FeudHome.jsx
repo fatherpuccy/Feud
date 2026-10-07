@@ -565,7 +565,7 @@ function LanguageSelect() {
 
 function UserAvatar({ user, size }) {
   if (user?.profile_picture) {
-    return <img src={resolveImageUrl(user.profile_picture)} alt="" className="rounded-full object-cover" style={{ width: size, height: size }} />;
+    return <img src={resolveImageUrl(user.profile_picture)} alt="" className="block shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />;
   }
   return <BeanheadAvatar seed={user?.id || user?.username} size={size} />;
 }
@@ -620,7 +620,8 @@ function ProfileMenu({ size, badges }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Account menu"
-        className={`relative block rounded-full transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5a1f] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--k-bg)] ${open ? "ring-2 ring-[#ff5a1f] ring-offset-2 ring-offset-[color:var(--k-bg)]" : ""}`}
+        style={{ width: size, height: size }}
+        className={`relative flex shrink-0 items-center justify-center rounded-full transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5a1f] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--k-bg)] ${open ? "ring-2 ring-[#ff5a1f] ring-offset-2 ring-offset-[color:var(--k-bg)]" : ""}`}
       >
         <UserAvatar user={user} size={size} />
         {needsAction && (
@@ -701,7 +702,7 @@ function DesktopHeader({ onToggleSidebar, onSearch, theme, onToggleTheme, badges
         >
           <Menu className="h-5 w-5" />
         </button>
-        <Link to="/home-preview" aria-label="FEUD home">
+        <Link to="/" aria-label="FEUD home">
           <Logo className="w-[100px]" />
         </Link>
         <div className="hidden flex-col items-start lg:flex">
@@ -787,7 +788,7 @@ function MobileHeader({ badges }) {
   const openAuth = useContext(AuthModalContext);
   return (
     <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-3 border-b border-[color:var(--k-surface-2)] bg-[color:var(--k-header)] px-4 backdrop-blur md:hidden">
-      <Link to="/home-preview" aria-label="FEUD home">
+      <Link to="/" aria-label="FEUD home">
         <Logo className="w-[100px]" />
       </Link>
       <div className="flex items-center gap-2">
@@ -822,7 +823,7 @@ function MobileHeader({ badges }) {
 function SidebarContent({ collapsed, recommended, loading, hosts, hostsLoading, onNavigate }) {
   const { pathname } = useLocation();
   const navItems = [
-    { label: "Home", href: "/home-preview", Icon: Home },
+    { label: "Home", href: "/", Icon: Home },
     { label: "Create", href: "/create", Icon: Plus },
     { label: "About", href: "/about", Icon: Info },
   ];
@@ -830,7 +831,7 @@ function SidebarContent({ collapsed, recommended, loading, hosts, hostsLoading, 
     <nav className="flex h-full flex-col overflow-y-auto px-2 py-2 no-scrollbar" aria-label="Main">
       <div className="space-y-1">
         {navItems.map(({ label, href, Icon }) => {
-          const active = pathname === href;
+          const active = pathname === href || (href === "/" && pathname === "/home");
           const NavLink = href === "/create" ? CreateLink : Link;
           return (
             <NavLink
@@ -1298,11 +1299,11 @@ function MobileFeatured({ feuds, loading }) {
 
 function MobileBottomNav({ onSearch }) {
   const { pathname } = useLocation();
-  const homeActive = pathname === "/home-preview";
+  const homeActive = pathname === "/" || pathname === "/home";
   return (
     <nav className="fixed inset-x-4 bottom-4 z-40 md:hidden" aria-label="Primary">
       <div className="flex h-16 items-center justify-around rounded-full border border-[color:var(--k-border)] bg-[color:var(--k-nav)] px-2 shadow-[0_8px_30px_rgba(0,0,0,0.25)] backdrop-blur-xl">
-        <Link to="/home-preview" aria-label="Home" className={`inline-flex h-12 w-12 items-center justify-center ${homeActive ? "text-[#ff5a1f]" : "text-[color:var(--k-fg)]"}`}>
+        <Link to="/" aria-label="Home" className={`inline-flex h-12 w-12 items-center justify-center ${homeActive ? "text-[#ff5a1f]" : "text-[color:var(--k-fg)]"}`}>
           <Home className="h-6 w-6" fill={homeActive ? "currentColor" : "none"} />
         </Link>
         <CreateLink aria-label="Create a FEUD" className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[color:var(--k-elevated-2)] text-[color:var(--k-fg)]">

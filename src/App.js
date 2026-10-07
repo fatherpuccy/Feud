@@ -157,7 +157,7 @@ function AppShell() {
   const hideNav = location.pathname === '/login' || location.pathname === '/signup' || location.pathname === '/reset-password' || isAdminRoute;
   const { isAuthenticated } = useAuth();
   const isPublicFeud = location.pathname.startsWith('/feud') || location.pathname.startsWith('/host');
-  const isMarketplace = location.pathname === '/' || location.pathname.startsWith('/marketplace') || location.pathname === '/home-preview';
+  const isMarketplace = location.pathname === '/' || location.pathname.startsWith('/marketplace') || location.pathname === '/home';
   const isContentPage = ['/how-it-works', '/faq', '/about', '/privacy', '/terms', '/disclaimer'].includes(location.pathname)
     || location.pathname === '/guides'
     || location.pathname.startsWith('/guides/')
@@ -183,15 +183,15 @@ function AppShell() {
   const routes = (
     <Suspense fallback={<Loading />}>
       <Routes>
-      <Route path="/" element={<FeudMarketplace />} />
+      <Route path="/" element={<FeudHome />} />
       <Route path="/feud/:slug/confirm" element={<FeudConfirm />} />
       <Route path="/feud/:slug/reset-password" element={<FeudPlayerResetPassword />} />
       <Route path="/feud/:slug" element={<FeudPublic />} />
       <Route path="/feud/:slug/play" element={<FeudPlay />} />
       <Route path="/host/:userId" element={<PublicHostProfile />} />
       <Route path="/marketplace" element={<FeudMarketplace />} />
-      {/* Kick-style home, design preview — not the landing page yet. */}
-      <Route path="/home-preview" element={<FeudHome />} />
+      <Route path="/home" element={<FeudHome />} />
+      <Route path="/home-preview" element={<Navigate to="/" replace />} />
       <Route path="/marketplace/section/:sectionSlug" element={<FeudMarketplace />} />
       <Route path="/marketplace/referral-info" element={<ReferralInfo />} />
       <Route path="/referral-info" element={<Navigate to="/marketplace/referral-info" replace />} />
