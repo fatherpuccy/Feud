@@ -179,7 +179,7 @@ export default function ReferralInfo() {
   const handleSearch = (value) => {
     const query = String(value || search || "").trim();
     if (!query) {
-      navigate("/marketplace");
+      navigate("/");
       return;
     }
     navigate(`/marketplace?q=${encodeURIComponent(query)}`);
@@ -190,7 +190,7 @@ export default function ReferralInfo() {
       <header className="sticky top-0 z-50 w-full border-b border-neutral-200 bg-white/95 backdrop-blur-md">
         <div className="mx-auto grid h-[4.5rem] w-full max-w-[1440px] grid-cols-[auto,1fr,auto] items-center gap-3 px-3 sm:h-[5.4rem] sm:px-6 lg:h-[5.832rem] lg:px-8 md:gap-4">
           <div className="flex items-center gap-4">
-            <Link to="/marketplace">
+            <Link to="/">
               <img src="/feud-logo.png" alt="FEUD" className="h-[4.5rem] w-auto opacity-90 transition-opacity hover:opacity-100 sm:h-[5.4rem] lg:h-[5.832rem]" />
             </Link>
             <div className="hidden flex-col items-start sm:flex">
@@ -253,7 +253,7 @@ export default function ReferralInfo() {
 
       <main className="mx-auto w-full max-w-[1024px] px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
         <nav className="mb-8 flex items-center gap-2 text-sm text-neutral-500">
-          <button type="button" onClick={() => navigate("/marketplace")} className="transition-colors hover:text-neutral-900">
+          <button type="button" onClick={() => navigate("/")} className="transition-colors hover:text-neutral-900">
             {t.home}
           </button>
           <ChevronRight className="h-4 w-4 shrink-0 opacity-50" />

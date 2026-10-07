@@ -595,7 +595,9 @@ function ProfileMenu({ size, badges }) {
     };
   }, [open]);
 
-  // Same pages, order and badges as the host panel sidebar in App.js.
+  // Same pages, order and badges as the host panel sidebar in App.js, except
+  // the sidebar's Home entry: this menu already lives on the home page, so it
+  // offers the Marketplace instead.
   const items = [
     { label: "Marketplace", href: "/marketplace", Icon: Store },
     { label: "Create", href: "/create", Icon: Plus },

@@ -82,7 +82,7 @@ export default function GameGuides() {
         </ul>
         <p>
           Ready to compete? Head to the{" "}
-          <Link className="text-orange-500 hover:underline" to="/marketplace">
+          <Link className="text-orange-500 hover:underline" to="/">
             Feud hub
           </Link>{" "}
           to find an active feud, or read{" "}

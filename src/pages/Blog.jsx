@@ -40,7 +40,7 @@ export default function Blog() {
       <ContentSection heading="Where to go next">
         <p>
           Ready to put any of this into practice? Head to the{" "}
-          <Link className="text-orange-500 hover:underline" to="/marketplace">
+          <Link className="text-orange-500 hover:underline" to="/">
             Feud hub
           </Link>{" "}
           to find an active feud, brush up with the{" "}

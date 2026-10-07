@@ -2245,7 +2245,7 @@ export default function FeudMarketplace() {
     setMobileHeaderMenuOpen(false);
     setMobileHeaderSearchOpen(false);
     setAuthView(null);
-    navigate("/marketplace");
+    navigate("/");
   }, [navigate]);
 
   const isSearchMode = !!debouncedSearch || Object.entries(filters).some(([k, v]) => v !== "" && v !== DEFAULT_FILTERS[k]);
@@ -2347,7 +2347,7 @@ export default function FeudMarketplace() {
             transition={{ duration: 0.22, ease: 'easeInOut' }}
             style={{ pointerEvents: mobileHeaderSearchOpen ? 'none' : 'auto' }}
           >
-            <Link to="/marketplace" onClick={handleMarketplaceLogoClick}>
+            <Link to="/" onClick={handleMarketplaceLogoClick}>
               <img src="/feud-logo.png" alt="FEUD" className="h-[4.5rem] w-auto opacity-90 transition-opacity hover:opacity-100 sm:h-[5.4rem] lg:h-[5.832rem]" />
             </Link>
             <div className="hidden sm:flex flex-col items-start">

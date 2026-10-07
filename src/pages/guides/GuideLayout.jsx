@@ -21,7 +21,7 @@ export default function GuideLayout({ slug, title, subtitle, children }) {
         </p>
         <div className="flex flex-wrap gap-3 pt-1">
           <Link
-            to="/marketplace"
+            to="/"
             className="inline-flex items-center rounded-full bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-orange-600"
           >
             Browse the Feud hub
