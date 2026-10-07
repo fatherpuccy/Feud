@@ -41,6 +41,7 @@ export default function GoogleAuthButton({
   onCredential,
   disabled = false,
   text = "continue_with",
+  theme = "outline",
   className = "",
 }) {
   const containerRef = useRef(null);
@@ -76,7 +77,7 @@ export default function GoogleAuthButton({
         containerRef.current.innerHTML = "";
         window.google.accounts.id.renderButton(containerRef.current, {
           type: "standard",
-          theme: "outline",
+          theme,
           size: "large",
           text,
           shape: "rectangular",
@@ -97,7 +98,7 @@ export default function GoogleAuthButton({
     return () => {
       cancelled = true;
     };
-  }, [clientId, onCredential, disabled, text]);
+  }, [clientId, onCredential, disabled, text, theme]);
 
   if (!clientId) {
     return (

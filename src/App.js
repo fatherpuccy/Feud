@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import AdminAuthGuard from './components/AdminAuthGuard';
 import { Loading } from './components/Loading';
 import { AuthProvider } from './hooks/useAuth';
@@ -7,10 +7,8 @@ import { useAuth } from './hooks/useAuth';
 import { Sidebar, SidebarBody, SidebarLink, useSidebar } from './components/Sidebar';
 import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings, Store, Bell, Globe } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { getMissingRequiredSettingsFieldsFromUser } from './lib/profileCompleteness';
 import { getStoredAppLanguage, readAppLanguageFromSearch, setStoredAppLanguage } from './lib/appLanguage';
-import { feudGetList } from './api/feudMarketplaceService';
-import { feudGamingPlatformHostCommentNotificationsGET } from './api/feudgamingplatformService';
+import { useHostPanelBadges } from './hooks/useHostPanelBadges';
 
 // Route-level code splitting: each page becomes its own chunk so that
 // initial navigation no longer has to download/parse every page in the app.
@@ -20,6 +18,7 @@ const FeudPublic = lazy(() => import('./pages/FeudPublic'));
 const FeudPlay = lazy(() => import('./pages/FeudPlay'));
 const FeudConfirm = lazy(() => import('./pages/FeudConfirm'));
 const FeudMarketplace = lazy(() => import('./pages/FeudMarketplace'));
+const FeudHome = lazy(() => import('./pages/FeudHome'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Winners = lazy(() => import('./pages/Winners'));
 const Notifications = lazy(() => import('./pages/Notifications'));
@@ -48,52 +47,6 @@ const TiltMazeGuide = lazy(() => import('./pages/guides/TiltMazeGuide'));
 const HexahedralGuide = lazy(() => import('./pages/guides/HexahedralGuide'));
 const RainbowRacersGuide = lazy(() => import('./pages/guides/RainbowRacersGuide'));
 
-const WINNER_BADGE_FETCH_STATUSES = ["completed", "disputed", "cancelled"];
-const WINNER_BADGE_DISPLAY_STATUSES = new Set(["completed", "disputed"]);
-
-const normalizeStatus = (status) => String(status || "").trim().toLowerCase();
-
-const feudHasWinner = (feud) => {
-  if (!feud || typeof feud !== 'object') return false;
-  if (feud.winner_feud_player_id != null) return true;
-  if (feud.winner && typeof feud.winner === 'object') return true;
-  if (feud.winner_details && typeof feud.winner_details === 'object') return true;
-  return false;
-};
-
-const fetchAllUserFeudsByStatuses = async (userId, statuses = []) => {
-  if (!userId) return [];
-
-  const perPage = 100;
-  const merged = new Map();
-
-  for (const status of statuses) {
-    let page = 1;
-    while (true) {
-      const payload = await feudGetList({ user_id: userId, status, page, per_page: perPage });
-      const items = Array.isArray(payload) ? payload : payload?.items ?? [];
-
-      items.forEach((feud) => {
-        if (!feud?.id) return;
-        merged.set(String(feud.id), feud);
-      });
-
-      const pagination = Array.isArray(payload) ? null : payload?.pagination;
-      const total = Number(pagination?.total);
-      const pageSize = Number(pagination?.page_size || perPage);
-      const hasMoreFromPagination = pagination
-        ? Boolean(pagination?.has_more) || (Number.isFinite(total) && page * pageSize < total)
-        : null;
-      const hasMore = hasMoreFromPagination == null ? items.length >= perPage : hasMoreFromPagination;
-
-      if (!hasMore || items.length === 0) break;
-      page += 1;
-    }
-  }
-
-  return Array.from(merged.values());
-};
-
 function RequireAuth({ children }) {
   const { isAuthenticated, loading } = useAuth();
   if (loading) return null;
@@ -105,84 +58,7 @@ function AppSidebarContent() {
   const navigate = useNavigate();
   const { logout, user, loading } = useAuth();
   const { open, animate, mobileOpen } = useSidebar();
-  const [pendingWinnerOrdersCount, setPendingWinnerOrdersCount] = useState(0);
-  const [commentNotificationCount, setCommentNotificationCount] = useState(0);
-
-  const missingSettingsFieldsCount = useMemo(() => {
-    if (loading || !user) return 0;
-    return getMissingRequiredSettingsFieldsFromUser(user).length;
-  }, [loading, user]);
-
-
-  useEffect(() => {
-    if (loading || !user?.id) {
-      setPendingWinnerOrdersCount(0);
-      return undefined;
-    }
-
-    let cancelled = false;
-
-    const loadPendingWinnerOrdersCount = async () => {
-      try {
-        const mergedFeuds = await fetchAllUserFeudsByStatuses(user.id, WINNER_BADGE_FETCH_STATUSES);
-
-        const feudsById = new Map();
-        mergedFeuds.forEach((feud) => {
-          if (!feud?.id) return;
-          if (!WINNER_BADGE_DISPLAY_STATUSES.has(normalizeStatus(feud.status))) return;
-          feudsById.set(String(feud.id), feud);
-        });
-        const closedFeuds = Array.from(feudsById.values());
-
-        const pendingCount = closedFeuds.reduce((total, feud) => {
-          if (!feudHasWinner(feud)) return total;
-
-          const orderStatus = normalizeStatus(feud?.order_status);
-          const orderNotSentYet = orderStatus === "" || orderStatus === "awaiting_tracking";
-          return total + (orderNotSentYet ? 1 : 0);
-        }, 0);
-
-        if (!cancelled) setPendingWinnerOrdersCount(pendingCount);
-      } catch (_) {
-        if (!cancelled) setPendingWinnerOrdersCount(0);
-      }
-    };
-
-    loadPendingWinnerOrdersCount();
-    const intervalId = setInterval(loadPendingWinnerOrdersCount, 60000);
-
-    return () => {
-      cancelled = true;
-      clearInterval(intervalId);
-    };
-  }, [loading, user?.id]);
-
-  useEffect(() => {
-    if (loading || !user?.id) {
-      setCommentNotificationCount(0);
-      return undefined;
-    }
-
-    let cancelled = false;
-
-    const loadCommentNotificationCount = async () => {
-      try {
-        const response = await feudGamingPlatformHostCommentNotificationsGET({ query: { page: 1, per_page: 100 } });
-        const nextCount = Math.max(0, Number(response?.unaddressed_count || 0));
-        if (!cancelled) setCommentNotificationCount(nextCount);
-      } catch (_) {
-        if (!cancelled) setCommentNotificationCount(0);
-      }
-    };
-
-    loadCommentNotificationCount();
-    const intervalId = setInterval(loadCommentNotificationCount, 30000);
-
-    return () => {
-      cancelled = true;
-      clearInterval(intervalId);
-    };
-  }, [loading, user?.id]);
+  const { missingSettingsFieldsCount, pendingWinnerOrdersCount, commentNotificationCount } = useHostPanelBadges(user, loading);
 
   const links = [
     { label: 'Marketplace', href: '/marketplace', icon: <Store className="h-5 w-5 text-neutral-600 dark:text-neutral-300" /> },
@@ -281,7 +157,7 @@ function AppShell() {
   const hideNav = location.pathname === '/login' || location.pathname === '/signup' || location.pathname === '/reset-password' || isAdminRoute;
   const { isAuthenticated } = useAuth();
   const isPublicFeud = location.pathname.startsWith('/feud') || location.pathname.startsWith('/host');
-  const isMarketplace = location.pathname === '/' || location.pathname.startsWith('/marketplace');
+  const isMarketplace = location.pathname === '/' || location.pathname.startsWith('/marketplace') || location.pathname === '/home-preview';
   const isContentPage = ['/how-it-works', '/faq', '/about', '/privacy', '/terms', '/disclaimer'].includes(location.pathname)
     || location.pathname === '/guides'
     || location.pathname.startsWith('/guides/')
@@ -314,6 +190,8 @@ function AppShell() {
       <Route path="/feud/:slug/play" element={<FeudPlay />} />
       <Route path="/host/:userId" element={<PublicHostProfile />} />
       <Route path="/marketplace" element={<FeudMarketplace />} />
+      {/* Kick-style home, design preview — not the landing page yet. */}
+      <Route path="/home-preview" element={<FeudHome />} />
       <Route path="/marketplace/section/:sectionSlug" element={<FeudMarketplace />} />
       <Route path="/marketplace/referral-info" element={<ReferralInfo />} />
       <Route path="/referral-info" element={<Navigate to="/marketplace/referral-info" replace />} />

@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Mail } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { useAuth } from "../../hooks/useAuth";
 import GoogleAuthButton from "../../components/auth/GoogleAuthButton";
 import GoogleReferralPrompt from "../../components/auth/GoogleReferralPrompt";
 import { SHIPS_FROM_COUNTRIES } from "../../constants/shipsFromCountries";
+import { getAuthRedirect, withAuthRedirect } from "../../lib/authRedirect";
 
 const inputClass =
   "h-12 w-full rounded-md border border-black/15 bg-white px-3 text-sm text-neutral-900 shadow-sm outline-none transition focus:border-neutral-500";
 
 export default function Signup({ onSwitchToLogin, onSuccess }) {
   const navigate = useNavigate();
+  const { search } = useLocation();
   const { signup, loginWithGoogle, isAuthenticated, loading: authLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
@@ -44,8 +46,8 @@ export default function Signup({ onSwitchToLogin, onSuccess }) {
       return;
     }
 
-    navigate("/profile", { replace: true });
-  }, [authLoading, isAuthenticated, navigate, onSuccess]);
+    navigate(getAuthRedirect(search), { replace: true });
+  }, [authLoading, isAuthenticated, navigate, onSuccess, search]);
 
   const handleGoogleCredential = useCallback(
     async (credential) => {
@@ -288,7 +290,7 @@ export default function Signup({ onSwitchToLogin, onSuccess }) {
               {onSwitchToLogin ? (
                 <button type="button" onClick={onSwitchToLogin} className="font-medium text-neutral-900 hover:underline">Log In</button>
               ) : (
-                <Link to="/login" className="font-medium text-neutral-900 hover:underline">Log In</Link>
+                <Link to={withAuthRedirect("/login", search)} className="font-medium text-neutral-900 hover:underline">Log In</Link>
               )}
             </p>
           </div>

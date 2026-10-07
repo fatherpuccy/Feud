@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Mail } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { useAuth } from "../../hooks/useAuth";
 import { authenticationAuthForgotPasswordPOST } from "../../api/authenticationService";
 import GoogleAuthButton from "../../components/auth/GoogleAuthButton";
 import GoogleReferralPrompt from "../../components/auth/GoogleReferralPrompt";
+import { getAuthRedirect, withAuthRedirect } from "../../lib/authRedirect";
 
 const inputClass =
   "h-12 w-full rounded-md border border-black/15 bg-white px-3 text-sm text-neutral-900 shadow-sm outline-none transition focus:border-neutral-500";
 
 export default function Login({ onSwitchToSignup, onSuccess }) {
   const navigate = useNavigate();
+  const { search } = useLocation();
   const { login, loginWithGoogle, isAuthenticated, loading: authLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
@@ -42,8 +44,8 @@ export default function Login({ onSwitchToSignup, onSuccess }) {
       return;
     }
 
-    navigate("/profile", { replace: true });
-  }, [authLoading, isAuthenticated, navigate, onSuccess]);
+    navigate(getAuthRedirect(search), { replace: true });
+  }, [authLoading, isAuthenticated, navigate, onSuccess, search]);
 
   const handleGoogleCredential = useCallback(
     async (credential) => {
@@ -264,7 +266,7 @@ export default function Login({ onSwitchToSignup, onSuccess }) {
                 {onSwitchToSignup ? (
                   <button type="button" onClick={onSwitchToSignup} className="font-medium text-neutral-900 hover:underline">Sign Up</button>
                 ) : (
-                  <Link to="/signup" className="font-medium text-neutral-900 hover:underline">Sign Up</Link>
+                  <Link to={withAuthRedirect("/signup", search)} className="font-medium text-neutral-900 hover:underline">Sign Up</Link>
                 )}
               </p>
             ) : (
