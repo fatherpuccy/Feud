@@ -31,7 +31,15 @@ function ExploreHomeCard() {
         transition={{ type: "spring", stiffness: 300, damping: 20 }}
         className="flex h-56 flex-col items-center justify-center overflow-hidden rounded-2xl border border-neutral-200 bg-white p-5 text-center shadow-lg group-focus-visible:ring-2 group-focus-visible:ring-orange-500 sm:h-64"
       >
-        <h3 className="text-[22px] font-bold leading-tight text-neutral-900">Explore every live FEUD</h3>
+        {/* Same rainbow trail as the marketplace host CTA (see .c-rainbow in index.css). */}
+        <h3 className="c-rainbow text-[22px] font-bold leading-tight">
+          <span className="c-rainbow__layer c-rainbow__layer--top">Explore every live FEUD</span>
+          {["orange", "red", "violet", "blue", "green", "yellow"].map((color) => (
+            <span key={color} aria-hidden="true" className={`c-rainbow__layer c-rainbow__layer--${color}`}>
+              Explore every live FEUD
+            </span>
+          ))}
+        </h3>
         <p className="mt-1.5 text-[13px] leading-snug text-neutral-600">
           Browse all categories, top hosts and live leaderboards on the FEUD home page.
         </p>

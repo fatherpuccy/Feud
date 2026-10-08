@@ -21,7 +21,6 @@ import {
   Plus,
   Search,
   Settings,
-  Store,
   Sun,
   Timer,
   Trophy,
@@ -595,11 +594,9 @@ function ProfileMenu({ size, badges }) {
     };
   }, [open]);
 
-  // Same pages, order and badges as the host panel sidebar in App.js, except
-  // the sidebar's Home entry: this menu already lives on the home page, so it
-  // offers the Marketplace instead.
+  // Same pages, order and badges as the host panel sidebar in App.js, minus its
+  // Home entry: this menu already lives on the home page.
   const items = [
-    { label: "Marketplace", href: "/marketplace", Icon: Store },
     { label: "Create", href: "/create", Icon: Plus },
     { label: "Profile", href: "/profile", Icon: User },
     { label: "My Public Page", href: `/host/${user?.id}`, Icon: Globe },
@@ -785,7 +782,7 @@ function DesktopHeader({ onToggleSidebar, onSearch, theme, onToggleTheme, badges
   );
 }
 
-function MobileHeader({ badges }) {
+function MobileHeader({ badges, theme, onToggleTheme }) {
   const { isAuthenticated } = useAuth();
   const openAuth = useContext(AuthModalContext);
   return (
@@ -794,9 +791,14 @@ function MobileHeader({ badges }) {
         <Logo className="w-[100px]" />
       </Link>
       <div className="flex items-center gap-2">
-        <Link to="/marketplace" aria-label="Browse marketplace" className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[color:var(--k-elevated)] text-[color:var(--k-fg)]">
-          <Store className="h-[18px] w-[18px]" />
-        </Link>
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[color:var(--k-elevated)] text-[color:var(--k-fg)]"
+        >
+          {theme === "dark" ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
+        </button>
         <CreateLink className="inline-flex h-10 items-center gap-2 rounded-full bg-[color:var(--k-elevated)] pl-1.5 pr-3.5 text-sm font-semibold text-[color:var(--k-fg)]">
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#ff5a1f] text-black">
             <Plus className="h-4 w-4" strokeWidth={3} />
@@ -1453,7 +1455,7 @@ export default function FeudHome() {
     >
       <style>{THEME_CSS}</style>
       <DesktopHeader onToggleSidebar={toggleSidebar} onSearch={runSearch} theme={theme} onToggleTheme={toggleTheme} badges={badges} />
-      <MobileHeader badges={badges} />
+      <MobileHeader badges={badges} theme={theme} onToggleTheme={toggleTheme} />
 
       <div className="flex md:pt-[60px]">
         <aside
