@@ -3,14 +3,13 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useS
 import { Link, useLocation, useParams } from "react-router-dom";
 // Infinity is aliased: lucide exports an icon by that name, and importing it
 // unaliased would shadow the JS global inside this module.
-import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, Check, RotateCcw, BadgeCheck, Lightbulb, BookOpen, Star, Zap, Snowflake, Ghost, Infinity as InfinityIcon } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, RotateCcw, BadgeCheck, BookOpen, Star, Zap, Snowflake, Ghost, ListOrdered, Pause, Timer, Infinity as InfinityIcon } from "lucide-react";
+import { createPortal } from "react-dom";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
-import { Loading } from "../components/Loading";
 import FeudComments from "../components/FeudComments";
 import { ConfettiZone } from "../components/ConfettiButton";
 import { BeanheadAvatar } from "../components/BeanheadAvatar";
-import LiveCommentator from "../components/LiveCommentator";
 import {
   feudGetByRef,
   feudGetById,
@@ -40,10 +39,10 @@ import {
 } from "../api/boostService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import GoogleAuthButton from "../components/auth/GoogleAuthButton";
-import { APP_LANGUAGE_EVENT, getStoredAppLanguage } from "../lib/appLanguage";
+import { useAppLanguage } from "../hooks/useAppLanguage";
 import { PHONE_COUNTRY_CODES } from "../constants/phoneCountryCodes";
 import { useAuth } from "../hooks/useAuth";
-import { useDominantColor } from "../hooks/useDominantColor";
+import { RANK_BADGE, colorFor } from "./FeudHome";
 import { getGameSlug, getPlayUrl } from "../lib/gamePlayUrl";
 import { isGameDocumentLoaded } from "../lib/gameFrameReady";
 import {
@@ -51,17 +50,9 @@ import {
   localizeMarketplaceSpecLabel,
 } from "../lib/marketplaceValueLocalization";
 
-// Lazy-load the marketplace module: it is only needed when rendering the
-// "Similar feuds" carousel near the bottom of the page. Importing it eagerly
-// pulls the entire 150KB+ FeudMarketplace page into this chunk and slows
-// down every public-feud page load.
+// Lazy-loaded: the carousel uses the marketplace card, and importing it eagerly
+// would pull the whole FeudMarketplace page into this chunk.
 const SimilarFeudsCarousel = lazy(() => import("../components/SimilarFeudsCarousel"));
-
-// Kept in step with RAIL_BLEED in that module. It is duplicated rather than
-// imported because importing a value from the lazy chunk would load it eagerly
-// and undo the code split above.
-const RAIL_BLEED = "max(calc(50% - 50vw), -1.5rem)";
-const railBleedStyle = { marginLeft: RAIL_BLEED, marginRight: RAIL_BLEED };
 
 // Boost presentation, keyed by the boost_key the server sends. Unknown keys
 // fall back to the star, so adding a boost to the catalogue never breaks the
@@ -178,6 +169,31 @@ const FEUD_PUBLIC_TEXT = {
     yourBestScore: "Your leaderboard time",
     logOut: "Log Out",
     leaderboard: "Leaderboard",
+    railBeatToTake: "Beat {time} to take #1",
+    railSetFirstTime: "Set the first time",
+    railPlay: "Play",
+    railFinalStandings: "Final standings",
+    railNoTimesYet: "No times yet. The first finisher takes #1.",
+    railYourRank: "You're #{rank} \u00B7 My entry",
+    youSuffix: "(you)",
+    playNow: "Play now",
+    myEntry: "My entry",
+    playersLabel: "players",
+    pauseSlideshow: "Pause slideshow",
+    resumeSlideshow: "Play slideshow",
+    choosePhoto: "Choose photo",
+    openFullscreen: "Open full screen",
+    aboutThisItem: "About this item",
+    readMore: "Read more",
+    showLess: "Show less",
+    fromHost: "{host}",
+    descriptionHeading: "Description",
+    specificsHeading: "Item specifics",
+    detailsCount: "{n} details",
+    joinTitle: "Join this FEUD",
+    similarTitle: "Feuds with similar items",
+    similarSubtitle: "Other Feuds you can join right now.",
+    similarFallbackTitle: "You might also like",
     totalEntries: "Total Entries",
     loadingData: "Loading Data...",
     noEntriesRecorded: "No entries recorded",
@@ -417,6 +433,30 @@ const FEUD_PUBLIC_TEXT = {
     yourBestScore: "Votre temps au classement",
     logOut: "Se d\u00e9connecter",
     leaderboard: "Classement",
+    railBeatToTake: "Battez {time} pour prendre la 1re place",
+    railSetFirstTime: "\u00c9tablissez le premier temps",
+    railPlay: "Jouer",
+    railFinalStandings: "Classement final",
+    railNoTimesYet: "Aucun temps pour l'instant. Le premier \u00e0 finir prend la 1re place.",
+    railYourRank: "Vous \u00eates n\u00b0{rank} \u00b7 Mon inscription",
+    youSuffix: "(vous)",
+    playNow: "Jouer",
+    myEntry: "Mon inscription",
+    playersLabel: "joueurs",
+    pauseSlideshow: "Mettre le diaporama en pause",
+    resumeSlideshow: "Lancer le diaporama",
+    choosePhoto: "Choisir une photo",
+    openFullscreen: "Ouvrir en plein \u00e9cran",
+    aboutThisItem: "\u00c0 propos de cet article",
+    readMore: "Lire la suite",
+    showLess: "R\u00e9duire",
+    descriptionHeading: "Description",
+    specificsHeading: "Caract\u00e9ristiques",
+    detailsCount: "{n} d\u00e9tails",
+    joinTitle: "Rejoindre ce FEUD",
+    similarTitle: "Feuds avec des articles similaires",
+    similarFallbackTitle: "Vous aimerez peut-\u00eatre aussi",
+    similarSubtitle: "D'autres Feuds que vous pouvez rejoindre d\u00e8s maintenant.",
     totalEntries: "Total des entr\u00e9es",
     loadingData: "Chargement des donn\u00e9es...",
     noEntriesRecorded: "Aucune entr\u00e9e enregistr\u00e9e",
@@ -616,6 +656,30 @@ const FEUD_PUBLIC_TEXT = {
     yourBestScore: "Tu tiempo en la clasificaci\u00f3n",
     logOut: "Cerrar sesi\u00f3n",
     leaderboard: "Clasificaci\u00f3n",
+    railBeatToTake: "Supera {time} para quedar 1.\u00ba",
+    railSetFirstTime: "Marca el primer tiempo",
+    railPlay: "Jugar",
+    railFinalStandings: "Clasificaci\u00f3n final",
+    railNoTimesYet: "A\u00fan no hay tiempos. El primero en terminar queda 1.\u00ba.",
+    railYourRank: "Vas n.\u00ba {rank} \u00b7 Mi inscripci\u00f3n",
+    youSuffix: "(t\u00fa)",
+    playNow: "Jugar ahora",
+    myEntry: "Mi inscripci\u00f3n",
+    playersLabel: "jugadores",
+    pauseSlideshow: "Pausar presentaci\u00f3n",
+    resumeSlideshow: "Reanudar presentaci\u00f3n",
+    choosePhoto: "Elegir foto",
+    openFullscreen: "Abrir en pantalla completa",
+    aboutThisItem: "Sobre este art\u00edculo",
+    readMore: "Leer m\u00e1s",
+    showLess: "Ver menos",
+    descriptionHeading: "Descripci\u00f3n",
+    specificsHeading: "Caracter\u00edsticas",
+    detailsCount: "{n} detalles",
+    joinTitle: "\u00danete a este FEUD",
+    similarTitle: "Feuds con art\u00edculos similares",
+    similarFallbackTitle: "Tambi\u00e9n te puede gustar",
+    similarSubtitle: "Otros Feuds a los que puedes unirte ahora mismo.",
     totalEntries: "Entradas totales",
     loadingData: "Cargando datos...",
     noEntriesRecorded: "No hay entradas registradas",
@@ -817,6 +881,30 @@ const FEUD_PUBLIC_TEXT = {
     yourBestScore: "Seu tempo no ranking",
     logOut: "Sair",
     leaderboard: "Classifica\u00e7\u00e3o",
+    railBeatToTake: "Supere {time} para ficar em 1.\u00ba",
+    railSetFirstTime: "Marque o primeiro tempo",
+    railPlay: "Jogar",
+    railFinalStandings: "Classifica\u00e7\u00e3o final",
+    railNoTimesYet: "Ainda n\u00e3o h\u00e1 tempos. Quem terminar primeiro fica em 1.\u00ba.",
+    railYourRank: "Voc\u00ea est\u00e1 em {rank}.\u00ba \u00b7 Minha inscri\u00e7\u00e3o",
+    youSuffix: "(voc\u00ea)",
+    playNow: "Jogar agora",
+    myEntry: "Minha inscri\u00e7\u00e3o",
+    playersLabel: "jogadores",
+    pauseSlideshow: "Pausar apresenta\u00e7\u00e3o",
+    resumeSlideshow: "Retomar apresenta\u00e7\u00e3o",
+    choosePhoto: "Escolher foto",
+    openFullscreen: "Abrir em tela cheia",
+    aboutThisItem: "Sobre este item",
+    readMore: "Ler mais",
+    showLess: "Ver menos",
+    descriptionHeading: "Descri\u00e7\u00e3o",
+    specificsHeading: "Especifica\u00e7\u00f5es",
+    detailsCount: "{n} detalhes",
+    joinTitle: "Participe deste FEUD",
+    similarTitle: "Feuds com itens semelhantes",
+    similarFallbackTitle: "Voc\u00ea tamb\u00e9m pode gostar",
+    similarSubtitle: "Outros Feuds em que voc\u00ea pode entrar agora.",
     totalEntries: "Total de entradas",
     loadingData: "Carregando dados...",
     noEntriesRecorded: "Nenhuma entrada registrada",
@@ -1015,6 +1103,30 @@ const FEUD_PUBLIC_TEXT = {
     yourBestScore: "Deine Ranglistenzeit",
     logOut: "Abmelden",
     leaderboard: "Bestenliste",
+    railBeatToTake: "Schlage {time} f\u00fcr Platz 1",
+    railSetFirstTime: "Setze die erste Zeit",
+    railPlay: "Spielen",
+    railFinalStandings: "Endstand",
+    railNoTimesYet: "Noch keine Zeiten. Wer zuerst ins Ziel kommt, holt Platz 1.",
+    railYourRank: "Du bist #{rank} \u00b7 Meine Teilnahme",
+    youSuffix: "(du)",
+    playNow: "Jetzt spielen",
+    myEntry: "Meine Teilnahme",
+    playersLabel: "Spieler",
+    pauseSlideshow: "Diashow pausieren",
+    resumeSlideshow: "Diashow fortsetzen",
+    choosePhoto: "Foto w\u00e4hlen",
+    openFullscreen: "Im Vollbild \u00f6ffnen",
+    aboutThisItem: "\u00dcber diesen Artikel",
+    readMore: "Mehr lesen",
+    showLess: "Weniger anzeigen",
+    descriptionHeading: "Beschreibung",
+    specificsHeading: "Artikelmerkmale",
+    detailsCount: "{n} Details",
+    joinTitle: "Diesem FEUD beitreten",
+    similarTitle: "Feuds mit \u00e4hnlichen Artikeln",
+    similarFallbackTitle: "Das k\u00f6nnte dir auch gefallen",
+    similarSubtitle: "Weitere Feuds, denen du jetzt beitreten kannst.",
     totalEntries: "Gesamteintr\u00e4ge",
     loadingData: "Daten werden geladen...",
     noEntriesRecorded: "Keine Eintr\u00e4ge vorhanden",
@@ -1213,6 +1325,30 @@ const FEUD_PUBLIC_TEXT = {
     yourBestScore: "Il tuo tempo in classifica",
     logOut: "Esci",
     leaderboard: "Classifica",
+    railBeatToTake: "Batti {time} per il 1\u00b0 posto",
+    railSetFirstTime: "Segna il primo tempo",
+    railPlay: "Gioca",
+    railFinalStandings: "Classifica finale",
+    railNoTimesYet: "Ancora nessun tempo. Chi finisce per primo prende il 1\u00b0 posto.",
+    railYourRank: "Sei n. {rank} \u00b7 La mia iscrizione",
+    youSuffix: "(tu)",
+    playNow: "Gioca ora",
+    myEntry: "La mia iscrizione",
+    playersLabel: "giocatori",
+    pauseSlideshow: "Metti in pausa la presentazione",
+    resumeSlideshow: "Riprendi la presentazione",
+    choosePhoto: "Scegli foto",
+    openFullscreen: "Apri a schermo intero",
+    aboutThisItem: "Informazioni sull'articolo",
+    readMore: "Leggi di pi\u00f9",
+    showLess: "Mostra meno",
+    descriptionHeading: "Descrizione",
+    specificsHeading: "Caratteristiche",
+    detailsCount: "{n} dettagli",
+    joinTitle: "Partecipa a questo FEUD",
+    similarTitle: "Feud con articoli simili",
+    similarFallbackTitle: "Potrebbe piacerti anche",
+    similarSubtitle: "Altri Feud a cui puoi partecipare subito.",
     totalEntries: "Totale iscrizioni",
     loadingData: "Caricamento dati...",
     noEntriesRecorded: "Nessun risultato registrato",
@@ -1412,6 +1548,30 @@ const FEUD_PUBLIC_TEXT = {
     yourBestScore: "\u4f60\u7684\u6392\u884c\u699c\u6210\u7ee9",
     logOut: "\u9000\u51fa\u767b\u5f55",
     leaderboard: "\u6392\u884c\u699c",
+    railBeatToTake: "\u8d85\u8fc7 {time} \u5373\u53ef\u767b\u4e0a\u7b2c 1 \u540d",
+    railSetFirstTime: "\u521b\u4e0b\u7b2c\u4e00\u4e2a\u6210\u7ee9",
+    railPlay: "\u5f00\u73a9",
+    railFinalStandings: "\u6700\u7ec8\u6392\u540d",
+    railNoTimesYet: "\u6682\u65e0\u6210\u7ee9\u3002\u7b2c\u4e00\u4e2a\u5b8c\u6210\u7684\u73a9\u5bb6\u5c06\u6392\u540d\u7b2c 1\u3002",
+    railYourRank: "\u4f60\u6392\u540d\u7b2c {rank} \u00b7 \u6211\u7684\u62a5\u540d",
+    youSuffix: "\uff08\u4f60\uff09",
+    playNow: "\u7acb\u5373\u5f00\u73a9",
+    myEntry: "\u6211\u7684\u62a5\u540d",
+    playersLabel: "\u540d\u73a9\u5bb6",
+    pauseSlideshow: "\u6682\u505c\u8f6e\u64ad",
+    resumeSlideshow: "\u7ee7\u7eed\u8f6e\u64ad",
+    choosePhoto: "\u9009\u62e9\u7167\u7247",
+    openFullscreen: "\u5168\u5c4f\u67e5\u770b",
+    aboutThisItem: "\u5173\u4e8e\u6b64\u7269\u54c1",
+    readMore: "\u5c55\u5f00\u9605\u8bfb",
+    showLess: "\u6536\u8d77",
+    descriptionHeading: "\u63cf\u8ff0",
+    specificsHeading: "\u7269\u54c1\u8be6\u60c5",
+    detailsCount: "{n} \u9879\u8be6\u60c5",
+    joinTitle: "\u52a0\u5165\u6b64 FEUD",
+    similarTitle: "\u7c7b\u4f3c\u7269\u54c1\u7684 Feud",
+    similarFallbackTitle: "\u4f60\u53ef\u80fd\u4e5f\u4f1a\u559c\u6b22",
+    similarSubtitle: "\u4f60\u73b0\u5728\u5c31\u53ef\u4ee5\u52a0\u5165\u7684\u5176\u4ed6 Feud\u3002",
     totalEntries: "\u603b\u53c2\u8d5b\u6570",
     loadingData: "\u6b63\u5728\u52a0\u8f7d\u6570\u636e...",
     noEntriesRecorded: "\u6682\u65e0\u8bb0\u5f55",
@@ -1610,6 +1770,30 @@ const FEUD_PUBLIC_TEXT = {
     yourBestScore: "\u30e9\u30f3\u30ad\u30f3\u30b0\u30bf\u30a4\u30e0",
     logOut: "\u30ed\u30b0\u30a2\u30a6\u30c8",
     leaderboard: "\u30ea\u30fc\u30c0\u30fc\u30dc\u30fc\u30c9",
+    railBeatToTake: "{time} \u3092\u8d85\u3048\u30661\u4f4d\u3092\u7372\u5f97",
+    railSetFirstTime: "\u6700\u521d\u306e\u30bf\u30a4\u30e0\u3092\u8a18\u9332\u3057\u3088\u3046",
+    railPlay: "\u30d7\u30ec\u30a4",
+    railFinalStandings: "\u6700\u7d42\u9806\u4f4d",
+    railNoTimesYet: "\u307e\u3060\u30bf\u30a4\u30e0\u304c\u3042\u308a\u307e\u305b\u3093\u3002\u6700\u521d\u306b\u30b4\u30fc\u30eb\u3057\u305f\u4eba\u304c1\u4f4d\u3067\u3059\u3002",
+    railYourRank: "\u73fe\u5728{rank}\u4f4d \u00b7 \u30de\u30a4\u30a8\u30f3\u30c8\u30ea\u30fc",
+    youSuffix: "\uff08\u3042\u306a\u305f\uff09",
+    playNow: "\u4eca\u3059\u3050\u30d7\u30ec\u30a4",
+    myEntry: "\u30de\u30a4\u30a8\u30f3\u30c8\u30ea\u30fc",
+    playersLabel: "\u4eba\u306e\u30d7\u30ec\u30a4\u30e4\u30fc",
+    pauseSlideshow: "\u30b9\u30e9\u30a4\u30c9\u30b7\u30e7\u30fc\u3092\u4e00\u6642\u505c\u6b62",
+    resumeSlideshow: "\u30b9\u30e9\u30a4\u30c9\u30b7\u30e7\u30fc\u3092\u518d\u958b",
+    choosePhoto: "\u5199\u771f\u3092\u9078\u3076",
+    openFullscreen: "\u5168\u753b\u9762\u3067\u958b\u304f",
+    aboutThisItem: "\u3053\u306e\u30a2\u30a4\u30c6\u30e0\u306b\u3064\u3044\u3066",
+    readMore: "\u7d9a\u304d\u3092\u8aad\u3080",
+    showLess: "\u9589\u3058\u308b",
+    descriptionHeading: "\u8aac\u660e",
+    specificsHeading: "\u30a2\u30a4\u30c6\u30e0\u8a73\u7d30",
+    detailsCount: "{n}\u4ef6\u306e\u8a73\u7d30",
+    joinTitle: "\u3053\u306eFEUD\u306b\u53c2\u52a0",
+    similarTitle: "\u4f3c\u305f\u30a2\u30a4\u30c6\u30e0\u306eFeud",
+    similarFallbackTitle: "\u3053\u3061\u3089\u3082\u304a\u3059\u3059\u3081",
+    similarSubtitle: "\u4eca\u3059\u3050\u53c2\u52a0\u3067\u304d\u308b\u4ed6\u306eFeud\u3002",
     totalEntries: "\u53c2\u52a0\u7dcf\u6570",
     loadingData: "\u30c7\u30fc\u30bf\u3092\u8aad\u307f\u8fbc\u307f\u4e2d...",
     noEntriesRecorded: "\u307e\u3060\u8a18\u9332\u304c\u3042\u308a\u307e\u305b\u3093",
@@ -1842,43 +2026,665 @@ const parseCompletionPayload = (payload) => {
   return { isComplete: false, timeMs: null };
 };
 
-const mixWithWhite = (channel, amount = 0.18) => {
-  const c = Math.max(0, Math.min(255, Number(channel) || 0));
-  return Math.round(255 - (255 - c) * amount);
-};
+/* ---------- Home-style building blocks ----------
+   This page renders inside the home layout (HomeLayout in FeudHome.jsx), so
+   these pieces use its --k-* theme variables and mirror the home page's hero
+   and live leaderboard. */
 
-function CountdownTimer({ endTime, status, endedLabel = "Ended", endsInLabel = "Ends in:" }) {
-  const endMs = useMemo(() => parseTimestampMs(endTime), [endTime]);
-  const [remaining, setRemaining] = useState(() => getTimeLeft(endMs, status));
+const HERO_SLIDE_MS = 4000;
+const EASE_OUT = [0.16, 1, 0.3, 1];
 
+function useMediaQuery(query) {
+  const [matches, setMatches] = useState(() => (
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia(query).matches
+      : false
+  ));
   useEffect(() => {
-    setRemaining(getTimeLeft(endMs, status));
-    if (!isStatusActive(status) || endMs == null) return undefined;
+    if (typeof window.matchMedia !== "function") return undefined;
+    const mql = window.matchMedia(query);
+    const onChange = () => setMatches(mql.matches);
+    onChange();
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, [query]);
+  return matches;
+}
 
-    const interval = setInterval(() => {
-      // Prevent upward jumps when client clock adjusts backward.
-      setRemaining((previous) => {
-        const next = getTimeLeft(endMs, status);
-        return next.total > previous.total ? previous : next;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [endMs, status]);
-
-  if (remaining.total <= 0) {
-    return (
-      <span className="px-3 py-1 rounded bg-red-700/80 text-white text-xs font-bold tracking-widest border border-red-300/30 ml-4">{endedLabel}</span>
-    );
-  }
-  const isUrgent = remaining.days === 0 && remaining.total > 0;
+// Fades a block in the first time it scrolls into view.
+function Reveal({ as = "section", delay = 0, className = "", children, ...rest }) {
+  const reduceMotion = useReducedMotion();
+  const Component = motion[as];
   return (
-    <span className={`px-3 py-1 rounded bg-white/85 text-xs font-bold tracking-widest border border-black/10 ml-4 flex items-center gap-1 shadow-sm ${isUrgent ? 'text-red-600' : 'text-neutral-900'}`}>
-      <span className="hidden sm:inline">{endsInLabel}</span>
-      {remaining.days > 0 && <span>{remaining.days}d</span>}
-      <span>{String(remaining.hours).padStart(2, '0')}:</span>
-      <span>{String(remaining.minutes).padStart(2, '0')}:</span>
-      <span>{String(remaining.seconds).padStart(2, '0')}</span>
+    <Component
+      initial={reduceMotion ? false : { opacity: 0 }}
+      whileInView={{ opacity: 1 }}
+      viewport={{ once: true, amount: 0.1 }}
+      transition={{ duration: 0.7, delay, ease: "easeOut" }}
+      className={className}
+      {...rest}
+    >
+      {children}
+    </Component>
+  );
+}
+
+// "35d 01h" while days remain, then a ticking hh:mm:ss, like the home hero.
+function HeroClock({ endTime, status, endedLabel }) {
+  const endMs = useMemo(() => parseTimestampMs(endTime), [endTime]);
+  const [left, setLeft] = useState(() => getTimeLeft(endMs, status));
+  useEffect(() => {
+    setLeft(getTimeLeft(endMs, status));
+    if (!isStatusActive(status) || endMs == null) return undefined;
+    const id = setInterval(() => setLeft(getTimeLeft(endMs, status)), 1000);
+    return () => clearInterval(id);
+  }, [endMs, status]);
+  if (endMs == null && isStatusActive(status)) return null;
+  if (left.total <= 0) return <span>{endedLabel}</span>;
+  const pad = (n) => String(n).padStart(2, "0");
+  return (
+    <span className="font-mono">
+      {left.days > 0 ? `${left.days}d ${pad(left.hours)}h` : `${pad(left.hours)}:${pad(left.minutes)}:${pad(left.seconds)}`}
     </span>
+  );
+}
+
+const heroSlide = {
+  enter: (dir) => ({ x: dir > 0 ? "100%" : "-100%" }),
+  center: { x: 0 },
+  exit: (dir) => ({ x: dir > 0 ? "-100%" : "100%" }),
+};
+const heroFade = { enter: { opacity: 0 }, center: { opacity: 1 }, exit: { opacity: 0 } };
+
+function HeroChip({ children }) {
+  return (
+    <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-black/45 px-2.5 py-0.5 text-xs font-semibold text-white backdrop-blur-sm">
+      {children}
+    </span>
+  );
+}
+
+// Light theme only: the page takes on the colour of the photo on show. Each
+// photo is sampled once (small canvas, saturation-weighted so the item's colour
+// wins over white backdrops and shadows) and turned into pastel versions of the
+// theme's surface colours. The --tint-* properties are registered so the page
+// can fade between photos instead of jumping.
+const TINT_CSS = `
+@property --tint-bg { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --tint-header { syntax: '<color>'; inherits: true; initial-value: rgba(255,255,255,0.95); }
+@property --tint-surface { syntax: '<color>'; inherits: true; initial-value: #f4f4f5; }
+@property --tint-surface-2 { syntax: '<color>'; inherits: true; initial-value: #ededf0; }
+@property --tint-elevated { syntax: '<color>'; inherits: true; initial-value: #e6e6ea; }
+@property --tint-elevated-2 { syntax: '<color>'; inherits: true; initial-value: #dadade; }
+@property --tint-border { syntax: '<color>'; inherits: true; initial-value: #d4d4d8; }
+.feud-home[data-theme="light"].feud-tinted {
+  --k-bg: var(--tint-bg); --k-header: var(--tint-header); --k-surface: var(--tint-surface);
+  --k-surface-2: var(--tint-surface-2); --k-elevated: var(--tint-elevated);
+  --k-elevated-2: var(--tint-elevated-2); --k-border: var(--tint-border);
+  transition: --tint-bg 0.9s ease, --tint-header 0.9s ease, --tint-surface 0.9s ease,
+    --tint-surface-2 0.9s ease, --tint-elevated 0.9s ease, --tint-elevated-2 0.9s ease,
+    --tint-border 0.9s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .feud-home[data-theme="light"].feud-tinted { transition: none; }
+}
+`;
+
+const photoColorCache = new Map();
+
+// Resolves to the photo's dominant [r, g, b], or null if it can't be read.
+function samplePhotoColor(url) {
+  if (!photoColorCache.has(url)) {
+    photoColorCache.set(url, new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        try {
+          const size = 32;
+          const canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, size, size);
+          const { data } = ctx.getImageData(0, 0, size, size);
+          let wr = 0, wg = 0, wb = 0, wsum = 0, ar = 0, ag = 0, ab = 0, n = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i + 3] < 128) continue;
+            const r = data[i], g = data[i + 1], b = data[i + 2];
+            ar += r; ag += g; ab += b; n += 1;
+            const max = Math.max(r, g, b);
+            const min = Math.min(r, g, b);
+            // Near-white backdrops and near-black shadows say little about the item.
+            if (min > 235 || max < 25) continue;
+            const sat = (max - min) / max;
+            const w = sat * sat;
+            wr += r * w; wg += g * w; wb += b * w; wsum += w;
+          }
+          if (!n) return resolve(null);
+          resolve(wsum > n * 0.01 ? [wr / wsum, wg / wsum, wb / wsum] : [ar / n, ag / n, ab / n]);
+        } catch (_) {
+          // Canvas tainted (no CORS) or unavailable: leave the page untinted.
+          resolve(null);
+        }
+      };
+      img.onerror = () => resolve(null);
+      img.src = url;
+    }));
+  }
+  return photoColorCache.get(url);
+}
+
+// Pastel stand-ins for the light theme's surfaces, in the photo's hue.
+function tintPalette([r, g, b]) {
+  const rn = r / 255, gn = g / 255, bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const l = (max + min) / 2;
+  const d = max - min;
+  let h = 0;
+  let s = 0;
+  if (d) {
+    s = d / (1 - Math.abs(2 * l - 1));
+    if (max === rn) h = ((gn - bn) / d) % 6;
+    else if (max === gn) h = (bn - rn) / d + 2;
+    else h = (rn - gn) / d + 4;
+    h = Math.round(h * 60 + 360) % 360;
+  }
+  const sat = Math.round(Math.min(s, 0.55) * 100);
+  const c = (light, alpha) => `hsl(${h} ${sat}% ${light}%${alpha ? ` / ${alpha}` : ""})`;
+  return {
+    "--tint-bg": c(96),
+    "--tint-header": c(96, 0.95),
+    "--tint-surface": c(92.5),
+    "--tint-surface-2": c(90),
+    "--tint-elevated": c(87),
+    "--tint-elevated-2": c(83),
+    "--tint-border": c(77),
+  };
+}
+
+// The item photos slide like the home page's featured FEUD, with the host,
+// title and countdown laid over them. Joining and playing happen in the
+// panel below the item details.
+function FeudHero({
+  title,
+  media,
+  index,
+  onIndexChange,
+  hold,
+  onOpenMedia,
+  onTouchStart,
+  onTouchEnd,
+  host,
+  players,
+  chips,
+  isPrivate,
+  endTime,
+  status,
+  isClosed,
+  t,
+}) {
+  const reduceMotion = useReducedMotion();
+  const [paused, setPaused] = useState(false);
+  const [direction, setDirection] = useState(1);
+  const count = media.length;
+  const safeIndex = count ? index % count : 0;
+  const current = media[safeIndex];
+
+  const go = useCallback((delta) => {
+    if (count < 2) return;
+    setDirection(delta);
+    onIndexChange((i) => (i + delta + count) % count);
+  }, [count, onIndexChange]);
+
+  // Restarts on every slide change, so a manual step gets a full interval.
+  useEffect(() => {
+    if (paused || hold || reduceMotion || count < 2) return undefined;
+    const id = setTimeout(() => go(1), HERO_SLIDE_MS);
+    return () => clearTimeout(id);
+  }, [paused, hold, reduceMotion, count, go, safeIndex]);
+
+  const hostInitial = String(host?.name || "F").charAt(0).toUpperCase();
+  const avatar = host?.avatar && host.avatar !== "/default-avatar.png" ? (
+    <img
+      src={host.avatar}
+      alt=""
+      className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-[#ff5a1f] ring-offset-2 ring-offset-black/40 sm:h-14 sm:w-14"
+      onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "/default-avatar.png"; }}
+    />
+  ) : (
+    <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20 text-lg font-bold text-white ring-2 ring-[#ff5a1f] ring-offset-2 ring-offset-black/40 sm:h-14 sm:w-14">
+      {hostInitial}
+    </span>
+  );
+
+  return (
+    <section
+      className="relative aspect-[4/3] w-full overflow-hidden bg-[color:var(--k-surface)] sm:aspect-video"
+      aria-roledescription="carousel"
+      aria-label={title}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+    >
+      <AnimatePresence initial={false} custom={direction}>
+        {current ? (
+          <motion.div
+            key={`${safeIndex}-${current.url}`}
+            custom={direction}
+            variants={reduceMotion ? heroFade : heroSlide}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ duration: 0.7, ease: [0.4, 0, 0.2, 1] }}
+            className="absolute inset-0"
+          >
+            {current.isVideo ? (
+              <video src={current.url} className="h-full w-full object-cover" autoPlay loop muted playsInline />
+            ) : (
+              <img src={current.url} alt={title} className="h-full w-full object-cover" draggable={false} />
+            )}
+          </motion.div>
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center text-sm font-semibold uppercase tracking-widest text-[color:var(--k-faint)]">
+            {t("noVisuals")}
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Whole photo opens the full-screen viewer; the controls below sit on top. */}
+      {current && (
+        <button type="button" onClick={onOpenMedia} aria-label={t("openFullscreen")} className="absolute inset-0 cursor-zoom-in" />
+      )}
+
+      {/* Darkens the bottom so the title and controls read straight off the photo. */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 via-45% to-black/25" />
+
+      <div className="absolute left-3 top-3 flex items-center gap-2 sm:left-4 sm:top-4">
+        <span className="inline-flex items-center gap-1.5 rounded-md bg-black/70 px-2 py-1 text-sm font-bold text-white backdrop-blur-sm">
+          <span className={`h-2 w-2 rounded-full ${isClosed ? "bg-white/50" : "bg-[#53fc18] motion-safe:animate-pulse"}`} aria-hidden="true" />
+          {players}
+          <span className="sr-only">{t("playersLabel")}</span>
+        </span>
+        {count > 1 && (
+          <span className="rounded-md bg-black/60 px-2 py-1 text-xs font-semibold text-white/90 backdrop-blur-sm">
+            {safeIndex + 1}/{count}
+          </span>
+        )}
+        {isPrivate && (
+          <span className="inline-flex items-center gap-1 rounded-md bg-black/60 px-2 py-1 text-xs font-semibold text-white/90 backdrop-blur-sm">
+            <Lock className="h-3 w-3" />
+            {t("privateEvent")}
+          </span>
+        )}
+      </div>
+
+      {count > 1 && (
+        <button
+          type="button"
+          onClick={() => setPaused((p) => !p)}
+          aria-label={paused ? t("resumeSlideshow") : t("pauseSlideshow")}
+          className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-md bg-black/60 text-white transition-colors hover:bg-black/80 sm:right-4 sm:top-4"
+        >
+          {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+        </button>
+      )}
+
+      <div className="absolute inset-x-0 bottom-0 p-4 text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.6)] sm:p-5">
+        <div className="flex items-start gap-3 sm:gap-4">
+          {host?.id ? (
+            <Link to={`/host/${host.id}`} aria-label={host?.name} className="shrink-0 rounded-full transition-transform hover:scale-105">
+              {avatar}
+            </Link>
+          ) : avatar}
+          <div className="min-w-0 flex-1">
+            <div className="min-w-0">
+              <h1 className="truncate text-lg font-bold text-white sm:text-xl">{title}</h1>
+              <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-white/85">
+                <span className="inline-flex min-w-0 items-center gap-1 truncate">
+                  {host?.username}
+                  <BadgeCheck className="h-4 w-4 shrink-0 text-[#60a5fa]" aria-label={t("verifiedSeller")} />
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Timer className="h-3.5 w-3.5" />
+                  <HeroClock endTime={endTime} status={status} endedLabel={t("ended")} />
+                </span>
+              </p>
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <div className="flex min-w-0 flex-wrap gap-2 [text-shadow:none]">
+                {chips.map((chip) => <HeroChip key={chip}>{chip}</HeroChip>)}
+              </div>
+              {count > 1 && (
+                <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                  <div className="hidden items-center gap-1.5 sm:flex" role="tablist" aria-label={t("choosePhoto")}>
+                    {media.map((m, i) => (
+                      <button
+                        key={`${i}-${m.url}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={i === safeIndex}
+                        aria-label={t("goToMedia", { index: i + 1 })}
+                        onClick={() => { setDirection(i > safeIndex ? 1 : -1); onIndexChange(i); }}
+                        className={`h-2 rounded-full transition-all duration-300 ${i === safeIndex ? "w-12 bg-white" : "w-2 bg-white/40 hover:bg-white/70"}`}
+                      />
+                    ))}
+                  </div>
+                  <button type="button" onClick={() => go(-1)} aria-label={t("previous")} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-white hover:bg-white/15">
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button type="button" onClick={() => go(1)} aria-label={t("nextMedia")} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-white hover:bg-white/15">
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// Open by default, showing the description, the remaining specifics and the
+// host's note; visitors can fold it to one summary bar (a preview line plus
+// the key facts).
+const ITEM_HIGHLIGHT_COUNT = 3;
+
+function ItemDetails({ description, specs, hostName, hostAbout, t }) {
+  const reduceMotion = useReducedMotion();
+  const [open, setOpen] = useState(true);
+  const [expandedText, setExpandedText] = useState(false);
+  const text = String(description || "").trim();
+  const preview = text.split("\n").find((line) => line.trim()) || "";
+  const isLong = text.length > 280 || (text.match(/\n/g) || []).length > 4;
+  // Winners count is always first; the host's first specs follow.
+  const highlights = specs.slice(0, ITEM_HIGHLIGHT_COUNT);
+  const rest = specs.slice(ITEM_HIGHLIGHT_COUNT);
+
+  return (
+    <div className="text-[color:var(--k-fg)]">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-controls="item-details-body"
+        className="group flex w-full items-center gap-4 p-4 text-left sm:p-5"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-lg font-bold leading-tight">{t("aboutThisItem")}</span>
+          <span className="mt-0.5 block truncate text-sm text-[color:var(--k-muted)]">
+            {preview || t("detailsCount", { n: specs.length })}
+          </span>
+        </span>
+        {highlights.length > 0 && (
+          <span className={`hidden shrink-0 items-center gap-1.5 transition-opacity duration-300 md:flex ${open ? "opacity-0" : "opacity-100"}`} aria-hidden={open}>
+            {highlights.map((spec, i) => (
+              <span
+                key={`${spec.label}-${i}`}
+                title={`${spec.label}: ${spec.value}`}
+                className="max-w-[11rem] truncate rounded-full bg-[color:var(--k-elevated)] px-2.5 py-1 text-xs font-semibold text-[color:var(--k-fg)]"
+              >
+                <span className="font-medium text-[color:var(--k-muted)]">{spec.label}</span> {spec.value}
+              </span>
+            ))}
+          </span>
+        )}
+        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[color:var(--k-elevated)] transition-colors group-hover:bg-[color:var(--k-elevated-2)]">
+          <ChevronDown className={`h-5 w-5 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
+        </span>
+      </button>
+
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            id="item-details-body"
+            key="item-details-body"
+            initial={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            animate={reduceMotion ? { opacity: 1 } : { height: "auto", opacity: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            transition={{ duration: 0.35, ease: EASE_OUT }}
+            className="overflow-hidden"
+          >
+            <div className="space-y-6 px-4 pb-6 pt-1 sm:px-5">
+              {highlights.length > 0 && (
+                <div className="grid grid-cols-3 gap-2">
+                  {highlights.map((spec, i) => (
+                    <motion.div
+                      key={`${spec.label}-${i}`}
+                      initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.3, delay: 0.08 + i * 0.06, ease: EASE_OUT }}
+                      className="min-w-0 rounded-lg bg-[color:var(--k-bg)] px-3 py-3 text-center"
+                    >
+                      <div className="truncate text-[11px] font-semibold uppercase tracking-wider text-[color:var(--k-muted)]">{spec.label}</div>
+                      <div className="mt-1 break-words text-base font-bold leading-tight [overflow-wrap:anywhere]">{spec.value}</div>
+                    </motion.div>
+                  ))}
+                </div>
+              )}
+
+              {text && (
+                <section>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[color:var(--k-muted)]">{t("descriptionHeading")}</h3>
+                  <p className={`mt-2 whitespace-pre-line break-words text-[15px] leading-relaxed text-[color:var(--k-soft)] [overflow-wrap:anywhere] ${expandedText ? "" : "line-clamp-5"}`}>
+                    {text}
+                  </p>
+                  {isLong && (
+                    <button
+                      type="button"
+                      onClick={() => setExpandedText((v) => !v)}
+                      className="mt-2 inline-flex items-center gap-1 text-sm font-bold text-[#ff5a1f] transition-colors hover:text-[#ff7a45]"
+                    >
+                      {expandedText ? t("showLess") : t("readMore")}
+                      <ChevronDown className={`h-4 w-4 transition-transform duration-300 ${expandedText ? "rotate-180" : ""}`} />
+                    </button>
+                  )}
+                </section>
+              )}
+
+              {rest.length > 0 && (
+                <section>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[color:var(--k-muted)]">{t("specificsHeading")}</h3>
+                  <dl className="mt-2 grid sm:grid-cols-2 sm:gap-x-8">
+                    {rest.map((spec, i) => (
+                      <div
+                        key={`${spec.label}-${i}`}
+                        className="flex items-baseline justify-between gap-4 border-b border-[color:var(--k-elevated)] py-2.5"
+                      >
+                        <dt className="shrink-0 text-sm text-[color:var(--k-muted)]">{spec.label}</dt>
+                        <dd className="min-w-0 break-words text-right text-sm font-semibold [overflow-wrap:anywhere]">{spec.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              )}
+
+              {hostAbout && (
+                <figure className="rounded-lg bg-[color:var(--k-bg)] px-4 py-3">
+                  <blockquote className="whitespace-pre-line break-words text-sm italic leading-relaxed text-[color:var(--k-soft)] [overflow-wrap:anywhere]">
+                    &ldquo;{hostAbout}&rdquo;
+                  </blockquote>
+                  <figcaption className="mt-1.5 text-xs font-bold text-[color:var(--k-fg)]">{t("fromHost", { host: hostName })}</figcaption>
+                </figure>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// The home page's live leaderboard, fed by this FEUD's own standings. Used as
+// the pinned rail on wide screens and inline on smaller ones.
+function LeaderboardCard({
+  entries,
+  loading,
+  winnersCount,
+  isLive,
+  currentUsername,
+  boostedPlayerIds,
+  boostedPlayerKeys,
+  boostCatalog,
+  onPlay,
+  onOpenEntry,
+  frame = "",
+  t,
+}) {
+  const reduceMotion = useReducedMotion();
+  const leader = entries[0];
+  const [beatBefore, beatAfter] = t("railBeatToTake").split("{time}");
+  const myRank = currentUsername
+    ? entries.findIndex((e) => (e.username || e.full_name) === currentUsername) + 1
+    : 0;
+  return (
+    <div className={`flex h-full flex-col bg-[color:var(--k-bg)] p-3 text-[color:var(--k-fg)] ${frame}`}>
+      <div className="flex items-center justify-between rounded-md border border-[color:var(--k-elevated)] bg-[color:var(--k-surface)] px-3 py-2.5">
+        <span className="flex items-center gap-2 text-lg font-bold">
+          <ListOrdered className="h-5 w-5" />
+          {t("leaderboard")}
+        </span>
+        {isLive ? (
+          <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[color:var(--k-live-text)]">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-[#53fc18]" aria-hidden="true" />
+            {t("live")}
+          </span>
+        ) : (
+          <span className="text-xs font-bold uppercase tracking-wider text-[color:var(--k-muted)]">{t("railFinalStandings")}</span>
+        )}
+      </div>
+
+      <ol className="mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1 no-scrollbar" aria-live="polite">
+        {loading && !entries.length && Array.from({ length: 8 }).map((_, i) => (
+          <li key={i} className="h-6 animate-pulse rounded bg-[color:var(--k-surface-2)]" />
+        ))}
+        {!loading && !entries.length && (
+          <li className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-sm text-[color:var(--k-muted)]">
+            <Trophy className="h-8 w-8 text-[color:var(--k-border)]" />
+            {t("railNoTimesYet")}
+          </li>
+        )}
+        {entries.map((entry, idx) => {
+          const rank = idx + 1;
+          const name = entry.username || entry.full_name || t("anonymous");
+          const isYou = Boolean(currentUsername) && name === currentUsername;
+          const prev = entry.prev_rank ?? null;
+          const delta = prev != null ? prev - rank : 0;
+          const boosted = boostedPlayerIds.has(String(entry.id));
+          const usedKey = boosted ? boostedPlayerKeys.get(String(entry.id)) || "" : "";
+          const BoostIcon = BOOST_ICONS[usedKey] || Star;
+          const boostName = boosted ? boostCatalog.find((boost) => boost?.boost_key === usedKey)?.name : null;
+          const boostLabel = boostName ? t("boostedRunWith", { boost: boostName }) : t("boostedRunTooltip");
+          return (
+            // layout: rows glide to their new place when the standings change.
+            <motion.li
+              key={entry.id ?? name}
+              layout={!reduceMotion}
+              initial={reduceMotion ? false : { opacity: 0, x: 12 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ layout: { type: "spring", stiffness: 380, damping: 34 }, duration: 0.3, delay: Math.min(idx, 12) * 0.025 }}
+              className={`flex items-center gap-2 rounded px-1 py-1 text-[15px] leading-snug ${isYou ? "bg-[#ff5a1f]/15" : "hover:bg-[color:var(--k-surface)]"}`}
+            >
+              <span className={`inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded px-1 text-[11px] font-black ${RANK_BADGE[rank] || "bg-[color:var(--k-elevated)] text-[color:var(--k-fg)]"}`}>
+                {rank}
+              </span>
+              {rank <= winnersCount && (
+                <Trophy className="h-3.5 w-3.5 shrink-0 text-[#f5c542]" aria-label={t("winningPositionTooltip")} />
+              )}
+              <BeanheadAvatar seed={entry.id || entry.username} size={20} />
+              <span className="min-w-0 truncate font-bold" style={{ color: isYou ? "#ff5a1f" : colorFor(name) }}>
+                {name}{isYou ? ` ${t("youSuffix")}` : ""}:
+              </span>
+              {boosted && (
+                <span className="shrink-0 leading-none text-yellow-400" title={boostLabel} aria-label={boostLabel}>
+                  <BoostIcon className="h-3.5 w-3.5" fill={BOOST_OUTLINE_ICONS.has(usedKey) ? "none" : "currentColor"} />
+                </span>
+              )}
+              <span className="ml-auto shrink-0 font-mono text-sm font-semibold">
+                {formatTimeMs(entry.best_time_ms ?? entry.score_time_ms)}
+              </span>
+              {delta > 0 && <span className="shrink-0 text-[11px] font-bold text-[color:var(--k-live-text)]">{"▲"}{delta}</span>}
+              {delta < 0 && <span className="shrink-0 text-[11px] font-bold text-[#fc8181]">{"▼"}{Math.abs(delta)}</span>}
+            </motion.li>
+          );
+        })}
+      </ol>
+
+      {isLive && (
+        <button
+          type="button"
+          onClick={onPlay}
+          className="group mt-2 flex w-full items-center justify-between gap-2 rounded-md border border-[color:var(--k-border)] bg-[color:var(--k-surface)] px-3 py-2.5 text-left text-sm text-[color:var(--k-muted)] transition-colors hover:bg-[color:var(--k-elevated)]"
+        >
+          <span className="truncate">
+            {leader ? (
+              <>
+                {beatBefore}
+                <span className="font-mono font-bold text-[color:var(--k-fg)]">{formatTimeMs(leader.best_time_ms ?? leader.score_time_ms)}</span>
+                {beatAfter}
+              </>
+            ) : t("railSetFirstTime")}
+          </span>
+          <span className="inline-flex h-8 shrink-0 items-center rounded bg-[#ff5a1f] px-3 text-xs font-bold text-black transition-transform group-hover:scale-105">{t("railPlay")}</span>
+        </button>
+      )}
+      {onOpenEntry && (
+        <button
+          type="button"
+          onClick={onOpenEntry}
+          className="mt-2 w-full text-center text-xs font-semibold text-[color:var(--k-muted)] transition-colors hover:text-[#ff5a1f]"
+        >
+          {myRank > 0 ? t("railYourRank", { rank: myRank }) : t("myEntry")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// The game and registration, shown in the page right below the item details
+// and running the full width of the column. Every Play button scrolls here.
+const JOIN_SECTION_ID = "join-feud";
+
+function JoinPanel({ game, previewUrl, onHowToPlay, t, children }) {
+  return (
+    <section
+      aria-label={t("joinTitle")}
+      className="w-full bg-[color:var(--k-surface)] text-[color:var(--k-fg)]"
+    >
+      <div className="relative h-52 overflow-hidden bg-neutral-900 text-white sm:h-64">
+        {previewUrl ? (
+          <video src={previewUrl} className="absolute inset-0 h-full w-full object-cover opacity-80" autoPlay muted loop playsInline />
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <Gamepad2 className="h-12 w-12 text-white/30" />
+          </div>
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/10" />
+        <div className="absolute inset-x-0 bottom-0 p-5 sm:px-8">
+          <span className="rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest backdrop-blur">
+            {t("activeChallenge")}
+          </span>
+          <h2 className="mt-2 text-2xl font-bold">{game?.title || t("challengeFallback")}</h2>
+          {game?.developer && (
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-white/70">{t("gameCredit", { name: game.developer })}</p>
+          )}
+        </div>
+      </div>
+
+      <div className="space-y-5 px-4 py-6 sm:px-8 sm:py-8">
+        <div className="flex items-start justify-between gap-4">
+          <p className="text-sm leading-relaxed text-[color:var(--k-muted)]">{game?.description || t("challengeDescriptionFallback")}</p>
+          <button
+            type="button"
+            onClick={onHowToPlay}
+            className="shrink-0 rounded-full border border-[color:var(--k-elevated)] px-4 py-2 text-[11px] font-bold uppercase tracking-widest text-[color:var(--k-soft)] transition-colors hover:bg-[color:var(--k-surface-2)] hover:text-[color:var(--k-fg)]"
+          >
+            {t("howToPlay")}
+          </button>
+        </div>
+        {children}
+      </div>
+    </section>
   );
 }
 
@@ -1948,9 +2754,7 @@ export default function FeudPublic() {
   const { slug } = useParams();
   const location = useLocation();
   const { user } = useAuth();
-  const [language, setLanguage] = useState(() => {
-    return getStoredAppLanguage("en");
-  });
+  const language = useAppLanguage("en");
   const [feud, setFeud] = useState(null);
   const [leaderboard, setLeaderboard] = useState([]);
   const prevLeaderboardRef = useRef([]);
@@ -1975,7 +2779,6 @@ export default function FeudPublic() {
   const [registrationError, setRegistrationError] = useState(null);
   const [registrationSubmitting, setRegistrationSubmitting] = useState(false);
   const [registrationSummary, setRegistrationSummary] = useState(null);
-  const [howItWorksOpen, setHowItWorksOpen] = useState(false);
   const [showReturningAccess, setShowReturningAccess] = useState(false);
   const [returningEmail, setReturningEmail] = useState("");
   const [returningPassword, setReturningPassword] = useState("");
@@ -1999,7 +2802,6 @@ export default function FeudPublic() {
   const [forgotPasswordLoading, setForgotPasswordLoading] = useState(false);
   const [forgotPasswordSuccess, setForgotPasswordSuccess] = useState(false);
   const [forgotPasswordError, setForgotPasswordError] = useState(null);
-  const registrationSectionRef = useRef(null);
   const [playNotice, setPlayNotice] = useState("");
   const registrationInputRefs = useRef({});
   const [playVisible, setPlayVisible] = useState(false);
@@ -2027,11 +2829,14 @@ export default function FeudPublic() {
   const [pendingPlayType, setPendingPlayType] = useState(null);
   const [gameResult, setGameResult] = useState(null);
   const [showGameResult, setShowGameResult] = useState(false);
-  const [descriptionModalOpen, setDescriptionModalOpen] = useState(false);
-  const [aboutModalOpen, setAboutModalOpen] = useState(false);
   const [registrationModalOpen, setRegistrationModalOpen] = useState(false);
+  // The join dialog holds registration, the game and how it works.
+  // Brings the registration panel (below the item details) into view.
+  const scrollToJoin = useCallback(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById(JOIN_SECTION_ID)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, []);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [itemSpecificsPage, setItemSpecificsPage] = useState(0);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const fetchedPlayerRef = useRef(null);
   const loggedOutRef = useRef(false);
@@ -2750,20 +3555,6 @@ export default function FeudPublic() {
   }, []);
 
   useEffect(() => {
-    const syncLanguage = () => {
-      setLanguage(getStoredAppLanguage("en"));
-    };
-
-    syncLanguage();
-    window.addEventListener("storage", syncLanguage);
-    window.addEventListener(APP_LANGUAGE_EVENT, syncLanguage);
-    return () => {
-      window.removeEventListener("storage", syncLanguage);
-      window.removeEventListener(APP_LANGUAGE_EVENT, syncLanguage);
-    };
-  }, []);
-
-  useEffect(() => {
     const updateMobilePortraitState = () => {
       if (typeof window === "undefined") return;
       const isPortrait = window.matchMedia("(orientation: portrait)").matches;
@@ -3252,23 +4043,7 @@ export default function FeudPublic() {
     return pages;
   }, [feud, t]);
 
-  const handleNextItemSpecificsPage = useCallback(() => {
-    setItemSpecificsPage((prev) => {
-      if (itemSpecificPages.length <= 1) return 0;
-      return (prev + 1) % itemSpecificPages.length;
-    });
-  }, [itemSpecificPages.length]);
 
-  useEffect(() => {
-    setItemSpecificsPage(0);
-  }, [feud?.id]);
-
-  useEffect(() => {
-    setItemSpecificsPage((prev) => {
-      const lastPageIndex = Math.max(0, itemSpecificPages.length - 1);
-      return Math.min(prev, lastPageIndex);
-    });
-  }, [itemSpecificPages.length]);
 
 
 
@@ -3332,12 +4107,13 @@ export default function FeudPublic() {
   const openWarningForRecordedPlay = () => {
     if (!registrationSummary) {
       setPlayNotice(t("noticeRegisterBeforePlay"));
-      registrationSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      scrollToJoin();
       return;
     }
 
     if (!playUrl) {
       setPlayNotice(t("noticeMissingUrl"));
+      scrollToJoin();
       return;
     }
 
@@ -3800,7 +4576,35 @@ export default function FeudPublic() {
   }, [fullscreenOpen, handleNextImage, handlePrevImage]);
   
   const currentMedia = mediaItems[currentImageIndex];
-  const dominantColor = useDominantColor(currentMedia?.isVideo ? null : currentMedia?.url);
+
+  // Light theme: tint the whole page (header and left menu included) with the
+  // photo on show. Videos keep the last photo's tint.
+  const pageRootRef = useRef(null);
+  const [photoTints, setPhotoTints] = useState({});
+  useEffect(() => {
+    let stop = false;
+    mediaItems.filter((m) => !m.isVideo).forEach((m) => {
+      samplePhotoColor(m.url).then((rgb) => {
+        if (!stop && rgb) setPhotoTints((prev) => ({ ...prev, [m.url]: rgb }));
+      });
+    });
+    return () => { stop = true; };
+  }, [mediaItems]);
+  const currentTint = currentMedia && !currentMedia.isVideo ? photoTints[currentMedia.url] : null;
+  useEffect(() => {
+    const shell = pageRootRef.current?.closest(".feud-home");
+    if (!shell || !currentTint) return;
+    Object.entries(tintPalette(currentTint)).forEach(([name, value]) => shell.style.setProperty(name, value));
+    shell.classList.add("feud-tinted");
+  }, [currentTint]);
+  useEffect(() => {
+    const shell = pageRootRef.current?.closest(".feud-home");
+    return () => {
+      if (!shell) return;
+      shell.classList.remove("feud-tinted");
+      Object.keys(tintPalette([255, 255, 255])).forEach((name) => shell.style.removeProperty(name));
+    };
+  }, []);
 
   const feudStatus = String(feud?.status || "").toLowerCase();
   const feudCategory = useMemo(() => {
@@ -3841,1552 +4645,977 @@ export default function FeudPublic() {
   const isClosedFeud = feudStatus === "completed" || feudStatus === "cancelled" || feudStatus === "closed" || feudStatus === "ended" || isExpiredByTime;
   const isCancelled = feudStatus === "cancelled";
 
-  const bgStyle = {
-    backgroundColor: dominantColor
-      ? `rgb(${mixWithWhite(dominantColor.r, 0.16)}, ${mixWithWhite(dominantColor.g, 0.16)}, ${mixWithWhite(dominantColor.b, 0.16)})`
-      : "#f7f8fa",
-    transition: 'background-color 1.5s ease',
-    willChange: 'background-color',
+  const isXl = useMediaQuery("(min-width: 1280px)");
+  const reduceMotion = useReducedMotion();
+  // Boost purchase results are shown in the registration panel, so bring it into view for them.
+  useEffect(() => {
+    if (boostNotice) scrollToJoin();
+  }, [boostNotice, scrollToJoin]);
+
+  const heroChips = [game?.title, feudCategory].filter(Boolean);
+  const playersCount = Math.max(0, Number(feud?.players_count ?? feud?.participants_count ?? leaderboard.length) || 0);
+  const itemSpecs = itemSpecificPages.flat().map((spec) => ({
+    label: formatSpecLabel(spec?.label) || t("itemFallback"),
+    value: formatSpecValue(spec?.value),
+  }));
+
+  // Unregistered visitors (or an expired session) are taken to the registration
+  // panel; registered players go straight to the pre-game warning.
+  const handlePlay = () => {
+    if (!registrationSummary || sessionExpired) {
+      scrollToJoin();
+      return;
+    }
+    handlePlayNowClick();
   };
 
-  const isDescriptionLong = feud?.description && (feud?.description?.length > 200 || (feud?.description?.match(/\\n/g) || []).length > 5);
+  // One instance only: it hosts the live commentary ticker, which must not be
+  // mounted twice. Pinned as a rail from xl up, inline below that.
+  const leaderboardCard = feud && !error ? (
+    <LeaderboardCard
+      entries={commentatorEntries}
+      loading={leaderboardLoading}
+      winnersCount={Number(feud?.winners_count) || 1}
+      currentUsername={registrationSummary?.username}
+      boostedPlayerIds={boostedPlayerIds}
+      boostedPlayerKeys={boostedPlayerKeys}
+      boostCatalog={boostCatalog}
+      isLive={!isClosedFeud}
+      onPlay={handlePlay}
+      onOpenEntry={registrationSummary ? scrollToJoin : null}
+      // The rail sits flush against the column, so it only rounds its outer side.
+      frame={isXl ? "rounded-r-lg border border-l-0 border-[color:var(--k-elevated)]" : ""}
+      t={t}
+    />
+  ) : null;
 
-  return (
-    <div className="relative min-h-screen overflow-x-hidden text-neutral-900 selection:bg-neutral-900 selection:text-white font-sans antialiased">
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
-        .relative.min-h-screen, .relative.min-h-screen * {
-          font-family: 'Poppins', sans-serif;
-        }
-      `}</style>
-      
-      {/* Ambient Background */}
-      <div className="fixed inset-0 z-0 pointer-events-none" style={bgStyle}>
-         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-white/70 blur-[120px]" />
-         <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-black/[0.03] blur-[120px]" />
-      </div>
+  // The column is one flush stack of sections, each with its own background.
+  const SECTION_BG = {
+    surface: "var(--k-surface)",
+    page: "var(--k-bg)",
+  };
 
-      <div className={`relative z-10 flex flex-col min-h-screen ${playVisible ? "pointer-events-none" : ""}`}>
-        
-        {/* Navigation */}
-        <header className="sticky top-0 z-50 w-full backdrop-blur-xl border-b border-black/10 relative" style={{ backgroundColor: dominantColor ? `rgba(${mixWithWhite(dominantColor.r, 0.16)}, ${mixWithWhite(dominantColor.g, 0.16)}, ${mixWithWhite(dominantColor.b, 0.16)}, 0.86)` : "rgba(255, 255, 255, 0.88)" }}>
-           <div className="max-w-screen-2xl mx-auto px-6 h-20 flex items-center justify-between">
-             <div className="flex items-center gap-4">
-               <a href="/" className="block group">
-                 <img src="/feud-logo.png" alt="FEUD" className="h-16 w-auto opacity-95 group-hover:opacity-100 transition-opacity" />
-               </a>
-               {feud?.is_private && (
-                 <>
-                   <div className="h-4 w-px bg-black/10 hidden sm:block" />
-                   <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/70 border border-black/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-neutral-700 shadow-sm">
-                     <Lock className="h-3 w-3 text-neutral-500" />
-                     {t("privateEvent")}
-                   </span>
-                 </>
-               )}
-             </div>
-             <div className="flex items-center gap-6">
-                 {feud?.status === 'active' && (
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/80 border border-black/10">
-                    <span className="relative flex h-1.5 w-1.5">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
-                    </span>
-                    <span className="text-[10px] font-bold tracking-widest uppercase text-neutral-700">{t("live")}</span>
-                  </div>
-                )}
-             </div>
-           </div>
-           {feud?.end_time && (
-             <div className="pointer-events-none absolute inset-0 flex items-center justify-center select-none">
-               <CountdownTimer endTime={feud.end_time} status={feud?.status} endedLabel={t("ended")} endsInLabel={t("endsIn")} />
-             </div>
-           )}
-          </header>
-
-
-
-        {loading ? (
-             <div className="flex-1 flex items-center justify-center min-h-[60vh]"><Loading /></div>
-        ) : error ? (
-             <div className="flex-1 w-full max-w-7xl mx-auto px-6 py-20"><ErrorAlert error={error} /></div>
-        ) : feud && (
-        <main className="flex-1 w-full">
-          
-          {/* HERO SECTION */}
-           <section className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-0 pb-12 lg:pb-20 overflow-x-hidden">
-             <div className="grid lg:grid-cols-[1.2fr_1fr] gap-12 lg:gap-24 items-start min-w-0">
-               
-               {/* LEFT: Gallery */}
-               <div className="relative group select-none mx-auto w-full min-w-0 max-w-full overflow-hidden">
-                 <motion.div 
-                   initial={{ opacity: 0, scale: 0.98 }}
-                   animate={{ opacity: 1, scale: 1 }}
-                   transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-                   className="relative aspect-square lg:aspect-[4/5] w-full overflow-hidden rounded-none sm:rounded-sm"
-                 >
-                   <AnimatePresence mode="popLayout">
-                     {currentMedia ? (
-                       <motion.div
-                         key={currentMedia.key}
-                       initial={{ opacity: 0 }}
-                       animate={{ opacity: 1 }}
-                       exit={{ opacity: 0 }}
-                       transition={{ duration: 0.5 }}
-                       className="absolute inset-0 flex items-center justify-center p-0 active:cursor-grabbing cursor-grab"
-                       onTouchStart={handleGalleryTouchStart}
-                       onTouchEnd={handleGalleryTouchEnd}
-                      >
-                           {currentMedia.isVideo ? (
-                             <video 
-                               src={currentMedia.url} 
-                               className="w-full h-full object-contain cursor-zoom-in" 
-                               autoPlay loop muted playsInline 
-                               onClick={handleMediaOpen}
-                             />
-                           ) : (
-                             <img 
-                               src={currentMedia.url} 
-                               className="w-full h-full object-contain cursor-zoom-in" 
-                               alt={t("itemFallback")} 
-                               onClick={handleMediaOpen}
-                             />
-                           )}
-                       </motion.div>
-                     ) : (
-                       <div className="absolute inset-0 flex items-center justify-center text-white/20 text-sm tracking-widest uppercase">{t("noVisuals")}</div>
-                     )}
-                   </AnimatePresence>
-
-                   {/* Gallery Controls */}
-                   {mediaItems.length > 1 && (
-                     <>
-                       <div className="absolute inset-0 flex items-center justify-between p-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
-                         <button 
-                           onClick={handlePrevImage}
-                           className="w-12 h-12 flex items-center justify-center rounded-full bg-black/50 backdrop-blur-md text-white border border-white/10 hover:bg-white hover:text-black hover:border-white transition-all pointer-events-auto transform hover:scale-110 active:scale-95"
-                         >
-                           <ChevronLeft className="w-5 h-5" />
-                         </button>
-                         <button 
-                           onClick={handleNextImage}
-                           className="w-12 h-12 flex items-center justify-center rounded-full bg-black/50 backdrop-blur-md text-white border border-white/10 hover:bg-white hover:text-black hover:border-white transition-all pointer-events-auto transform hover:scale-110 active:scale-95"
-                         >
-                           <ChevronRight className="w-5 h-5" />
-                         </button>
-                       </div>
-                       
-                        {/* Desktop Thumbnails */}
-                         <div className="hidden sm:flex absolute bottom-5 left-1/2 -translate-x-1/2 items-center gap-2">
-                          {mediaItems.map((media, idx) => (
-                            <button
-                              key={idx}
-                              type="button"
-                              onClick={() => setCurrentImageIndex(idx)}
-                              aria-label={t("goToMedia", { index: idx + 1 })}
-                              aria-current={idx === currentImageIndex}
-                              className={`relative w-11 h-11 rounded-md overflow-hidden bg-transparent p-0 transition-all ${
-                                idx === currentImageIndex
-                                  ? "ring-2 ring-neutral-900 scale-105"
-                                  : "ring-1 ring-black/10 opacity-85 hover:opacity-100"
-                              }`}
-                            >
-                              {media.isVideo ? (
-                                <div className="relative w-full h-full">
-                                  <video src={media.url} muted playsInline preload="metadata" className="block w-full h-full object-cover" />
-                                  <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
-                                    <Play className="w-3 h-3 text-white fill-current" />
-                                  </div>
-                                </div>
-                              ) : (
-                                <img src={media.url} alt={t("thumbnail", { index: idx + 1 })} className="block w-full h-full object-cover" />
-                              )}
-                            </button>
-                          ))}
-                        </div>
-                     </>
-                   )}
-                 </motion.div>
-
-                  {/* Mobile Thumbnails (below image) */}
-                  {mediaItems.length > 1 && (
-                    <div className="sm:hidden mt-2 px-1">
-                      <div className="overflow-x-auto py-1">
-                        <div className="mx-auto flex w-max items-center gap-2">
-                          {mediaItems.map((media, idx) => (
-                            <button
-                              key={`mobile-thumb-${idx}`}
-                              type="button"
-                              onClick={() => setCurrentImageIndex(idx)}
-                              aria-label={t("goToMedia", { index: idx + 1 })}
-                              aria-current={idx === currentImageIndex}
-                              className={`feud-public-mobile-thumb relative shrink-0 w-14 h-14 rounded-md overflow-hidden bg-transparent p-0 appearance-none border-0 transition-all ${
-                                idx === currentImageIndex
-                                  ? "ring-2 ring-neutral-900"
-                                  : "ring-1 ring-black/10 opacity-90"
-                              }`}
-                            >
-                              {media.isVideo ? (
-                                <div className="relative w-full h-full">
-                                  <video src={media.url} muted playsInline preload="metadata" className="feud-public-mobile-thumb-media block w-full h-full object-cover" />
-                                  <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
-                                    <Play className="w-3.5 h-3.5 text-white fill-current" />
-                                  </div>
-                                </div>
-                              ) : (
-                                <img src={media.url} alt={t("thumbnail", { index: idx + 1 })} className="feud-public-mobile-thumb-media block w-full h-full object-cover" />
-                              )}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                 )}
-
-                {/* Fullscreen viewer */}
-                <AnimatePresence>
-                  {fullscreenOpen && currentMedia && (
-                    <motion.div
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-4"
-                      onClick={() => setFullscreenOpen(false)}
-                    >
-                      <div className="relative max-h-full max-w-full w-full h-full flex items-center justify-center">
-                        <button
-                          onClick={(e) => { e.stopPropagation(); setFullscreenOpen(false); }}
-                          className="absolute top-6 right-6 z-50 text-white/90 bg-black/30 rounded-full p-2 hover:bg-black/50"
-                          aria-label={t("close")}
-                        >
-                          <X className="w-5 h-5" />
-                        </button>
-
-                        <button
-                          onClick={(e) => { e.stopPropagation(); handlePrevImage(); }}
-                          className="absolute left-6 z-40 text-white/90 bg-black/30 rounded-full p-2 hover:bg-black/50"
-                          aria-label={t("previous")}
-                        >
-                          <ChevronLeft className="w-6 h-6" />
-                        </button>
-
-                        <div onClick={(e) => e.stopPropagation()} className="flex-1 flex items-center justify-center">
-                          {currentMedia.isVideo ? (
-                            <video src={currentMedia.url} className="max-h-[90vh] max-w-[90vw] object-contain" controls autoPlay playsInline />
-                          ) : (
-                            <img src={currentMedia.url} alt={`feud-media-${currentImageIndex}`} className="max-h-[90vh] max-w-[90vw] object-contain" />
-                          )}
-                        </div>
-
-                        <button
-                          onClick={(e) => { e.stopPropagation(); handleNextImage(); }}
-                          className="absolute right-6 z-40 text-white/90 bg-black/30 rounded-full p-2 hover:bg-black/50"
-                          aria-label={t("nextMedia")}
-                        >
-                          <ChevronRight className="w-6 h-6" />
-                        </button>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-               </div>
-
-               {/* RIGHT: Details */}
-               <div className="flex flex-col h-full pt-4">
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.8, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-                  className="rounded-sm border border-black/10 bg-white/72 p-6 sm:p-8 backdrop-blur-md shadow-sm"
-                >
-                  <div className="flex items-center justify-between mb-8 pb-8 border-b border-black/10">
-                      <div className="flex items-start gap-4">
-                         <div className="relative">
-                          {sellerProfile?.id ? (
-                            <Link
-                              to={`/host/${sellerProfile.id}`}
-                              title={`View ${sellerProfile?.username || "host"}'s profile`}
-                              className="block rounded-full focus:outline-none focus:ring-2 focus:ring-black/30"
-                            >
-                              <img
-                                src={sellerProfile?.avatar || "/default-avatar.png"}
-                                alt={sellerProfile?.username || "@seller"}
-                                className="w-16 h-16 rounded-full object-cover ring-2 ring-black hover:ring-4 transition-all cursor-pointer"
-                                onError={(event) => {
-                                  event.currentTarget.onerror = null;
-                                  event.currentTarget.src = "/default-avatar.png";
-                                }}
-                              />
-                            </Link>
-                          ) : (
-                            <img
-                              src={sellerProfile?.avatar || "/default-avatar.png"}
-                              alt={sellerProfile?.username || "@seller"}
-                              className="w-16 h-16 rounded-full object-cover ring-2 ring-black"
-                              onError={(event) => {
-                                event.currentTarget.onerror = null;
-                                event.currentTarget.src = "/default-avatar.png";
-                              }}
-                            />
-                          )}
-                           <div className="absolute -bottom-1 -right-1 flex items-center justify-center w-4 h-4 bg-emerald-500 rounded-full ring-2 ring-black text-white">
-                              <Check className="w-2.5 h-2.5 stroke-[3]" />
-                           </div>
-                         </div>
-                         <div className="flex-1">
-                           <div className="text-[10px] uppercase tracking-widest text-neutral-500 mb-0.5">{t("host")}</div>
-                            <div className="flex items-center gap-1 text-sm font-medium text-neutral-900">
-                              {sellerProfile?.username}
-                              <BadgeCheck className="h-4 w-4 text-blue-400 flex-shrink-0" />
-                            </div>
-                            {sellerProfile?.about && (
-                               <div className="relative group">
-                                <p className={`text-lg font-handwriting text-neutral-600 mt-2 max-w-[200px] leading-tight ${!aboutModalOpen ? 'line-clamp-2' : ''}`}>
-                                  &ldquo;{sellerProfile.about}&rdquo;
-                                </p>
-                                {!aboutModalOpen && (sellerProfile.about.length > 50 || (sellerProfile.about.match(/\n/g) || []).length > 1) && (
-                                   <button 
-                                     type="button"
-                                     onClick={() => {
-                                       setDescriptionModalOpen(false);
-                                       setAboutModalOpen(true);
-                                     }}
-                                     className="text-[10px] text-neutral-500 uppercase tracking-widest hover:text-neutral-900 mt-1"
-                                   >
-                                     {t("seeMore")}
-                                   </button>
-                                )}
-                              </div>
-                           )}
-                         </div>
-                      </div>
-              <div className="text-right flex flex-col items-end justify-start">
-                 <div className="flex items-center gap-1.5 px-2 py-1 bg-white/80 rounded-md border border-black/10">
-                    <Check className="w-3 h-3 text-emerald-500" />
-                    <span className="text-[10px] uppercase tracking-widest font-bold text-neutral-700">{t("verifiedSeller")}</span>
-                 </div>
-              </div>
-           </div>
-
-           <div>
-             <h1 className="text-5xl sm:text-6xl lg:text-7xl font-sans font-medium tracking-tight text-neutral-900 leading-[0.9] break-words [overflow-wrap:anywhere]">
-               {feud.title || t("theEvent")}
-               {feud?.id != null && (
-                 <span className="ml-3 text-sm sm:text-base text-neutral-400">#{feud.id}</span>
-               )}
-             </h1>
-           </div>
-           <div className="mb-8" />
-
-           <p className={`text-lg text-neutral-700 leading-relaxed font-light mb-8 break-words [overflow-wrap:anywhere] ${!descriptionModalOpen ? 'line-clamp-4' : ''}`}>
-             {feud.description}
-           </p>
-                    {isDescriptionLong && (
-                      <button 
-                        type="button"
-                        onClick={() => {
-                          setAboutModalOpen(false);
-                          setDescriptionModalOpen(true);
-                        }}
-                        className="text-neutral-800 text-xs font-bold uppercase tracking-widest hover:underline decoration-black/30 underline-offset-4 mb-10 block"
-                      >
-                        {t("readFullDetails")}
-                     </button>
-                   )}
-                   
-                   {/* Specs Checklist */}
-                   {itemSpecificPages.length > 0 && (
-                     <div className="mb-10 py-8 border-t border-black/10">
-                        {itemSpecificPages.length > 1 && (
-                          <div className="mb-5 flex items-center justify-end">
-                            <button
-                              type="button"
-                              onClick={handleNextItemSpecificsPage}
-                              className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/70 px-3 py-1.5 text-neutral-700 hover:bg-white hover:text-neutral-900 transition-colors"
-                              aria-label="Show next item specifics"
-                            >
-                              <span className="text-[10px] uppercase tracking-widest">
-                                {t("next")}
-                              </span>
-                              <span className="text-[10px] uppercase tracking-widest text-neutral-500">
-                                {itemSpecificsPage + 1}/{itemSpecificPages.length}
-                              </span>
-                              <ChevronRight className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        )}
-                        <div className="relative overflow-hidden">
-                          <AnimatePresence initial={false} mode="wait">
-                            <motion.div
-                              key={itemSpecificsPage}
-                              initial={{ x: 32, opacity: 0 }}
-                              animate={{ x: 0, opacity: 1 }}
-                              exit={{ x: -32, opacity: 0 }}
-                              transition={{ duration: 0.25, ease: "easeOut" }}
-                              className="grid grid-cols-2 gap-y-4 gap-x-8"
-                            >
-                              {itemSpecificPages[itemSpecificsPage].map((spec, i) => (
-                                <div key={`${spec?.label || "spec"}-${itemSpecificsPage}-${i}`}>
-                                  <div className="text-[10px] uppercase tracking-widest text-neutral-500 mb-1">
-                                    {formatSpecLabel(spec?.label) || t("itemFallback")}
-                                  </div>
-                                  <div className="text-sm text-neutral-900 break-words [overflow-wrap:anywhere]">
-                                    {formatSpecValue(spec?.value)}
-                                  </div>
-                                </div>
-                              ))}
-                            </motion.div>
-                          </AnimatePresence>
-                        </div>
-                     </div>
-                   )}
-
-                   <div className="mt-auto">
-                     <button
-                       onClick={isClosedFeud ? undefined : handlePlayNowClick}
-                       disabled={isClosedFeud}
-                       className={`w-full py-5 text-sm font-bold uppercase tracking-[0.15em] transition-colors rounded-sm ${isClosedFeud ? "bg-neutral-200 text-neutral-400 cursor-not-allowed" : "bg-neutral-900 text-white hover:bg-neutral-800"}`}
-                     >
-                       {t("enterCompetition")}
-                     </button>
-                     <p className="text-center text-[10px] text-neutral-500 mt-4 uppercase tracking-wider">
-                       {isClosedFeud ? t("ended") : t("secureEntryHint")}
-                     </p>
-                   </div>
-                 </motion.div>
-               </div>
-             </div>
-          </section>
-
-          {isClosedFeud ? (
-            <div className="bg-white text-neutral-900">
-              <div className="min-h-[60vh] flex items-center justify-center px-6 py-10">
-              <div className="max-w-md w-full text-center space-y-6">
-                <img
-                  src="/images/feud-logo-animation.gif"
-                  alt="Feud animated logo"
-                  className="mx-auto h-32 w-32 object-contain"
-                />
-                <div className="space-y-2">
-                  <h1 className="text-2xl font-bold">
-                    {isCancelled ? t("closedCancelledTitle") : t("closedEndedTitle")}
-                  </h1>
-                  <p className="text-sm text-neutral-600">
-                    {isCancelled
-                      ? t("closedCancelledBody")
-                      : t("closedEndedBody")}
-                  </p>
-
-                  {/* Winner row — shown whenever a winner exists */}
-                  {bestEntry && (
-                    <div className="mt-4 border border-black/10 rounded-sm overflow-x-auto bg-white shadow-sm">
-                      <table className="w-full text-left border-collapse">
-                        <thead>
-                          <tr className="border-b border-black/10 bg-neutral-50">
-                            <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium w-full">{t("playerName")}</th>
-                            <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium text-right">{t("time")}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr className="border-b border-black/10 transition-colors">
-                            <td className="py-4 px-6 text-sm font-medium text-black">
-                              {bestEntry.username || bestEntry.full_name || t("anonymous")}
-                            </td>
-                            <td className="py-4 px-6 text-right">
-                              <ConfettiZone>
-                                <span className="font-mono text-2xl text-emerald-600 font-semibold">
-                                  {formatTimeMs(bestEntry.best_time_ms ?? bestEntry.score_time_ms)}
-                                </span>
-                              </ConfettiZone>
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              </div>
-              </div>
-
-              {/* Similar Feuds Section */}
-              {(similarFeudsLoading || similarFeuds.length >= 0) && (
-                <div className="w-full max-w-screen-xl mx-auto px-4 sm:px-6 pb-16">
-                  <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-xl font-bold tracking-tight text-neutral-900">
-                      {feudCategory ? `Feuds with similar items` : "Other Active Feuds"}
-                    </h2>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          document.getElementById("suggested-feuds-scroll")?.scrollBy({ left: -300, behavior: "smooth" });
-                        }}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/10 bg-white shadow-sm transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-500"
-                        aria-label="Scroll left"
-                      >
-                        <ChevronLeft className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          document.getElementById("suggested-feuds-scroll")?.scrollBy({ left: 300, behavior: "smooth" });
-                        }}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/10 bg-white shadow-sm transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-500"
-                        aria-label="Scroll right"
-                      >
-                        <ChevronRight className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {similarFeudsLoading ? (
-                    <div className="flex gap-5 overflow-hidden px-4 sm:px-6" style={railBleedStyle}>
-                      {[...Array(4)].map((_, i) => (
-                        <div key={i} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[300px] rounded-2xl bg-neutral-100 animate-pulse" style={{ height: 320 }} />
-                      ))}
-                    </div>
-                  ) : similarFeuds.length === 0 ? (
-                    <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 px-6 py-10 text-sm text-neutral-500">
-                      No active Feuds at this time.
-                    </div>
-                  ) : (
-                    <Suspense fallback={(
-                      <div className="flex gap-5 overflow-hidden px-4 sm:px-6" style={railBleedStyle}>
-                        {[...Array(4)].map((_, i) => (
-                          <div key={i} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[300px] rounded-2xl bg-neutral-100 animate-pulse" style={{ height: 320 }} />
-                        ))}
-                      </div>
-                    )}>
-                      <SimilarFeudsCarousel similarFeuds={similarFeuds} copy={copy} contentClassName="px-4 sm:px-6" />
-                    </Suspense>
-                  )}
-                </div>
-              )}
-
-              {/* Start a Feud CTA */}
-              <div className="w-full text-center py-10">
-                <a
-                  href="/"
-                  className="inline-flex items-center justify-center rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:bg-orange-600"
-                >
-                  {t("startFeudCta")}
-                </a>
-              </div>
-            </div>
-          ) : (
-            <>
-          {/* GAME PREVIEW (Full Width) */}
-          <motion.section
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ amount: 0.1, once: false }}
-            transition={{ duration: 1, ease: "easeOut" }}
-            className="w-full relative bg-[#f4f5f7] overflow-hidden"
-          >
-             <div className="relative w-full aspect-[4/5] sm:aspect-video lg:aspect-[21/9] max-h-none sm:max-h-[80vh]">
-                {gamePreviewUrl ? (
-                  <video
-                     src={gamePreviewUrl}
-                    className="absolute inset-0 w-full h-full object-cover opacity-55"
-                    autoPlay muted loop playsInline
-                  />
-                ) : (
-                  <div className="absolute inset-0 flex items-center justify-center bg-[#edf1f4]">
-                     <Gamepad2 className="w-12 h-12 text-neutral-400" />
-                  </div>
-                )}
-                
-                {/* Cinematic Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-white/74 via-white/36 to-white/6" />
-                <div className="absolute inset-0 bg-gradient-to-r from-white/64 via-transparent to-white/64" />
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 sm:h-36 md:h-44 bg-gradient-to-t from-[#f7f7f4] via-[#f7f7f4]/90 to-transparent" />
-                
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-5 py-8 sm:p-8 z-10">
-                  <span className="px-4 py-1.5 rounded-full border border-black/10 bg-white/85 backdrop-blur text-[10px] font-bold uppercase tracking-widest text-neutral-700 mb-4 sm:mb-6">
-                    {t("activeChallenge")}
+  // Registration, sign-in and the start button, shown inside the JoinPanel
+  // right below the item details.
+  const joinPanelContent = (
+    <>
+      <div className="rounded-lg border border-[color:var(--k-elevated)] bg-[color:var(--k-bg)] p-6 shadow-sm sm:p-8">
+                <div className="flex items-center justify-between mb-8 pb-8 border-b border-[color:var(--k-elevated)]">
+                  <span className="text-sm font-medium text-[color:var(--k-fg)]">
+                    {registrationSummary ? t("status") : t("playerDetails")}
                   </span>
-                  <h2 className="text-3xl sm:text-6xl font-sans font-medium text-neutral-900 mb-2 sm:mb-3">
-                    {game?.title || t("challengeFallback")}
-                  </h2>
-                  {/* Credit to whoever made the original game. Every game in
-                      the library is adapted from someone else's work, and the
-                      name comes from game_library.developer so a new game is
-                      still a data change. */}
-                  {game?.developer && (
-                    <p className="mb-4 sm:mb-6 text-[11px] sm:text-sm font-semibold uppercase tracking-widest text-neutral-500">
-                      {t("gameCredit", { name: game.developer })}
-                    </p>
-                  )}
-                  <p className="max-w-[92%] sm:max-w-xl text-neutral-600 text-sm sm:text-lg font-light leading-relaxed mb-6 sm:mb-10">
-                    {game?.description || t("challengeDescriptionFallback")}
-                  </p>
-                  
-                  <div className="w-full max-w-xs sm:w-auto sm:max-w-none flex flex-col sm:flex-row items-center gap-3 sm:gap-6">
                   {registrationSummary ? (
-                    <button
-                      onClick={handlePlayNowClick}
-                      disabled={sessionExpired}
-                      className="group relative inline-flex w-full sm:w-auto justify-center items-center gap-4 px-10 py-4 rounded-full overflow-hidden transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:shadow-none disabled:bg-neutral-400 bg-orange-500 text-white hover:bg-orange-400 hover:scale-105 hover:shadow-[0_0_28px_6px_rgba(249,115,22,0.55)] active:scale-100"
-                    >
-                      <span className="relative z-10 text-sm font-bold uppercase tracking-widest">
-                        {t("startAttempt")}
-                      </span>
-                      <Play className="w-4 h-4 fill-current relative z-10" />
-                    </button>
+                    <span className="text-[color:var(--k-live-text)] text-xs font-bold uppercase tracking-widest">{t("active")}</span>
                   ) : (
-                    <button
-                      onClick={handlePlayNowClick}
-                      className="inline-flex w-full sm:w-auto justify-center items-center gap-3 px-8 py-3 rounded-full bg-white/85 backdrop-blur border border-black/10 text-neutral-700 hover:text-neutral-900 hover:bg-white transition-all text-xs font-bold uppercase tracking-widest cursor-pointer"
-                    >
-                      <Lock className="w-3 h-3" />
-                      {t("registrationRequired")}
-                   </button>
-                 )}
-                 
-                  <button 
-                     onClick={() => setInstructionsOpen(true)}
-                     className="w-full sm:w-auto px-8 py-4 rounded-full border border-black/10 hover:bg-black/5 text-xs font-bold uppercase tracking-widest text-neutral-700 hover:text-neutral-900 transition-colors"
-                  >
-                     {t("howToPlay")}
-                  </button>
-                 </div>
-               </div>
-             </div>
-          </motion.section>
-
-          {/* HOW IT WORKS */}
-          <section className="relative z-10 w-full bg-[#f7f7f4]">
-            <div className="max-w-4xl mx-auto px-6 py-10 lg:py-12">
-              <button
-                type="button"
-                onClick={() => setHowItWorksOpen((prev) => !prev)}
-                aria-expanded={howItWorksOpen}
-                className="group flex w-full items-center justify-center gap-2.5 text-neutral-900"
-              >
-                <Lightbulb className="h-6 w-6 shrink-0 text-orange-500" aria-hidden="true" />
-                <h2 className="text-2xl sm:text-3xl font-light">{t("howItWorksTitle")}</h2>
-                <ChevronDown
-                  className={`h-6 w-6 shrink-0 text-neutral-500 transition-transform duration-300 ${howItWorksOpen ? "rotate-180" : ""}`}
-                />
-              </button>
-              <AnimatePresence initial={false}>
-                {howItWorksOpen && (
-                  <motion.div
-                    key="how-it-works-body"
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.3, ease: "easeInOut" }}
-                    className="overflow-hidden"
-                  >
-                    <div className="space-y-4 pt-5 text-sm sm:text-base leading-relaxed text-neutral-700 text-center">
-                      <p>{t("howItWorksBody1")}</p>
-                      <p>{t("howItWorksBody2")}</p>
-                      <p>
-                        {(() => {
-                          const parts = t("howItWorksBody3").split("{privacyLink}");
-                          return (
-                            <>
-                              {parts[0]}
-                              <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-orange-600 underline hover:text-orange-500">
-                                {t("privacyPolicyLinkLabel")}
-                              </Link>
-                              {parts[1]}
-                            </>
-                          );
-                        })()}
-                      </p>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          </section>
-
-          {/* REGISTRATION & LEADERBOARD */}
-          <section className="relative z-10 w-full py-24 lg:py-32 bg-[#f7f7f4] overflow-x-hidden">
-            <div className="max-w-6xl mx-auto px-6">
-              <div ref={registrationSectionRef} className="grid gap-10 xl:grid-cols-2 xl:items-start">
-                <div className="order-2 xl:order-1">
-                  <div className="flex items-end justify-between mb-8">
-                    <h3 className="text-3xl font-light text-neutral-900">{t("leaderboard")}</h3>
-                  </div>
-
-                  {feud?.status === "active" && (
-                    <LiveCommentator entries={commentatorEntries} winnersCount={Number(feud?.winners_count) || 1} />
+                    <span className="text-[color:var(--k-muted)] text-xs font-bold uppercase tracking-widest">{t("stepOneOfTwo")}</span>
                   )}
+                </div>
 
-                  <div className="border border-black/10 rounded-sm bg-white shadow-sm overflow-hidden">
-                    {leaderboardLoading ? (
-                      <div className="py-20 text-center text-neutral-500 text-sm uppercase tracking-widest">{t("loadingData")}</div>
-                    ) : leaderboard.length === 0 ? (
-                      <div className="py-20 text-center text-neutral-500 text-sm uppercase tracking-widest">{t("noEntriesRecorded")}</div>
-                    ) : (
-                      <div className="overflow-y-auto overflow-x-auto max-h-[600px]">
-                      <table className="w-full text-left border-collapse">
-                        <thead className="sticky top-0 z-10">
-                          <tr className="border-b border-black/10 bg-neutral-50">
-                            <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium w-full">{t("playerName")}</th>
-                            <th className="py-4 px-6 text-[10px] uppercase tracking-widest text-neutral-500 font-medium text-right">{t("time")}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {(() => {
-                            const sortFn = (a, b) => Number(a?.best_time_ms ?? a?.score_time_ms ?? 0) - Number(b?.best_time_ms ?? b?.score_time_ms ?? 0);
-                            return [...leaderboard]
-                              .sort(sortFn)
-                              .map((entry, idx) => {
-                                const currentRank = idx + 1;
-                                // prev_rank is stored server-side on feud_player, visible to everyone on any device
-                                const prevRank = entry.prev_rank ?? null;
-                                const rankDelta = prevRank != null ? prevRank - currentRank : 0;
-                                const rankChange = prevRank == null ? null : rankDelta > 0 ? "up" : rankDelta < 0 ? "down" : null;
-                                // The host-configured number of top players who
-                                // actually win the item — can be more or fewer
-                                // than the top-3 ordinal styling below, which is
-                                // purely decorative rank coloring, not a prize cue.
-                                const winnersCount = Number(feud?.winners_count) || 1;
-                                const isWinningPosition = currentRank <= winnersCount;
-                                return (
-                            <tr key={entry.id || idx} className={`border-b border-black/10 transition-colors ${isWinningPosition ? "bg-amber-50" : ""}`}>
-                              <td className="py-4 px-6 text-sm font-medium text-black max-w-0">
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                  <span className={`text-[11px] font-bold w-6 text-center shrink-0 ${idx === 0 ? "text-yellow-500" : idx === 1 ? "text-neutral-400" : idx === 2 ? "text-amber-700" : "text-neutral-400"}`}>
-                                    {idx === 0 ? "1st" : idx === 1 ? "2nd" : idx === 2 ? "3rd" : `${idx + 1}th`}
-                                  </span>
-                                  {isWinningPosition && (
-                                    <span className="shrink-0 leading-none text-amber-500" title={t("winningPositionTooltip")} aria-label={t("winningPositionTooltip")}>
-                                      <Trophy className="h-3.5 w-3.5" />
-                                    </span>
-                                  )}
-                                  <span className="shrink-0"><BeanheadAvatar seed={entry.id || entry.username} size={28} /></span>
-                                  <span className={`truncate min-w-0 ${
-                                    registrationSummary && (entry.username || entry.full_name) &&
-                                    (entry.username || entry.full_name) === registrationSummary.username
-                                      ? "text-orange-500 font-semibold"
-                                      : ""
-                                  }`}>
-                                    {entry.username || entry.full_name || t("anonymous")}
-                                  </span>
-                                  {boostedPlayerIds.has(String(entry.id)) && (() => {
-                                    // Icon of the boost actually used on this
-                                    // player's best run. Unknown or legacy keys
-                                    // fall back to the star, so the disclosure
-                                    // never disappears just because a boost is
-                                    // new or predates boost keys.
-                                    const usedKey = boostedPlayerKeys.get(String(entry.id)) || "";
-                                    const BoostIcon = BOOST_ICONS[usedKey] || Star;
-                                    const boostName = boostCatalog.find(
-                                      (boost) => boost?.boost_key === usedKey
-                                    )?.name;
-                                    const label = boostName
-                                      ? t("boostedRunWith", { boost: boostName })
-                                      : t("boostedRunTooltip");
-                                    return (
-                                      <span
-                                        className="shrink-0 leading-none text-yellow-400"
-                                        title={label}
-                                        aria-label={label}
-                                      >
-                                        <BoostIcon
-                                          className="h-3.5 w-3.5"
-                                          fill={BOOST_OUTLINE_ICONS.has(usedKey) ? "none" : "currentColor"}
-                                        />
-                                      </span>
-                                    );
-                                  })()}
-                                  {rankChange === "up" && (
-                                    <span className="text-green-500 leading-none text-[10.5px] font-semibold whitespace-nowrap shrink-0" title="Moved up">▲ +{rankDelta}</span>
-                                  )}
-                                  {rankChange === "down" && (
-                                    <span className="text-red-500 leading-none text-[10.5px] font-semibold whitespace-nowrap shrink-0" title="Moved down">▼ -{Math.abs(rankDelta)}</span>
-                                  )}
-                                </div>
-                              </td>
-                              <td className="py-4 px-6 text-right">
-                                {idx === 0 ? (
-                                    <span className="font-mono text-2xl text-emerald-600 font-semibold">
-                                      {formatTimeMs(entry.best_time_ms ?? entry.score_time_ms)}
-                                    </span>
-                                ) : (
-                                  <span className="font-mono text-sm text-black">
-                                    {formatTimeMs(entry.best_time_ms ?? entry.score_time_ms)}
-                                  </span>
-                                )}
-                              </td>
-                            </tr>
-                                );
-                              });
-                          })()}
-                        </tbody>
-                      </table>
+                {!registrationSummary && playNotice && (
+                  <div className="mb-6 px-4 py-3 bg-amber-500/10 border border-amber-500/40 text-[color:var(--k-warn)] text-sm">
+                    {playNotice}
+                  </div>
+                )}
+
+                {!registrationSummary && !googleIdToken && (
+                  <div className="mb-6 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setShowReturningAccess((s) => !s)}
+                      className="text-xs font-semibold uppercase tracking-wider text-[color:var(--k-muted)] transition hover:text-[color:var(--k-fg)]"
+                    >
+                      {showReturningAccess ? t("registerNewPlayer") : t("alreadyRegistered")}
+                    </button>
+                  </div>
+                )}
+
+                {!registrationSummary && googleIdToken && (
+                  <form onSubmit={handleGoogleCompleteSubmit} className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300" autoComplete="off">
+                    <div>
+                      <h4 className="text-[color:var(--k-fg)] text-lg">{t("googleCompleteTitle")}</h4>
+                      {googleProfile?.email && (
+                        <p className="mt-1 text-xs text-[color:var(--k-muted)]">{t("googleSignedInAs", { email: googleProfile.email })}</p>
+                      )}
+                      <p className="mt-3 text-sm text-[color:var(--k-muted)]">{t("googleCompleteIntro")}</p>
+                    </div>
+                    <div className="space-y-4">
+                      <div>
+                        <label className="block text-[10px] uppercase tracking-widest text-[color:var(--k-muted)] mb-2">{t("username")}</label>
+                        <input
+                          type="text"
+                          autoComplete="off"
+                          value={googleUsername}
+                          onChange={(e) => setGoogleUsername(e.target.value)}
+                          className="w-full bg-[color:var(--k-bg)] border border-[color:var(--k-border)] p-3 text-[color:var(--k-fg)] text-sm focus:border-[color:var(--k-muted)] focus:outline-none transition-colors"
+                          required
+                        />
+                      </div>
+                      <div className="flex gap-3">
+                        <div className="w-28">
+                          <label className="block text-[10px] uppercase tracking-widest text-[color:var(--k-muted)] mb-2">{t("code")}</label>
+                          <select
+                            value={googlePhoneCountry}
+                            onChange={(e) => setGooglePhoneCountry(e.target.value)}
+                            className="w-full bg-[color:var(--k-bg)] border border-[color:var(--k-border)] p-3 text-[color:var(--k-fg)] text-sm focus:border-[color:var(--k-muted)] focus:outline-none"
+                          >
+                            {PHONE_COUNTRY_CODES.map((c) => (
+                              <option key={c.iso} value={c.iso}>{`${c.iso} ${c.code}`}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="flex-1">
+                          <label className="block text-[10px] uppercase tracking-widest text-[color:var(--k-muted)] mb-2">{t("phone")}</label>
+                          <input
+                            type="tel"
+                            autoComplete="off"
+                            value={googlePhone}
+                            onChange={(e) => setGooglePhone(e.target.value)}
+                            className="w-full bg-[color:var(--k-bg)] border border-[color:var(--k-border)] p-3 text-[color:var(--k-fg)] text-sm focus:border-[color:var(--k-muted)] focus:outline-none transition-colors"
+                            required
+                          />
+                        </div>
+                      </div>
+                    </div>
+                    {googleError && (
+                      <div className="px-4 py-3 bg-red-500/10 border border-red-500/40 text-[color:var(--k-danger)] text-xs">
+                        {String(googleError?.message || googleError)}
                       </div>
                     )}
-                  </div>
+                    <button
+                      type="submit"
+                      disabled={googleSubmitting}
+                      className="w-full py-4 bg-[color:var(--k-fg)] text-[color:var(--k-bg)] text-xs font-bold uppercase tracking-widest hover:opacity-90 transition-colors disabled:opacity-50"
+                    >
+                      {googleSubmitting ? t("processing") : t("completeRegistration")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={resetGoogleFlow}
+                      className="w-full text-center text-xs text-[color:var(--k-muted)] transition hover:text-[color:var(--k-fg)]"
+                    >
+                      {t("cancel")}
+                    </button>
+                  </form>
+                )}
 
-                  <ul className="mt-6 space-y-3">
-                    {[
-                      { href: "/blog/how-to-win-your-first-feud", label: "How to win your first feud: a beginner's guide to skill-based Feuds" },
-                      { href: "/blog/fair-play-valid-attempts", label: "Fair play on Feud: what counts as a valid attempt (and what gets you flagged)" },
-                      { href: "/blog/reading-the-leaderboard", label: "Reading a leaderboard: how your latest run decides winners" },
-                      { href: "/blog/boosts-are-not-pay-to-win", label: "Boosts, honestly: what they do, what they don't, and why they aren't pay-to-win" },
-                    ].map((article) => (
-                      <li key={article.href}>
+                {!registrationSummary && showReturningAccess && !googleIdToken && (
+                  <form onSubmit={handleReturningAccessSubmit} className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300" autoComplete="off">
+                    <GoogleAuthButton onCredential={handleGoogleCredential} text="signin_with" disabled={returningLoading} />
+
+                    <div className="flex items-center gap-3">
+                      <div className="h-px flex-1 bg-[color:var(--k-elevated)]" />
+                      <span className="text-[10px] uppercase tracking-widest text-[color:var(--k-faint)]">{t("orDivider")}</span>
+                      <div className="h-px flex-1 bg-[color:var(--k-elevated)]" />
+                    </div>
+
+                    <div className="space-y-4">
+                      <div>
+                        <label className="block text-[10px] uppercase tracking-widest text-[color:var(--k-muted)] mb-2">{t("yourEmail")}</label>
+                        <input
+                          type="email"
+                          name="returning_email_noautofill"
+                          autoComplete="off"
+                          value={returningEmail}
+                          onChange={(e) => setReturningEmail(e.target.value)}
+                          className="w-full bg-[color:var(--k-bg)] border border-[color:var(--k-border)] p-3 text-[color:var(--k-fg)] text-sm focus:border-[color:var(--k-muted)] focus:outline-none transition-colors"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] uppercase tracking-widest text-[color:var(--k-muted)] mb-2">{t("password")}</label>
+                        <div className="relative">
+                          <input
+                            type={showReturningPassword ? "text" : "password"}
+                            name="returning_password_noautofill"
+                            autoComplete="new-password"
+                            value={returningPassword}
+                            onChange={(e) => setReturningPassword(e.target.value)}
+                            className="w-full bg-[color:var(--k-bg)] border border-[color:var(--k-border)] p-3 pr-10 text-[color:var(--k-fg)] text-sm focus:border-[color:var(--k-muted)] focus:outline-none transition-colors"
+                            required
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowReturningPassword((v) => !v)}
+                            className="absolute inset-y-0 right-0 flex items-center px-3 text-[color:var(--k-faint)] hover:text-[color:var(--k-soft)]"
+                            tabIndex={-1}
+                            aria-label={showReturningPassword ? "Hide password" : "Show password"}
+                          >
+                            {showReturningPassword ? (
+                              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-5 0-9-4-9-7s4-7 9-7a9.97 9.97 0 014.9 1.275M15 12a3 3 0 11-4.5-2.598M3 3l18 18" />
+                              </svg>
+                            ) : (
+                              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                              </svg>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    <button type="submit" disabled={returningLoading} className="w-full py-4 bg-[color:var(--k-fg)] text-[color:var(--k-bg)] text-xs font-bold uppercase tracking-widest hover:opacity-90">
+                      {returningLoading ? t("checking") : t("accessEntry")}
+                    </button>
+                    {returningError && <div className="text-xs text-[color:var(--k-danger)] text-center">{String(returningError)}</div>}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForgotPasswordEmail(returningEmail);
+                        setForgotPasswordOpen(true);
+                      }}
+                      className="w-full text-center text-xs text-[color:var(--k-muted)] transition hover:text-[color:var(--k-fg)]"
+                    >
+                      {t("forgotPassword")}
+                    </button>
+                  </form>
+                )}
+
+                {!registrationSummary && !showReturningAccess && !googleIdToken && (
+                  <form onSubmit={handleRegistrationSubmit} className="space-y-6" autoComplete="off">
+                    <GoogleAuthButton onCredential={handleGoogleCredential} text="signup_with" disabled={registrationSubmitting} />
+
+                    <div className="flex items-center gap-3">
+                      <div className="h-px flex-1 bg-[color:var(--k-elevated)]" />
+                      <span className="text-[10px] uppercase tracking-widest text-[color:var(--k-faint)]">{t("orDivider")}</span>
+                      <div className="h-px flex-1 bg-[color:var(--k-elevated)]" />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="col-span-2">
+                        <label className="block text-[10px] uppercase tracking-widest text-[color:var(--k-muted)] mb-2">{t("fullName")}</label>
+                        <input
+                          ref={(el) => (registrationInputRefs.current.name = el)}
+                          type="text"
+                          autoComplete="off"
+                          value={registration.name}
+                          onChange={(e) => setRegistration((r) => ({ ...r, name: e.target.value }))}
+                          className="w-full bg-[color:var(--k-bg)] border border-[color:var(--k-border)] p-3 text-[color:var(--k-fg)] text-sm focus:border-[color:var(--k-muted)] focus:outline-none transition-colors"
+                          required
+                        />
+                      </div>
+                      <div className="col-span-2 sm:col-span-1">
+                        <label className="block text-[10px] uppercase tracking-widest text-[color:var(--k-muted)] mb-2">{t("email")}</label>
+                        <input
+                          ref={(el) => (registrationInputRefs.current.email = el)}
+                          type="email"
+                          autoComplete="off"
+                          value={registration.email}
+                          onChange={(e) => setRegistration((r) => ({ ...r, email: e.target.value }))}
+                          className="w-full bg-[color:var(--k-bg)] border border-[color:var(--k-border)] p-3 text-[color:var(--k-fg)] text-sm focus:border-[color:var(--k-muted)] focus:outline-none transition-colors"
+                          required
+                        />
+                      </div>
+                      <div className="col-span-2 sm:col-span-1">
+                        <label className="block text-[10px] uppercase tracking-widest text-[color:var(--k-muted)] mb-2">{t("username")}</label>
+                        <input
+                          ref={(el) => (registrationInputRefs.current.username = el)}
+                          type="text"
+                          autoComplete="off"
+                          value={registration.username}
+                          onChange={(e) => setRegistration((r) => ({ ...r, username: e.target.value }))}
+                          className="w-full bg-[color:var(--k-bg)] border border-[color:var(--k-border)] p-3 text-[color:var(--k-fg)] text-sm focus:border-[color:var(--k-muted)] focus:outline-none transition-colors"
+                          required
+                        />
+                      </div>
+                      <div className="col-span-2 flex gap-3">
+                        <div className="w-28">
+                          <label className="block text-[10px] uppercase tracking-widest text-[color:var(--k-muted)] mb-2">{t("code")}</label>
+                          <select
+                            value={registration.phone_country}
+                            onChange={(e) => setRegistration((r) => ({ ...r, phone_country: e.target.value }))}
+                            className="w-full bg-[color:var(--k-bg)] border border-[color:var(--k-border)] p-3 text-[color:var(--k-fg)] text-sm focus:border-[color:var(--k-muted)] focus:outline-none"
+                          >
+                            {PHONE_COUNTRY_CODES.map((c) => (
+                              <option key={c.iso} value={c.iso}>{`${c.iso} ${c.code}`}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="flex-1">
+                          <label className="block text-[10px] uppercase tracking-widest text-[color:var(--k-muted)] mb-2">{t("phone")}</label>
+                          <input
+                            ref={(el) => (registrationInputRefs.current.phone = el)}
+                            type="tel"
+                            autoComplete="off"
+                            value={registration.phone}
+                            onChange={(e) => setRegistration((r) => ({ ...r, phone: e.target.value }))}
+                            className="w-full bg-[color:var(--k-bg)] border border-[color:var(--k-border)] p-3 text-[color:var(--k-fg)] text-sm focus:border-[color:var(--k-muted)] focus:outline-none transition-colors"
+                            required
+                          />
+                        </div>
+                      </div>
+                      <div className="col-span-2">
+                        <label className="block text-[10px] uppercase tracking-widest text-[color:var(--k-muted)] mb-2">{t("password")}</label>
+                        <div className="relative">
+                          <input
+                            ref={(el) => (registrationInputRefs.current.password = el)}
+                            type={showRegPassword ? "text" : "password"}
+                            autoComplete="new-password"
+                            value={registration.password}
+                            onChange={(e) => setRegistration((r) => ({ ...r, password: e.target.value }))}
+                            className="w-full bg-[color:var(--k-bg)] border border-[color:var(--k-border)] p-3 pr-10 text-[color:var(--k-fg)] text-sm focus:border-[color:var(--k-muted)] focus:outline-none transition-colors"
+                            required
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowRegPassword((v) => !v)}
+                            className="absolute inset-y-0 right-0 flex items-center px-3 text-[color:var(--k-faint)] hover:text-[color:var(--k-soft)]"
+                            tabIndex={-1}
+                            aria-label={showRegPassword ? "Hide password" : "Show password"}
+                          >
+                            {showRegPassword ? (
+                              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-5 0-9-4-9-7s4-7 9-7a9.97 9.97 0 014.9 1.275M15 12a3 3 0 11-4.5-2.598M3 3l18 18" />
+                              </svg>
+                            ) : (
+                              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                              </svg>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                      <div className="col-span-2">
+                        <label className="block text-[10px] uppercase tracking-widest text-[color:var(--k-muted)] mb-2">CONFIRM PASSWORD</label>
+                        <div className="relative">
+                          <input
+                            type={showConfirmPassword ? "text" : "password"}
+                            autoComplete="new-password"
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            className={`w-full bg-[color:var(--k-bg)] border p-3 pr-10 text-[color:var(--k-fg)] text-sm focus:outline-none transition-colors ${
+                              confirmPassword && registration.password !== confirmPassword
+                                ? "border-red-500/60 focus:border-red-500"
+                                : "border-[color:var(--k-border)] focus:border-[color:var(--k-muted)]"
+                            }`}
+                            required
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowConfirmPassword((v) => !v)}
+                            className="absolute inset-y-0 right-0 flex items-center px-3 text-[color:var(--k-faint)] hover:text-[color:var(--k-soft)]"
+                            tabIndex={-1}
+                            aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                          >
+                            {showConfirmPassword ? (
+                              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-5 0-9-4-9-7s4-7 9-7a9.97 9.97 0 014.9 1.275M15 12a3 3 0 11-4.5-2.598M3 3l18 18" />
+                              </svg>
+                            ) : (
+                              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                              </svg>
+                            )}
+                          </button>
+                        </div>
+                        {confirmPassword && registration.password !== confirmPassword && (
+                          <p className="mt-1 text-[10px] text-[color:var(--k-danger)]">Passwords do not match.</p>
+                        )}
+                      </div>
+                    </div>
+
+                    {registrationError && (
+                      <div className="px-4 py-3 bg-red-500/10 border border-red-500/40 text-[color:var(--k-danger)] text-xs mt-4">
+                        {registrationError.message || String(registrationError)}
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={registrationSubmitting}
+                      className="w-full py-4 bg-[color:var(--k-fg)] text-[color:var(--k-bg)] text-xs font-bold uppercase tracking-widest hover:opacity-90 transition-colors disabled:opacity-50"
+                    >
+                      {registrationSubmitting ? t("processing") : t("register")}
+                    </button>
+                  </form>
+                )}
+
+                {registrationSummary && (
+                  <div className="relative text-center py-4 sm:py-8 space-y-4">
+                    {(() => {
+                      const myRank = leaderboard.findIndex((p) => p.id === registrationSummary?.player_id) + 1;
+                      return myRank > 0 ? (
+                        <div className="absolute top-0 left-0 flex items-center gap-1.5">
+                          <span className="text-[10px] uppercase tracking-widest text-[color:var(--k-muted)]">{t("rank")}</span>
+                          <span className="text-sm font-bold text-[color:var(--k-fg)]">#{myRank}</span>
+                        </div>
+                      ) : null;
+                    })()}
+                    <div className="mx-auto flex items-center justify-center">
+                      <BeanheadAvatar seed={registrationSummary.player_id || registrationSummary.username} size={72} />
+                    </div>
+                    <h4 className="text-[color:var(--k-fg)] text-lg">{t("youAreRegistered")}</h4>
+                    <p className="text-[color:var(--k-muted)] text-sm">{t("welcomeUser", { username: registrationSummary.username })}</p>
+                    <div className="mx-auto w-full max-w-xs border-t border-[color:var(--k-elevated)]" />
+                    {sessionExpired && (
+                      <div className="mx-auto w-full max-w-xs px-3 py-2 bg-amber-500/10 border border-amber-500/40 text-[color:var(--k-warn)] text-[11px] mb-2">
+                        {t("sessionExpired")}
+                      </div>
+                    )}
+                    <div className="flex flex-col items-center">
+                      <button
+                        onClick={handlePlayNowClick}
+                        disabled={sessionExpired}
+                        className="w-full max-w-xs px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-orange-500 hover:bg-orange-400 hover:scale-[1.02] active:scale-100"
+                      >
+                        {sessionExpired ? t("sessionExpiredShort") : t("startAttempt")}
+                      </button>
+                    </div>
+
+                    {/* Boosts are stocked up here, before entering the game.
+                        The in-game strip only spends what's already owned.
+                        No divider above it — it reads as part of the same
+                        "start a run" group as the button. */}
+                    {boostSupported && boostCatalog.length > 0 && (
+                      <div className="mx-auto w-full max-w-xs text-left">
+                        <div className="text-[10px] font-bold uppercase tracking-widest text-[color:var(--k-faint)]">
+                          {t("boostSectionTitle")}
+                        </div>
+
+                        {/* Boosts are listed but switched off. Said plainly
+                            and first, so nobody works out the buttons are
+                            dead by clicking them. */}
+                        {boostsLocked && (
+                          <div className="mt-2 rounded-sm border border-amber-500/40 bg-amber-500/10 px-3 py-2.5">
+                            <p className="text-[11px] font-semibold leading-relaxed text-[color:var(--k-warn)]">
+                              {t("boostComingSoonTitle")}
+                            </p>
+                            <p className="mt-1 text-[11px] font-light leading-relaxed text-[color:var(--k-warn)]">
+                              {t("boostComingSoonBody")}
+                            </p>
+                          </div>
+                        )}
+                        {/* The fairness explainer lives in the linked post
+                            rather than in the panel, which stays short. */}
                         <a
-                          href={article.href}
+                          href="/blog/boosts-are-not-pay-to-win"
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-start gap-1.5 text-xs font-medium text-orange-500 transition-colors hover:text-orange-600"
+                          className="mt-2 inline-flex items-start gap-1.5 text-[11px] font-medium text-orange-500 transition-colors hover:text-orange-600"
                         >
-                          <BookOpen className="h-3.5 w-3.5 shrink-0 mt-0.5" aria-hidden="true" />
-                          <span className="hover:underline">{article.label}</span>
+                          <BookOpen className="h-3.5 w-3.5 shrink-0 mt-px" aria-hidden="true" />
+                          <span className="hover:underline">{t("boostReadMore")}</span>
                         </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="order-1 xl:order-2">
-                  <div className="mb-8">
-                    <h3 className="text-3xl font-light text-neutral-900">{t("registration")}</h3>
-                  </div>
-
-                  <div className="bg-white border border-black/10 p-6 sm:p-8 rounded-sm shadow-sm xl:sticky xl:top-8">
-                  <div className="flex items-center justify-between mb-8 pb-8 border-b border-black/10">
-                    <span className="text-sm font-medium text-neutral-900">
-                      {registrationSummary ? t("status") : t("playerDetails")}
-                    </span>
-                    {registrationSummary ? (
-                      <span className="text-emerald-600 text-xs font-bold uppercase tracking-widest">{t("active")}</span>
-                    ) : (
-                      <span className="text-neutral-500 text-xs font-bold uppercase tracking-widest">{t("stepOneOfTwo")}</span>
-                    )}
-                  </div>
-
-                  {!registrationSummary && playNotice && (
-                    <div className="mb-6 px-4 py-3 bg-amber-100 border border-amber-300 text-amber-800 text-sm">
-                      {playNotice}
-                    </div>
-                  )}
-
-                  {!registrationSummary && !googleIdToken && (
-                    <div className="mb-6 flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => setShowReturningAccess((s) => !s)}
-                        className="text-xs font-semibold uppercase tracking-wider text-neutral-500 transition hover:text-neutral-900"
-                      >
-                        {showReturningAccess ? t("registerNewPlayer") : t("alreadyRegistered")}
-                      </button>
-                    </div>
-                  )}
-
-                  {!registrationSummary && googleIdToken && (
-                    <form onSubmit={handleGoogleCompleteSubmit} className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300" autoComplete="off">
-                      <div>
-                        <h4 className="text-neutral-900 text-lg">{t("googleCompleteTitle")}</h4>
-                        {googleProfile?.email && (
-                          <p className="mt-1 text-xs text-neutral-500">{t("googleSignedInAs", { email: googleProfile.email })}</p>
+                        {boostNotice && (
+                          <p className="mt-2 text-xs font-light leading-relaxed text-orange-700">
+                            {boostNotice}
+                          </p>
                         )}
-                        <p className="mt-3 text-sm text-neutral-600">{t("googleCompleteIntro")}</p>
-                      </div>
-                      <div className="space-y-4">
-                        <div>
-                          <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("username")}</label>
-                          <input
-                            type="text"
-                            autoComplete="off"
-                            value={googleUsername}
-                            onChange={(e) => setGoogleUsername(e.target.value)}
-                            className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                            required
-                          />
-                        </div>
-                        <div className="flex gap-3">
-                          <div className="w-28">
-                            <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("code")}</label>
-                            <select
-                              value={googlePhoneCountry}
-                              onChange={(e) => setGooglePhoneCountry(e.target.value)}
-                              className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none"
-                            >
-                              {PHONE_COUNTRY_CODES.map((c) => (
-                                <option key={c.iso} value={c.iso}>{`${c.iso} ${c.code}`}</option>
-                              ))}
-                            </select>
-                          </div>
-                          <div className="flex-1">
-                            <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("phone")}</label>
-                            <input
-                              type="tel"
-                              autoComplete="off"
-                              value={googlePhone}
-                              onChange={(e) => setGooglePhone(e.target.value)}
-                              className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                              required
-                            />
-                          </div>
-                        </div>
-                      </div>
-                      {googleError && (
-                        <div className="px-4 py-3 bg-red-100 border border-red-300 text-red-700 text-xs">
-                          {String(googleError?.message || googleError)}
-                        </div>
-                      )}
-                      <button
-                        type="submit"
-                        disabled={googleSubmitting}
-                        className="w-full py-4 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors disabled:opacity-50"
-                      >
-                        {googleSubmitting ? t("processing") : t("completeRegistration")}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={resetGoogleFlow}
-                        className="w-full text-center text-xs text-neutral-500 transition hover:text-neutral-900"
-                      >
-                        {t("cancel")}
-                      </button>
-                    </form>
-                  )}
-
-                  {!registrationSummary && showReturningAccess && !googleIdToken && (
-                    <form onSubmit={handleReturningAccessSubmit} className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300" autoComplete="off">
-                      <GoogleAuthButton onCredential={handleGoogleCredential} text="signin_with" disabled={returningLoading} />
-
-                      <div className="flex items-center gap-3">
-                        <div className="h-px flex-1 bg-black/10" />
-                        <span className="text-[10px] uppercase tracking-widest text-neutral-400">{t("orDivider")}</span>
-                        <div className="h-px flex-1 bg-black/10" />
-                      </div>
-
-                      <div className="space-y-4">
-                        <div>
-                          <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("yourEmail")}</label>
-                          <input
-                            type="email"
-                            name="returning_email_noautofill"
-                            autoComplete="off"
-                            value={returningEmail}
-                            onChange={(e) => setReturningEmail(e.target.value)}
-                            className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                            required
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("password")}</label>
-                          <div className="relative">
-                            <input
-                              type={showReturningPassword ? "text" : "password"}
-                              name="returning_password_noautofill"
-                              autoComplete="new-password"
-                              value={returningPassword}
-                              onChange={(e) => setReturningPassword(e.target.value)}
-                              className="w-full bg-white border border-black/15 p-3 pr-10 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                              required
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setShowReturningPassword((v) => !v)}
-                              className="absolute inset-y-0 right-0 flex items-center px-3 text-neutral-400 hover:text-neutral-700"
-                              tabIndex={-1}
-                              aria-label={showReturningPassword ? "Hide password" : "Show password"}
-                            >
-                              {showReturningPassword ? (
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-5 0-9-4-9-7s4-7 9-7a9.97 9.97 0 014.9 1.275M15 12a3 3 0 11-4.5-2.598M3 3l18 18" />
-                                </svg>
-                              ) : (
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                  <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                              )}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                      <button type="submit" disabled={returningLoading} className="w-full py-4 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800">
-                        {returningLoading ? t("checking") : t("accessEntry")}
-                      </button>
-                      {returningError && <div className="text-xs text-red-400 text-center">{String(returningError)}</div>}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setForgotPasswordEmail(returningEmail);
-                          setForgotPasswordOpen(true);
-                        }}
-                        className="w-full text-center text-xs text-neutral-500 transition hover:text-neutral-900"
-                      >
-                        {t("forgotPassword")}
-                      </button>
-                    </form>
-                  )}
-
-                  {!registrationSummary && !showReturningAccess && !googleIdToken && (
-                    <form onSubmit={handleRegistrationSubmit} className="space-y-6" autoComplete="off">
-                      <GoogleAuthButton onCredential={handleGoogleCredential} text="signup_with" disabled={registrationSubmitting} />
-
-                      <div className="flex items-center gap-3">
-                        <div className="h-px flex-1 bg-black/10" />
-                        <span className="text-[10px] uppercase tracking-widest text-neutral-400">{t("orDivider")}</span>
-                        <div className="h-px flex-1 bg-black/10" />
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="col-span-2">
-                          <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("fullName")}</label>
-                          <input
-                            ref={(el) => (registrationInputRefs.current.name = el)}
-                            type="text"
-                            autoComplete="off"
-                            value={registration.name}
-                            onChange={(e) => setRegistration((r) => ({ ...r, name: e.target.value }))}
-                            className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                            required
-                          />
-                        </div>
-                        <div className="col-span-2 sm:col-span-1">
-                          <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("email")}</label>
-                          <input
-                            ref={(el) => (registrationInputRefs.current.email = el)}
-                            type="email"
-                            autoComplete="off"
-                            value={registration.email}
-                            onChange={(e) => setRegistration((r) => ({ ...r, email: e.target.value }))}
-                            className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                            required
-                          />
-                        </div>
-                        <div className="col-span-2 sm:col-span-1">
-                          <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("username")}</label>
-                          <input
-                            ref={(el) => (registrationInputRefs.current.username = el)}
-                            type="text"
-                            autoComplete="off"
-                            value={registration.username}
-                            onChange={(e) => setRegistration((r) => ({ ...r, username: e.target.value }))}
-                            className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                            required
-                          />
-                        </div>
-                        <div className="col-span-2 flex gap-3">
-                          <div className="w-28">
-                            <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("code")}</label>
-                            <select
-                              value={registration.phone_country}
-                              onChange={(e) => setRegistration((r) => ({ ...r, phone_country: e.target.value }))}
-                              className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none"
-                            >
-                              {PHONE_COUNTRY_CODES.map((c) => (
-                                <option key={c.iso} value={c.iso}>{`${c.iso} ${c.code}`}</option>
-                              ))}
-                            </select>
-                          </div>
-                          <div className="flex-1">
-                            <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("phone")}</label>
-                            <input
-                              ref={(el) => (registrationInputRefs.current.phone = el)}
-                              type="tel"
-                              autoComplete="off"
-                              value={registration.phone}
-                              onChange={(e) => setRegistration((r) => ({ ...r, phone: e.target.value }))}
-                              className="w-full bg-white border border-black/15 p-3 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                              required
-                            />
-                          </div>
-                        </div>
-                        <div className="col-span-2">
-                          <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">{t("password")}</label>
-                          <div className="relative">
-                            <input
-                              ref={(el) => (registrationInputRefs.current.password = el)}
-                              type={showRegPassword ? "text" : "password"}
-                              autoComplete="new-password"
-                              value={registration.password}
-                              onChange={(e) => setRegistration((r) => ({ ...r, password: e.target.value }))}
-                              className="w-full bg-white border border-black/15 p-3 pr-10 text-neutral-900 text-sm focus:border-neutral-500 focus:outline-none transition-colors"
-                              required
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setShowRegPassword((v) => !v)}
-                              className="absolute inset-y-0 right-0 flex items-center px-3 text-neutral-400 hover:text-neutral-700"
-                              tabIndex={-1}
-                              aria-label={showRegPassword ? "Hide password" : "Show password"}
-                            >
-                              {showRegPassword ? (
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-5 0-9-4-9-7s4-7 9-7a9.97 9.97 0 014.9 1.275M15 12a3 3 0 11-4.5-2.598M3 3l18 18" />
-                                </svg>
-                              ) : (
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                  <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                              )}
-                            </button>
-                          </div>
-                        </div>
-                        <div className="col-span-2">
-                          <label className="block text-[10px] uppercase tracking-widest text-neutral-500 mb-2">CONFIRM PASSWORD</label>
-                          <div className="relative">
-                            <input
-                              type={showConfirmPassword ? "text" : "password"}
-                              autoComplete="new-password"
-                              value={confirmPassword}
-                              onChange={(e) => setConfirmPassword(e.target.value)}
-                              className={`w-full bg-white border p-3 pr-10 text-neutral-900 text-sm focus:outline-none transition-colors ${
-                                confirmPassword && registration.password !== confirmPassword
-                                  ? "border-red-400 focus:border-red-500"
-                                  : "border-black/15 focus:border-neutral-500"
-                              }`}
-                              required
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setShowConfirmPassword((v) => !v)}
-                              className="absolute inset-y-0 right-0 flex items-center px-3 text-neutral-400 hover:text-neutral-700"
-                              tabIndex={-1}
-                              aria-label={showConfirmPassword ? "Hide password" : "Show password"}
-                            >
-                              {showConfirmPassword ? (
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-5 0-9-4-9-7s4-7 9-7a9.97 9.97 0 014.9 1.275M15 12a3 3 0 11-4.5-2.598M3 3l18 18" />
-                                </svg>
-                              ) : (
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                  <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                              )}
-                            </button>
-                          </div>
-                          {confirmPassword && registration.password !== confirmPassword && (
-                            <p className="mt-1 text-[10px] text-red-500">Passwords do not match.</p>
-                          )}
-                        </div>
-                      </div>
-
-                      {registrationError && (
-                        <div className="px-4 py-3 bg-red-100 border border-red-300 text-red-700 text-xs mt-4">
-                          {registrationError.message || String(registrationError)}
-                        </div>
-                      )}
-
-                      <button
-                        type="submit"
-                        disabled={registrationSubmitting}
-                        className="w-full py-4 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors disabled:opacity-50"
-                      >
-                        {registrationSubmitting ? t("processing") : t("register")}
-                      </button>
-                    </form>
-                  )}
-
-                  {registrationSummary && (
-                    <div className="relative text-center py-4 sm:py-8 space-y-4">
-                      {(() => {
-                        const myRank = leaderboard.findIndex((p) => p.id === registrationSummary?.player_id) + 1;
-                        return myRank > 0 ? (
-                          <div className="absolute top-0 left-0 flex items-center gap-1.5">
-                            <span className="text-[10px] uppercase tracking-widest text-neutral-500">{t("rank")}</span>
-                            <span className="text-sm font-bold text-neutral-900">#{myRank}</span>
-                          </div>
-                        ) : null;
-                      })()}
-                      <div className="mx-auto flex items-center justify-center">
-                        <BeanheadAvatar seed={registrationSummary.player_id || registrationSummary.username} size={72} />
-                      </div>
-                      <h4 className="text-neutral-900 text-lg">{t("youAreRegistered")}</h4>
-                      <p className="text-neutral-600 text-sm">{t("welcomeUser", { username: registrationSummary.username })}</p>
-                      <div className="mx-auto w-full max-w-xs border-t border-black/10" />
-                      {sessionExpired && (
-                        <div className="mx-auto w-full max-w-xs px-3 py-2 bg-amber-100 border border-amber-300 text-amber-800 text-[11px] mb-2">
-                          {t("sessionExpired")}
-                        </div>
-                      )}
-                      <div className="flex flex-col items-center">
-                        <button
-                          onClick={handlePlayNowClick}
-                          disabled={sessionExpired}
-                          className="w-full max-w-xs px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-orange-500 hover:bg-orange-400 hover:shadow-[0_0_24px_6px_rgba(249,115,22,0.5)] hover:scale-[1.02] active:scale-100"
-                        >
-                          {sessionExpired ? t("sessionExpiredShort") : t("startAttempt")}
-                        </button>
-                      </div>
-
-                      {/* Boosts are stocked up here, before entering the game.
-                          The in-game strip only spends what's already owned.
-                          No divider above it — it reads as part of the same
-                          "start a run" group as the button. */}
-                      {boostSupported && boostCatalog.length > 0 && (
-                        <div className="mx-auto w-full max-w-xs text-left">
-                          <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">
-                            {t("boostSectionTitle")}
-                          </div>
-
-                          {/* Boosts are listed but switched off. Said plainly
-                              and first, so nobody works out the buttons are
-                              dead by clicking them. */}
-                          {boostsLocked && (
-                            <div className="mt-2 rounded-sm border border-amber-300 bg-amber-50 px-3 py-2.5">
-                              <p className="text-[11px] font-semibold leading-relaxed text-amber-900">
-                                {t("boostComingSoonTitle")}
-                              </p>
-                              <p className="mt-1 text-[11px] font-light leading-relaxed text-amber-800">
-                                {t("boostComingSoonBody")}
-                              </p>
+                        {/* A live pass replaces every buy button below with
+                            a single statement of what the player already
+                            has, and for how much longer. Nothing on this
+                            panel is worth selling them until it lapses. */}
+                        {boostUnlimited && (
+                          <div className="mt-2.5 rounded-sm border border-green-500/40 bg-gradient-to-br from-green-500/10 to-emerald-500/10 px-3 py-2.5">
+                            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[color:var(--k-success)]">
+                              <InfinityIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                              <span>{t("boostUnlimitedActiveTitle")}</span>
                             </div>
-                          )}
-                          {/* The fairness explainer lives in the linked post
-                              rather than in the panel, which stays short. */}
-                          <a
-                            href="/blog/boosts-are-not-pay-to-win"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="mt-2 inline-flex items-start gap-1.5 text-[11px] font-medium text-orange-500 transition-colors hover:text-orange-600"
-                          >
-                            <BookOpen className="h-3.5 w-3.5 shrink-0 mt-px" aria-hidden="true" />
-                            <span className="hover:underline">{t("boostReadMore")}</span>
-                          </a>
-                          {boostNotice && (
-                            <p className="mt-2 text-xs font-light leading-relaxed text-orange-700">
-                              {boostNotice}
+                            {/* The copy is split around {time} rather than
+                                filled in, so the countdown alone can be set
+                                in red while the sentence keeps the card's
+                                colour. t() without vars leaves the
+                                placeholder in place to split on. */}
+                            <p className="mt-1 text-[11px] font-light leading-relaxed text-[color:var(--k-success)]">
+                              {t("boostUnlimitedActiveBody").split("{time}").map((part, index) => (
+                                <Fragment key={index}>
+                                  {index > 0 && (
+                                    <span className="font-semibold text-[color:var(--k-danger)]">{boostPassTimeLeft}</span>
+                                  )}
+                                  {part}
+                                </Fragment>
+                              ))}
                             </p>
-                          )}
-                          {/* A live pass replaces every buy button below with
-                              a single statement of what the player already
-                              has, and for how much longer. Nothing on this
-                              panel is worth selling them until it lapses. */}
-                          {boostUnlimited && (
-                            <div className="mt-2.5 rounded-sm border border-green-300 bg-gradient-to-br from-green-50 to-emerald-50 px-3 py-2.5">
-                              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-green-900">
-                                <InfinityIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                <span>{t("boostUnlimitedActiveTitle")}</span>
-                              </div>
-                              {/* The copy is split around {time} rather than
-                                  filled in, so the countdown alone can be set
-                                  in red while the sentence keeps the card's
-                                  colour. t() without vars leaves the
-                                  placeholder in place to split on. */}
-                              <p className="mt-1 text-[11px] font-light leading-relaxed text-green-900/80">
-                                {t("boostUnlimitedActiveBody").split("{time}").map((part, index) => (
-                                  <Fragment key={index}>
-                                    {index > 0 && (
-                                      <span className="font-semibold text-red-600">{boostPassTimeLeft}</span>
-                                    )}
-                                    {part}
-                                  </Fragment>
-                                ))}
-                              </p>
-                            </div>
-                          )}
-                          <div className="mt-2.5 space-y-3">
-                            {boostCatalog.map((boost) => {
-                              const key = boost?.boost_key;
-                              const Icon = BOOST_ICONS[key] || Star;
-                              const open = openBoostKey === key;
-                              const balance = Number(boost?.balance) || 0;
-                              const bundle = Number(boost?.bundle_size) || 4;
-                              const price = formatBoostPrice(boost?.bundle_amount_cents, boost?.currency);
-                              return (
-                                <div key={key} className="border-t border-neutral-200 pt-3 first:border-t-0 first:pt-0">
-                                  {/* Name and balance double as the disclosure
-                                      control: three explainers stacked open
-                                      would bury the Start button. */}
-                                  <button
-                                    type="button"
-                                    onClick={() => setOpenBoostKey((current) => (current === key ? null : key))}
-                                    aria-expanded={open}
-                                    aria-controls={`boost-description-${key}`}
-                                    className="flex w-full items-center gap-2 text-sm font-bold uppercase tracking-wide text-neutral-800 transition-colors hover:text-neutral-950"
-                                  >
-                                    <Icon className="h-4 w-4 shrink-0 text-yellow-500" />
-                                    <span className="truncate">{boost?.name || t("boostLabel")}</span>
-                                    <span className="ml-auto shrink-0 text-xs font-mono font-normal text-neutral-500">
-                                      ×{boostUnlimited ? t("boostUnlimitedBadge") : balance}
-                                    </span>
-                                    <ChevronDown
-                                      className={`h-4 w-4 shrink-0 text-neutral-400 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
-                                    />
-                                    <span className="sr-only">{t("boostInfoToggle")}</span>
-                                  </button>
-                                  {open && (
-                                    <div id={`boost-description-${key}`}>
-                                      <p className="mt-2 text-xs font-light leading-relaxed text-neutral-500 whitespace-pre-line">
-                                        {describeBoost(boost)}
+                          </div>
+                        )}
+                        <div className="mt-2.5 space-y-3">
+                          {boostCatalog.map((boost) => {
+                            const key = boost?.boost_key;
+                            const Icon = BOOST_ICONS[key] || Star;
+                            const open = openBoostKey === key;
+                            const balance = Number(boost?.balance) || 0;
+                            const bundle = Number(boost?.bundle_size) || 4;
+                            const price = formatBoostPrice(boost?.bundle_amount_cents, boost?.currency);
+                            return (
+                              <div key={key} className="border-t border-[color:var(--k-elevated)] pt-3 first:border-t-0 first:pt-0">
+                                {/* Name and balance double as the disclosure
+                                    control: three explainers stacked open
+                                    would bury the Start button. */}
+                                <button
+                                  type="button"
+                                  onClick={() => setOpenBoostKey((current) => (current === key ? null : key))}
+                                  aria-expanded={open}
+                                  aria-controls={`boost-description-${key}`}
+                                  className="flex w-full items-center gap-2 text-sm font-bold uppercase tracking-wide text-[color:var(--k-fg)] transition-colors hover:text-[color:var(--k-fg)]"
+                                >
+                                  <Icon className="h-4 w-4 shrink-0 text-yellow-500" />
+                                  <span className="truncate">{boost?.name || t("boostLabel")}</span>
+                                  <span className="ml-auto shrink-0 text-xs font-mono font-normal text-[color:var(--k-muted)]">
+                                    ×{boostUnlimited ? t("boostUnlimitedBadge") : balance}
+                                  </span>
+                                  <ChevronDown
+                                    className={`h-4 w-4 shrink-0 text-[color:var(--k-faint)] transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+                                  />
+                                  <span className="sr-only">{t("boostInfoToggle")}</span>
+                                </button>
+                                {open && (
+                                  <div id={`boost-description-${key}`}>
+                                    <p className="mt-2 text-xs font-light leading-relaxed text-[color:var(--k-muted)] whitespace-pre-line">
+                                      {describeBoost(boost)}
+                                    </p>
+                                  </div>
+                                )}
+                                {/* Only offered to players who are actually
+                                    out of this boost. Someone already
+                                    holding a few has nothing to gain from
+                                    being sold more, and the row reads
+                                    cleaner as just name and count.
+                                    Same dimensions as Start Attempt, in
+                                    purple so the paid action never reads as
+                                    the primary one.
+                                    A live pass hides it for the same
+                                    reason: there is no cap left for a pack
+                                    to raise. */}
+                                {balance <= 0 && !boostUnlimited && (
+                                  <>
+                                    {/* Renewal terms sit above the button so
+                                        they are read before the purchase,
+                                        not after it. */}
+                                    {!boostsLocked && (
+                                      <p className="mt-2.5 text-center text-[10px] font-light leading-relaxed text-[color:var(--k-faint)]">
+                                        {t("boostRenewsInDaysNote")}
                                       </p>
-                                    </div>
-                                  )}
-                                  {/* Only offered to players who are actually
-                                      out of this boost. Someone already
-                                      holding a few has nothing to gain from
-                                      being sold more, and the row reads
-                                      cleaner as just name and count.
-                                      Same dimensions as Start Attempt, in
-                                      purple so the paid action never reads as
-                                      the primary one.
-                                      A live pass hides it for the same
-                                      reason: there is no cap left for a pack
-                                      to raise. */}
-                                  {balance <= 0 && !boostUnlimited && (
-                                    <>
-                                      {/* Renewal terms sit above the button so
-                                          they are read before the purchase,
-                                          not after it. */}
-                                      {!boostsLocked && (
-                                        <p className="mt-2.5 text-center text-[10px] font-light leading-relaxed text-neutral-400">
-                                          {t("boostRenewsInDaysNote")}
-                                        </p>
-                                      )}
-                                      <button
-                                        type="button"
-                                        onClick={() => handleBuyBoost(key)}
-                                        disabled={boostsLocked || Boolean(boostBusyKey)}
-                                        title={boostsLocked ? t("boostComingSoonTitle") : undefined}
-                                        className={`${boostsLocked ? "mt-2.5" : "mt-1.5"} w-full rounded-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-purple-600 hover:bg-purple-500 hover:shadow-[0_0_24px_6px_rgba(147,51,234,0.5)] hover:scale-[1.02] active:scale-100`}
-                                      >
-                                        {boostsLocked
-                                          ? t("boostComingSoonCta")
-                                          : t("boostGetCta", { count: bundle, price })}
-                                      </button>
-                                    </>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                          {/* Combo has no single "balance" of its own — it tops
-                              up every boost at once — so it renders outside
-                              the per-boost list rather than as another row in
-                              it. */}
-                          {boostCombo && comboWorthOffering && (
-                            <div className="mt-3 rounded-sm border border-purple-200 bg-purple-50 px-3 py-2.5">
-                              <div className="text-xs font-bold uppercase tracking-wide text-purple-900">
-                                {boostCombo.name || t("boostComboFallbackName")}
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => handleBuyBoost(key)}
+                                      disabled={boostsLocked || Boolean(boostBusyKey)}
+                                      title={boostsLocked ? t("boostComingSoonTitle") : undefined}
+                                      className={`${boostsLocked ? "mt-2.5" : "mt-1.5"} w-full rounded-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-purple-600 hover:bg-purple-500 hover:scale-[1.02] active:scale-100`}
+                                    >
+                                      {boostsLocked
+                                        ? t("boostComingSoonCta")
+                                        : t("boostGetCta", { count: bundle, price })}
+                                    </button>
+                                  </>
+                                )}
                               </div>
-                              {boostCombo.description && (
-                                <p className="mt-1 text-[11px] font-light leading-relaxed text-purple-800">
-                                  {boostCombo.description}
-                                </p>
-                              )}
-                              <button
-                                type="button"
-                                onClick={handleBuyCombo}
-                                disabled={boostsLocked || Boolean(boostBusyKey)}
-                                title={boostsLocked ? t("boostComingSoonTitle") : undefined}
-                                className="mt-2.5 w-full rounded-full px-8 py-3 text-neutral-900 text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:text-white disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-yellow-500 hover:bg-yellow-400 hover:shadow-[0_0_24px_6px_rgba(234,179,8,0.5)] hover:scale-[1.02] active:scale-100"
-                              >
-                                {boostsLocked
-                                  ? t("boostComingSoonCta")
-                                  : t("boostComboGetCta", {
-                                      count: Number(boostCombo.bundle_size) || 4,
-                                      price: formatBoostPrice(boostCombo.bundle_price_cents, boostCombo.currency),
-                                    })}
-                              </button>
+                            );
+                          })}
+                        </div>
+                        {/* Combo has no single "balance" of its own — it tops
+                            up every boost at once — so it renders outside
+                            the per-boost list rather than as another row in
+                            it. */}
+                        {boostCombo && comboWorthOffering && (
+                          <div className="mt-3 rounded-sm border border-purple-200 bg-purple-50 px-3 py-2.5">
+                            <div className="text-xs font-bold uppercase tracking-wide text-purple-900">
+                              {boostCombo.name || t("boostComboFallbackName")}
                             </div>
-                          )}
-                          {/* The third way to buy, and the only one that sells
-                              time rather than a quantity — so it sits last,
-                              below both pack options, and states the
-                              per-attempt rule on its face. Someone paying for
-                              "unlimited" must not discover afterwards that it
-                              never meant two of the same boost in one run.
-                              Same gate as the combo: stay quiet while the
-                              player still holds one of every boost, so a fresh
-                              registration isn't greeted with a sales pitch. */}
-                          {boostPassOffer && comboWorthOffering && (
-                            <div className="mt-3 rounded-sm border border-green-300 bg-gradient-to-br from-green-50 to-emerald-50 px-3 py-2.5">
-                              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-green-900">
-                                <InfinityIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                <span>{boostPassOffer.name || t("boostUnlimitedFallbackName")}</span>
-                              </div>
-                              <p className="mt-1 text-[11px] font-light leading-relaxed text-green-900/80">
-                                {boostPassOffer.description
-                                  || t("boostUnlimitedPitch", {
-                                    hours: Number(boostPassOffer.duration_hours) || 6,
-                                  })}
+                            {boostCombo.description && (
+                              <p className="mt-1 text-[11px] font-light leading-relaxed text-purple-800">
+                                {boostCombo.description}
                               </p>
-                              <button
-                                type="button"
-                                onClick={handleBuyUnlimited}
-                                disabled={boostsLocked || Boolean(boostBusyKey)}
-                                title={boostsLocked ? t("boostComingSoonTitle") : undefined}
-                                className="mt-2.5 w-full rounded-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-green-600 hover:bg-green-500 hover:shadow-[0_0_24px_6px_rgba(22,163,74,0.5)] hover:scale-[1.02] active:scale-100"
-                              >
-                                {boostsLocked
-                                  ? t("boostComingSoonCta")
-                                  : t("boostUnlimitedGetCta", {
-                                      hours: Number(boostPassOffer.duration_hours) || 6,
-                                      price: formatBoostPrice(boostPassOffer.price_cents, boostPassOffer.currency),
-                                    })}
-                              </button>
-                            </div>
-                          )}
-                          <p className="mt-3 text-[11px] font-light leading-relaxed text-neutral-400">
-                            {t("boostOptionalNote")}
-                          </p>
-                          <p className="mt-1 text-[11px] font-light leading-relaxed text-neutral-400">
-                            {t("boostWelcomeGrantNote")}
-                          </p>
-                        </div>
-                      )}
-
-                      {playNotice && (
-                        <div className="mx-auto w-full max-w-xs px-3 py-2 bg-amber-100 border border-amber-300 text-amber-800 text-[11px]">
-                          {playNotice}
-                        </div>
-                      )}
-                      {bestTimeMs && (
-                        <div className="pt-2">
-                          <div className="text-[10px] uppercase tracking-widest text-neutral-500">{t("yourBestScore")}</div>
-                          <div className="mt-1 inline-flex items-center justify-center px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 text-sm font-mono text-emerald-400">
-                            {formatTimeMs(bestTimeMs)}
+                            )}
+                            <button
+                              type="button"
+                              onClick={handleBuyCombo}
+                              disabled={boostsLocked || Boolean(boostBusyKey)}
+                              title={boostsLocked ? t("boostComingSoonTitle") : undefined}
+                              className="mt-2.5 w-full rounded-full px-8 py-3 text-black text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:text-white disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-yellow-500 hover:bg-yellow-400 hover:scale-[1.02] active:scale-100"
+                            >
+                              {boostsLocked
+                                ? t("boostComingSoonCta")
+                                : t("boostComboGetCta", {
+                                    count: Number(boostCombo.bundle_size) || 4,
+                                    price: formatBoostPrice(boostCombo.bundle_price_cents, boostCombo.currency),
+                                  })}
+                            </button>
                           </div>
+                        )}
+                        {/* The third way to buy, and the only one that sells
+                            time rather than a quantity — so it sits last,
+                            below both pack options, and states the
+                            per-attempt rule on its face. Someone paying for
+                            "unlimited" must not discover afterwards that it
+                            never meant two of the same boost in one run.
+                            Same gate as the combo: stay quiet while the
+                            player still holds one of every boost, so a fresh
+                            registration isn't greeted with a sales pitch. */}
+                        {boostPassOffer && comboWorthOffering && (
+                          <div className="mt-3 rounded-sm border border-green-500/40 bg-gradient-to-br from-green-500/10 to-emerald-500/10 px-3 py-2.5">
+                            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[color:var(--k-success)]">
+                              <InfinityIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                              <span>{boostPassOffer.name || t("boostUnlimitedFallbackName")}</span>
+                            </div>
+                            <p className="mt-1 text-[11px] font-light leading-relaxed text-[color:var(--k-success)]">
+                              {boostPassOffer.description
+                                || t("boostUnlimitedPitch", {
+                                  hours: Number(boostPassOffer.duration_hours) || 6,
+                                })}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={handleBuyUnlimited}
+                              disabled={boostsLocked || Boolean(boostBusyKey)}
+                              title={boostsLocked ? t("boostComingSoonTitle") : undefined}
+                              className="mt-2.5 w-full rounded-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-green-600 hover:bg-green-500 hover:scale-[1.02] active:scale-100"
+                            >
+                              {boostsLocked
+                                ? t("boostComingSoonCta")
+                                : t("boostUnlimitedGetCta", {
+                                    hours: Number(boostPassOffer.duration_hours) || 6,
+                                    price: formatBoostPrice(boostPassOffer.price_cents, boostPassOffer.currency),
+                                  })}
+                            </button>
+                          </div>
+                        )}
+                        <p className="mt-3 text-[11px] font-light leading-relaxed text-[color:var(--k-faint)]">
+                          {t("boostOptionalNote")}
+                        </p>
+                        <p className="mt-1 text-[11px] font-light leading-relaxed text-[color:var(--k-faint)]">
+                          {t("boostWelcomeGrantNote")}
+                        </p>
+                      </div>
+                    )}
+
+                    {playNotice && (
+                      <div className="mx-auto w-full max-w-xs px-3 py-2 bg-amber-500/10 border border-amber-500/40 text-[color:var(--k-warn)] text-[11px]">
+                        {playNotice}
+                      </div>
+                    )}
+                    {bestTimeMs && (
+                      <div className="pt-2">
+                        <div className="text-[10px] uppercase tracking-widest text-[color:var(--k-muted)]">{t("yourBestScore")}</div>
+                        <div className="mt-1 inline-flex items-center justify-center px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 text-sm font-mono text-[color:var(--k-live-text)]">
+                          {formatTimeMs(bestTimeMs)}
                         </div>
-                      )}
-
-                      {/* Account action, kept last and fenced off from the
-                          things a player actually came here to do. */}
-                      <div className="mx-auto w-full max-w-xs border-t border-black/10 pt-4">
-                        <button
-                          onClick={handlePlayerLogout}
-                          className="text-xs uppercase tracking-widest text-neutral-500 transition hover:text-neutral-900"
-                        >
-                          {t("logOut")}
-                        </button>
                       </div>
-                    </div>
-                  )}
-                  </div>
-                </div>
-              </div>
+                    )}
 
-            </div>
-          </section>
-
-          <section id="ask-host" className="relative z-10 w-full pb-24 lg:pb-32">
-            <div className="max-w-6xl mx-auto px-6">
-              <FeudComments
-                copy={copy}
-                feudId={feud?.id}
-                feudRef={feud?.slug ?? slug}
-                feudActive={feud?.status === "active"}
-                hostUser={hostDisplayUser}
-                isHost={isAuthenticatedHost}
-                hostUserId={isAuthenticatedHost ? user?.id : null}
-                player={commentPlayer}
-                highlightedCommentId={highlightedCommentIdFromSearch}
-              />
-
-              {/* Suggested Feuds */}
-              {(similarFeudsLoading || similarFeuds.length > 0) && (
-                <div className="mt-16 pt-10 border-t border-black/10">
-                  <div className="flex items-center justify-between mb-6">
-                    <div>
-                      <h3 className="text-2xl font-light text-neutral-900">
-                        {feudCategory ? "Feuds with similar items" : "You might also like"}
-                      </h3>
-                      <p className="mt-1 text-sm text-neutral-500">
-                        Other Feuds you can join right now.
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
+                    {/* Account action, kept last and fenced off from the
+                        things a player actually came here to do. */}
+                    <div className="mx-auto w-full max-w-xs border-t border-[color:var(--k-elevated)] pt-4">
                       <button
-                        type="button"
-                        onClick={() => {
-                          document.getElementById("suggested-feuds-scroll")?.scrollBy({ left: -300, behavior: "smooth" });
-                        }}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/10 bg-white shadow-sm transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-500"
-                        aria-label="Scroll left"
+                        onClick={handlePlayerLogout}
+                        className="text-xs uppercase tracking-widest text-[color:var(--k-muted)] transition hover:text-[color:var(--k-fg)]"
                       >
-                        <ChevronLeft className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          document.getElementById("suggested-feuds-scroll")?.scrollBy({ left: 300, behavior: "smooth" });
-                        }}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/10 bg-white shadow-sm transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-500"
-                        aria-label="Scroll right"
-                      >
-                        <ChevronRight className="h-4 w-4" />
+                        {t("logOut")}
                       </button>
                     </div>
                   </div>
-
-                  {similarFeudsLoading ? (
-                    <div className="flex gap-5 overflow-hidden px-6" style={railBleedStyle}>
-                      {[...Array(4)].map((_, i) => (
-                        <div key={i} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[300px] rounded-2xl bg-neutral-100 animate-pulse" style={{ height: 320 }} />
-                      ))}
-                    </div>
-                  ) : (
-                    <Suspense fallback={(
-                      <div className="flex gap-5 overflow-hidden px-6" style={railBleedStyle}>
-                        {[...Array(4)].map((_, i) => (
-                          <div key={i} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[300px] rounded-2xl bg-neutral-100 animate-pulse" style={{ height: 320 }} />
-                        ))}
-                      </div>
-                    )}>
-                      <SimilarFeudsCarousel similarFeuds={similarFeuds} copy={copy} contentClassName="px-6" />
-                    </Suspense>
-                  )}
-                </div>
-              )}
-            </div>
-          </section>
-            </>
-          )}
-
-          {/* Footer */}
-          <footer className="py-12 border-t border-black/10 bg-white text-center">
-            <nav className="mb-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-4">
-              <a href="/how-it-works" target="_blank" rel="noopener noreferrer" className="text-[11px] font-medium uppercase tracking-widest text-neutral-500 transition-colors hover:text-neutral-900">How It Works</a>
-              <a href="/faq" target="_blank" rel="noopener noreferrer" className="text-[11px] font-medium uppercase tracking-widest text-neutral-500 transition-colors hover:text-neutral-900">FAQ</a>
-              <a href="/about" target="_blank" rel="noopener noreferrer" className="text-[11px] font-medium uppercase tracking-widest text-neutral-500 transition-colors hover:text-neutral-900">About</a>
-              <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-[11px] font-medium uppercase tracking-widest text-neutral-500 transition-colors hover:text-neutral-900">Privacy</a>
-              <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-[11px] font-medium uppercase tracking-widest text-neutral-500 transition-colors hover:text-neutral-900">Terms</a>
-            </nav>
-            <p className="text-[10px] text-neutral-500 uppercase tracking-widest">
-               {t("copyright")}
-            </p>
-          </footer>
-        </main>
-        )}
+                )}
       </div>
+
+      <ul className="space-y-2.5">
+        {[
+          { href: "/blog/how-to-win-your-first-feud", label: "How to win your first feud: a beginner's guide to skill-based Feuds" },
+          { href: "/blog/fair-play-valid-attempts", label: "Fair play on Feud: what counts as a valid attempt (and what gets you flagged)" },
+          { href: "/blog/reading-the-leaderboard", label: "Reading a leaderboard: how your latest run decides winners" },
+          { href: "/blog/boosts-are-not-pay-to-win", label: "Boosts, honestly: what they do, what they don't, and why they aren't pay-to-win" },
+        ].map((article) => (
+          <li key={article.href}>
+            <a
+              href={article.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-start gap-1.5 text-xs font-medium text-orange-500 transition-colors hover:text-orange-600"
+            >
+              <BookOpen className="h-3.5 w-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+              <span className="hover:underline">{article.label}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+
+  const columnSections = !feud || error ? [] : [
+    {
+      key: "hero",
+      node: (
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.6, ease: "easeOut" }}
+        >
+          <FeudHero
+            title={feud.title || t("theEvent")}
+            media={mediaItems}
+            index={currentImageIndex}
+            onIndexChange={setCurrentImageIndex}
+            hold={fullscreenOpen}
+            onOpenMedia={handleMediaOpen}
+            onTouchStart={handleGalleryTouchStart}
+            onTouchEnd={handleGalleryTouchEnd}
+            host={sellerProfile}
+            players={playersCount}
+            chips={heroChips}
+            isPrivate={Boolean(feud.is_private)}
+            endTime={feud.end_time}
+            status={feud.status}
+            isClosed={isClosedFeud}
+            t={t}
+          />
+        </motion.div>
+      ),
+    },
+    isClosedFeud && {
+      key: "closed",
+      bg: SECTION_BG.surface,
+      node: (
+        <div className="flex flex-col items-center gap-4 px-5 py-6 text-center text-[color:var(--k-fg)] sm:flex-row sm:text-left">
+          <img src="/images/feud-logo-animation.gif" alt="" className="h-20 w-20 shrink-0 object-contain" />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl font-bold">{isCancelled ? t("closedCancelledTitle") : t("closedEndedTitle")}</h2>
+            <p className="mt-1 text-sm text-[color:var(--k-muted)]">{isCancelled ? t("closedCancelledBody") : t("closedEndedBody")}</p>
+          </div>
+          {bestEntry && (
+            <div className="shrink-0 rounded-md bg-[color:var(--k-bg)] px-4 py-3 text-center">
+              <div className="flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#f5c542]">
+                <Trophy className="h-4 w-4" />
+                {bestEntry.username || t("anonymous")}
+              </div>
+              <ConfettiZone>
+                <span className="font-mono text-2xl font-semibold text-[color:var(--k-live-text)]">
+                  {formatTimeMs(bestEntry.best_time_ms ?? bestEntry.score_time_ms)}
+                </span>
+              </ConfettiZone>
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "details",
+      bg: SECTION_BG.surface,
+      node: (
+        <ItemDetails
+          description={feud.description}
+          specs={itemSpecs}
+          hostName={sellerProfile?.username}
+          hostAbout={sellerProfile?.about}
+          t={t}
+        />
+      ),
+    },
+    !isClosedFeud && {
+      key: "join",
+      id: JOIN_SECTION_ID,
+      bg: SECTION_BG.page,
+      node: (
+        <JoinPanel
+          game={game}
+          previewUrl={gamePreviewUrl}
+          onHowToPlay={() => setInstructionsOpen(true)}
+          t={t}
+        >
+          {joinPanelContent}
+        </JoinPanel>
+      ),
+    },
+    !isXl && leaderboardCard && {
+      key: "leaderboard",
+      bg: SECTION_BG.page,
+      node: <div className="h-[460px]">{leaderboardCard}</div>,
+    },
+    {
+      key: "comments",
+      id: "ask-host",
+      bg: SECTION_BG.page,
+      node: (
+        <FeudComments
+          className="!mx-0 !mt-0 !w-full !rounded-none !border-0 !shadow-none !px-4 !py-6 sm:!rounded-none sm:!border-0 sm:!shadow-none sm:!px-8 sm:!py-8"
+          copy={copy}
+          feudId={feud?.id}
+          feudRef={feud?.slug ?? slug}
+          feudActive={feud?.status === "active"}
+          hostUser={hostDisplayUser}
+          isHost={isAuthenticatedHost}
+          hostUserId={isAuthenticatedHost ? user?.id : null}
+          player={commentPlayer}
+          highlightedCommentId={highlightedCommentIdFromSearch}
+        />
+      ),
+    },
+    (similarFeudsLoading || similarFeuds.length > 0) && {
+      key: "similar",
+      bg: SECTION_BG.page,
+      // Same section as the deployed page: heading, scroll arrows and the
+      // home-card carousel led by the "Explore every live FEUD" card.
+      node: (
+        <div className="px-4 pb-4 pt-8 text-[color:var(--k-fg)]">
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <div>
+              <h3 className="text-2xl font-light">
+                {feudCategory ? t("similarTitle") : t("similarFallbackTitle")}
+              </h3>
+              <p className="mt-1 text-sm text-[color:var(--k-muted)]">{t("similarSubtitle")}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {[
+                ["left", -300, ChevronLeft],
+                ["right", 300, ChevronRight],
+              ].map(([side, left, Icon]) => (
+                <button
+                  key={side}
+                  type="button"
+                  onClick={() => document.getElementById("suggested-feuds-scroll")?.scrollBy({ left, behavior: "smooth" })}
+                  aria-label={side === "left" ? "Scroll left" : "Scroll right"}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[color:var(--k-elevated)] bg-[color:var(--k-surface)] text-[color:var(--k-fg)] transition-colors hover:text-[#ff5a1f]"
+                >
+                  <Icon className="h-4 w-4" />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {similarFeudsLoading ? (
+            <div className="-mx-4 flex gap-5 overflow-hidden px-4 pb-5 pt-3">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="aspect-video w-[78vw] max-w-[280px] shrink-0 animate-pulse rounded-lg bg-[color:var(--k-surface-2)] sm:w-[320px]" />
+              ))}
+            </div>
+          ) : (
+            <Suspense fallback={(
+              <div className="-mx-4 flex gap-5 overflow-hidden px-4 pb-5 pt-3">
+                {[...Array(4)].map((_, i) => (
+                  <div key={i} className="aspect-video w-[78vw] max-w-[280px] shrink-0 animate-pulse rounded-lg bg-[color:var(--k-surface-2)] sm:w-[320px]" />
+                ))}
+              </div>
+            )}>
+              <SimilarFeudsCarousel similarFeuds={similarFeuds} contentClassName="px-4" bleed="-1rem" />
+            </Suspense>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "footer",
+      bg: SECTION_BG.page,
+      node: (
+        <footer className="px-4 py-6 text-center">
+          <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+            {[
+              ["/how-it-works", "How It Works"],
+              ["/faq", "FAQ"],
+              ["/about", "About"],
+              ["/privacy", "Privacy"],
+              ["/terms", "Terms"],
+            ].map(([href, label]) => (
+              <a key={href} href={href} target="_blank" rel="noopener noreferrer" className="text-[11px] font-medium uppercase tracking-widest text-[color:var(--k-muted)] transition-colors hover:text-[#ff5a1f]">
+                {label}
+              </a>
+            ))}
+          </nav>
+          <p className="mt-3 text-[10px] uppercase tracking-widest text-[color:var(--k-faint)]">{t("copyright")}</p>
+        </footer>
+      ),
+    },
+  ].filter(Boolean);
+
+  // Rendered inside HomeLayout (see App.js), whose header and left menu frame
+  // the page: photos, description, comments and suggestions scroll in the
+  // middle while the leaderboard stays pinned on the right.
+  return (
+    // Edge to edge on phones, with the photos right under the header; the top
+    // and side gutters come back from md up.
+    <div ref={pageRootRef} className="feud-public flex items-start text-neutral-900 md:pt-4 antialiased selection:bg-[#ff5a1f] selection:text-black md:px-6 lg:pl-3 lg:pr-6">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
+      `}</style>
+      <style>{TINT_CSS}</style>
+
+      {/* Bottom gap is margin, not padding on the row, so the sticky rail can
+          stay pinned all the way to the end of the page. */}
+      <div
+        className={`mb-12 min-w-0 flex-1 overflow-hidden bg-[color:var(--k-bg)] ${isXl && leaderboardCard ? "rounded-l-lg" : "md:rounded-lg"} ${playVisible ? "pointer-events-none" : ""}`}
+      >
+        {loading ? (
+          <div aria-busy="true">
+            <div className="aspect-[4/3] w-full animate-pulse bg-[color:var(--k-surface-2)] sm:aspect-video" />
+            <div className="h-40 w-full animate-pulse bg-[color:var(--k-surface)]" />
+          </div>
+        ) : error ? (
+          <div className="py-10"><ErrorAlert error={error} /></div>
+        ) : columnSections.map((section, i) => {
+          if (i === 0) return <Fragment key={section.key}>{section.node}</Fragment>;
+          // Sections simply end where the next begins; a plain rule only
+          // separates two that share a background.
+          const sameAsPrev = columnSections[i - 1].bg === section.bg;
+          return (
+            <Reveal
+              key={section.key}
+              id={section.id}
+              className={`${section.id ? "scroll-mt-20" : ""} ${sameAsPrev ? "border-t border-[color:var(--k-elevated)]" : ""}`}
+              style={{ backgroundColor: section.bg }}
+            >
+              {section.node}
+            </Reveal>
+          );
+        })}
+      </div>
+
+      {isXl && leaderboardCard && (
+        <aside className="sticky top-[76px] h-[calc(100vh-92px)] w-[340px] shrink-0" aria-label={t("leaderboard")}>
+          {leaderboardCard}
+        </aside>
+      )}
+
+      {/* Fullscreen viewer, portaled so the home header can't sit on top of it. */}
+      {createPortal(
+        <AnimatePresence>
+          {fullscreenOpen && currentMedia && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 z-[120] flex items-center justify-center bg-black/95 p-4"
+              onClick={() => setFullscreenOpen(false)}
+            >
+              <button
+                onClick={(e) => { e.stopPropagation(); setFullscreenOpen(false); }}
+                className="absolute top-6 right-6 z-50 text-white/90 bg-black/30 rounded-full p-2 hover:bg-black/50"
+                aria-label={t("close")}
+              >
+                <X className="w-5 h-5" />
+              </button>
+              {mediaItems.length > 1 && (
+                <button
+                  onClick={(e) => { e.stopPropagation(); handlePrevImage(); }}
+                  className="absolute left-6 z-40 text-white/90 bg-black/30 rounded-full p-2 hover:bg-black/50"
+                  aria-label={t("previous")}
+                >
+                  <ChevronLeft className="w-6 h-6" />
+                </button>
+              )}
+              <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-center">
+                {currentMedia.isVideo ? (
+                  <video src={currentMedia.url} className="max-h-[90vh] max-w-[90vw] object-contain" controls autoPlay playsInline />
+                ) : (
+                  <img src={currentMedia.url} alt={`feud-media-${currentImageIndex}`} className="max-h-[90vh] max-w-[90vw] object-contain" />
+                )}
+              </div>
+              {mediaItems.length > 1 && (
+                <button
+                  onClick={(e) => { e.stopPropagation(); handleNextImage(); }}
+                  className="absolute right-6 z-40 text-white/90 bg-black/30 rounded-full p-2 hover:bg-black/50"
+                  aria-label={t("nextMedia")}
+                >
+                  <ChevronRight className="w-6 h-6" />
+                </button>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
 
       {/* MODALS */}
       <AnimatePresence>
-        {aboutModalOpen && (
-          <div
-             className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 px-6 backdrop-blur-sm"
-             onClick={() => setAboutModalOpen(false)}
-          >
-             <motion.div
-               initial={{ opacity: 0, scale: 0.95 }}
-               animate={{ opacity: 1, scale: 1 }}
-               exit={{ opacity: 0, scale: 0.95 }}
-               className="bg-white p-8 sm:p-12 max-w-2xl w-full border border-black/10 relative shadow-2xl"
-               onClick={(e) => e.stopPropagation()}
-             >
-                <button
-                   onClick={() => setAboutModalOpen(false)}
-                   className="absolute top-6 right-6 text-neutral-500 hover:text-neutral-900 transition-colors"
-                >
-                   <X className="w-6 h-6" />
-                </button>
-                <h3 className="text-2xl font-light text-neutral-900 mb-6 uppercase tracking-wide">
-                  {t("aboutHost", { host: sellerProfile?.username || t("host") })}
-                </h3>
-                <div className="text-neutral-700 leading-relaxed font-light whitespace-pre-wrap max-h-[60vh] overflow-y-auto pr-4 custom-scrollbar">
-                   {sellerProfile?.about}
-                </div>
-             </motion.div>
-          </div>
-        )}
         {registrationModalOpen && (
           <div
             className="fixed inset-0 z-[110] flex items-center justify-center bg-black/85 px-4 py-6 backdrop-blur-sm sm:px-6"
@@ -5430,31 +5659,6 @@ export default function FeudPublic() {
                 </div>
               </div>
             </motion.div>
-          </div>
-        )}
-        {descriptionModalOpen && (
-          <div 
-             className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 px-6 backdrop-blur-sm" 
-             onClick={() => setDescriptionModalOpen(false)}
-          >
-             <motion.div 
-               initial={{ opacity: 0, scale: 0.95 }}
-               animate={{ opacity: 1, scale: 1 }}
-               exit={{ opacity: 0, scale: 0.95 }}
-               className="bg-white p-8 sm:p-12 max-w-2xl w-full border border-black/10 relative shadow-2xl" 
-               onClick={e => e.stopPropagation()}
-             >
-                <button 
-                   onClick={() => setDescriptionModalOpen(false)}
-                   className="absolute top-6 right-6 text-neutral-500 hover:text-neutral-900 transition-colors"
-                >
-                   <X className="w-6 h-6" />
-                </button>
-                <h3 className="text-2xl font-light text-neutral-900 mb-6 uppercase tracking-wide">{feud?.title}</h3>
-                <div className="text-neutral-700 leading-relaxed font-light whitespace-pre-wrap max-h-[60vh] overflow-y-auto pr-4 custom-scrollbar">
-                   {feud.description}
-                </div>
-             </motion.div>
           </div>
         )}
       </AnimatePresence>

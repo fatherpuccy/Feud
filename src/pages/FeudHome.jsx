@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Link as RouterLink, useLocation, useNavigate } from "react-router-dom";
+import { createContext, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Outlet, Link as RouterLink, useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   BadgeCheck,
@@ -41,12 +41,18 @@ import HomeAuthModal from "../components/auth/HomeAuthModal";
 import { useAuth } from "../hooks/useAuth";
 import { useHostPanelBadges } from "../hooks/useHostPanelBadges";
 import { ITEM_CATEGORIES } from "../constants/itemCategories";
-import { getStoredAppLanguage, setStoredAppLanguage } from "../lib/appLanguage";
+import { setStoredAppLanguage } from "../lib/appLanguage";
+import { useAppLanguage } from "../hooks/useAppLanguage";
+import { HOME_TEXT } from "../constants/homeText";
+import { localizeCategory, localizeCountry } from "../lib/marketplaceValueLocalization";
 
-// Every link on the home page opens in a new tab.
+// Links that leave the home layout open in a new tab. Home and FEUD pages render
+// inside the layout (HomeLayout), so links to them use RouterLink and stay here.
 function Link(props) {
   return <RouterLink target="_blank" rel="noopener noreferrer" {...props} />;
 }
+
+const feudPath = (slug) => `/feud/${encodeURIComponent(slug)}`;
 
 function openInNewTab(path) {
   window.open(path, "_blank", "noopener,noreferrer");
@@ -54,6 +60,16 @@ function openInNewTab(path) {
 
 // Opens the login/signup dialog: openAuth("login" | "signup", pathToVisitAfterwards?).
 const AuthModalContext = createContext(() => {});
+
+// Text in the visitor's chosen language: { language, t(key, vars) }. Keys a
+// language lacks fall back to English.
+const fillText = (template, vars) => (vars ? String(template).replace(/\{(\w+)\}/g, (match, name) => (vars[name] ?? match)) : template);
+const makeHomeText = (language) => ({
+  language,
+  t: (key, vars) => fillText(HOME_TEXT[language]?.[key] ?? HOME_TEXT.en[key] ?? key, vars),
+});
+const HomeTextContext = createContext(makeHomeText("en"));
+const useHomeText = () => useContext(HomeTextContext);
 
 // /create needs an account, so logged-out visitors log in through the dialog first
 // and are then taken to the create page.
@@ -109,11 +125,13 @@ const formatTimeMs = (value) => {
   if (!Number.isFinite(n) || n <= 0) return "--";
   return `${(n / 1000).toFixed(3)}s`;
 };
+// What clock() returns once time is up; shown as the translated "Ended".
+const ENDED = "ended";
 const clock = (endTime, now) => {
   const end = tsMs(endTime);
   if (end == null) return "";
   const t = end - now;
-  if (t <= 0) return "Ended";
+  if (t <= 0) return ENDED;
   const d = Math.floor(t / 86400000);
   const h = Math.floor((t / 3600000) % 24);
   const m = Math.floor((t / 60000) % 60);
@@ -121,7 +139,7 @@ const clock = (endTime, now) => {
   if (d > 0) return `${d}d ${String(h).padStart(2, "0")}h`;
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 };
-const colorFor = (seed) => {
+export const colorFor = (seed) => {
   const s = txt(seed);
   let hash = 0;
   for (let i = 0; i < s.length; i += 1) hash = (hash * 31 + s.charCodeAt(i)) | 0;
@@ -144,7 +162,7 @@ const mediaImages = (itemMedia) => {
     .filter(Boolean);
 };
 
-function toFeud(raw) {
+export function toFeud(raw) {
   if (!raw || typeof raw !== "object" || raw.id == null) return null;
   const specs = Array.isArray(raw.item_specifics) ? raw.item_specifics : [];
   // Same estimated-value parsing as the marketplace, for the High Value row.
@@ -230,10 +248,11 @@ function useNow() {
 }
 
 function Countdown({ endTime, className }) {
+  const { t } = useHomeText();
   const now = useNow();
   const label = clock(endTime, now);
   if (!label) return null;
-  return <span className={className}>{label}</span>;
+  return <span className={className}>{label === ENDED ? t("ended") : label}</span>;
 }
 
 const asList = (res) => (Array.isArray(res) ? res : res?.items ?? []);
@@ -409,6 +428,7 @@ const THEME_CSS = `
   --k-elevated: #e6e6ea; --k-elevated-2: #dadade; --k-border: #d4d4d8; --k-fg: #0b0e0f;
   --k-muted: #5f6368; --k-soft: #3f4247; --k-faint: #9ca3af; --k-live-text: #15803d;
   --k-nav: rgba(255,255,255,0.92);
+  --k-danger: #b91c1c; --k-warn: #92400e; --k-success: #14532d;
   --k-name-0: #c2410c; --k-name-1: #15803d; --k-name-2: #1d4ed8; --k-name-3: #be185d;
   --k-name-4: #0f766e; --k-name-5: #a16207; --k-name-6: #6d28d9; --k-name-7: #b91c1c;
 }
@@ -417,6 +437,7 @@ const THEME_CSS = `
   --k-elevated: #24272c; --k-elevated-2: #2a2d31; --k-border: #3a3d42; --k-fg: #ffffff;
   --k-muted: #adb0b4; --k-soft: #d5d7da; --k-faint: #5c6066; --k-live-text: #53fc18;
   --k-nav: rgba(29,31,34,0.9);
+  --k-danger: #fc8181; --k-warn: #f6c453; --k-success: #86efac;
   --k-name-0: #ff9f43; --k-name-1: #53fc18; --k-name-2: #7aa2ff; --k-name-3: #ff6b9d;
   --k-name-4: #4fd1c5; --k-name-5: #f6e05e; --k-name-6: #b794f4; --k-name-7: #fc8181;
 }
@@ -441,11 +462,12 @@ function useHomeTheme() {
 }
 
 function LiveCount({ count, className = "" }) {
+  const { t } = useHomeText();
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-md bg-black/70 px-2 py-1 text-sm font-bold text-white backdrop-blur-sm ${className}`}>
       <span className="h-2 w-2 rounded-full bg-[#53fc18]" aria-hidden="true" />
       {compact(count)}
-      <span className="sr-only">players</span>
+      <span className="sr-only">{t("players")}</span>
     </span>
   );
 }
@@ -495,7 +517,8 @@ function Skeleton({ className = "" }) {
   return <div className={`animate-pulse rounded-lg bg-[color:var(--k-surface-2)] ${className}`} />;
 }
 
-function SectionHeading({ title, accent, href, linkLabel = "View all" }) {
+function SectionHeading({ title, accent, href, linkLabel }) {
+  const { t } = useHomeText();
   return (
     <div className="mb-3 flex items-end justify-between gap-4">
       <h2 className="text-[26px] font-bold leading-tight text-[color:var(--k-fg)] md:text-2xl">
@@ -504,7 +527,7 @@ function SectionHeading({ title, accent, href, linkLabel = "View all" }) {
       </h2>
       {href && (
         <Link to={href} className="shrink-0 text-sm font-bold text-[color:var(--k-fg)] transition-colors hover:text-[#ff5a1f]">
-          {linkLabel}
+          {linkLabel || t("viewAll")}
         </Link>
       )}
     </div>
@@ -514,8 +537,9 @@ function SectionHeading({ title, accent, href, linkLabel = "View all" }) {
 /* ---------- Header ---------- */
 
 // Same rotating words and "Deliver to" country as the marketplace header.
-const HEADER_WORDS = ["Register", "compete", "win"];
+const HEADER_WORD_KEYS = ["wordRegister", "wordCompete", "wordWin"];
 
+// The visitor's country name: null while loading, false if it can't be found.
 function useVisitorCountry() {
   const [country, setCountry] = useState(null);
   useEffect(() => {
@@ -523,7 +547,7 @@ function useVisitorCountry() {
     fetch("https://ipapi.co/json/")
       .then((res) => res.json())
       .then((data) => { if (!stop && data?.country_name) setCountry(data.country_name); })
-      .catch(() => { if (!stop) setCountry("Your Region"); });
+      .catch(() => { if (!stop) setCountry(false); });
     return () => { stop = true; };
   }, []);
   return country;
@@ -542,15 +566,16 @@ const LANGUAGE_OPTIONS = [
 ];
 
 function LanguageSelect() {
-  const [language, setLanguage] = useState(() => getStoredAppLanguage("en"));
-  const choose = (value) => setLanguage(setStoredAppLanguage(value));
+  const { language, t } = useHomeText();
+  // Storing it broadcasts the change, which updates this picker and every page.
+  const choose = (value) => setStoredAppLanguage(value);
   return (
     <div className="relative">
       <Globe className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[color:var(--k-fg)]" />
       <select
         value={language}
         onChange={(e) => choose(e.target.value)}
-        aria-label="Choose language"
+        aria-label={t("chooseLanguage")}
         className="h-9 cursor-pointer appearance-none rounded-full bg-[color:var(--k-elevated)] pl-8 pr-8 text-[11px] font-bold uppercase tracking-[0.14em] text-[color:var(--k-fg)] transition-colors hover:bg-[color:var(--k-elevated-2)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5a1f]"
       >
         {LANGUAGE_OPTIONS.map((option) => (
@@ -572,6 +597,7 @@ function UserAvatar({ user, size }) {
 // Avatar button with a dropdown of shortcuts to every host panel page.
 function ProfileMenu({ size, badges }) {
   const { user, logout } = useAuth();
+  const { t } = useHomeText();
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const buttonRef = useRef(null);
@@ -597,14 +623,14 @@ function ProfileMenu({ size, badges }) {
   // Same pages, order and badges as the host panel sidebar in App.js, minus its
   // Home entry: this menu already lives on the home page.
   const items = [
-    { label: "Create", href: "/create", Icon: Plus },
-    { label: "Profile", href: "/profile", Icon: User },
-    { label: "My Public Page", href: `/host/${user?.id}`, Icon: Globe },
-    { label: "Settings", href: "/settings", Icon: Settings, badge: badges.missingSettingsFieldsCount, badgeLabel: "required settings fields missing" },
-    { label: "Winners", href: "/winners", Icon: Trophy, badge: badges.pendingWinnerOrdersCount, badgeLabel: "winner orders need action" },
-    { label: "Notifications", href: "/notifications", Icon: Bell, badge: badges.commentNotificationCount, badgeLabel: "Ask the Host comments need action" },
-    { label: "Contact", href: "/contact", Icon: Mail },
-    { label: "Disclaimer", href: "/disclaimer", Icon: Info },
+    { label: t("create"), href: "/create", Icon: Plus },
+    { label: t("profile"), href: "/profile", Icon: User },
+    { label: t("myPublicPage"), href: `/host/${user?.id}`, Icon: Globe },
+    { label: t("settings"), href: "/settings", Icon: Settings, badge: badges.missingSettingsFieldsCount, badgeKey: "badgeSettings" },
+    { label: t("winners"), href: "/winners", Icon: Trophy, badge: badges.pendingWinnerOrdersCount, badgeKey: "badgeWinners" },
+    { label: t("notifications"), href: "/notifications", Icon: Bell, badge: badges.commentNotificationCount, badgeKey: "badgeNotifications" },
+    { label: t("contact"), href: "/contact", Icon: Mail },
+    { label: t("disclaimer"), href: "/disclaimer", Icon: Info },
   ];
   const needsAction = items.some((item) => item.badge > 0);
   const fullName = [user?.first_name, user?.last_name].filter(Boolean).join(" ");
@@ -618,7 +644,7 @@ function ProfileMenu({ size, badges }) {
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Account menu"
+        aria-label={t("accountMenu")}
         style={{ width: size, height: size }}
         className={`relative flex shrink-0 items-center justify-center rounded-full transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5a1f] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--k-bg)] ${open ? "ring-2 ring-[#ff5a1f] ring-offset-2 ring-offset-[color:var(--k-bg)]" : ""}`}
       >
@@ -632,7 +658,7 @@ function ProfileMenu({ size, badges }) {
         {open && (
           <motion.div
             role="menu"
-            aria-label="Account"
+            aria-label={t("account")}
             className="absolute right-0 top-full z-50 mt-2 max-h-[calc(100vh-88px)] w-64 overflow-y-auto rounded-lg border border-[color:var(--k-elevated)] bg-[color:var(--k-bg)] p-1.5 shadow-[0_16px_48px_rgba(0,0,0,0.28)] no-scrollbar"
             initial={{ opacity: 0, y: -6, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -643,18 +669,18 @@ function ProfileMenu({ size, badges }) {
             <div className="flex items-center gap-3 px-3 pb-3 pt-2">
               <UserAvatar user={user} size={40} />
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-[color:var(--k-fg)]">{fullName || user?.username || "Host"}</p>
+                <p className="truncate text-sm font-bold text-[color:var(--k-fg)]">{fullName || user?.username || t("hostFallbackName")}</p>
                 <p className="truncate text-xs text-[color:var(--k-muted)]">{user?.username ? `@${user.username}` : user?.email}</p>
               </div>
             </div>
             <div className="mx-1.5 mb-1.5 border-t border-[color:var(--k-elevated)]" />
 
-            {items.map(({ label, href, Icon, badge, badgeLabel }) => (
+            {items.map(({ label, href, Icon, badge, badgeKey }) => (
               <Link key={href} to={href} role="menuitem" onClick={() => setOpen(false)} className={`${itemClass} text-[color:var(--k-fg)]`}>
                 <Icon className="h-[18px] w-[18px] shrink-0 text-[color:var(--k-muted)]" />
                 <span className="flex-1 truncate">{label}</span>
                 {badge > 0 && (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#ff5a1f] px-1.5 text-[11px] font-bold text-black" aria-label={`${badge} ${badgeLabel}`}>
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#ff5a1f] px-1.5 text-[11px] font-bold text-black" aria-label={t(badgeKey, { n: badge })}>
                     {badge > 99 ? "99+" : badge}
                   </span>
                 )}
@@ -669,7 +695,7 @@ function ProfileMenu({ size, badges }) {
               className={`${itemClass} text-[#e5484d]`}
             >
               <LogOut className="h-[18px] w-[18px] shrink-0" />
-              <span className="flex-1 text-left">Log out</span>
+              <span className="flex-1 text-left">{t("logOut")}</span>
             </button>
           </motion.div>
         )}
@@ -679,6 +705,7 @@ function ProfileMenu({ size, badges }) {
 }
 
 function DesktopHeader({ onToggleSidebar, onSearch, theme, onToggleTheme, badges }) {
+  const { language, t } = useHomeText();
   const { isAuthenticated } = useAuth();
   const openAuth = useContext(AuthModalContext);
   const [q, setQ] = useState("");
@@ -686,7 +713,7 @@ function DesktopHeader({ onToggleSidebar, onSearch, theme, onToggleTheme, badges
   const [wordIndex, setWordIndex] = useState(0);
 
   useEffect(() => {
-    const id = setInterval(() => setWordIndex((i) => (i + 1) % HEADER_WORDS.length), 3000);
+    const id = setInterval(() => setWordIndex((i) => (i + 1) % HEADER_WORD_KEYS.length), 3000);
     return () => clearInterval(id);
   }, []);
 
@@ -696,20 +723,20 @@ function DesktopHeader({ onToggleSidebar, onSearch, theme, onToggleTheme, badges
         <button
           type="button"
           onClick={onToggleSidebar}
-          aria-label="Toggle navigation"
+          aria-label={t("toggleNav")}
           className="inline-flex h-9 w-9 items-center justify-center rounded-md text-[color:var(--k-fg)] transition-colors hover:bg-[color:var(--k-elevated)]"
         >
           <Menu className="h-5 w-5" />
         </button>
-        <Link to="/" aria-label="FEUD home">
+        <RouterLink to="/" aria-label={t("homeAria")}>
           <Logo className="w-[100px]" />
-        </Link>
+        </RouterLink>
         <div className="hidden flex-col items-start lg:flex">
           <span className="flex items-center gap-1 text-xs text-[color:var(--k-muted)]">
             <MapPin className="h-4 w-4" />
-            Deliver to
+            {t("deliverTo")}
           </span>
-          <span className="text-sm font-medium text-[color:var(--k-fg)]">{visitorCountry || "Loading..."}</span>
+          <span className="text-sm font-medium text-[color:var(--k-fg)]">{visitorCountry === false ? t("yourRegion") : visitorCountry ? localizeCountry(visitorCountry, language) : t("loading")}</span>
         </div>
       </div>
 
@@ -723,8 +750,8 @@ function DesktopHeader({ onToggleSidebar, onSearch, theme, onToggleTheme, badges
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search"
-            aria-label="Search FEUDs"
+            placeholder={t("search")}
+            aria-label={t("searchFeuds")}
             className="h-9 w-full rounded-md border border-[color:var(--k-border)] bg-[color:var(--k-bg)] pl-9 pr-3 text-sm text-[color:var(--k-fg)] placeholder:text-[color:var(--k-muted)] focus:border-[#ff5a1f] focus:outline-none"
           />
         </form>
@@ -738,7 +765,7 @@ function DesktopHeader({ onToggleSidebar, onSearch, theme, onToggleTheme, badges
               transition={{ duration: 0.4, ease: "easeOut" }}
               className="absolute inset-0 flex items-center justify-start text-[11px] font-medium uppercase tracking-widest text-[color:var(--k-muted)]"
             >
-              {HEADER_WORDS[wordIndex]}
+              {t(HEADER_WORD_KEYS[wordIndex])}
             </motion.div>
           </AnimatePresence>
         </div>
@@ -749,7 +776,7 @@ function DesktopHeader({ onToggleSidebar, onSearch, theme, onToggleTheme, badges
         <button
           type="button"
           onClick={onToggleTheme}
-          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          aria-label={theme === "dark" ? t("lightMode") : t("darkMode")}
           className="inline-flex h-9 w-9 items-center justify-center rounded-md text-[color:var(--k-fg)] transition-colors hover:bg-[color:var(--k-elevated)]"
         >
           {theme === "dark" ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
@@ -761,7 +788,7 @@ function DesktopHeader({ onToggleSidebar, onSearch, theme, onToggleTheme, badges
               className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#ff5a1f] px-3 text-sm font-bold text-black transition-colors hover:bg-[#ff7a45]"
             >
               <Plus className="h-4 w-4" />
-              Create
+              {t("create")}
             </Link>
             <div className="ml-1">
               <ProfileMenu size={36} badges={badges} />
@@ -770,10 +797,10 @@ function DesktopHeader({ onToggleSidebar, onSearch, theme, onToggleTheme, badges
         ) : (
           <>
             <button type="button" onClick={() => openAuth("login")} className="inline-flex h-9 items-center rounded-md px-3 text-sm font-bold text-[color:var(--k-fg)] transition-colors hover:bg-[color:var(--k-elevated)]">
-              Log In
+              {t("logIn")}
             </button>
             <button type="button" onClick={() => openAuth("signup")} className="inline-flex h-9 items-center rounded-md bg-[#ff5a1f] px-3 text-sm font-bold text-black transition-colors hover:bg-[#ff7a45]">
-              Sign Up
+              {t("signUp")}
             </button>
           </>
         )}
@@ -782,19 +809,57 @@ function DesktopHeader({ onToggleSidebar, onSearch, theme, onToggleTheme, badges
   );
 }
 
-function MobileHeader({ badges, theme, onToggleTheme }) {
+// True while the visitor is scrolling down the page (past the header's own
+// height); false again as soon as they scroll back up or reach the top.
+const SCROLL_HIDE_OFFSET = 64;
+const SCROLL_DELTA = 6;
+function useHiddenOnScrollDown(enabled) {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    if (!enabled) {
+      setHidden(false);
+      return undefined;
+    }
+    let lastY = window.scrollY;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const y = window.scrollY;
+      if (y <= SCROLL_HIDE_OFFSET) setHidden(false);
+      else if (y - lastY > SCROLL_DELTA) setHidden(true);
+      else if (lastY - y > SCROLL_DELTA) setHidden(false);
+      else return;
+      lastY = y;
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [enabled]);
+  return hidden;
+}
+
+// `fadeOnScroll` (FEUD pages): the header stays pinned but fades out while the
+// visitor scrolls down, and comes back as soon as they scroll up.
+function MobileHeader({ badges, theme, onToggleTheme, fadeOnScroll = false }) {
+  const { t } = useHomeText();
   const { isAuthenticated } = useAuth();
   const openAuth = useContext(AuthModalContext);
+  const faded = useHiddenOnScrollDown(fadeOnScroll);
   return (
-    <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-3 border-b border-[color:var(--k-surface-2)] bg-[color:var(--k-header)] px-4 backdrop-blur md:hidden">
-      <Link to="/" aria-label="FEUD home">
+    <header
+      className={`sticky top-0 z-40 flex h-16 items-center justify-between gap-3 border-b border-[color:var(--k-surface-2)] bg-[color:var(--k-header)] px-4 backdrop-blur transition-opacity duration-300 md:hidden ${faded ? "pointer-events-none opacity-0" : "opacity-100"}`}
+    >
+      <RouterLink to="/" aria-label={t("homeAria")}>
         <Logo className="w-[100px]" />
-      </Link>
+      </RouterLink>
       <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={onToggleTheme}
-          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          aria-label={theme === "dark" ? t("lightMode") : t("darkMode")}
           className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[color:var(--k-elevated)] text-[color:var(--k-fg)]"
         >
           {theme === "dark" ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
@@ -803,7 +868,7 @@ function MobileHeader({ badges, theme, onToggleTheme }) {
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#ff5a1f] text-black">
             <Plus className="h-4 w-4" strokeWidth={3} />
           </span>
-          Host a FEUD
+          {t("hostAFeud")}
         </CreateLink>
         {isAuthenticated ? (
           <ProfileMenu size={40} badges={badges} />
@@ -811,7 +876,7 @@ function MobileHeader({ badges, theme, onToggleTheme }) {
           <button
             type="button"
             onClick={() => openAuth("login")}
-            aria-label="Log in"
+            aria-label={t("logInAria")}
             className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[color:var(--k-elevated)] text-[color:var(--k-fg)]"
           >
             <User className="h-[18px] w-[18px]" />
@@ -825,18 +890,19 @@ function MobileHeader({ badges, theme, onToggleTheme }) {
 /* ---------- Sidebar ---------- */
 
 function SidebarContent({ collapsed, recommended, loading, hosts, hostsLoading, onNavigate }) {
+  const { language, t } = useHomeText();
   const { pathname } = useLocation();
   const navItems = [
-    { label: "Home", href: "/", Icon: Home },
-    { label: "Create", href: "/create", Icon: Plus },
-    { label: "About", href: "/about", Icon: Info },
+    { label: t("home"), href: "/", Icon: Home },
+    { label: t("create"), href: "/create", Icon: Plus },
+    { label: t("about"), href: "/about", Icon: Info },
   ];
   return (
-    <nav className="flex h-full flex-col overflow-y-auto px-2 py-2 no-scrollbar" aria-label="Main">
+    <nav className="flex h-full flex-col overflow-y-auto px-2 py-2 no-scrollbar" aria-label={t("mainNav")}>
       <div className="space-y-1">
         {navItems.map(({ label, href, Icon }) => {
           const active = pathname === href || (href === "/" && pathname === "/home");
-          const NavLink = href === "/create" ? CreateLink : Link;
+          const NavLink = href === "/create" ? CreateLink : href === "/" ? RouterLink : Link;
           return (
             <NavLink
               key={href}
@@ -854,7 +920,7 @@ function SidebarContent({ collapsed, recommended, loading, hosts, hostsLoading, 
 
       <div className="mx-2 my-3 border-t border-[color:var(--k-elevated)]" />
 
-      {!collapsed && <h3 className="px-2 pb-2 pt-1 text-[17px] font-bold text-[color:var(--k-fg)]">Recommended FEUDs</h3>}
+      {!collapsed && <h3 className="px-2 pb-2 pt-1 text-[17px] font-bold text-[color:var(--k-fg)]">{t("recommendedFeuds")}</h3>}
       <ul className="space-y-0.5">
         {loading && Array.from({ length: 6 }).map((_, i) => (
           <li key={i} className="flex items-center gap-3 px-2 py-2">
@@ -862,13 +928,17 @@ function SidebarContent({ collapsed, recommended, loading, hosts, hostsLoading, 
             {!collapsed && <Skeleton className="h-8 flex-1" />}
           </li>
         ))}
-        {!loading && recommended.map((feud) => (
+        {!loading && recommended.map((feud) => {
+          const href = feudPath(feud.slug);
+          const current = pathname === href;
+          return (
           <li key={feud.id}>
-            <Link
-              to={`/feud/${encodeURIComponent(feud.slug)}`}
+            <RouterLink
+              to={href}
               onClick={onNavigate}
               title={collapsed ? feud.title : undefined}
-              className={`flex items-center gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-[color:var(--k-surface-2)] ${collapsed ? "justify-center" : ""}`}
+              aria-current={current ? "page" : undefined}
+              className={`flex items-center gap-3 rounded-md px-2 py-1.5 transition-colors ${current ? "bg-[color:var(--k-elevated)]" : "hover:bg-[color:var(--k-surface-2)]"} ${collapsed ? "justify-center" : ""}`}
             >
               {feud.image ? (
                 <img src={feud.image} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
@@ -879,7 +949,7 @@ function SidebarContent({ collapsed, recommended, loading, hosts, hostsLoading, 
                 <>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-bold leading-tight text-[color:var(--k-fg)]">{feud.title}</span>
-                    <span className="block truncate text-sm leading-tight text-[color:var(--k-muted)]">{feud.game || feud.category || "Skill game"}</span>
+                    <span className="block truncate text-sm leading-tight text-[color:var(--k-muted)]">{feud.game || localizeCategory(feud.category, language) || t("skillGame")}</span>
                   </span>
                   <span className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-[color:var(--k-fg)]">
                     <span className="h-2 w-2 rounded-full bg-[#53fc18]" aria-hidden="true" />
@@ -887,17 +957,18 @@ function SidebarContent({ collapsed, recommended, loading, hosts, hostsLoading, 
                   </span>
                 </>
               )}
-            </Link>
+            </RouterLink>
           </li>
-        ))}
+          );
+        })}
         {!loading && !recommended.length && !collapsed && (
-          <li className="px-2 py-2 text-sm text-[color:var(--k-muted)]">No live FEUDs right now.</li>
+          <li className="px-2 py-2 text-sm text-[color:var(--k-muted)]">{t("noLiveFeuds")}</li>
         )}
       </ul>
 
       <div className="mx-2 my-3 border-t border-[color:var(--k-elevated)]" />
 
-      {!collapsed && <h3 className="px-2 pb-2 pt-1 text-[17px] font-bold text-[color:var(--k-fg)]">Recommended Hosts</h3>}
+      {!collapsed && <h3 className="px-2 pb-2 pt-1 text-[17px] font-bold text-[color:var(--k-fg)]">{t("recommendedHosts")}</h3>}
       <ul className="space-y-0.5">
         {hostsLoading && Array.from({ length: TOP_HOSTS_COUNT }).map((_, i) => (
           <li key={i} className="flex items-center gap-3 px-2 py-2">
@@ -919,16 +990,16 @@ function SidebarContent({ collapsed, recommended, loading, hosts, hostsLoading, 
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1 text-[15px] font-bold leading-tight text-[color:var(--k-fg)]">
                       <span className="truncate">{host.name}</span>
-                      <BadgeCheck className="h-4 w-4 shrink-0 text-[#3b82f6]" aria-label="Verified host" />
+                      <BadgeCheck className="h-4 w-4 shrink-0 text-[#3b82f6]" aria-label={t("verifiedHost")} />
                     </span>
                     <span className="block truncate text-sm leading-tight text-[color:var(--k-muted)]">
-                      {host.feuds} {host.feuds === 1 ? "FEUD" : "FEUDs"}
+                      {t(host.feuds === 1 ? "feudCountOne" : "feudCountMany", { n: host.feuds })}
                     </span>
                   </span>
-                  <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-[color:var(--k-fg)]" title="Total players">
+                  <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-[color:var(--k-fg)]" title={t("totalPlayers")}>
                     <Users className="h-3.5 w-3.5 text-[color:var(--k-muted)]" aria-hidden="true" />
                     {compact(host.players)}
-                    <span className="sr-only">players</span>
+                    <span className="sr-only">{t("players")}</span>
                   </span>
                 </>
               )}
@@ -936,7 +1007,7 @@ function SidebarContent({ collapsed, recommended, loading, hosts, hostsLoading, 
           </li>
         ))}
         {!hostsLoading && !hosts.length && !collapsed && (
-          <li className="px-2 py-2 text-sm text-[color:var(--k-muted)]">No hosts yet.</li>
+          <li className="px-2 py-2 text-sm text-[color:var(--k-muted)]">{t("noHosts")}</li>
         )}
       </ul>
     </nav>
@@ -946,6 +1017,7 @@ function SidebarContent({ collapsed, recommended, loading, hosts, hostsLoading, 
 /* ---------- Featured hero ---------- */
 
 function FeaturedHero({ feuds, activeIndex, onSelect, detail }) {
+  const { language, t } = useHomeText();
   const reduceMotion = useReducedMotion();
   const feud = feuds[activeIndex];
   const [paused, setPaused] = useState(false);
@@ -971,7 +1043,7 @@ function FeaturedHero({ feuds, activeIndex, onSelect, detail }) {
   const current = images[slide % Math.max(1, images.length)];
 
   return (
-    <section className="relative aspect-video w-full overflow-hidden rounded-lg bg-[color:var(--k-surface)]" aria-roledescription="carousel" aria-label="Featured FEUDs">
+    <section className="relative aspect-video w-full overflow-hidden rounded-lg bg-[color:var(--k-surface)]" aria-roledescription="carousel" aria-label={t("featuredAria")}>
       <AnimatePresence initial={false}>
         {current ? (
           <motion.div
@@ -985,7 +1057,7 @@ function FeaturedHero({ feuds, activeIndex, onSelect, detail }) {
             <img src={current} alt={feud.title} className="h-full w-full object-cover" />
           </motion.div>
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center text-sm font-semibold uppercase tracking-widest text-[color:var(--k-faint)]">No image</div>
+          <div className="absolute inset-0 flex items-center justify-center text-sm font-semibold uppercase tracking-widest text-[color:var(--k-faint)]">{t("noImage")}</div>
         )}
       </AnimatePresence>
 
@@ -1005,7 +1077,7 @@ function FeaturedHero({ feuds, activeIndex, onSelect, detail }) {
         <button
           type="button"
           onClick={() => setPaused((p) => !p)}
-          aria-label={paused ? "Play slideshow" : "Pause slideshow"}
+          aria-label={paused ? t("playSlideshow") : t("pauseSlideshow")}
           className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-md bg-black/60 text-white transition-colors hover:bg-black/80"
         >
           {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
@@ -1021,8 +1093,8 @@ function FeaturedHero({ feuds, activeIndex, onSelect, detail }) {
                 <h2 className="truncate text-xl font-bold text-white">{feud.title}</h2>
                 <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-white/85">
                   <span className="inline-flex items-center gap-1 truncate">
-                    @{feud.seller || "host"}
-                    <BadgeCheck className="h-4 w-4 shrink-0 text-[#60a5fa]" aria-label="Verified host" />
+                    @{feud.seller || t("hostFallback")}
+                    <BadgeCheck className="h-4 w-4 shrink-0 text-[#60a5fa]" aria-label={t("verifiedHost")} />
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <Timer className="h-3.5 w-3.5" />
@@ -1030,37 +1102,37 @@ function FeaturedHero({ feuds, activeIndex, onSelect, detail }) {
                   </span>
                 </p>
               </div>
-              <Link
-                to={`/feud/${encodeURIComponent(feud.slug)}`}
+              <RouterLink
+                to={feudPath(feud.slug)}
                 className="inline-flex h-10 shrink-0 items-center rounded-md bg-[#ff5a1f] px-4 text-sm font-bold text-black transition-colors hover:bg-[#ff7a45]"
               >
-                Play now
-              </Link>
+                {t("playNow")}
+              </RouterLink>
             </div>
             <div className="mt-2 flex items-center justify-between gap-3">
               <div className="flex min-w-0 flex-wrap gap-2 [text-shadow:none]">
                 {feud.game && <PhotoChip>{feud.game}</PhotoChip>}
-                {feud.category && <PhotoChip>{feud.category}</PhotoChip>}
+                {feud.category && <PhotoChip>{localizeCategory(feud.category, language)}</PhotoChip>}
               </div>
               {feuds.length > 1 && (
                 <div className="flex shrink-0 items-center gap-3">
-                  <div className="hidden items-center gap-1.5 sm:flex" role="tablist" aria-label="Choose featured FEUD">
+                  <div className="hidden items-center gap-1.5 sm:flex" role="tablist" aria-label={t("chooseFeatured")}>
                     {feuds.map((f, i) => (
                       <button
                         key={f.id}
                         type="button"
                         role="tab"
                         aria-selected={i === activeIndex}
-                        aria-label={`Featured ${i + 1}: ${f.title}`}
+                        aria-label={t("featuredN", { n: i + 1, title: f.title })}
                         onClick={() => onSelect(i)}
                         className={`h-2 rounded-full transition-all ${i === activeIndex ? "w-12 bg-white" : "w-2 bg-white/40 hover:bg-white/70"}`}
                       />
                     ))}
                   </div>
-                  <button type="button" onClick={() => go(-1)} aria-label="Previous featured FEUD" className="inline-flex h-8 w-8 items-center justify-center rounded-md text-white hover:bg-white/15">
+                  <button type="button" onClick={() => go(-1)} aria-label={t("prevFeatured")} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-white hover:bg-white/15">
                     <ChevronLeft className="h-5 w-5" />
                   </button>
-                  <button type="button" onClick={() => go(1)} aria-label="Next featured FEUD" className="inline-flex h-8 w-8 items-center justify-center rounded-md text-white hover:bg-white/15">
+                  <button type="button" onClick={() => go(1)} aria-label={t("nextFeatured")} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-white hover:bg-white/15">
                     <ChevronRight className="h-5 w-5" />
                   </button>
                 </div>
@@ -1075,28 +1147,29 @@ function FeaturedHero({ feuds, activeIndex, onSelect, detail }) {
 
 /* ---------- Leaderboard (chat panel) ---------- */
 
-const RANK_BADGE = {
+export const RANK_BADGE = {
   1: "bg-[#f5c542] text-black",
   2: "bg-[#c9ced6] text-black",
   3: "bg-[#cd7f32] text-black",
 };
 
 function LiveLeaderboard({ feud, detail }) {
+  const { t } = useHomeText();
   const { rows, loading } = useLeaderboard(feud?.slug);
   const winnersCount = Math.max(1, num(feud?.winnersCount ?? detail?.winners_count, 1));
   const leader = rows[0];
 
   return (
-    <aside className="relative hidden min-h-0 lg:block" aria-label="Live leaderboard">
+    <aside className="relative hidden min-h-0 lg:block" aria-label={t("liveLeaderboard")}>
       <div className="absolute inset-0 flex flex-col rounded-lg border border-[color:var(--k-elevated)] bg-[color:var(--k-bg)] p-3">
         <div className="flex items-center justify-between rounded-md border border-[color:var(--k-elevated)] bg-[color:var(--k-surface)] px-3 py-2.5">
           <span className="flex items-center gap-2 text-lg font-bold text-[color:var(--k-fg)]">
             <ListOrdered className="h-5 w-5" />
-            Leaderboard
+            {t("leaderboard")}
           </span>
           <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[color:var(--k-live-text)]">
             <span className="h-2 w-2 animate-pulse rounded-full bg-[#53fc18]" aria-hidden="true" />
-            Live
+            {t("live")}
           </span>
         </div>
 
@@ -1107,12 +1180,12 @@ function LiveLeaderboard({ feud, detail }) {
           {!loading && !rows.length && (
             <li className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-sm text-[color:var(--k-muted)]">
               <Trophy className="h-8 w-8 text-[color:var(--k-border)]" />
-              No times yet. The first finisher takes #1.
+              {t("noTimes")}
             </li>
           )}
           {rows.map((entry, idx) => {
             const rank = idx + 1;
-            const name = entry.username || entry.full_name || "anonymous";
+            const name = entry.username || entry.full_name || t("anonymous");
             const prev = entry.prev_rank ?? null;
             const delta = prev != null ? prev - rank : 0;
             return (
@@ -1120,7 +1193,7 @@ function LiveLeaderboard({ feud, detail }) {
                 <span className={`inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded px-1 text-[11px] font-black ${RANK_BADGE[rank] || "bg-[color:var(--k-elevated)] text-[color:var(--k-fg)]"}`}>
                   {rank}
                 </span>
-                {rank <= winnersCount && <Trophy className="h-3.5 w-3.5 shrink-0 text-[#f5c542]" aria-label="Winning position" />}
+                {rank <= winnersCount && <Trophy className="h-3.5 w-3.5 shrink-0 text-[#f5c542]" aria-label={t("winningPosition")} />}
                 <BeanheadAvatar seed={entry.id || name} size={20} />
                 <span className="min-w-0 truncate font-bold" style={{ color: colorFor(name) }}>{name}:</span>
                 <span className="ml-auto shrink-0 font-mono text-sm font-semibold text-[color:var(--k-fg)]">{formatTimeMs(entry.best_time_ms ?? entry.score_time_ms)}</span>
@@ -1131,15 +1204,18 @@ function LiveLeaderboard({ feud, detail }) {
           })}
         </ol>
 
-        <Link
-          to={feud ? `/feud/${encodeURIComponent(feud.slug)}` : "/marketplace"}
+        <RouterLink
+          to={feud ? feudPath(feud.slug) : "/marketplace"}
           className="mt-2 flex items-center justify-between gap-2 rounded-md border border-[color:var(--k-border)] bg-[color:var(--k-surface)] px-3 py-2.5 text-sm text-[color:var(--k-muted)] transition-colors hover:border-[#ff5a1f]"
         >
           <span className="truncate">
-            {leader ? <>Beat <span className="font-mono font-bold text-[color:var(--k-fg)]">{formatTimeMs(leader.best_time_ms ?? leader.score_time_ms)}</span> to take #1</> : "Set the first time"}
+            {leader ? (() => {
+              const [before, after] = t("beatToTake").split("{time}");
+              return <>{before}<span className="font-mono font-bold text-[color:var(--k-fg)]">{formatTimeMs(leader.best_time_ms ?? leader.score_time_ms)}</span>{after}</>;
+            })() : t("setFirstTime")}
           </span>
-          <span className="inline-flex h-8 shrink-0 items-center rounded bg-[#ff5a1f] px-3 text-xs font-bold text-black">Play</span>
-        </Link>
+          <span className="inline-flex h-8 shrink-0 items-center rounded bg-[#ff5a1f] px-3 text-xs font-bold text-black">{t("play")}</span>
+        </RouterLink>
       </div>
     </aside>
   );
@@ -1149,6 +1225,9 @@ function LiveLeaderboard({ feud, detail }) {
 
 // Scrolls down to the category's FEUD row on this page; empty categories have no row.
 function CategoryCard({ category }) {
+  const { language, t } = useHomeText();
+  const categoryName = localizeCategory(category.name, language);
+  const liveLabel = t(category.count === 1 ? "liveFeudsOne" : "liveFeudsMany", { n: category.count });
   const reduceMotion = useReducedMotion();
   const rowId = categoryRowId(category.name);
   const empty = category.count === 0;
@@ -1161,7 +1240,7 @@ function CategoryCard({ category }) {
       onClick={jump}
       disabled={empty}
       aria-controls={empty ? undefined : rowId}
-      aria-label={`${category.name}: ${category.count} live ${category.count === 1 ? "FEUD" : "FEUDs"}${empty ? "" : ", jump to section"}`}
+      aria-label={`${categoryName}: ${liveLabel}${empty ? "" : `, ${t("jumpToSection")}`}`}
       className="group block w-full text-left disabled:cursor-default"
     >
       <div className={`relative aspect-[3/4] overflow-hidden rounded-lg bg-gradient-to-br from-[color:var(--k-elevated-2)] to-[color:var(--k-surface)] transition-transform duration-200 ${empty ? "" : "group-hover:-translate-y-1"}`}>
@@ -1169,19 +1248,20 @@ function CategoryCard({ category }) {
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
         <LiveCount count={category.players} className="absolute left-2 top-2 text-[13px]" />
         <span className="absolute inset-x-2 bottom-2 text-center text-[11px] font-black uppercase leading-[1.05] text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] [overflow-wrap:anywhere] sm:text-xs">
-          {category.name}
+          {categoryName}
         </span>
       </div>
-      <p className="mt-2 truncate text-sm font-bold text-[color:var(--k-fg)]">{category.name}</p>
-      <p className="truncate text-xs text-[color:var(--k-muted)]">{category.count} live {category.count === 1 ? "FEUD" : "FEUDs"}</p>
+      <p className="mt-2 truncate text-sm font-bold text-[color:var(--k-fg)]">{categoryName}</p>
+      <p className="truncate text-xs text-[color:var(--k-muted)]">{liveLabel}</p>
     </button>
   );
 }
 
 function CategoriesRow({ categories, loading }) {
+  const { t } = useHomeText();
   return (
     <section>
-      <SectionHeading title="Live Categories" accent="Top" href="/marketplace" />
+      <SectionHeading title={t("categoriesTitle")} accent={t("categoriesAccent")} href="/marketplace" />
       <div className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 no-scrollbar md:mx-0 md:grid md:grid-cols-6 md:gap-4 md:overflow-visible md:px-0 xl:grid-cols-8">
         {loading
           ? Array.from({ length: 8 }).map((_, i) => (
@@ -1201,18 +1281,19 @@ function CategoriesRow({ categories, loading }) {
 
 /* ---------- FEUD rows ---------- */
 
-function FeudCard({ feud }) {
+export function FeudCard({ feud }) {
+  const { language, t } = useHomeText();
   return (
-    <Link to={`/feud/${encodeURIComponent(feud.slug)}`} className="group block">
+    <RouterLink to={feudPath(feud.slug)} className="group block">
       <div className="relative aspect-video overflow-hidden rounded-lg bg-[color:var(--k-surface)] transition-transform duration-200 group-hover:-translate-y-1 group-hover:shadow-[-6px_6px_0_#ff5a1f]">
         {feud.image ? (
           <img src={feud.image} alt="" className="h-full w-full object-cover" />
         ) : (
-          <div className="flex h-full items-center justify-center text-xs font-semibold uppercase tracking-widest text-[color:var(--k-faint)]">No image</div>
+          <div className="flex h-full items-center justify-center text-xs font-semibold uppercase tracking-widest text-[color:var(--k-faint)]">{t("noImage")}</div>
         )}
-        <span className="absolute left-2 top-2 rounded bg-[#53fc18] px-1.5 py-0.5 text-xs font-black uppercase text-black">Live</span>
+        <span className="absolute left-2 top-2 rounded bg-[#53fc18] px-1.5 py-0.5 text-xs font-black uppercase text-black">{t("live")}</span>
         <span className="absolute bottom-2 left-2 rounded bg-black/70 px-1.5 py-0.5 text-xs font-semibold text-white">
-          {compact(feud.players)} {feud.players === 1 ? "player" : "players"}
+          {t(feud.players === 1 ? "playerOne" : "playerMany", { n: compact(feud.players) })}
         </span>
         <Countdown endTime={feud.endTime} className="absolute bottom-2 right-2 rounded bg-black/70 px-1.5 py-0.5 font-mono text-xs font-semibold text-white" />
       </div>
@@ -1221,17 +1302,17 @@ function FeudCard({ feud }) {
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-[15px] font-bold text-[color:var(--k-fg)]">{feud.title}</h3>
           <p className="flex items-center gap-1 truncate text-sm text-[color:var(--k-muted)]">
-            {feud.seller || "host"}
-            <BadgeCheck className="h-4 w-4 shrink-0 text-[#3b82f6]" aria-label="Verified host" />
+            {feud.seller || t("hostFallback")}
+            <BadgeCheck className="h-4 w-4 shrink-0 text-[#3b82f6]" aria-label={t("verifiedHost")} />
           </p>
           {feud.game && <p className="truncate text-sm text-[color:var(--k-muted)]">{feud.game}</p>}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {feud.category && <Chip>{feud.category}</Chip>}
-            {feud.best && <Chip>Best {formatTimeMs(feud.best)}</Chip>}
+            {feud.category && <Chip>{localizeCategory(feud.category, language)}</Chip>}
+            {feud.best && <Chip>{t("best", { time: formatTimeMs(feud.best) })}</Chip>}
           </div>
         </div>
       </div>
-    </Link>
+    </RouterLink>
   );
 }
 
@@ -1256,8 +1337,9 @@ function FeudRow({ id, title, accent, href, items }) {
 /* ---------- Mobile featured ---------- */
 
 function MobileFeaturedCard({ feud }) {
+  const { t } = useHomeText();
   return (
-    <Link to={`/feud/${encodeURIComponent(feud.slug)}`} className="block">
+    <RouterLink to={feudPath(feud.slug)} className="block">
       <article className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-[color:var(--k-surface)]">
         {feud.image && <img src={feud.image} alt="" className="absolute inset-0 h-full w-full object-cover" />}
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
@@ -1272,22 +1354,23 @@ function MobileFeaturedCard({ feud }) {
           <SellerAvatar feud={feud} size={52} />
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="truncate text-lg font-bold text-white">{feud.seller || "host"}</span>
-              <BadgeCheck className="-ml-1 h-[18px] w-[18px] shrink-0 text-[#60a5fa]" aria-label="Verified host" />
+              <span className="truncate text-lg font-bold text-white">{feud.seller || t("hostFallback")}</span>
+              <BadgeCheck className="-ml-1 h-[18px] w-[18px] shrink-0 text-[#60a5fa]" aria-label={t("verifiedHost")} />
               {feud.game && <Chip>{feud.game}</Chip>}
             </div>
             <p className="truncate text-[15px] text-white/75">{feud.title}</p>
           </div>
         </div>
       </article>
-    </Link>
+    </RouterLink>
   );
 }
 
 function MobileFeatured({ feuds, loading }) {
+  const { t } = useHomeText();
   return (
     <section className="md:hidden">
-      <SectionHeading title="FEUDs" accent="Featured" />
+      <SectionHeading title={t("featuredTitle")} accent={t("featuredAccent")} />
       <div className="-mx-4 flex snap-x scroll-px-4 snap-mandatory gap-3 overflow-x-auto px-4 no-scrollbar">
         {loading
           ? <Skeleton className="aspect-[4/3] w-[88%] shrink-0 rounded-2xl" />
@@ -1302,21 +1385,22 @@ function MobileFeatured({ feuds, loading }) {
 }
 
 function MobileBottomNav({ onSearch }) {
+  const { t } = useHomeText();
   const { pathname } = useLocation();
   const homeActive = pathname === "/" || pathname === "/home";
   return (
-    <nav className="fixed inset-x-4 bottom-4 z-40 md:hidden" aria-label="Primary">
+    <nav className="fixed inset-x-4 bottom-4 z-40 md:hidden" aria-label={t("primaryNav")}>
       <div className="flex h-16 items-center justify-around rounded-full border border-[color:var(--k-border)] bg-[color:var(--k-nav)] px-2 shadow-[0_8px_30px_rgba(0,0,0,0.25)] backdrop-blur-xl">
-        <Link to="/" aria-label="Home" className={`inline-flex h-12 w-12 items-center justify-center ${homeActive ? "text-[#ff5a1f]" : "text-[color:var(--k-fg)]"}`}>
+        <RouterLink to="/" aria-label={t("home")} className={`inline-flex h-12 w-12 items-center justify-center ${homeActive ? "text-[#ff5a1f]" : "text-[color:var(--k-fg)]"}`}>
           <Home className="h-6 w-6" fill={homeActive ? "currentColor" : "none"} />
-        </Link>
-        <CreateLink aria-label="Create a FEUD" className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[color:var(--k-elevated-2)] text-[color:var(--k-fg)]">
+        </RouterLink>
+        <CreateLink aria-label={t("createFeudAria")} className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[color:var(--k-elevated-2)] text-[color:var(--k-fg)]">
           <Plus className="h-6 w-6" />
         </CreateLink>
-        <Link to="/about" aria-label="About" className="inline-flex h-12 w-12 items-center justify-center text-[color:var(--k-fg)]">
+        <Link to="/about" aria-label={t("about")} className="inline-flex h-12 w-12 items-center justify-center text-[color:var(--k-fg)]">
           <Info className="h-6 w-6" />
         </Link>
-        <button type="button" onClick={onSearch} aria-label="Search" className="inline-flex h-12 w-12 items-center justify-center text-[color:var(--k-fg)]">
+        <button type="button" onClick={onSearch} aria-label={t("search")} className="inline-flex h-12 w-12 items-center justify-center text-[color:var(--k-fg)]">
           <Search className="h-6 w-6" />
         </button>
       </div>
@@ -1325,6 +1409,7 @@ function MobileBottomNav({ onSearch }) {
 }
 
 function MobileSearchSheet({ open, onClose, onSearch }) {
+  const { t } = useHomeText();
   const [q, setQ] = useState("");
   const inputRef = useRef(null);
   useEffect(() => { if (open) inputRef.current?.focus(); }, [open]);
@@ -1345,12 +1430,12 @@ function MobileSearchSheet({ open, onClose, onSearch }) {
                 ref={inputRef}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search FEUDs"
-                aria-label="Search FEUDs"
+                placeholder={t("searchFeuds")}
+                aria-label={t("searchFeuds")}
                 className="h-11 w-full rounded-full border border-[color:var(--k-border)] bg-[color:var(--k-surface)] pl-9 pr-3 text-base text-[color:var(--k-fg)] placeholder:text-[color:var(--k-muted)] focus:border-[#ff5a1f] focus:outline-none"
               />
             </div>
-            <button type="button" onClick={onClose} aria-label="Close search" className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[color:var(--k-elevated)] text-[color:var(--k-fg)]">
+            <button type="button" onClick={onClose} aria-label={t("closeSearch")} className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[color:var(--k-elevated)] text-[color:var(--k-fg)]">
               <X className="h-5 w-5" />
             </button>
           </form>
@@ -1362,7 +1447,10 @@ function MobileSearchSheet({ open, onClose, onSearch }) {
 
 /* ---------- Page ---------- */
 
-export default function FeudHome() {
+// Shell shared by the home page and every FEUD page (see the routes in App.js):
+// header, left menu, theme and login dialog. It stays mounted while visitors
+// move between those pages, so the sidebar data only loads once.
+export function HomeLayout() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const { loading, error, sections, hosts } = useHomeData(user?.country_of_residence);
@@ -1377,16 +1465,21 @@ export default function FeudHome() {
     if (redirect) navigate(redirect);
   }, [authModal, navigate]);
   const [theme, toggleTheme] = useHomeTheme();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  // The left menu starts collapsed on FEUD pages so the FEUD gets the room, and
+  // expanded on the home page. Visitors can still toggle it from the header; that
+  // choice holds while they move between FEUDs and resets when they switch areas.
+  const { pathname } = useLocation();
+  const isFeudPage = pathname.startsWith("/feud/");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(isFeudPage);
+  const [sidebarArea, setSidebarArea] = useState(isFeudPage);
+  if (sidebarArea !== isFeudPage) {
+    setSidebarArea(isFeudPage);
+    setSidebarCollapsed(isFeudPage);
+  }
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [featuredIndex, setFeaturedIndex] = useState(0);
-
-  useEffect(() => {
-    const prev = document.title;
-    document.title = "FEUD - Compete for real items";
-    return () => { document.title = prev; };
-  }, []);
+  const language = useAppLanguage("en");
+  const homeText = useMemo(() => makeHomeText(language), [language]);
 
   // Every live FEUD from the sections, de-duplicated in the marketplace's section order.
   const liveInSectionOrder = useMemo(() => {
@@ -1399,26 +1492,12 @@ export default function FeudHome() {
     return Array.from(byId.values());
   }, [sections]);
   const allLive = useMemo(() => [...liveInSectionOrder].sort((a, b) => b.players - a.players), [liveInSectionOrder]);
-
-  const featured = useMemo(() => allLive.slice(0, FEATURED_COUNT), [allLive]);
   const recommended = useMemo(() => allLive.slice(0, RECOMMENDED_COUNT), [allLive]);
 
-  const categories = useMemo(() => ITEM_CATEGORIES
-    .map((name) => {
-      const items = allLive.filter((f) => matchesCategory(f, name));
-      return {
-        name,
-        count: items.length,
-        players: items.reduce((sum, f) => sum + f.players, 0),
-        cover: items.find((f) => f.image)?.image || "",
-      };
-    })
-    .sort((a, b) => b.players - a.players || b.count - a.count), [allLive]);
-
-  const activeFeatured = featured[Math.min(featuredIndex, Math.max(0, featured.length - 1))];
-  // Server sections only carry the first photo; the raw list already has every photo.
-  const needsDetail = activeFeatured && (!activeFeatured.media.length || activeFeatured.winnersCount == null);
-  const activeDetail = useFeudDetail(needsDetail ? activeFeatured.slug : null);
+  const outletContext = useMemo(
+    () => ({ loading, error, sections, liveInSectionOrder, allLive }),
+    [loading, error, sections, liveInSectionOrder, allLive],
+  );
 
   const runSearch = useCallback((q) => {
     const query = txt(q);
@@ -1431,23 +1510,8 @@ export default function FeudHome() {
     else setDrawerOpen(true);
   };
 
-  // Same rows, order and "View all" pages as the marketplace below its hero.
-  const rows = sections ? [
-    { key: "ending", accent: "Ending", title: "Soon", href: "/marketplace/section/ending-soon", items: sections.endingSoon },
-    { key: "new", accent: "Newly", title: "Created", href: "/marketplace/section/newly-created", items: sections.newlyCreated },
-    { key: "competitive", accent: "Most", title: "Competitive", href: "/marketplace/section/most-competitive", items: sections.mostCompetitive },
-    { key: "high-value", accent: "High Value", title: "Items", href: "/marketplace/section/high-value", items: sections.highValue },
-    { key: "ships", accent: "Ships", title: "From Your Country", href: "/marketplace/section/ships-from-country", items: sections.shipsFromCountry },
-    ...ITEM_CATEGORIES.map((category) => ({
-      key: `category-${category}`,
-      id: categoryRowId(category),
-      title: category,
-      href: `/marketplace/section/category-${categorySlug(category)}`,
-      items: liveInSectionOrder.filter((f) => matchesCategory(f, category)).slice(0, 20),
-    })),
-  ] : [];
-
   return (
+    <HomeTextContext.Provider value={homeText}>
     <AuthModalContext.Provider value={openAuth}>
     <div
       className="feud-home min-h-screen bg-[color:var(--k-bg)] text-[color:var(--k-fg)]"
@@ -1455,7 +1519,7 @@ export default function FeudHome() {
     >
       <style>{THEME_CSS}</style>
       <DesktopHeader onToggleSidebar={toggleSidebar} onSearch={runSearch} theme={theme} onToggleTheme={toggleTheme} badges={badges} />
-      <MobileHeader badges={badges} theme={theme} onToggleTheme={toggleTheme} />
+      <MobileHeader badges={badges} theme={theme} onToggleTheme={toggleTheme} fadeOnScroll={isFeudPage} />
 
       <div className="flex md:pt-[60px]">
         <aside
@@ -1470,54 +1534,12 @@ export default function FeudHome() {
           />
         </aside>
 
-        <main className="min-w-0 flex-1 space-y-8 px-4 pb-28 pt-4 md:space-y-10 md:px-6 md:pb-12 lg:pl-3 lg:pr-6">
-          {error && !loading && (
-            <div className="rounded-lg border border-[color:var(--k-border)] bg-[color:var(--k-surface)] px-4 py-3 text-sm text-[color:var(--k-soft)]">
-              We couldn't load live FEUDs right now. Refresh to try again.
-            </div>
-          )}
-
-          {/* Desktop: featured FEUD + live leaderboard (Kick's stream + chat) */}
-          <div className="hidden md:block">
-            {loading ? (
-              <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
-                <Skeleton className="aspect-video w-full" />
-                <Skeleton className="hidden lg:block" />
-              </div>
-            ) : featured.length > 0 ? (
-              <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
-                <FeaturedHero
-                  feuds={featured}
-                  activeIndex={Math.min(featuredIndex, featured.length - 1)}
-                  onSelect={setFeaturedIndex}
-                  detail={activeDetail}
-                />
-                <LiveLeaderboard feud={activeFeatured} detail={activeDetail} />
-              </div>
-            ) : (
-              <div className="flex aspect-[21/9] flex-col items-center justify-center gap-3 rounded-lg bg-[color:var(--k-surface)] text-center">
-                <p className="text-lg font-bold">No live FEUDs right now</p>
-                <CreateLink className="rounded-md bg-[#ff5a1f] px-4 py-2 text-sm font-bold text-black">Host the first one</CreateLink>
-              </div>
-            )}
-          </div>
-
-          {/* Mobile: Kick app's "Featured Creators" carousel */}
-          <MobileFeatured feuds={featured} loading={loading} />
-
-          {/* Mobile counterpart of Kick's "Streams For You" */}
-          <div className="md:hidden">
-            <FeudRow accent="FEUDs" title="For You" href="/marketplace" items={sections?.newlyCreated} />
-          </div>
-
-          <CategoriesRow categories={categories} loading={loading} />
-
-          {rows.map((row) => (
-            <div key={row.key} className={row.key === "new" ? "hidden md:block" : undefined}>
-              <FeudRow id={row.id} accent={row.accent} title={row.title} href={row.href} items={row.items} />
-            </div>
-          ))}
-        </main>
+        <div className="min-w-0 flex-1">
+          {/* The page chunk loads here, so the header and menu stay up meanwhile. */}
+          <Suspense fallback={<div className="px-4 pt-4 md:px-6 lg:pl-3 lg:pr-6"><Skeleton className="h-[70vh] w-full" /></div>}>
+            <Outlet context={outletContext} />
+          </Suspense>
+        </div>
       </div>
 
       {/* Drawer for the sidebar below lg */}
@@ -1542,7 +1564,7 @@ export default function FeudHome() {
             >
               <div className="flex items-center justify-between px-4 pb-2">
                 <Logo className="w-[90px]" />
-                <button type="button" onClick={() => setDrawerOpen(false)} aria-label="Close navigation" className="inline-flex h-9 w-9 items-center justify-center rounded-md text-[color:var(--k-fg)] hover:bg-[color:var(--k-elevated)]">
+                <button type="button" onClick={() => setDrawerOpen(false)} aria-label={homeText.t("closeNav")} className="inline-flex h-9 w-9 items-center justify-center rounded-md text-[color:var(--k-fg)] hover:bg-[color:var(--k-elevated)]">
                   <X className="h-5 w-5" />
                 </button>
               </div>
@@ -1561,7 +1583,8 @@ export default function FeudHome() {
         )}
       </AnimatePresence>
 
-      <MobileBottomNav onSearch={() => setSearchOpen(true)} />
+      {/* Home page only; FEUD pages keep the bottom of the screen for the FEUD itself. */}
+      {!isFeudPage && <MobileBottomNav onSearch={() => setSearchOpen(true)} />}
       <MobileSearchSheet open={searchOpen} onClose={() => setSearchOpen(false)} onSearch={runSearch} />
 
       <AnimatePresence>
@@ -1578,5 +1601,104 @@ export default function FeudHome() {
       </AnimatePresence>
     </div>
     </AuthModalContext.Provider>
+    </HomeTextContext.Provider>
+  );
+}
+
+export default function FeudHome() {
+  const { loading, error, sections, liveInSectionOrder, allLive } = useOutletContext();
+  const { language, t } = useHomeText();
+  const [featuredIndex, setFeaturedIndex] = useState(0);
+
+  useEffect(() => {
+    const prev = document.title;
+    document.title = t("pageTitle");
+    return () => { document.title = prev; };
+  }, [t]);
+
+  const featured = useMemo(() => allLive.slice(0, FEATURED_COUNT), [allLive]);
+
+  const categories = useMemo(() => ITEM_CATEGORIES
+    .map((name) => {
+      const items = allLive.filter((f) => matchesCategory(f, name));
+      return {
+        name,
+        count: items.length,
+        players: items.reduce((sum, f) => sum + f.players, 0),
+        cover: items.find((f) => f.image)?.image || "",
+      };
+    })
+    .sort((a, b) => b.players - a.players || b.count - a.count), [allLive]);
+
+  const activeFeatured = featured[Math.min(featuredIndex, Math.max(0, featured.length - 1))];
+  // Server sections only carry the first photo; the raw list already has every photo.
+  const needsDetail = activeFeatured && (!activeFeatured.media.length || activeFeatured.winnersCount == null);
+  const activeDetail = useFeudDetail(needsDetail ? activeFeatured.slug : null);
+
+  // Same rows, order and "View all" pages as the marketplace below its hero.
+  const rows = sections ? [
+    { key: "ending", accent: t("endingAccent"), title: t("endingTitle"), href: "/marketplace/section/ending-soon", items: sections.endingSoon },
+    { key: "new", accent: t("newAccent"), title: t("newTitle"), href: "/marketplace/section/newly-created", items: sections.newlyCreated },
+    { key: "competitive", accent: t("competitiveAccent"), title: t("competitiveTitle"), href: "/marketplace/section/most-competitive", items: sections.mostCompetitive },
+    { key: "high-value", accent: t("highValueAccent"), title: t("highValueTitle"), href: "/marketplace/section/high-value", items: sections.highValue },
+    { key: "ships", accent: t("shipsAccent"), title: t("shipsTitle"), href: "/marketplace/section/ships-from-country", items: sections.shipsFromCountry },
+    ...ITEM_CATEGORIES.map((category) => ({
+      key: `category-${category}`,
+      id: categoryRowId(category),
+      title: localizeCategory(category, language),
+      href: `/marketplace/section/category-${categorySlug(category)}`,
+      items: liveInSectionOrder.filter((f) => matchesCategory(f, category)).slice(0, 20),
+    })),
+  ] : [];
+
+  return (
+    <main className="min-w-0 space-y-8 px-4 pb-28 pt-4 md:space-y-10 md:px-6 md:pb-12 lg:pl-3 lg:pr-6">
+      {error && !loading && (
+        <div className="rounded-lg border border-[color:var(--k-border)] bg-[color:var(--k-surface)] px-4 py-3 text-sm text-[color:var(--k-soft)]">
+          {t("loadError")}
+        </div>
+      )}
+
+      {/* Desktop: featured FEUD + live leaderboard (Kick's stream + chat) */}
+      <div className="hidden md:block">
+        {loading ? (
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <Skeleton className="aspect-video w-full" />
+            <Skeleton className="hidden lg:block" />
+          </div>
+        ) : featured.length > 0 ? (
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <FeaturedHero
+              feuds={featured}
+              activeIndex={Math.min(featuredIndex, featured.length - 1)}
+              onSelect={setFeaturedIndex}
+              detail={activeDetail}
+            />
+            <LiveLeaderboard feud={activeFeatured} detail={activeDetail} />
+          </div>
+        ) : (
+          <div className="flex aspect-[21/9] flex-col items-center justify-center gap-3 rounded-lg bg-[color:var(--k-surface)] text-center">
+            <p className="text-lg font-bold">{t("noLiveTitle")}</p>
+            <CreateLink className="rounded-md bg-[#ff5a1f] px-4 py-2 text-sm font-bold text-black">{t("hostFirst")}</CreateLink>
+          </div>
+        )}
+      </div>
+
+      {/* Mobile: Kick app's "Featured Creators" carousel */}
+      <MobileFeatured feuds={featured} loading={loading} />
+
+      {/* Mobile counterpart of Kick's "Streams For You" */}
+      <div className="md:hidden">
+        <FeudRow accent={t("forYouAccent")} title={t("forYouTitle")} href="/marketplace" items={sections?.newlyCreated} />
+      </div>
+
+      <CategoriesRow categories={categories} loading={loading} />
+
+      {rows.map((row) => (
+        <div key={row.key} className={row.key === "new" ? "hidden md:block" : undefined}>
+          <FeudRow id={row.id} accent={row.accent} title={row.title} href={row.href} items={row.items} />
+        </div>
+      ))}
+    </main>
   );
 }

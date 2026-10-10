@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
-import { Card as MarketplaceCard, toItem as toMarketplaceItem } from "../pages/FeudMarketplace";
+import { FeudCard, toFeud } from "../pages/FeudHome";
 
 // `50% - 50vw` is exactly the distance from this element's containing block to
 // the edge of the window, so the rail pulls itself out to the screen edges
@@ -11,25 +11,26 @@ import { Card as MarketplaceCard, toItem as toMarketplaceItem } from "../pages/F
 // instead of running the full width of the screen.
 export const RAIL_BLEED = "max(calc(50% - 50vw), -1.5rem)";
 
-// Extracted so that FeudPublic does not have to eagerly import the entire
-// FeudMarketplace page module. This component is loaded via React.lazy from
-// FeudPublic, deferring marketplace JS until the suggested-feuds carousel is
-// actually rendered.
+// Loaded via React.lazy from FeudPublic. The FEUD cards are the home page's
+// own cards (wide image, then host, game and chips below), so the rail looks
+// like the home rows the visitor came from.
 //
 // The scroll track runs edge to edge; `contentClassName` is the caller's own
 // section padding, put back on the row inside so the first and last card sit
 // off the edge rather than touching it. That gutter belongs on the row and not
 // on the scroll container because iOS Safari drops a scroll container's end
 // padding from its scrollable width, which would lose the gap on the right.
-// Leads the rail: sends people to the home page to see every live FEUD. Same
-// size, corners and hover lift as the compact marketplace cards that follow it.
+// Leads the rail: sends people to the home page to see every live FEUD. It
+// stretches to the height of the FEUD cards that follow it.
+// FEUD pages render inside the home layout, so this and the cards open in place,
+// with the home page's orange offset shadow on hover.
 function ExploreHomeCard() {
   return (
-    <Link to="/" target="_blank" rel="noopener noreferrer" className="group block focus:outline-none">
+    <Link to="/" className="group block h-full focus:outline-none">
       <motion.article
         whileHover={{ y: -5, scale: 1.02 }}
         transition={{ type: "spring", stiffness: 300, damping: 20 }}
-        className="flex h-56 flex-col items-center justify-center overflow-hidden rounded-2xl border border-neutral-200 bg-white p-5 text-center shadow-lg group-focus-visible:ring-2 group-focus-visible:ring-orange-500 sm:h-64"
+        className="flex h-full min-h-56 flex-col items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white p-5 text-center shadow-lg transition-shadow group-hover:shadow-[-6px_6px_0_#ff5a1f] group-focus-visible:ring-2 group-focus-visible:ring-orange-500"
       >
         {/* Same rainbow trail as the marketplace host CTA (see .c-rainbow in index.css). */}
         <h3 className="c-rainbow text-[22px] font-bold leading-tight">
@@ -52,12 +53,13 @@ function ExploreHomeCard() {
   );
 }
 
-export default function SimilarFeudsCarousel({ similarFeuds, copy, contentClassName = "", bleed = RAIL_BLEED }) {
-  const now = Date.now();
+export default function SimilarFeudsCarousel({ similarFeuds, contentClassName = "", bleed = RAIL_BLEED }) {
   return (
     <div
       id="suggested-feuds-scroll"
-      className="overflow-x-auto pb-4 pt-1 scroll-smooth"
+      // Vertical padding leaves room for the hover lift and offset shadow,
+      // which the scroll container would otherwise clip.
+      className="overflow-x-auto pb-5 pt-3 scroll-smooth"
       style={{
         scrollbarWidth: "none",
         msOverflowStyle: "none",
@@ -70,11 +72,11 @@ export default function SimilarFeudsCarousel({ similarFeuds, copy, contentClassN
           <ExploreHomeCard />
         </div>
         {similarFeuds.map((raw) => {
-          const item = toMarketplaceItem(raw);
-          if (!item) return null;
+          const feud = toFeud(raw);
+          if (!feud) return null;
           return (
-            <div key={item.id} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[320px]">
-              <MarketplaceCard item={item} now={now} compact copy={copy} />
+            <div key={feud.id} className="w-[78vw] max-w-[280px] shrink-0 sm:w-[320px]">
+              <FeudCard feud={feud} />
             </div>
           );
         })}

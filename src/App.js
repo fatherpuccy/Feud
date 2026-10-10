@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { lazy, Suspense, useEffect } from 'react';
 import AdminAuthGuard from './components/AdminAuthGuard';
 import { Loading } from './components/Loading';
@@ -19,6 +19,7 @@ const FeudPlay = lazy(() => import('./pages/FeudPlay'));
 const FeudConfirm = lazy(() => import('./pages/FeudConfirm'));
 const FeudMarketplace = lazy(() => import('./pages/FeudMarketplace'));
 const FeudHome = lazy(() => import('./pages/FeudHome'));
+const HomeLayout = lazy(() => import('./pages/FeudHome').then((m) => ({ default: m.HomeLayout })));
 const Profile = lazy(() => import('./pages/Profile'));
 const Winners = lazy(() => import('./pages/Winners'));
 const Notifications = lazy(() => import('./pages/Notifications'));
@@ -52,6 +53,13 @@ function RequireAuth({ children }) {
   if (loading) return null;
   if (!isAuthenticated) return <Navigate to="/" replace />;
   return children;
+}
+
+// Keyed by slug so moving from one FEUD to another inside the home layout
+// starts the page fresh instead of carrying over the previous FEUD's state.
+function FeudPublicRoute() {
+  const { slug } = useParams();
+  return <FeudPublic key={slug} />;
 }
 
 function AppSidebarContent() {
@@ -183,14 +191,17 @@ function AppShell() {
   const routes = (
     <Suspense fallback={<Loading />}>
       <Routes>
-      <Route path="/" element={<FeudHome />} />
+      {/* Home and FEUD pages share the home header and left menu. */}
+      <Route element={<HomeLayout />}>
+        <Route path="/" element={<FeudHome />} />
+        <Route path="/home" element={<FeudHome />} />
+        <Route path="/feud/:slug" element={<FeudPublicRoute />} />
+      </Route>
       <Route path="/feud/:slug/confirm" element={<FeudConfirm />} />
       <Route path="/feud/:slug/reset-password" element={<FeudPlayerResetPassword />} />
-      <Route path="/feud/:slug" element={<FeudPublic />} />
       <Route path="/feud/:slug/play" element={<FeudPlay />} />
       <Route path="/host/:userId" element={<PublicHostProfile />} />
       <Route path="/marketplace" element={<FeudMarketplace />} />
-      <Route path="/home" element={<FeudHome />} />
       <Route path="/home-preview" element={<Navigate to="/" replace />} />
       <Route path="/marketplace/section/:sectionSlug" element={<FeudMarketplace />} />
       <Route path="/marketplace/referral-info" element={<ReferralInfo />} />

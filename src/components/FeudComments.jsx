@@ -133,7 +133,7 @@ function readImageSize(src) {
 function AuthorAvatar({ author, hostUser, size = 24 }) {
   const style = { width: size, height: size };
   if (!author) {
-    return <span className="inline-block shrink-0 rounded-full bg-neutral-200" style={style} />;
+    return <span className="inline-block shrink-0 rounded-full bg-[color:var(--k-elevated,#e5e5e5)]" style={style} />;
   }
   if (author.type === "admin") {
     return <img src={ADMIN_AVATAR_SRC} alt="" className="shrink-0 rounded-full object-cover" style={style} />;
@@ -156,10 +156,10 @@ function AuthorLine({ author, hostUser, createdAt, copy, deleted }) {
           className={cn(
             "truncate font-medium",
             deleted
-              ? "text-neutral-400"
+              ? "text-[color:var(--k-muted,#a3a3a3)]"
               : author?.type === "player"
                 ? nameColor(author.player_id ?? author.username)
-                : "text-neutral-900"
+                : "text-[color:var(--k-fg,#171717)]"
           )}
         >
           {deleted ? copy?.commentsDeletedAuthor || "[deleted]" : author?.username || copy?.askHostPlayer || "Player"}
@@ -169,8 +169,8 @@ function AuthorLine({ author, hostUser, createdAt, copy, deleted }) {
         )}
         {!deleted && author?.type === "admin" && <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-orange-500" />}
       </span>
-      <span className="h-1 w-1 shrink-0 rounded-full bg-neutral-300" />
-      <span className="shrink-0 text-neutral-500">{getTimeAgo(createdAt, copy)}</span>
+      <span className="h-1 w-1 shrink-0 rounded-full bg-[color:var(--k-elevated-2,#d4d4d4)]" />
+      <span className="shrink-0 text-[color:var(--k-muted,#737373)]">{getTimeAgo(createdAt, copy)}</span>
     </div>
   );
 }
@@ -187,7 +187,7 @@ function CommentMedia({ media, alt }) {
         loading="lazy"
         width={media.width || undefined}
         height={media.height || undefined}
-        className="h-auto max-h-72 max-w-full rounded-md border border-neutral-200 object-contain"
+        className="h-auto max-h-72 max-w-full rounded-md border border-[color:var(--k-elevated,#e5e5e5)] object-contain"
       />
     </a>
   );
@@ -207,16 +207,16 @@ function LikerStack({ likers, hostUser, copy, open, onToggle }) {
       aria-expanded={open}
       aria-label={label}
       title={label}
-      className="ml-1 inline-flex items-center rounded-full px-1 py-0.5 hover:bg-neutral-100"
+      className="ml-1 inline-flex items-center rounded-full px-1 py-0.5 hover:bg-[color:var(--k-surface,#f5f5f5)]"
     >
       <span className="flex -space-x-1.5">
         {shown.map((liker, i) => (
-          <span key={`${liker.type}-${liker.player_id ?? liker.user_id}-${i}`} className="inline-flex rounded-full bg-white ring-2 ring-white">
+          <span key={`${liker.type}-${liker.player_id ?? liker.user_id}-${i}`} className="inline-flex rounded-full bg-[color:var(--k-bg,#fff)] ring-2 ring-[color:var(--k-bg,#fff)]">
             <AuthorAvatar author={liker} hostUser={hostUser} size={20} />
           </span>
         ))}
       </span>
-      {extra > 0 && <span className="ml-1.5 text-xs text-neutral-500">+{extra}</span>}
+      {extra > 0 && <span className="ml-1.5 text-xs text-[color:var(--k-muted,#737373)]">+{extra}</span>}
     </button>
   );
 }
@@ -251,7 +251,7 @@ function GifPicker({ copy, feudId, player, onPick, onClose }) {
   }, [query, feudId, player.id, player.token, copy]);
 
   return (
-    <div className="rounded-md border border-neutral-200 bg-white p-3">
+    <div className="rounded-md border border-[color:var(--k-elevated,#e5e5e5)] bg-[color:var(--k-bg,#fff)] p-3">
       <div className="mb-2 flex items-center gap-2">
         <input
           type="search"
@@ -259,24 +259,24 @@ function GifPicker({ copy, feudId, player, onPick, onClose }) {
           onChange={(event) => setQuery(event.target.value)}
           placeholder={copy?.commentsGifSearch || "Search GIFs"}
           aria-label={copy?.commentsGifSearch || "Search GIFs"}
-          className="min-w-0 flex-1 rounded-md border border-neutral-300 px-3 py-1.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-500 focus:outline-none"
+          className="min-w-0 flex-1 rounded-md border border-[color:var(--k-border,#d4d4d4)] px-3 py-1.5 text-sm text-[color:var(--k-fg,#171717)] placeholder:text-[color:var(--k-muted,#a3a3a3)] focus:border-[color:var(--k-muted,#737373)] focus:outline-none"
           autoFocus
         />
         <button
           type="button"
           onClick={onClose}
           aria-label={copy?.askHostCancel || "Cancel"}
-          className="rounded p-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+          className="rounded p-1 text-[color:var(--k-muted,#737373)] hover:bg-[color:var(--k-surface,#f5f5f5)] hover:text-[color:var(--k-fg,#171717)]"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
       {error ? (
-        <p className="py-6 text-center text-xs text-neutral-500">{error}</p>
+        <p className="py-6 text-center text-xs text-[color:var(--k-muted,#737373)]">{error}</p>
       ) : loading && items.length === 0 ? (
         <div className="flex justify-center py-6">
-          <Loader2 className="h-4 w-4 animate-spin text-neutral-400" />
+          <Loader2 className="h-4 w-4 animate-spin text-[color:var(--k-muted,#a3a3a3)]" />
         </div>
       ) : (
         <div className="grid max-h-64 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">
@@ -285,7 +285,7 @@ function GifPicker({ copy, feudId, player, onPick, onClose }) {
               key={gif.id}
               type="button"
               onClick={() => onPick(gif)}
-              className="overflow-hidden rounded bg-neutral-100 focus:outline-none focus:ring-2 focus:ring-orange-400"
+              className="overflow-hidden rounded bg-[color:var(--k-surface,#f5f5f5)] focus:outline-none focus:ring-2 focus:ring-orange-400"
             >
               <img src={gif.url} alt={gif.title || "GIF"} loading="lazy" className="h-24 w-full object-cover" />
             </button>
@@ -293,7 +293,7 @@ function GifPicker({ copy, feudId, player, onPick, onClose }) {
         </div>
       )}
 
-      <p className="mt-2 text-right text-[10px] font-medium uppercase tracking-widest text-neutral-400">
+      <p className="mt-2 text-right text-[10px] font-medium uppercase tracking-widest text-[color:var(--k-muted,#a3a3a3)]">
         {copy?.commentsGifPowered || "Powered by GIPHY"}
       </p>
     </div>
@@ -450,7 +450,7 @@ function CommentComposer({
           // No min-height here on purpose: inset-0 pins the overlay to the
           // textarea's box, so it can never stick out past the field and hide
           // whatever sits below it.
-          className="comment-composer-overlay pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900"
+          className="comment-composer-overlay pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words rounded-md border border-[color:var(--k-border,#d4d4d4)] bg-[color:var(--k-bg,#fff)] px-3 py-2 text-sm text-[color:var(--k-fg,#171717)]"
         >
           {renderTagged(value, mentionPattern)}
         </div>
@@ -466,14 +466,14 @@ function CommentComposer({
           aria-label={placeholder}
           disabled={sending}
           className={cn(
-            "comment-composer-input relative z-10 flex w-full resize-y rounded-md border border-transparent bg-transparent px-3 py-2 text-sm text-transparent caret-neutral-900 placeholder:text-neutral-400 focus:border-neutral-500 focus:outline-none",
+            "comment-composer-input relative z-10 flex w-full resize-y rounded-md border border-transparent bg-transparent px-3 py-2 text-sm text-transparent caret-[color:var(--k-fg,#171717)] placeholder:text-[color:var(--k-muted,#a3a3a3)] focus:border-[color:var(--k-muted,#737373)] focus:outline-none",
             isReply ? "min-h-[72px]" : "min-h-[96px]"
           )}
         />
         {mention && suggestions.length > 0 && (
           <ul
             role="listbox"
-            className="absolute left-2 top-full z-20 mt-1 w-56 overflow-hidden rounded-md border border-neutral-200 bg-white py-1 text-sm shadow-lg"
+            className="absolute left-2 top-full z-20 mt-1 w-56 overflow-hidden rounded-md border border-[color:var(--k-elevated,#e5e5e5)] bg-[color:var(--k-bg,#fff)] py-1 text-sm shadow-lg"
           >
             {suggestions.map((name) => (
               <li key={name}>
@@ -483,14 +483,14 @@ function CommentComposer({
                   aria-selected="false"
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => insertMention(name)}
-                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-neutral-50"
+                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-[color:var(--k-surface,#fafafa)]"
                 >
-                  <span className={name === "Feud" ? "font-semibold text-orange-500" : "text-neutral-800"}>@{name}</span>
+                  <span className={name === "Feud" ? "font-semibold text-orange-500" : "text-[color:var(--k-fg,#262626)]"}>@{name}</span>
                   {name === "Feud" && (
-                    <span className="text-[11px] text-neutral-400">{copy?.commentsMentionModerators || "moderators"}</span>
+                    <span className="text-[11px] text-[color:var(--k-muted,#a3a3a3)]">{copy?.commentsMentionModerators || "moderators"}</span>
                   )}
                   {name !== "Feud" && hostName && name.toLowerCase() === hostName.toLowerCase() && (
-                    <span className="text-[11px] text-neutral-400">{copy?.commentsHostBadge || "Host"}</span>
+                    <span className="text-[11px] text-[color:var(--k-muted,#a3a3a3)]">{copy?.commentsHostBadge || "Host"}</span>
                   )}
                 </button>
               </li>
@@ -504,7 +504,7 @@ function CommentComposer({
           <img
             src={attachment.type === "image" ? attachment.previewUrl : attachment.url}
             alt=""
-            className="max-h-40 max-w-full rounded-md border border-neutral-200 object-contain"
+            className="max-h-40 max-w-full rounded-md border border-[color:var(--k-elevated,#e5e5e5)] object-contain"
           />
           <button
             type="button"
@@ -524,7 +524,7 @@ function CommentComposer({
       )}
 
       {showMentionNotice && (
-        <p className="text-[11px] font-light leading-relaxed text-neutral-400">
+        <p className="text-[11px] font-light leading-relaxed text-[color:var(--k-muted,#a3a3a3)]">
           {renderTagged(
             copy?.commentsMentionNotice || "Type @Feud anywhere in a comment to send it straight to the platform's moderators.",
             mentionPattern
@@ -540,7 +540,7 @@ function CommentComposer({
           type="button"
           onClick={() => fileRef.current?.click()}
           disabled={sending}
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
+          className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium text-[color:var(--k-muted,#737373)] transition-colors hover:bg-[color:var(--k-surface,#f5f5f5)] hover:text-[color:var(--k-fg,#171717)]"
         >
           <ImagePlus className="h-4 w-4" />
           {copy?.commentsAddImage || "Image"}
@@ -551,7 +551,7 @@ function CommentComposer({
             onClick={() => setGifOpen((open) => !open)}
             disabled={sending}
             aria-expanded={gifOpen}
-            className="rounded-md border border-neutral-300 px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-neutral-500 transition-colors hover:border-neutral-500 hover:text-neutral-900"
+            className="rounded-md border border-[color:var(--k-border,#d4d4d4)] px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-[color:var(--k-muted,#737373)] transition-colors hover:border-[color:var(--k-muted,#737373)] hover:text-[color:var(--k-fg,#171717)]"
           >
             {copy?.commentsAddGif || "GIF"}
           </button>
@@ -590,15 +590,15 @@ function LegacyReply({ entry, parent, ctx }) {
       <div className="px-2 py-2">
         <AuthorLine author={entry.author} hostUser={hostUser} createdAt={entry.created_at} copy={copy} />
         <div className="pl-8">
-          <p className="mt-1 whitespace-pre-wrap break-words text-sm text-neutral-800">
+          <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[color:var(--k-fg,#262626)]">
             {renderTagged(entry.message, mentionPattern)}
           </p>
           {canReply && (
-            <div className="-ml-2 mt-1 flex items-center text-xs text-neutral-500">
+            <div className="-ml-2 mt-1 flex items-center text-xs text-[color:var(--k-muted,#737373)]">
               <button
                 type="button"
                 onClick={() => ctx.setReplyingTo(replying ? null : entry.key)}
-                className="inline-flex items-center gap-1 rounded-full px-2 py-1 font-medium transition-colors hover:bg-neutral-100 hover:text-neutral-900"
+                className="inline-flex items-center gap-1 rounded-full px-2 py-1 font-medium transition-colors hover:bg-[color:var(--k-surface,#f5f5f5)] hover:text-[color:var(--k-fg,#171717)]"
               >
                 <MessageSquare className="h-3.5 w-3.5" />
                 {copy?.commentsReply || "Reply"}
@@ -643,10 +643,10 @@ function countDescendants(node, legacyFor) {
 function ThreadBranch({ last, children }) {
   return (
     <div className="relative pl-3 sm:pl-6">
-      {!last && <span aria-hidden="true" className="absolute bottom-0 left-0 top-0 w-px bg-neutral-200" />}
+      {!last && <span aria-hidden="true" className="absolute bottom-0 left-0 top-0 w-px bg-[color:var(--k-elevated,#e5e5e5)]" />}
       <span
         aria-hidden="true"
-        className="absolute left-0 top-0 h-5 w-5 rounded-bl-xl border-b border-l border-neutral-200 sm:w-8"
+        className="absolute left-0 top-0 h-5 w-5 rounded-bl-xl border-b border-l border-[color:var(--k-elevated,#e5e5e5)] sm:w-8"
       />
       {children}
     </div>
@@ -695,7 +695,7 @@ function CommentNode({ node, ctx }) {
       <div
         className={cn(
           "relative rounded-md px-2 py-2 transition-colors duration-500",
-          ctx.highlightId === node.id && "bg-orange-50 ring-2 ring-orange-400"
+          ctx.highlightId === node.id && "bg-[#ff5a1f]/10 ring-2 ring-orange-400"
         )}
       >
         <AuthorLine author={author} hostUser={hostUser} createdAt={node.created_at} copy={copy} deleted={deleted} />
@@ -710,19 +710,19 @@ function CommentNode({ node, ctx }) {
             title={copy?.commentsCollapse || "Collapse replies"}
             className="group absolute bottom-0 left-5 top-8 flex w-4 -translate-x-1/2 justify-center"
           >
-            <span className="h-full w-px bg-neutral-200 transition-colors group-hover:bg-orange-400" />
-            <Minus className="absolute top-1 hidden h-3 w-3 rounded-full bg-white text-orange-500 group-hover:block" />
+            <span className="h-full w-px bg-[color:var(--k-elevated,#e5e5e5)] transition-colors group-hover:bg-orange-400" />
+            <Minus className="absolute top-1 hidden h-3 w-3 rounded-full bg-[color:var(--k-bg,#fff)] text-orange-500 group-hover:block" />
           </button>
         )}
 
         {/* Lines up with the username, clear of the thread line. */}
         <div className="pl-8">
           {deleted ? (
-            <p className="mt-1 text-sm italic text-neutral-400">{copy?.commentsDeleted || "This comment was deleted."}</p>
+            <p className="mt-1 text-sm italic text-[color:var(--k-muted,#a3a3a3)]">{copy?.commentsDeleted || "This comment was deleted."}</p>
           ) : (
             <>
               {node.message && (
-                <p className="mt-1 whitespace-pre-wrap break-words text-sm text-neutral-800">
+                <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[color:var(--k-fg,#262626)]">
                   {renderTagged(node.message, mentionPattern)}
                 </p>
               )}
@@ -731,7 +731,7 @@ function CommentNode({ node, ctx }) {
           )}
 
           {!deleted && (
-            <div className="-ml-2 mt-1 flex flex-wrap items-center gap-1 text-xs text-neutral-500">
+            <div className="-ml-2 mt-1 flex flex-wrap items-center gap-1 text-xs text-[color:var(--k-muted,#737373)]">
               <button
                 type="button"
                 onClick={() => ctx.toggleLike(node, serverLiked)}
@@ -740,8 +740,8 @@ function CommentNode({ node, ctx }) {
                 aria-label={copy?.commentsLike || "Like"}
                 className={cn(
                   "inline-flex items-center gap-1 rounded-full px-2 py-1 font-medium transition-colors",
-                  liked ? "text-orange-600" : "text-neutral-500",
-                  ctx.canLike ? "hover:bg-neutral-100" : "cursor-default"
+                  liked ? "text-orange-600" : "text-[color:var(--k-muted,#737373)]",
+                  ctx.canLike ? "hover:bg-[color:var(--k-surface,#f5f5f5)]" : "cursor-default"
                 )}
               >
                 <Heart className={cn("h-3.5 w-3.5", liked && "fill-current")} />
@@ -752,7 +752,7 @@ function CommentNode({ node, ctx }) {
                 <button
                   type="button"
                   onClick={() => ctx.setReplyingTo(replying ? null : node.id)}
-                  className="inline-flex items-center gap-1 rounded-full px-2 py-1 font-medium transition-colors hover:bg-neutral-100 hover:text-neutral-900"
+                  className="inline-flex items-center gap-1 rounded-full px-2 py-1 font-medium transition-colors hover:bg-[color:var(--k-surface,#f5f5f5)] hover:text-[color:var(--k-fg,#171717)]"
                 >
                   <MessageSquare className="h-3.5 w-3.5" />
                   {copy?.commentsReply || "Reply"}
@@ -763,7 +763,7 @@ function CommentNode({ node, ctx }) {
                 <button
                   type="button"
                   onClick={() => ctx.removeComment(node)}
-                  className="inline-flex items-center gap-1 rounded-full px-2 py-1 font-medium transition-colors hover:bg-neutral-100 hover:text-red-600"
+                  className="inline-flex items-center gap-1 rounded-full px-2 py-1 font-medium transition-colors hover:bg-[color:var(--k-surface,#f5f5f5)] hover:text-red-600"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   {copy?.commentsDelete || "Delete"}
@@ -781,7 +781,7 @@ function CommentNode({ node, ctx }) {
           )}
 
           {showLikers && likers.length > 0 && (
-            <p className="mt-1 text-xs text-neutral-500">
+            <p className="mt-1 text-xs text-[color:var(--k-muted,#737373)]">
               {fill(copy?.commentsLikedBy || "Liked by {names}", {
                 names: likers.map((liker) => liker.username).filter(Boolean).join(", "),
               })}
@@ -792,7 +792,7 @@ function CommentNode({ node, ctx }) {
 
       {/* ml-5 puts this under the avatar's centre, on the thread line. */}
       {replying && (
-        <div className={cn("ml-5 pl-3 sm:pl-6", showThread && "border-l border-neutral-200")}>
+        <div className={cn("ml-5 pl-3 sm:pl-6", showThread && "border-l border-[color:var(--k-elevated,#e5e5e5)]")}>
           <CommentComposer
             copy={copy}
             mentionPattern={mentionPattern}
@@ -812,7 +812,7 @@ function CommentNode({ node, ctx }) {
         <button
           type="button"
           onClick={() => ctx.toggleCollapse(node.id)}
-          className="ml-8 mt-1 inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+          className="ml-8 mt-1 inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-[color:var(--k-muted,#737373)] hover:bg-[color:var(--k-surface,#f5f5f5)] hover:text-[color:var(--k-fg,#171717)]"
         >
           <Plus className="h-3.5 w-3.5" />
           {fill(copy?.commentsExpand || "Show {n} more replies", { n: countDescendants(node, ctx.legacyFor) })}
@@ -823,7 +823,7 @@ function CommentNode({ node, ctx }) {
         <button
           type="button"
           onClick={() => ctx.expandDeep(node.id)}
-          className="ml-8 mt-1 inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-orange-600 hover:bg-orange-50"
+          className="ml-8 mt-1 inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-orange-600 hover:bg-[#ff5a1f]/10"
         >
           {fill(copy?.commentsContinueThread || "Continue this thread ({n})", { n: countDescendants(node, ctx.legacyFor) })}
         </button>
@@ -851,12 +851,12 @@ function SkeletonComment() {
   return (
     <div className="px-2 py-2">
       <div className="flex items-center gap-2">
-        <div className="h-6 w-6 animate-pulse rounded-full bg-neutral-200" />
-        <div className="h-4 w-24 animate-pulse rounded bg-neutral-200" />
-        <div className="h-4 w-12 animate-pulse rounded bg-neutral-200" />
+        <div className="h-6 w-6 animate-pulse rounded-full bg-[color:var(--k-elevated,#e5e5e5)]" />
+        <div className="h-4 w-24 animate-pulse rounded bg-[color:var(--k-elevated,#e5e5e5)]" />
+        <div className="h-4 w-12 animate-pulse rounded bg-[color:var(--k-elevated,#e5e5e5)]" />
       </div>
-      <div className="mt-2 h-3.5 w-2/3 animate-pulse rounded bg-neutral-200" />
-      <div className="mt-2 h-3.5 w-1/2 animate-pulse rounded bg-neutral-200" />
+      <div className="mt-2 h-3.5 w-2/3 animate-pulse rounded bg-[color:var(--k-elevated,#e5e5e5)]" />
+      <div className="mt-2 h-3.5 w-1/2 animate-pulse rounded bg-[color:var(--k-elevated,#e5e5e5)]" />
     </div>
   );
 }
@@ -1258,18 +1258,18 @@ export default function FeudComments({
         // Full bleed on phones: -mx-6 cancels the section's px-6 gutter so the panel
         // spans the whole screen, while px-4 keeps the text off the edges. The card
         // treatment (corners, full border, shadow) comes back at sm and up.
-        "mt-12 -mx-6 w-auto border-y border-black/10 bg-white px-4 py-6",
+        "mt-12 -mx-6 w-auto border-y border-[color:var(--k-elevated,rgba(0,0,0,0.1))] bg-[color:var(--k-bg,#fff)] px-4 py-6 text-[color:var(--k-fg,#171717)]",
         "sm:mx-0 sm:w-full sm:rounded-sm sm:border sm:px-8 sm:py-8 sm:shadow-sm",
         className
       )}
     >
-      <div className="mb-6 flex flex-col gap-4 border-b border-black/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mb-6 flex flex-col gap-4 border-b border-[color:var(--k-elevated,rgba(0,0,0,0.1))] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h3 className="text-3xl font-light text-neutral-900">{copy?.commentsTitle || "Comments"}</h3>
+          <h3 className="text-3xl font-light text-[color:var(--k-fg,#171717)]">{copy?.commentsTitle || "Comments"}</h3>
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          {thread && <span className="text-xs text-neutral-500">{countLabel}</span>}
-          <div role="tablist" aria-label={copy?.commentsSortLabel || "Sort comments"} className="inline-flex rounded-full border border-black/10 p-0.5 text-xs">
+          {thread && <span className="text-xs text-[color:var(--k-muted,#737373)]">{countLabel}</span>}
+          <div role="tablist" aria-label={copy?.commentsSortLabel || "Sort comments"} className="inline-flex rounded-full border border-[color:var(--k-elevated,rgba(0,0,0,0.1))] p-0.5 text-xs">
             {[
               ["top", copy?.commentsSortTop || "Top"],
               ["new", copy?.commentsSortNew || "New"],
@@ -1282,7 +1282,7 @@ export default function FeudComments({
                 onClick={() => changeSort(key)}
                 className={cn(
                   "rounded-full px-3 py-1 font-medium transition-colors",
-                  sort === key ? "bg-orange-500 text-white" : "text-neutral-600 hover:text-neutral-900"
+                  sort === key ? "bg-orange-500 text-white" : "text-[color:var(--k-soft,#525252)] hover:text-[color:var(--k-fg,#171717)]"
                 )}
               >
                 {label}
@@ -1305,7 +1305,7 @@ export default function FeudComments({
             showMentionNotice={!isHost}
           />
         ) : (
-          <div className="rounded-sm border border-dashed border-black/15 bg-neutral-50 px-5 py-4 text-sm text-neutral-500">
+          <div className="rounded-sm border border-dashed border-[color:var(--k-border,rgba(0,0,0,0.15))] bg-[color:var(--k-surface,#fafafa)] px-5 py-4 text-sm text-[color:var(--k-muted,#737373)]">
             {feudActive
               ? copy?.commentsRegisterNotice || "Register as a player on this Feud to comment, reply and like."
               : copy?.commentsClosedNotice || "Comments are closed because this Feud is no longer active."}
@@ -1313,7 +1313,7 @@ export default function FeudComments({
         )}
 
         {actionError && (
-          <div className="flex items-start justify-between gap-3 rounded-sm border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="flex items-start justify-between gap-3 rounded-sm border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600">
             <span>{actionError}</span>
             <button type="button" onClick={() => setActionError(null)} aria-label={copy?.askHostCancel || "Cancel"}>
               <X className="h-4 w-4" />
@@ -1328,9 +1328,9 @@ export default function FeudComments({
             <SkeletonComment />
           </div>
         ) : loadError && !thread ? (
-          <div className="rounded-sm border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{loadError}</div>
+          <div className="rounded-sm border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600">{loadError}</div>
         ) : model.roots.length === 0 ? (
-          <div className="rounded-sm border border-black/10 px-6 py-12 text-center text-sm text-neutral-500">
+          <div className="rounded-sm border border-[color:var(--k-elevated,rgba(0,0,0,0.1))] px-6 py-12 text-center text-sm text-[color:var(--k-muted,#737373)]">
             {copy?.commentsEmpty || "No comments yet. Start the conversation!"}
           </div>
         ) : (

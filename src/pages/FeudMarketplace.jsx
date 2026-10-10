@@ -1172,19 +1172,23 @@ export function toItem(raw) {
   };
 }
 
-export function Card({ item, now, compact = false, copy }) {
+// newTab: open the FEUD in a new tab (the marketplace) or in place (FEUD pages,
+// which render inside the home layout). hoverAccent: the home page's orange
+// offset shadow on hover.
+export function Card({ item, now, compact = false, copy, newTab = true, hoverAccent = false }) {
   const text = copy || MARKETPLACE_TEXT.en;
   const s = stateOf(item.status, item.endTime, now);
   const endingSoon = s === "live" && left(item.endTime, item.status, now) <= 3600000 && left(item.endTime, item.status, now) > 0;
+  const tabProps = newTab ? { target: "_blank", rel: "noopener noreferrer" } : {};
   return (
-    <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} target="_blank" rel="noopener noreferrer" className="group block focus:outline-none">
+    <Link to={`/feud/${encodeURIComponent(item.slug || item.id)}`} {...tabProps} className="group block focus:outline-none">
       <motion.article
         initial={{ opacity: 0, scale: 0.98 }}
         whileInView={{ opacity: 1, scale: 1 }}
         viewport={{ once: true, margin: "-40px" }}
         whileHover={{ y: -5, scale: 1.02 }}
         transition={{ type: "spring", stiffness: 300, damping: 20 }}
-        className="relative flex flex-col overflow-hidden rounded-2xl bg-white border border-neutral-200 shadow-lg group-focus-visible:ring-2 group-focus-visible:ring-orange-500"
+        className={`relative flex flex-col overflow-hidden rounded-2xl bg-white border border-neutral-200 shadow-lg transition-shadow group-focus-visible:ring-2 group-focus-visible:ring-orange-500 ${hoverAccent ? "group-hover:shadow-[-6px_6px_0_#ff5a1f]" : ""}`}
       >
         {/* Image section with gradient overlay and title */}
         <div className={`relative w-full overflow-hidden bg-neutral-50 ${compact ? "h-56 sm:h-64" : "h-80"}`}>
