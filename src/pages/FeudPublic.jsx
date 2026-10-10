@@ -2230,6 +2230,15 @@ function FeudHero({
   const count = media.length;
   const safeIndex = count ? index % count : 0;
   const current = media[safeIndex];
+  const videoRef = useRef(null);
+
+  // No point decoding a video nobody can see (it sits behind the game).
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (hold) video.pause();
+    else video.play?.()?.catch?.(() => {});
+  }, [hold, current?.url]);
 
   const go = useCallback((delta) => {
     if (count < 2) return;
@@ -2279,7 +2288,7 @@ function FeudHero({
             className="absolute inset-0"
           >
             {current.isVideo ? (
-              <video src={current.url} className="h-full w-full object-cover" autoPlay loop muted playsInline />
+              <video ref={videoRef} src={current.url} className="h-full w-full object-cover" autoPlay loop muted playsInline />
             ) : (
               <img src={current.url} alt={title} className="h-full w-full object-cover" draggable={false} />
             )}
@@ -3752,13 +3761,21 @@ export default function FeudPublic() {
     };
   }, [fetchFeud, fetchLeaderboard, slug]);
 
+  // Paused during a run: each refresh re-renders this whole page and animates
+  // the rows, and a same-origin game shares the main thread, so it stutters.
+  // Catches up the moment the run ends.
+  const leaderboardPollStartedRef = useRef(false);
   useEffect(() => {
-    if (!feud?.slug || feud.status !== "active") return undefined;
+    if (!feud?.slug || feud.status !== "active" || playVisible) return undefined;
+    if (leaderboardPollStartedRef.current) {
+      fetchLeaderboard(feud.slug, { silent: true }).catch(() => {});
+    }
+    leaderboardPollStartedRef.current = true;
     const intervalId = setInterval(() => {
       fetchLeaderboard(feud.slug, { silent: true }).catch(() => {});
     }, 10000);
     return () => clearInterval(intervalId);
-  }, [feud?.slug, feud?.status, fetchLeaderboard]);
+  }, [feud?.slug, feud?.status, fetchLeaderboard, playVisible]);
 
   useEffect(() => {
     if (!feud?.game_id) {
@@ -5346,7 +5363,9 @@ export default function FeudPublic() {
             media={mediaItems}
             index={currentImageIndex}
             onIndexChange={setCurrentImageIndex}
-            hold={fullscreenOpen}
+            // Held during a run too: the game shares this page's main thread, and
+            // each slide re-renders the page and fades the whole-page tint.
+            hold={fullscreenOpen || playVisible}
             onOpenMedia={handleMediaOpen}
             onTouchStart={handleGalleryTouchStart}
             onTouchEnd={handleGalleryTouchEnd}
