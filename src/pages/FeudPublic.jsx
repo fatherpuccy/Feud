@@ -2032,6 +2032,24 @@ const parseCompletionPayload = (payload) => {
    and live leaderboard. */
 
 const HERO_SLIDE_MS = 4000;
+
+// A person walking out through an open door, for the log out button.
+function LeaveIcon({ className = "" }) {
+  return (
+    <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="17" y="3" width="11" height="26" stroke="#e8336e" strokeWidth="1.6" />
+      <path d="M28 3l-3.5 3v20l3.5 3z" fill="#e8336e" stroke="#e8336e" strokeWidth="1.6" />
+      <g stroke="currentColor" strokeWidth="2.2">
+        <circle cx="9.5" cy="5.5" r="2.5" />
+        <path d="M10 9.5l-1.5 7.5 3.5 4.5v6.5" />
+        <path d="M8.5 17l-2.5 5-3.5 3.5" />
+        <path d="M9.7 11l4.3 3" />
+        <path d="M9.7 11l-3.7 2.5-1 4" />
+      </g>
+    </svg>
+  );
+}
+
 const EASE_OUT = [0.16, 1, 0.3, 1];
 
 function useMediaQuery(query) {
@@ -5321,9 +5339,10 @@ export default function FeudPublic() {
                     <div className="mx-auto w-full max-w-xs border-t border-[color:var(--k-elevated)] pt-4">
                       <button
                         onClick={handlePlayerLogout}
-                        className="text-xs uppercase tracking-widest text-[color:var(--k-muted)] transition hover:text-[color:var(--k-fg)]"
+                        className="mx-auto flex flex-col items-center gap-1 rounded-lg px-4 py-2 text-[color:var(--k-fg)] transition hover:bg-[color:var(--k-surface-2)]"
                       >
-                        {t("logOut")}
+                        <LeaveIcon className="h-9 w-9" />
+                        <span className="text-sm font-medium text-[color:var(--k-muted)]">{t("logOut")}</span>
                       </button>
                     </div>
                   </div>
