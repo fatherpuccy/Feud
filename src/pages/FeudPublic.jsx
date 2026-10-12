@@ -2192,18 +2192,18 @@ function tintPalette([r, g, b]) {
   }
   // Push colourful photos to a strong, clearly visible tint; near-grey photos
   // stay near-grey rather than being forced into a random hue.
-  const boosted = s < 0.08 ? s : Math.min(Math.max(s * 1.5, 0.6), 0.9);
+  const boosted = s < 0.08 ? s : Math.min(Math.max(s * 1.2, 0.48), 0.72);
   const sat = Math.round(boosted * 100);
   const c = (light, alpha) => `hsl(${h} ${sat}% ${light}%${alpha ? ` / ${alpha}` : ""})`;
   // Lightness stays high enough for the muted text (#5f6368) to keep ~4.5:1.
   return {
-    "--tint-bg": c(88),
-    "--tint-header": c(88, 0.95),
-    "--tint-surface": c(84),
-    "--tint-surface-2": c(81),
-    "--tint-elevated": c(77),
-    "--tint-elevated-2": c(72),
-    "--tint-border": c(64),
+    "--tint-bg": c(89.6),
+    "--tint-header": c(89.6, 0.95),
+    "--tint-surface": c(85.7),
+    "--tint-surface-2": c(82.8),
+    "--tint-elevated": c(79),
+    "--tint-elevated-2": c(74.2),
+    "--tint-border": c(66.6),
   };
 }
 
