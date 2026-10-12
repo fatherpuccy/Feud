@@ -2106,7 +2106,7 @@ function HeroChip({ children }) {
 
 // Light theme only: the page takes on the colour of the photo on show. Each
 // photo is sampled once (small canvas, saturation-weighted so the item's colour
-// wins over white backdrops and shadows) and turned into pastel versions of the
+// wins over white backdrops and shadows) and turned into strongly tinted versions of the
 // theme's surface colours. The --tint-* properties are registered so the page
 // can fade between photos instead of jumping.
 const TINT_CSS = `
@@ -2174,7 +2174,7 @@ function samplePhotoColor(url) {
   return photoColorCache.get(url);
 }
 
-// Pastel stand-ins for the light theme's surfaces, in the photo's hue.
+// Tinted stand-ins for the light theme's surfaces, in the photo's hue.
 function tintPalette([r, g, b]) {
   const rn = r / 255, gn = g / 255, bn = b / 255;
   const max = Math.max(rn, gn, bn);
@@ -2190,16 +2190,20 @@ function tintPalette([r, g, b]) {
     else h = (rn - gn) / d + 4;
     h = Math.round(h * 60 + 360) % 360;
   }
-  const sat = Math.round(Math.min(s, 0.55) * 100);
+  // Push colourful photos to a strong, clearly visible tint; near-grey photos
+  // stay near-grey rather than being forced into a random hue.
+  const boosted = s < 0.08 ? s : Math.min(Math.max(s * 1.5, 0.6), 0.9);
+  const sat = Math.round(boosted * 100);
   const c = (light, alpha) => `hsl(${h} ${sat}% ${light}%${alpha ? ` / ${alpha}` : ""})`;
+  // Lightness stays high enough for the muted text (#5f6368) to keep ~4.5:1.
   return {
-    "--tint-bg": c(96),
-    "--tint-header": c(96, 0.95),
-    "--tint-surface": c(92.5),
-    "--tint-surface-2": c(90),
-    "--tint-elevated": c(87),
-    "--tint-elevated-2": c(83),
-    "--tint-border": c(77),
+    "--tint-bg": c(88),
+    "--tint-header": c(88, 0.95),
+    "--tint-surface": c(84),
+    "--tint-surface-2": c(81),
+    "--tint-elevated": c(77),
+    "--tint-elevated-2": c(72),
+    "--tint-border": c(64),
   };
 }
 
