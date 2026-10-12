@@ -167,7 +167,7 @@ const FEUD_PUBLIC_TEXT = {
     youAreRegistered: "You are registered",
     welcomeUser: "Welcome, {username}.",
     yourBestScore: "Your leaderboard time",
-    logOut: "Log Out",
+    logOut: "Exit",
     leaderboard: "Leaderboard",
     railBeatToTake: "Beat {time} to take #1",
     railSetFirstTime: "Set the first time",
@@ -431,7 +431,7 @@ const FEUD_PUBLIC_TEXT = {
     youAreRegistered: "Vous \u00eates inscrit",
     welcomeUser: "Bienvenue, {username}.",
     yourBestScore: "Votre temps au classement",
-    logOut: "Se d\u00e9connecter",
+    logOut: "Quitter",
     leaderboard: "Classement",
     railBeatToTake: "Battez {time} pour prendre la 1re place",
     railSetFirstTime: "\u00c9tablissez le premier temps",
@@ -654,7 +654,7 @@ const FEUD_PUBLIC_TEXT = {
     youAreRegistered: "Ya est\u00e1s registrado",
     welcomeUser: "Bienvenido, {username}.",
     yourBestScore: "Tu tiempo en la clasificaci\u00f3n",
-    logOut: "Cerrar sesi\u00f3n",
+    logOut: "Salir",
     leaderboard: "Clasificaci\u00f3n",
     railBeatToTake: "Supera {time} para quedar 1.\u00ba",
     railSetFirstTime: "Marca el primer tiempo",
@@ -1101,7 +1101,7 @@ const FEUD_PUBLIC_TEXT = {
     youAreRegistered: "Du bist registriert",
     welcomeUser: "Willkommen, {username}.",
     yourBestScore: "Deine Ranglistenzeit",
-    logOut: "Abmelden",
+    logOut: "Verlassen",
     leaderboard: "Bestenliste",
     railBeatToTake: "Schlage {time} f\u00fcr Platz 1",
     railSetFirstTime: "Setze die erste Zeit",
@@ -1546,7 +1546,7 @@ const FEUD_PUBLIC_TEXT = {
     youAreRegistered: "\u4f60\u5df2\u6ce8\u518c",
     welcomeUser: "\u6b22\u8fce\uff0c{username}\u3002",
     yourBestScore: "\u4f60\u7684\u6392\u884c\u699c\u6210\u7ee9",
-    logOut: "\u9000\u51fa\u767b\u5f55",
+    logOut: "\u9000\u51fa",
     leaderboard: "\u6392\u884c\u699c",
     railBeatToTake: "\u8d85\u8fc7 {time} \u5373\u53ef\u767b\u4e0a\u7b2c 1 \u540d",
     railSetFirstTime: "\u521b\u4e0b\u7b2c\u4e00\u4e2a\u6210\u7ee9",
@@ -1768,7 +1768,7 @@ const FEUD_PUBLIC_TEXT = {
     youAreRegistered: "\u767b\u9332\u6e08\u307f\u3067\u3059",
     welcomeUser: "\u3088\u3046\u3053\u305d\u3001{username} \u3055\u3093\u3002",
     yourBestScore: "\u30e9\u30f3\u30ad\u30f3\u30b0\u30bf\u30a4\u30e0",
-    logOut: "\u30ed\u30b0\u30a2\u30a6\u30c8",
+    logOut: "\u9000\u51fa",
     leaderboard: "\u30ea\u30fc\u30c0\u30fc\u30dc\u30fc\u30c9",
     railBeatToTake: "{time} \u3092\u8d85\u3048\u30661\u4f4d\u3092\u7372\u5f97",
     railSetFirstTime: "\u6700\u521d\u306e\u30bf\u30a4\u30e0\u3092\u8a18\u9332\u3057\u3088\u3046",
@@ -2032,24 +2032,6 @@ const parseCompletionPayload = (payload) => {
    and live leaderboard. */
 
 const HERO_SLIDE_MS = 4000;
-
-// A person walking out through an open door, for the log out button.
-function LeaveIcon({ className = "" }) {
-  return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="17" y="3" width="11" height="26" stroke="#e8336e" strokeWidth="1.6" />
-      <path d="M28 3l-3.5 3v20l3.5 3z" fill="#e8336e" stroke="#e8336e" strokeWidth="1.6" />
-      <g stroke="currentColor" strokeWidth="2.2">
-        <circle cx="9.5" cy="5.5" r="2.5" />
-        <path d="M10 9.5l-1.5 7.5 3.5 4.5v6.5" />
-        <path d="M8.5 17l-2.5 5-3.5 3.5" />
-        <path d="M9.7 11l4.3 3" />
-        <path d="M9.7 11l-3.7 2.5-1 4" />
-      </g>
-    </svg>
-  );
-}
-
 const EASE_OUT = [0.16, 1, 0.3, 1];
 
 function useMediaQuery(query) {
@@ -5339,10 +5321,9 @@ export default function FeudPublic() {
                     <div className="mx-auto w-full max-w-xs border-t border-[color:var(--k-elevated)] pt-4">
                       <button
                         onClick={handlePlayerLogout}
-                        className="mx-auto flex flex-col items-center gap-1 rounded-lg px-4 py-2 text-[color:var(--k-fg)] transition hover:bg-[color:var(--k-surface-2)]"
+                        className="text-xs uppercase tracking-widest text-[color:var(--k-muted)] transition hover:text-[color:var(--k-fg)]"
                       >
-                        <LeaveIcon className="h-9 w-9" />
-                        <span className="text-sm font-medium text-[color:var(--k-muted)]">{t("logOut")}</span>
+                        {t("logOut")}
                       </button>
                     </div>
                   </div>
