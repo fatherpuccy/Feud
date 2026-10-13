@@ -40,9 +40,14 @@ export function Footer({
   mainLinks,
   legalLinks,
   copyright,
+  // Follow the page's --k-* theme colours (light/dark) instead of plain white.
+  themed = false,
 }) {
+  const linkClass = themed
+    ? "text-sm text-[color:var(--k-muted)] hover:text-[color:var(--k-fg)] hover:underline"
+    : "text-sm text-neutral-500 hover:text-black hover:underline";
   return (
-    <footer className="mt-auto border-t border-neutral-100 bg-white pb-6 pt-10 sm:pt-12 lg:pb-8 lg:pt-24">
+    <footer className={`mt-auto border-t pb-6 pt-10 sm:pt-12 lg:pb-8 lg:pt-24 ${themed ? "border-[color:var(--k-elevated)] bg-[color:var(--k-bg)]" : "border-neutral-100 bg-white"}`}>
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center gap-4 md:flex-row md:items-start md:justify-between">
           {socialLinks && socialLinks.length > 0 && (
@@ -64,7 +69,7 @@ export function Footer({
             </ul>
           )}
         </div>
-        <div className="mt-6 border-t pt-6 md:mt-4 md:pt-8 lg:grid lg:grid-cols-10">
+        <div className={`mt-6 border-t pt-6 md:mt-4 md:pt-8 lg:grid lg:grid-cols-10 ${themed ? "border-[color:var(--k-elevated)]" : ""}`}>
           <nav className="lg:mt-0 lg:col-[4/11]">
             <ul className="list-none flex flex-wrap justify-center gap-x-4 gap-y-1 lg:justify-end">
               {mainLinks.map((link, i) => (
@@ -72,7 +77,7 @@ export function Footer({
                   <FooterLink
                     href={link.href}
                     label={link.label}
-                    className="text-sm text-neutral-500 hover:text-black hover:underline"
+                    className={linkClass}
                   />
                 </li>
               ))}
@@ -85,13 +90,13 @@ export function Footer({
                   <FooterLink
                     href={link.href}
                     label={link.label}
-                    className="text-sm text-neutral-500 hover:text-black hover:underline"
+                    className={linkClass}
                   />
                 </li>
               ))}
             </ul>
           </div>
-          <div className="mt-6 text-center text-sm leading-6 text-neutral-400 whitespace-normal break-words lg:mt-0 lg:row-[1/3] lg:col-[1/4] lg:text-left">
+          <div className={`mt-6 text-center text-sm leading-6 ${themed ? "text-[color:var(--k-faint)]" : "text-neutral-400"} whitespace-normal break-words lg:mt-0 lg:row-[1/3] lg:col-[1/4] lg:text-left`}>
             <div>{copyright.text}</div>
             {copyright.license && <div className="mt-2 text-xs normal-case">{copyright.license}</div>}
             {copyright.credit && <div className="mt-1 text-xs normal-case">{copyright.credit}</div>}

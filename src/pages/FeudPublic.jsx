@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import FeudComments from "../components/FeudComments";
+import { Footer } from "../components/Footer";
 import { ConfettiZone } from "../components/ConfettiButton";
 import { BeanheadAvatar } from "../components/BeanheadAvatar";
 import {
@@ -202,6 +203,9 @@ const FEUD_PUBLIC_TEXT = {
     time: "Time",
     anonymous: "Anonymous",
     copyright: "\u00A9 2026 Feud Platform. All rights reserved.",
+    footerTerms: "Terms & Conditions",
+    footerCopyright: "© {year} FEUD. All rights reserved.",
+    footerTagline: "The competitive gaming marketplace. Play to win exclusive items with the best time.",
     aboutHost: "About {host}",
     instructions: "Instructions",
     gameFallback: "Game",
@@ -465,6 +469,9 @@ const FEUD_PUBLIC_TEXT = {
     time: "Temps",
     anonymous: "Anonyme",
     copyright: "\u00a9 2026 Plateforme Feud. Tous droits r\u00e9serv\u00e9s.",
+    footerTerms: "Conditions d'utilisation",
+    footerCopyright: "© {year} FEUD. Tous droits réservés.",
+    footerTagline: "Le marché du jeu compétitif. Jouez pour gagner des objets exclusifs avec le meilleur temps.",
     aboutHost: "\u00c0 propos de {host}",
     instructions: "Instructions",
     gameFallback: "Jeu",
@@ -688,6 +695,9 @@ const FEUD_PUBLIC_TEXT = {
     time: "Tiempo",
     anonymous: "An\u00f3nimo",
     copyright: "\u00a9 2026 Plataforma Feud. Todos los derechos reservados.",
+    footerTerms: "Términos y condiciones",
+    footerCopyright: "© {year} FEUD. Todos los derechos reservados.",
+    footerTagline: "El mercado del juego competitivo. Juega para ganar artículos exclusivos con el mejor tiempo.",
     aboutHost: "Acerca de {host}",
     instructions: "Instrucciones",
     gameFallback: "Juego",
@@ -913,6 +923,9 @@ const FEUD_PUBLIC_TEXT = {
     time: "Tempo",
     anonymous: "An\u00f4nimo",
     copyright: "\u00a9 2026 Plataforma Feud. Todos os direitos reservados.",
+    footerTerms: "Termos e condições",
+    footerCopyright: "© {year} FEUD. Todos os direitos reservados.",
+    footerTagline: "O mercado do jogo competitivo. Jogue para ganhar itens exclusivos com o melhor tempo.",
     aboutHost: "Sobre {host}",
     instructions: "Instru\u00e7\u00f5es",
     gameFallback: "Jogo",
@@ -1135,6 +1148,9 @@ const FEUD_PUBLIC_TEXT = {
     time: "Zeit",
     anonymous: "Anonym",
     copyright: "\u00a9 2026 Feud-Plattform. Alle Rechte vorbehalten.",
+    footerTerms: "Nutzungsbedingungen",
+    footerCopyright: "© {year} FEUD. Alle Rechte vorbehalten.",
+    footerTagline: "Der Marktplatz für kompetitives Gaming. Spiele, um exklusive Artikel mit der besten Zeit zu gewinnen.",
     aboutHost: "\u00dcber {host}",
     instructions: "Anweisungen",
     gameFallback: "Spiel",
@@ -1357,6 +1373,9 @@ const FEUD_PUBLIC_TEXT = {
     time: "Tempo",
     anonymous: "Anonimo",
     copyright: "\u00a9 2026 Piattaforma Feud. Tutti i diritti riservati.",
+    footerTerms: "Termini e condizioni",
+    footerCopyright: "© {year} FEUD. Tutti i diritti riservati.",
+    footerTagline: "Il mercato del gaming competitivo. Gioca per vincere articoli esclusivi con il miglior tempo.",
     aboutHost: "Informazioni su {host}",
     instructions: "Istruzioni",
     gameFallback: "Gioco",
@@ -1580,6 +1599,9 @@ const FEUD_PUBLIC_TEXT = {
     time: "\u65f6\u95f4",
     anonymous: "\u533f\u540d",
     copyright: "\u00a9 2026 Feud Platform. \u4fdd\u7559\u6240\u6709\u6743\u5229\u3002",
+    footerTerms: "条款与条件",
+    footerCopyright: "© {year} FEUD. 保留所有权利。",
+    footerTagline: "竞技游戏平台市场。以最佳时间赢取独家物品。",
     aboutHost: "\u5173\u4e8e {host}",
     instructions: "\u8bf4\u660e",
     gameFallback: "\u6e38\u620f",
@@ -1802,6 +1824,9 @@ const FEUD_PUBLIC_TEXT = {
     time: "\u30bf\u30a4\u30e0",
     anonymous: "\u533f\u540d",
     copyright: "\u00a9 2026 Feud Platform. All rights reserved.",
+    footerTerms: "利用規約",
+    footerCopyright: "© {year} FEUD. 無断転載を禁じます。",
+    footerTagline: "競技ゲームのマーケットプレイス。最速タイムで限定アイテムを手に入れよう。",
     aboutHost: "{host} \u306b\u3064\u3044\u3066",
     instructions: "\u8aac\u660e",
     gameFallback: "\u30b2\u30fc\u30e0",
@@ -5519,22 +5544,27 @@ export default function FeudPublic() {
       key: "footer",
       bg: SECTION_BG.page,
       node: (
-        <footer className="px-4 py-6 text-center">
-          <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-            {[
-              ["/how-it-works", "How It Works"],
-              ["/faq", "FAQ"],
-              ["/about", "About"],
-              ["/privacy", "Privacy"],
-              ["/terms", "Terms"],
-            ].map(([href, label]) => (
-              <a key={href} href={href} target="_blank" rel="noopener noreferrer" className="text-[11px] font-medium uppercase tracking-widest text-[color:var(--k-muted)] transition-colors hover:text-[#ff5a1f]">
-                {label}
-              </a>
-            ))}
-          </nav>
-          <p className="mt-3 text-[10px] uppercase tracking-widest text-[color:var(--k-faint)]">{t("copyright")}</p>
-        </footer>
+        <Footer
+          themed
+          socialLinks={[]}
+          mainLinks={[
+            { href: "/how-it-works", label: "How It Works" },
+            { href: "/guides", label: "Game Guides" },
+            { href: "/blog", label: "Strategy & News" },
+            { href: "/faq", label: "FAQ" },
+            { href: "/about", label: "About" },
+          ]}
+          legalLinks={[
+            { href: "/privacy", label: "Privacy Policy" },
+            { href: "/terms", label: t("footerTerms") },
+            { href: "/disclaimer", label: "Disclaimer" },
+          ]}
+          copyright={{
+            text: t("footerCopyright", { year: new Date().getFullYear() }),
+            license: t("footerTagline"),
+            credit: "By Lamine & Abdoulaye",
+          }}
+        />
       ),
     },
   ].filter(Boolean);
