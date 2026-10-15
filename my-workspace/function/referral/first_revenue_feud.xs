@@ -35,9 +35,11 @@ function "referral/first_revenue_feud" {
           sort = {feud_boost_combo_purchase.paid_at: "asc"}
           return = {type: "single"}
         } as $combo
-      
+
+        // A pass granted for free by the Feud team (provider "comp") is not a
+        // sale and must never make a feud the first revenue feud.
         db.query feud_boost_unlimited_purchase {
-          where = $db.feud_boost_unlimited_purchase.feud_id == $f.id && ($db.feud_boost_unlimited_purchase.status == "paid" || $db.feud_boost_unlimited_purchase.status == "refunded")
+          where = $db.feud_boost_unlimited_purchase.feud_id == $f.id && $db.feud_boost_unlimited_purchase.provider != "comp" && ($db.feud_boost_unlimited_purchase.status == "paid" || $db.feud_boost_unlimited_purchase.status == "refunded")
           sort = {feud_boost_unlimited_purchase.paid_at: "asc"}
           return = {type: "single"}
         } as $pass
@@ -58,13 +60,13 @@ function "referral/first_revenue_feud" {
                 var $row_paid_at {
                   value = $row.paid_at|first_notnull:0
                 }
-
+              
                 conditional {
                   if ($row_paid_at > 0 && ($first_paid_at == null || $row_paid_at < $first_paid_at)) {
                     var.update $first_paid_at {
                       value = $row_paid_at
                     }
-
+                  
                     var.update $first_feud_id {
                       value = $f.id
                     }

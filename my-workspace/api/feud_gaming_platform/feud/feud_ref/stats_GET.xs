@@ -1,5 +1,6 @@
 // Lightweight per-feud analytics: players, attempts, impressions, and the
 // host's share of boost revenue. Only the host dashboard calls this.
+// host_revenue_cents stays for frontends deployed before revenue_cents existed
 query "feud/{feud_ref}/stats" verb=GET {
   api_group = "Feud Gaming Platform"
   auth = "user"
@@ -41,8 +42,9 @@ query "feud/{feud_ref}/stats" verb=GET {
           return = {type: "list"}
         } as $combo_rows
       
+        // Passes granted for free by the Feud team (provider "comp") are not sales.
         db.query feud_boost_unlimited_purchase {
-          where = $db.feud_boost_unlimited_purchase.feud_id == $feud.id && $db.feud_boost_unlimited_purchase.status == "paid"
+          where = $db.feud_boost_unlimited_purchase.feud_id == $feud.id && $db.feud_boost_unlimited_purchase.status == "paid" && $db.feud_boost_unlimited_purchase.provider != "comp"
           return = {type: "list"}
         } as $pass_rows
       
@@ -79,48 +81,52 @@ query "feud/{feud_ref}/stats" verb=GET {
         }
       }
     }
-
+  
     // Once payouts run on the live key, show what was actually recorded
     // (50% of net after Stripe's fee, in the settlement currency). Until
     // then, keep showing the gross estimate above.
     var $revenue_basis {
       value = "estimate"
     }
-
+  
     var $revenue_cents {
       value = $host_revenue_cents
     }
-
+  
     var $revenue_currency {
       value = "usd"
     }
-
+  
     var $revenue_paid_cents {
       value = 0
     }
-
+  
     var $payout_key {
       value = ($env.PAYOUT_PROVIDER_API_KEY|first_notnull:"")|trim
     }
-
+  
     conditional {
       if ($auth.id == $feud.user_id && ($payout_key|starts_with:"sk_live_")) {
         function.run "payout/earnings_summary" {
-          input = {feud_id: $feud.id, recipient_user_id: $auth.id, role: "host"}
+          input = {
+            feud_id          : $feud.id
+            recipient_user_id: $auth.id
+            role             : "host"
+          }
         } as $host_earnings
-
+      
         var.update $revenue_basis {
           value = "earnings"
         }
-
+      
         var.update $revenue_cents {
           value = $host_earnings.total_cents
         }
-
+      
         var.update $revenue_currency {
           value = $host_earnings.currency
         }
-
+      
         var.update $revenue_paid_cents {
           value = $host_earnings.paid_cents
         }
@@ -128,7 +134,6 @@ query "feud/{feud_ref}/stats" verb=GET {
     }
   }
 
-  // host_revenue_cents stays for frontends deployed before revenue_cents existed
   response = {
     feud_id           : $feud.id
     status            : $feud.status
