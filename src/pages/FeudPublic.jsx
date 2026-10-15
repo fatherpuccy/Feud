@@ -32,7 +32,6 @@ import {
 import {
   boostActivate,
   boostConfirmCheckout,
-  boostCreateCheckout,
   boostCreateComboCheckout,
   boostCreateUnlimitedCheckout,
   boostGetBalance,
@@ -223,7 +222,6 @@ const FEUD_PUBLIC_TEXT = {
     boostComingSoonTitle: "Boosts are coming soon",
     boostComingSoonBody: "Boosts aren't available yet, so nobody can buy or use one. Every attempt in this feud is decided on skill alone.",
     boostComingSoonCta: "Coming soon",
-    boostGetCta: "Get {count} Now — {price}",
     boostComboGetCta: "Get {count} of Each — {price}",
     boostComboFallbackName: "Boost Combo",
     boostUnlimitedFallbackName: "Unlimited Boost Pass",
@@ -243,7 +241,7 @@ const FEUD_PUBLIC_TEXT = {
     boostReadMore: "How Boosts work, and why they can't buy a feud",
     boostOptionalNote: "Every feud is free to play. Fire a Boost from the strip at the top of the game.",
     boostReady: "Use {name} — {count} left",
-    boostBuyHint: "{name}: {bundle} for {price}",
+    boostBuyHint: "Out of {name} — get more from the Boosts panel",
     boostRunning: "Boost active",
     boostSpaceHint: "Space, J or S fires a Boost",
     boostOnePerAttempt: "Boost already used this attempt",
@@ -3050,9 +3048,8 @@ export default function FeudPublic() {
   );
 
   // The combo tops up every boost at once, so it has nothing left to offer a
-  // player who is already stocked on all of them — same "already holds one"
-  // gate the individual buy buttons use, just applied across the whole
-  // catalogue instead of one boost at a time. A live pass moots it entirely:
+  // player who is already stocked on all of them, so it only shows once at
+  // least one boost has run out. A live pass moots it entirely:
   // there is no cap left for a pack to raise. The Unlimited Boost Pass offer
   // rides the same gate.
   const comboWorthOffering = useMemo(() => {
@@ -3155,38 +3152,6 @@ export default function FeudPublic() {
       // Leave the previous flags in place rather than clearing stars on a blip.
     }
   }, [feud?.slug, slug]);
-
-  const handleBuyBoost = useCallback(async (boostKey) => {
-    if (boostsLocked) return;
-    const playerId = registrationSummary?.player_id;
-    const token = getPlayerToken();
-    if (!boostKey) return;
-    if (!feud?.id || !playerId || !token) {
-      setBoostNotice(t("boostNeedSession"));
-      return;
-    }
-    setBoostBusyKey(boostKey);
-    setBoostNotice("");
-    try {
-      const res = await boostCreateCheckout({
-        feudId: feud.id,
-        playerId,
-        playerToken: token,
-        boostKey,
-        bundles: 1,
-        returnPath: `/feud/${feud.slug || slug}`,
-      });
-      if (res?.checkout_url) {
-        window.location.assign(res.checkout_url);
-        return;
-      }
-      setBoostNotice(res?.message || t("boostCheckoutFailed"));
-    } catch (err) {
-      setBoostNotice(err?.message || t("boostCheckoutFailed"));
-    } finally {
-      setBoostBusyKey(null);
-    }
-  }, [boostsLocked, feud?.id, feud?.slug, slug, registrationSummary?.player_id, getPlayerToken, t]);
 
   const handleBuyCombo = useCallback(async () => {
     if (boostsLocked) return;
@@ -5182,8 +5147,6 @@ export default function FeudPublic() {
                             const Icon = BOOST_ICONS[key] || Star;
                             const open = openBoostKey === key;
                             const balance = Number(boost?.balance) || 0;
-                            const bundle = Number(boost?.bundle_size) || 4;
-                            const price = formatBoostPrice(boost?.bundle_amount_cents, boost?.currency);
                             return (
                               <div key={key} className="border-t border-[color:var(--k-elevated)] pt-3 first:border-t-0 first:pt-0">
                                 {/* Name and balance double as the disclosure
@@ -5213,40 +5176,6 @@ export default function FeudPublic() {
                                     </p>
                                   </div>
                                 )}
-                                {/* Only offered to players who are actually
-                                    out of this boost. Someone already
-                                    holding a few has nothing to gain from
-                                    being sold more, and the row reads
-                                    cleaner as just name and count.
-                                    Same dimensions as Start Attempt, in
-                                    purple so the paid action never reads as
-                                    the primary one.
-                                    A live pass hides it for the same
-                                    reason: there is no cap left for a pack
-                                    to raise. */}
-                                {balance <= 0 && !boostUnlimited && (
-                                  <>
-                                    {/* Renewal terms sit above the button so
-                                        they are read before the purchase,
-                                        not after it. */}
-                                    {!boostsLocked && (
-                                      <p className="mt-2.5 text-center text-[10px] font-light leading-relaxed text-[color:var(--k-faint)]">
-                                        {t("boostRenewsInDaysNote")}
-                                      </p>
-                                    )}
-                                    <button
-                                      type="button"
-                                      onClick={() => handleBuyBoost(key)}
-                                      disabled={boostsLocked || Boolean(boostBusyKey)}
-                                      title={boostsLocked ? t("boostComingSoonTitle") : undefined}
-                                      className={`${boostsLocked ? "mt-2.5" : "mt-1.5"} w-full rounded-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-purple-600 hover:bg-purple-500 hover:scale-[1.02] active:scale-100`}
-                                    >
-                                      {boostsLocked
-                                        ? t("boostComingSoonCta")
-                                        : t("boostGetCta", { count: bundle, price })}
-                                    </button>
-                                  </>
-                                )}
                               </div>
                             );
                           })}
@@ -5254,7 +5183,16 @@ export default function FeudPublic() {
                         {/* Combo has no single "balance" of its own — it tops
                             up every boost at once — so it renders outside
                             the per-boost list rather than as another row in
-                            it. */}
+                            it. Boosts are no longer sold one kind at a
+                            time, so this and the pass below are the only
+                            ways to buy. The free-refill terms sit above
+                            both so they are read before a purchase, not
+                            after it. */}
+                        {(boostCombo || boostPassOffer) && comboWorthOffering && !boostsLocked && (
+                          <p className="mt-3 text-center text-[10px] font-light leading-relaxed text-[color:var(--k-faint)]">
+                            {t("boostRenewsInDaysNote")}
+                          </p>
+                        )}
                         {boostCombo && comboWorthOffering && (
                           <div className="mt-3 rounded-sm border border-purple-200 bg-purple-50 px-3 py-2.5">
                             <div className="text-xs font-bold uppercase tracking-wide text-purple-900">
@@ -5853,11 +5791,7 @@ export default function FeudPublic() {
                             ? t("boostUnlimitedReady", { name: boost?.name || t("boostLabel") })
                             : balance > 0
                               ? t("boostReady", { name: boost?.name || t("boostLabel"), count: balance })
-                              : t("boostBuyHint", {
-                                  name: boost?.name || t("boostLabel"),
-                                  bundle: Number(boost?.bundle_size) || 4,
-                                  price: formatBoostPrice(boost?.bundle_amount_cents, boost?.currency),
-                                })
+                              : t("boostBuyHint", { name: boost?.name || t("boostLabel") })
                         }
                         className={`relative flex h-9 w-9 items-center justify-center rounded-full border shadow-lg backdrop-blur-md transition-colors ${
                           running

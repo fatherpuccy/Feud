@@ -1158,10 +1158,6 @@ export default function CreateFeud() {
                                       className='inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs'
                                     >
                                       <span className='font-medium text-gray-800'>{boost.name}</span>
-                                      <span className='text-gray-500'>
-                                        {boost.bundle_size} for{' '}
-                                        {formatBoostPrice(boost.bundle_price_cents, boost.currency)}
-                                      </span>
                                     </span>
                                   ))}
                                   {game.boost_combo && (

@@ -109,8 +109,9 @@ Post inputs: `message?` (max 2000), `parent_comment_id?`, `media_image?` **or** 
   host posts 1 per 3 s; likes 60 per minute; GIF searches 30 per minute.
 - `gif_url` must start with a Giphy media host (`media.giphy.com`, `media0`–`media4`, `i.giphy.com`).
 - A host reply to a player's comment sets that comment's `status` to `replied`, which
-  clears it from the host's unanswered count. Host comments are never flagged for admins.
-- A player's comment is flagged for the admin panel when it contains `@feud` **or** is sent with
+  clears it from the host's unanswered count.
+- Any comment containing `@feud` (any case) is flagged for the admin panel, whether a player
+  or the host wrote it. A player's comment is also flagged when it is sent with
   `to_admin: true`. The page sends `to_admin` when a player replies to an answer from the Feud team,
   so players can keep a conversation going with admins without typing `@feud`. The admin answers
   it from the panel as usual, and that answer shows under the player's reply.
@@ -173,6 +174,9 @@ Post inputs: `message?` (max 2000), `parent_comment_id?`, `media_image?` **or** 
 - **A filter argument at the end of a line swallows the next key** in an object literal:
   `depth: $c.depth|first_notnull:0` followed by `created_at: ...` silently drops `created_at`.
   Wrap such values in parentheses: `depth: ($c.depth|first_notnull:0)`.
+- **Keep a filter chain alone in its expression.** `($message|to_lower|contains:"@feud") || ...`
+  never came out true, so no comment was flagged from 14 Sep to 15 Oct 2026. Compute each
+  filter chain into its own variable, then combine them with a `conditional`.
 - **Unset ints read as `0`**, so check `($x|first_notnull:0) > 0` rather than `$x != null`.
 - **Partial pushes** (`xano workspace push -i ...`) print "Unresolved References" warnings
   for every table or function outside the pushed files. They're harmless when those objects
