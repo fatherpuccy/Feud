@@ -166,8 +166,8 @@ includes; "every enabled `boost_type` row for this game" *is* the combo's
 contents, so nothing needs updating on the combo row when a boost is added,
 removed, or re-enabled.
 
-Both games currently have one, each priced independently: 4 of each boost for
-$13.00.
+All three games with boosts currently have one, each priced independently: 5 of
+each boost for $12.99.
 
 Purchasing works the same way as a single boost, just on its own tables and
 endpoint so the existing single-boost path stays untouched:

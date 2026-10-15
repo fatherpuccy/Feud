@@ -5213,7 +5213,7 @@ export default function FeudPublic() {
                               {boostsLocked
                                 ? t("boostComingSoonCta")
                                 : t("boostComboGetCta", {
-                                    count: Number(boostCombo.bundle_size) || 4,
+                                    count: Number(boostCombo.bundle_size) || 5,
                                     price: formatBoostPrice(boostCombo.bundle_price_cents, boostCombo.currency),
                                   })}
                             </button>
