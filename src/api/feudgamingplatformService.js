@@ -102,6 +102,39 @@ export async function feudGamingPlatformFeudFeudIdPlayerGooglePOST(options = {})
   }
 }
 
+// Xano validates a stored image by its file name, so the server names the file
+// with the extension we send for its type.
+const PROFILE_PICTURE_EXTENSIONS = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
+// Uploads the player's profile picture as multipart. Resolves to
+// `{ success, profile_picture }`, where profile_picture is the Xano image object.
+export async function feudGamingPlatformFeudFeudIdPlayerPlayerIdProfilePicturePOST({ feudId, playerId, playerToken, file } = {}) {
+  const url = `/feud/${encodeURIComponent(feudId ?? "")}/player/${encodeURIComponent(playerId ?? "")}/profile_picture`;
+  const form = new FormData();
+  form.append("player_token", String(playerToken || ""));
+  form.append("extension", PROFILE_PICTURE_EXTENSIONS[file?.type] || "");
+  form.append("profile_picture", file);
+  try {
+    // No automatic retries: a rejected upload fails the same way every time,
+    // and each attempt counts against the player's hourly upload limit.
+    const res = await apiClient.request({
+      baseURL: SERVICE_BASE_URL,
+      url,
+      method: "POST",
+      data: form,
+      "axios-retry": { retries: 0 },
+    });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
 export async function feudGamingPlatformFeudFeudIdPlayerPlayerIdGET(options = {}) {
   const { pathParams = {}, query, headers } = options;
   let url = "/feud/{feud_id}/player/{player_id}";

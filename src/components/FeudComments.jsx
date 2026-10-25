@@ -3,6 +3,7 @@ import { BadgeCheck, Heart, ImagePlus, Loader2, MessageSquare, Minus, Plus, Tras
 import { cn } from "../lib/utils";
 import { Button } from "./ui/button";
 import { BeanheadAvatar } from "./BeanheadAvatar";
+import { PlayerAvatar } from "./PlayerAvatar";
 import { resolveImageUrl } from "../lib/resolveImageUrl";
 import {
   commentThreadDelete,
@@ -144,7 +145,7 @@ function AuthorAvatar({ author, hostUser, size = 24 }) {
     }
     return <BeanheadAvatar seed={HOST_FALLBACK_SEED} size={size} />;
   }
-  return <BeanheadAvatar seed={String(author.player_id ?? author.username ?? "player")} size={size} />;
+  return <PlayerAvatar picture={author.picture} seed={String(author.player_id ?? author.username ?? "player")} size={size} />;
 }
 
 function AuthorLine({ author, hostUser, createdAt, copy, deleted }) {
@@ -926,9 +927,17 @@ export default function FeudComments({
       }
       try {
         const res = await commentThreadGet(feudRef);
+        // Players who uploaded a profile picture; everyone else keeps their BeanHead.
+        const pictures = new Map(
+          (Array.isArray(res?.player_pictures) ? res.player_pictures : []).map((p) => [String(p.player_id), p.picture])
+        );
+        const withPicture = (who) =>
+          who && who.type === "player" && pictures.has(String(who.player_id))
+            ? { ...who, picture: pictures.get(String(who.player_id)) }
+            : who;
         const next = {
-          items: Array.isArray(res?.items) ? res.items : [],
-          likes: Array.isArray(res?.likes) ? res.likes : [],
+          items: (Array.isArray(res?.items) ? res.items : []).map((item) => ({ ...item, author: withPicture(item.author) })),
+          likes: (Array.isArray(res?.likes) ? res.likes : []).map(withPicture),
           legacyFollowups: Array.isArray(res?.legacy_followups) ? res.legacy_followups : [],
         };
         // A poll that finds nothing new shouldn't re-render the whole thread.
@@ -1082,8 +1091,13 @@ export default function FeudComments({
   const viewerLike = useMemo(() => {
     if (!viewer) return null;
     if (viewer.type === "host") return { type: "host", user_id: viewer.userId, username: hostName || "Host" };
-    return { type: "player", player_id: viewer.playerId, username: player?.username || copy?.askHostPlayer || "Player" };
-  }, [viewer, hostName, player?.username, copy]);
+    return {
+      type: "player",
+      player_id: viewer.playerId,
+      username: player?.username || copy?.askHostPlayer || "Player",
+      picture: player?.picture || null,
+    };
+  }, [viewer, hostName, player?.username, player?.picture, copy]);
 
   const refresh = useCallback(() => load({ silent: true }), [load]);
 

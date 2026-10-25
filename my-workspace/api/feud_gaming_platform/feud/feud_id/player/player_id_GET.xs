@@ -42,9 +42,11 @@ query "feud/{feud_id}/player/{player_id}" verb=GET {
           email             : $player.email
           phone             : $player.phone
           username          : $player.username
+          profile_picture   : $player.profile_picture
           referral_code     : $player.referral_code
           referrer_code_used: $player.referrer_code_used
           attempts_available: $player.attempts_available|first_notnull:0
+          boosts_available  : $player.boosts_available|first_notnull:0
           score_time_ms     : $player.score_time_ms
           status            : $player.status
           created_at        : $player.created_at

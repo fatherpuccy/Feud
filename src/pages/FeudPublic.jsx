@@ -3,14 +3,15 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useS
 import { Link, useLocation, useParams } from "react-router-dom";
 // Infinity is aliased: lucide exports an icon by that name, and importing it
 // unaliased would shadow the JS global inside this module.
-import { X, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, RotateCcw, BadgeCheck, BookOpen, Star, Zap, Snowflake, Ghost, ListOrdered, Pause, Timer, Infinity as InfinityIcon } from "lucide-react";
+import { X, Camera, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, RotateCcw, BadgeCheck, BookOpen, Star, Zap, Snowflake, Ghost, ListOrdered, Pause, Timer, Infinity as InfinityIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
 import FeudComments from "../components/FeudComments";
 import { Footer } from "../components/Footer";
 import { ConfettiZone } from "../components/ConfettiButton";
-import { BeanheadAvatar } from "../components/BeanheadAvatar";
+import { PlayerAvatar } from "../components/PlayerAvatar";
+import { ProfilePicturePicker, PROFILE_PICTURE_TYPES, profilePictureError } from "../components/ProfilePicturePicker";
 import {
   feudGetByRef,
   feudGetById,
@@ -25,6 +26,7 @@ import {
   feudGamingPlatformFeudFeudIdPlayerLoginPOST,
   feudGamingPlatformFeudFeudIdPlayerGooglePOST,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdGET,
+  feudGamingPlatformFeudFeudIdPlayerPlayerIdProfilePicturePOST,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptPOST,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdAttemptStartPOST,
   feudGamingPlatformFeudFeudIdPlayerPlayerIdVerifySessionPOST,
@@ -140,6 +142,17 @@ const FEUD_PUBLIC_TEXT = {
     playerDetails: "Player Details",
     active: "Active",
     stepOneOfTwo: "Step 1 of 2",
+    stepTwoOfTwo: "Step 2 of 2",
+    profilePicture: "Profile Picture",
+    profilePictureIntro: "Shown next to your username on the leaderboard and in the comments.",
+    pickPhoto: "Choose a photo",
+    changePhoto: "Change photo",
+    removePhoto: "Remove",
+    skip: "Skip",
+    back: "Back",
+    errorPhotoType: "Please choose a JPEG, PNG, WebP or GIF image.",
+    errorPhotoTooLarge: "That photo is larger than 5 MB. Please choose a smaller one.",
+    errorPhotoUpload: "Your photo couldn't be uploaded. Tap your picture to try again.",
     registerNewPlayer: "Register New Player",
     alreadyRegistered: "Already Registered?",
     orDivider: "or",
@@ -406,6 +419,17 @@ const FEUD_PUBLIC_TEXT = {
     playerDetails: "D\u00e9tails du joueur",
     active: "Actif",
     stepOneOfTwo: "\u00c9tape 1 sur 2",
+    stepTwoOfTwo: "Étape 2 sur 2",
+    profilePicture: "Photo de profil",
+    profilePictureIntro: "Affichée à côté de votre nom d'utilisateur dans le classement et les commentaires.",
+    pickPhoto: "Choisir une photo",
+    changePhoto: "Changer de photo",
+    removePhoto: "Retirer",
+    skip: "Passer",
+    back: "Retour",
+    errorPhotoType: "Veuillez choisir une image JPEG, PNG, WebP ou GIF.",
+    errorPhotoTooLarge: "Cette photo dépasse 5 Mo. Veuillez en choisir une plus petite.",
+    errorPhotoUpload: "Votre photo n'a pas pu être envoyée. Touchez votre image pour réessayer.",
     registerNewPlayer: "Inscrire un nouveau joueur",
     alreadyRegistered: "D\u00e9j\u00e0 inscrit ?",
     orDivider: "ou",
@@ -632,6 +656,17 @@ const FEUD_PUBLIC_TEXT = {
     playerDetails: "Datos del jugador",
     active: "Activo",
     stepOneOfTwo: "Paso 1 de 2",
+    stepTwoOfTwo: "Paso 2 de 2",
+    profilePicture: "Foto de perfil",
+    profilePictureIntro: "Se muestra junto a tu nombre de usuario en la clasificación y en los comentarios.",
+    pickPhoto: "Elegir una foto",
+    changePhoto: "Cambiar foto",
+    removePhoto: "Quitar",
+    skip: "Omitir",
+    back: "Atrás",
+    errorPhotoType: "Elige una imagen JPEG, PNG, WebP o GIF.",
+    errorPhotoTooLarge: "Esa foto supera los 5 MB. Elige una más pequeña.",
+    errorPhotoUpload: "No se pudo subir tu foto. Toca tu imagen para intentarlo de nuevo.",
     registerNewPlayer: "Registrar nuevo jugador",
     alreadyRegistered: "\u00bfYa est\u00e1s registrado?",
     orDivider: "o",
@@ -860,6 +895,17 @@ const FEUD_PUBLIC_TEXT = {
     playerDetails: "Dados do jogador",
     active: "Ativo",
     stepOneOfTwo: "Etapa 1 de 2",
+    stepTwoOfTwo: "Etapa 2 de 2",
+    profilePicture: "Foto de perfil",
+    profilePictureIntro: "Exibida ao lado do seu nome de usuário no ranking e nos comentários.",
+    pickPhoto: "Escolher uma foto",
+    changePhoto: "Trocar foto",
+    removePhoto: "Remover",
+    skip: "Pular",
+    back: "Voltar",
+    errorPhotoType: "Escolha uma imagem JPEG, PNG, WebP ou GIF.",
+    errorPhotoTooLarge: "Essa foto tem mais de 5 MB. Escolha uma menor.",
+    errorPhotoUpload: "Não foi possível enviar sua foto. Toque na sua imagem para tentar novamente.",
     registerNewPlayer: "Registrar novo jogador",
     alreadyRegistered: "J\u00e1 registrado?",
     orDivider: "ou",
@@ -1085,6 +1131,17 @@ const FEUD_PUBLIC_TEXT = {
     playerDetails: "Spielerdaten",
     active: "Aktiv",
     stepOneOfTwo: "Schritt 1 von 2",
+    stepTwoOfTwo: "Schritt 2 von 2",
+    profilePicture: "Profilbild",
+    profilePictureIntro: "Wird neben deinem Benutzernamen in der Rangliste und in den Kommentaren angezeigt.",
+    pickPhoto: "Foto auswählen",
+    changePhoto: "Foto ändern",
+    removePhoto: "Entfernen",
+    skip: "Überspringen",
+    back: "Zurück",
+    errorPhotoType: "Bitte wähle ein JPEG-, PNG-, WebP- oder GIF-Bild.",
+    errorPhotoTooLarge: "Dieses Foto ist größer als 5 MB. Bitte wähle ein kleineres.",
+    errorPhotoUpload: "Dein Foto konnte nicht hochgeladen werden. Tippe auf dein Bild, um es erneut zu versuchen.",
     registerNewPlayer: "Neuen Spieler registrieren",
     alreadyRegistered: "Bereits registriert?",
     orDivider: "oder",
@@ -1310,6 +1367,17 @@ const FEUD_PUBLIC_TEXT = {
     playerDetails: "Dettagli giocatore",
     active: "Attivo",
     stepOneOfTwo: "Passo 1 di 2",
+    stepTwoOfTwo: "Passo 2 di 2",
+    profilePicture: "Foto profilo",
+    profilePictureIntro: "Mostrata accanto al tuo username nella classifica e nei commenti.",
+    pickPhoto: "Scegli una foto",
+    changePhoto: "Cambia foto",
+    removePhoto: "Rimuovi",
+    skip: "Salta",
+    back: "Indietro",
+    errorPhotoType: "Scegli un'immagine JPEG, PNG, WebP o GIF.",
+    errorPhotoTooLarge: "Questa foto supera i 5 MB. Scegline una più piccola.",
+    errorPhotoUpload: "Non è stato possibile caricare la tua foto. Tocca la tua immagine per riprovare.",
     registerNewPlayer: "Registra nuovo giocatore",
     alreadyRegistered: "Gi\u00e0 registrato?",
     orDivider: "oppure",
@@ -1536,6 +1604,17 @@ const FEUD_PUBLIC_TEXT = {
     playerDetails: "\u73a9\u5bb6\u4fe1\u606f",
     active: "\u6d3b\u8dc3",
     stepOneOfTwo: "\u7b2c 1 \u6b65\uff0c\u5171 2 \u6b65",
+    stepTwoOfTwo: "第 2 步，共 2 步",
+    profilePicture: "头像",
+    profilePictureIntro: "显示在排行榜和评论中你的用户名旁边。",
+    pickPhoto: "选择照片",
+    changePhoto: "更换照片",
+    removePhoto: "移除",
+    skip: "跳过",
+    back: "返回",
+    errorPhotoType: "请选择 JPEG、PNG、WebP 或 GIF 图片。",
+    errorPhotoTooLarge: "这张照片超过 5 MB，请选择更小的照片。",
+    errorPhotoUpload: "你的照片上传失败。点击你的头像重试。",
     registerNewPlayer: "\u6ce8\u518c\u65b0\u73a9\u5bb6",
     alreadyRegistered: "\u5df2\u7ecf\u6ce8\u518c\u8fc7\uff1f",
     orDivider: "\u6216",
@@ -1761,6 +1840,17 @@ const FEUD_PUBLIC_TEXT = {
     playerDetails: "\u30d7\u30ec\u30a4\u30e4\u30fc\u60c5\u5831",
     active: "\u6709\u52b9",
     stepOneOfTwo: "\u30b9\u30c6\u30c3\u30d7 1 / 2",
+    stepTwoOfTwo: "ステップ 2 / 2",
+    profilePicture: "プロフィール写真",
+    profilePictureIntro: "ランキングとコメントでユーザー名の横に表示されます。",
+    pickPhoto: "写真を選ぶ",
+    changePhoto: "写真を変更",
+    removePhoto: "削除",
+    skip: "スキップ",
+    back: "戻る",
+    errorPhotoType: "JPEG、PNG、WebP、GIF のいずれかの画像を選んでください。",
+    errorPhotoTooLarge: "この写真は 5 MB を超えています。もっと小さい写真を選んでください。",
+    errorPhotoUpload: "写真をアップロードできませんでした。画像をタップしてもう一度お試しください。",
     registerNewPlayer: "\u65b0\u3057\u3044\u30d7\u30ec\u30a4\u30e4\u30fc\u3092\u767b\u9332",
     alreadyRegistered: "\u3059\u3067\u306b\u767b\u9332\u6e08\u307f\u3067\u3059\u304b\uff1f",
     orDivider: "\u307e\u305f\u306f",
@@ -2627,7 +2717,7 @@ function LeaderboardCard({
               {rank <= winnersCount && (
                 <Trophy className="h-3.5 w-3.5 shrink-0 text-[#f5c542]" aria-label={t("winningPositionTooltip")} />
               )}
-              <BeanheadAvatar seed={entry.id || entry.username} size={20} />
+              <PlayerAvatar picture={entry.profile_picture} seed={entry.id || entry.username} size={20} />
               <span className="min-w-0 truncate font-bold" style={{ color: isYou ? "#ff5a1f" : colorFor(name) }}>
                 {name}{isYou ? ` ${t("youSuffix")}` : ""}:
               </span>
@@ -2815,6 +2905,14 @@ export default function FeudPublic() {
   const [registrationError, setRegistrationError] = useState(null);
   const [registrationSubmitting, setRegistrationSubmitting] = useState(false);
   const [registrationSummary, setRegistrationSummary] = useState(null);
+  // Email sign-up is two steps: details, then an optional profile picture.
+  const [registrationStep, setRegistrationStep] = useState(1);
+  // Photo picked during registration (either flow); uploaded once the player exists.
+  const [pictureFile, setPictureFile] = useState(null);
+  // Upload from the registered card (a retry, or a later change of photo).
+  const [pictureUploading, setPictureUploading] = useState(false);
+  const [pictureNotice, setPictureNotice] = useState("");
+  const cardPictureInputRef = useRef(null);
   const [showReturningAccess, setShowReturningAccess] = useState(false);
   const [returningEmail, setReturningEmail] = useState("");
   const [returningPassword, setReturningPassword] = useState("");
@@ -3596,6 +3694,9 @@ export default function FeudPublic() {
       password: "",
       referral_code: "",
     });
+    setRegistrationStep(1);
+    setPictureFile(null);
+    setPictureNotice("");
   }, [slug]);
 
   useEffect(() => {
@@ -3660,6 +3761,7 @@ export default function FeudPublic() {
           email: res.email ?? prev.email,
           name: res.full_name ?? prev.name,
           phone: res.phone ?? prev.phone,
+          profile_picture: res.profile_picture ?? prev.profile_picture ?? null,
           referral_code_self: res.referral_code ?? prev.referral_code_self,
           referrer_code_used: res.referrer_code_used ?? prev.referrer_code_used,
           attempts_available: res.attempts_available ?? prev.attempts_available,
@@ -4111,8 +4213,13 @@ export default function FeudPublic() {
   const commentPlayer = useMemo(() => {
     const playerId = registrationSummary?.player_id;
     if (!playerId) return null;
-    return { id: playerId, token: getPlayerToken(), username: registrationSummary?.username || null };
-  }, [getPlayerToken, registrationSummary?.player_id, registrationSummary?.username]);
+    return {
+      id: playerId,
+      token: getPlayerToken(),
+      username: registrationSummary?.username || null,
+      picture: registrationSummary?.profile_picture || null,
+    };
+  }, [getPlayerToken, registrationSummary?.player_id, registrationSummary?.username, registrationSummary?.profile_picture]);
 
   const [showGameWarning, setShowGameWarning] = useState(false);  const [pendingPlay, setPendingPlay] = useState(false);
   const openWarningForRecordedPlay = () => {
@@ -4258,7 +4365,49 @@ export default function FeudPublic() {
     return true;
   };
 
-  const handleRegistrationSubmit = async (event) => {
+  // Uploads the photo picked during registration for a player that now exists.
+  // Never throws: the player is already registered, so a failed upload leaves
+  // them on their generated avatar with a notice on the card to try again.
+  const uploadRegistrationPicture = async (playerId, sessionToken, file) => {
+    if (!file || !playerId || !sessionToken || !feud?.id) return null;
+    try {
+      const res = await feudGamingPlatformFeudFeudIdPlayerPlayerIdProfilePicturePOST({
+        feudId: feud.id,
+        playerId,
+        playerToken: sessionToken,
+        file,
+      });
+      setPictureNotice("");
+      return res?.profile_picture || null;
+    } catch (err) {
+      console.error("[Registration] Profile picture upload failed:", err?.message);
+      setPictureNotice(t("errorPhotoUpload"));
+      return null;
+    }
+  };
+
+  // Photo picked from the registered card's avatar.
+  const handleCardPictureChange = async (event) => {
+    const file = event.target.files?.[0];
+    // Cleared so picking the same file again still fires onChange.
+    event.target.value = "";
+    if (!file || !registrationSummary?.player_id) return;
+    const problem = profilePictureError(file, pictureCopy);
+    if (problem) {
+      setPictureNotice(problem);
+      return;
+    }
+    setPictureUploading(true);
+    try {
+      const picture = await uploadRegistrationPicture(registrationSummary.player_id, getPlayerToken(), file);
+      if (picture) setRegistrationSummary((prev) => (prev ? { ...prev, profile_picture: picture } : prev));
+    } finally {
+      setPictureUploading(false);
+    }
+  };
+
+  // Step 1: check the details, then move on to the optional picture step.
+  const handleRegistrationNext = async (event) => {
     event.preventDefault();
     setRegistrationError(null);
     setPlayNotice("");
@@ -4286,6 +4435,13 @@ export default function FeudPublic() {
       // Fallback
     }
 
+    setRegistrationStep(2);
+  };
+
+  // Step 2: register, with the picked photo or (on Skip) without one.
+  const handleRegistrationComplete = async (file) => {
+    setRegistrationError(null);
+    setPlayNotice("");
     setRegistrationSubmitting(true);
     try {
       const dialCode = (PHONE_COUNTRY_CODES.find((c) => c.iso === registration.phone_country) ?? PHONE_COUNTRY_CODES[0]).code;
@@ -4303,7 +4459,8 @@ export default function FeudPublic() {
       
       const playerId = playerRes?.id || playerRes?.result?.id || playerRes?.player?.id;
       const sessionToken = playerRes?.session_token || playerRes?.player?.session_token || null;
-      
+      const profilePicture = await uploadRegistrationPicture(playerId, sessionToken, file);
+
       // Registration is free; set summary immediately
       const summary = {
         ...registration,
@@ -4311,13 +4468,19 @@ export default function FeudPublic() {
         player_id: playerId,
         attempts_available: 0,
         session_token: sessionToken,
+        profile_picture: profilePicture,
         password: undefined,
       };
       loggedOutRef.current = false;
       setSessionExpired(false);
       setRegistrationSummary(summary);
       setRegistrationError(null);
+      setRegistrationStep(1);
+      setPictureFile(null);
     } catch (err) {
+      // Every server-side rejection (email, phone or username taken) is about a
+      // step-1 field, so send the player back there to fix it. The photo stays picked.
+      setRegistrationStep(1);
       setRegistrationError(new Error(err?.message || t("errorRegistrationFailed")));
     } finally {
       setRegistrationSubmitting(false);
@@ -4351,6 +4514,9 @@ export default function FeudPublic() {
     setGoogleUsername("");
     setGooglePhone("");
     setGoogleError(null);
+    setRegistrationStep(1);
+    setPictureFile(null);
+    setPictureNotice("");
   };
 
   const closeGameWindow = useCallback(() => {
@@ -4382,6 +4548,7 @@ export default function FeudPublic() {
         username: payload.username || payload.name || returningEmail,
         email: returningEmail,
         session_token: payload.session_token || res?.session_token || null,
+        profile_picture: payload.profile_picture || null,
         referral_code_self: payload.referral_code || null,
         attempts_available: payload.attempts_available ?? 0,
       };
@@ -4401,9 +4568,12 @@ export default function FeudPublic() {
     setGoogleUsername("");
     setGooglePhone("");
     setGoogleError(null);
+    setPictureFile(null);
   }, []);
 
-  const applyGooglePlayerSession = useCallback((res) => {
+  // `profilePicture` is passed when a photo was just uploaded for a new player,
+  // whose registration response predates the upload.
+  const applyGooglePlayerSession = useCallback((res, profilePicture = null) => {
     const payload = res?.player || res?.result || res;
     if (!payload?.id) throw new Error(res?.message || t("errorAccessFailed"));
     loggedOutRef.current = false;
@@ -4413,6 +4583,7 @@ export default function FeudPublic() {
       username: payload.username || payload.full_name || payload.email,
       email: payload.email,
       phone: payload.phone,
+      profile_picture: profilePicture || payload.profile_picture || null,
       session_token: payload.session_token || res?.session_token || null,
       referral_code_self: payload.referral_code || null,
       attempts_available: payload.attempts_available ?? 0,
@@ -4475,7 +4646,13 @@ export default function FeudPublic() {
       if (res?.success === false || res?.needs_phone) {
         throw new Error(res?.message || t("errorRegistrationFailed"));
       }
-      applyGooglePlayerSession(res);
+      const newPlayer = res?.player || res;
+      const profilePicture = await uploadRegistrationPicture(
+        newPlayer?.id || res?.id,
+        newPlayer?.session_token || res?.session_token,
+        pictureFile
+      );
+      applyGooglePlayerSession(res, profilePicture);
     } catch (err) {
       setGoogleError(err?.message || t("errorRegistrationFailed"));
     } finally {
@@ -4706,6 +4883,15 @@ export default function FeudPublic() {
     page: "var(--k-bg)",
   };
 
+  const onPictureStep = !registrationSummary && !googleIdToken && !showReturningAccess && registrationStep === 2;
+  const pictureCopy = {
+    choosePhoto: t("pickPhoto"),
+    changePhoto: t("changePhoto"),
+    removePhoto: t("removePhoto"),
+    errorPhotoType: t("errorPhotoType"),
+    errorPhotoTooLarge: t("errorPhotoTooLarge"),
+  };
+
   // Registration, sign-in and the start button, shown inside the JoinPanel
   // right below the item details.
   const joinPanelContent = (
@@ -4718,7 +4904,9 @@ export default function FeudPublic() {
                   {registrationSummary ? (
                     <span className="text-[color:var(--k-live-text)] text-xs font-bold uppercase tracking-widest">{t("active")}</span>
                   ) : (
-                    <span className="text-[color:var(--k-muted)] text-xs font-bold uppercase tracking-widest">{t("stepOneOfTwo")}</span>
+                    <span className="text-[color:var(--k-muted)] text-xs font-bold uppercase tracking-widest">
+                      {onPictureStep ? t("stepTwoOfTwo") : t("stepOneOfTwo")}
+                    </span>
                   )}
                 </div>
 
@@ -4728,7 +4916,7 @@ export default function FeudPublic() {
                   </div>
                 )}
 
-                {!registrationSummary && !googleIdToken && (
+                {!registrationSummary && !googleIdToken && !onPictureStep && (
                   <div className="mb-6 flex justify-end">
                     <button
                       type="button"
@@ -4785,6 +4973,16 @@ export default function FeudPublic() {
                             required
                           />
                         </div>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] uppercase tracking-widest text-[color:var(--k-muted)] mb-2">{t("profilePicture")}</label>
+                        <ProfilePicturePicker
+                          file={pictureFile}
+                          onChange={setPictureFile}
+                          copy={pictureCopy}
+                          size={56}
+                          disabled={googleSubmitting}
+                        />
                       </div>
                     </div>
                     {googleError && (
@@ -4882,8 +5080,8 @@ export default function FeudPublic() {
                   </form>
                 )}
 
-                {!registrationSummary && !showReturningAccess && !googleIdToken && (
-                  <form onSubmit={handleRegistrationSubmit} className="space-y-6" autoComplete="off">
+                {!registrationSummary && !showReturningAccess && !googleIdToken && !onPictureStep && (
+                  <form onSubmit={handleRegistrationNext} className="space-y-6" autoComplete="off">
                     <GoogleAuthButton onCredential={handleGoogleCredential} text="signup_with" disabled={registrationSubmitting} />
 
                     <div className="flex items-center gap-3">
@@ -5038,9 +5236,60 @@ export default function FeudPublic() {
                       disabled={registrationSubmitting}
                       className="w-full py-4 bg-[color:var(--k-fg)] text-[color:var(--k-bg)] text-xs font-bold uppercase tracking-widest hover:opacity-90 transition-colors disabled:opacity-50"
                     >
-                      {registrationSubmitting ? t("processing") : t("register")}
+                      {registrationSubmitting ? t("processing") : t("next")}
                     </button>
                   </form>
+                )}
+
+                {onPictureStep && (
+                  <div className="space-y-6 animate-in fade-in slide-in-from-right-2 duration-300">
+                    <div className="text-center">
+                      <h4 className="text-[color:var(--k-fg)] text-lg">{t("profilePicture")}</h4>
+                      <p className="mt-2 text-sm text-[color:var(--k-muted)]">{t("profilePictureIntro")}</p>
+                    </div>
+                    <ProfilePicturePicker
+                      file={pictureFile}
+                      onChange={setPictureFile}
+                      copy={pictureCopy}
+                      size={112}
+                      layout="stacked"
+                      disabled={registrationSubmitting}
+                    />
+                    {registrationError && (
+                      <div className="px-4 py-3 bg-red-500/10 border border-red-500/40 text-[color:var(--k-danger)] text-xs">
+                        {registrationError.message || String(registrationError)}
+                      </div>
+                    )}
+                    <div className="space-y-3">
+                      <button
+                        type="button"
+                        onClick={() => handleRegistrationComplete(pictureFile)}
+                        disabled={registrationSubmitting || !pictureFile}
+                        className="w-full py-4 bg-[color:var(--k-fg)] text-[color:var(--k-bg)] text-xs font-bold uppercase tracking-widest hover:opacity-90 transition-colors disabled:opacity-50"
+                      >
+                        {registrationSubmitting && pictureFile ? t("processing") : t("register")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRegistrationComplete(null)}
+                        disabled={registrationSubmitting}
+                        className="w-full py-4 border border-[color:var(--k-border)] text-[color:var(--k-fg)] text-xs font-bold uppercase tracking-widest transition-colors hover:bg-[color:var(--k-surface)] disabled:opacity-50"
+                      >
+                        {registrationSubmitting && !pictureFile ? t("processing") : t("skip")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRegistrationError(null);
+                          setRegistrationStep(1);
+                        }}
+                        disabled={registrationSubmitting}
+                        className="w-full text-center text-xs text-[color:var(--k-muted)] transition hover:text-[color:var(--k-fg)] disabled:opacity-50"
+                      >
+                        {t("back")}
+                      </button>
+                    </div>
+                  </div>
                 )}
 
                 {registrationSummary && (
@@ -5054,8 +5303,34 @@ export default function FeudPublic() {
                         </div>
                       ) : null;
                     })()}
-                    <div className="mx-auto flex items-center justify-center">
-                      <BeanheadAvatar seed={registrationSummary.player_id || registrationSummary.username} size={72} />
+                    <div className="mx-auto flex flex-col items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => cardPictureInputRef.current?.click()}
+                        disabled={pictureUploading}
+                        aria-label={registrationSummary.profile_picture ? t("changePhoto") : t("pickPhoto")}
+                        title={registrationSummary.profile_picture ? t("changePhoto") : t("pickPhoto")}
+                        className="relative rounded-full transition hover:opacity-90 disabled:opacity-60"
+                      >
+                        <PlayerAvatar picture={registrationSummary.profile_picture} seed={registrationSummary.player_id || registrationSummary.username} size={72} />
+                        <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[color:var(--k-bg)] bg-[color:var(--k-fg)] text-[color:var(--k-bg)]">
+                          {pictureUploading ? (
+                            <span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />
+                          ) : (
+                            <Camera className="h-3 w-3" aria-hidden="true" />
+                          )}
+                        </span>
+                      </button>
+                      <input
+                        ref={cardPictureInputRef}
+                        type="file"
+                        accept={PROFILE_PICTURE_TYPES.join(",")}
+                        className="hidden"
+                        onChange={handleCardPictureChange}
+                      />
+                      {pictureNotice && (
+                        <p className="max-w-xs text-[11px] text-[color:var(--k-danger)]">{pictureNotice}</p>
+                      )}
                     </div>
                     <h4 className="text-[color:var(--k-fg)] text-lg">{t("youAreRegistered")}</h4>
                     <p className="text-[color:var(--k-muted)] text-sm">{t("welcomeUser", { username: registrationSummary.username })}</p>
@@ -6071,7 +6346,8 @@ export default function FeudPublic() {
                             {gameResult.rank === 1 ? (
                               <>
                                 <span className="shrink-0">
-                                  <BeanheadAvatar
+                                  <PlayerAvatar
+                                    picture={registrationSummary?.profile_picture}
                                     seed={registrationSummary?.player_id || registrationSummary?.username || gameResult.username || user?.id || user?.username || bestEntry?.id || bestEntry?.username}
                                     size={28}
                                   />
@@ -6091,7 +6367,7 @@ export default function FeudPublic() {
                             ) : (
                               <>
                                 <span className="shrink-0">
-                                  <BeanheadAvatar seed={bestEntry.id || bestEntry.username} size={28} />
+                                  <PlayerAvatar picture={bestEntry.profile_picture} seed={bestEntry.id || bestEntry.username} size={28} />
                                 </span>
                                 <span className={`truncate min-w-0 ${
                                   registrationSummary && (bestEntry.username || bestEntry.full_name) &&

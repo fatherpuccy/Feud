@@ -113,6 +113,7 @@ query "feud/{feud_id}/player/login" verb=POST {
                     email             : $player.email
                     phone             : $player.phone
                     username          : $player.username
+                    profile_picture   : $player.profile_picture
                     referral_code     : $player.referral_code
                     referrer_code_used: $player.referrer_code_used
                     attempts_available: $player.attempts_available|first_notnull:0

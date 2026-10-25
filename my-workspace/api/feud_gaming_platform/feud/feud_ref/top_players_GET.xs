@@ -37,18 +37,17 @@ query "feud/{feud_ref}/top_players" verb=GET {
     foreach ($rows) {
       each as $row {
         array.push $top_players {
-          value = ```
-            {
-              id           : $row.id
-              feud_id      : $row.feud_id
-              full_name    : $row.full_name
-              username     : $row.username
-              score_time_ms: $row.score_time_ms
-              status       : $row.status
-              prev_rank    : $row.prev_rank
-              created_at   : $row.created_at
-            }
-            ```
+          value = {
+            id           : $row.id
+            feud_id      : $row.feud_id
+            full_name    : $row.full_name
+            username     : $row.username
+            profile_picture: $row.profile_picture
+            score_time_ms: $row.score_time_ms
+            status       : $row.status
+            prev_rank    : $row.prev_rank
+            created_at   : $row.created_at
+          }
         }
       }
     }

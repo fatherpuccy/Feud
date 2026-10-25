@@ -12,11 +12,16 @@ table feud_player {
     text email?
     text phone?
     text username?
+
+    // Photo the player uploaded at registration. Empty means the page shows the
+    // generated BeanHead avatar instead.
+    image? profile_picture?
+
     password password? filters=min:8|minAlpha:1|minDigit:1
   
     // Legacy SHA-256 password storage kept only for migration of older rows.
     text password_hash?
-
+  
     // Google account subject id when the player registered/logs in via Google Sign-In
     text google_sub?
   
@@ -29,6 +34,11 @@ table feud_player {
   
     // Attempts granted by successful payments or referral bonuses
     int attempts_available? filters=min:0
+  
+    // Boosts the player currently holds for this feud. Incremented only by a
+    // Stripe-verified purchase (functions/payment/boost_credit) and decremented
+    // only by a server-side activation. The client never writes this.
+    int boosts_available? filters=min:0
   
     // Session token for player authentication during gameplay
     text session_token?

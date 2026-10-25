@@ -37,6 +37,7 @@ import {
 } from "../api/feudMarketplaceService";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import { BeanheadAvatar } from "../components/BeanheadAvatar";
+import { PlayerAvatar } from "../components/PlayerAvatar";
 import HomeAuthModal from "../components/auth/HomeAuthModal";
 import { useAuth } from "../hooks/useAuth";
 import { useHostPanelBadges } from "../hooks/useHostPanelBadges";
@@ -1194,7 +1195,7 @@ function LiveLeaderboard({ feud, detail }) {
                   {rank}
                 </span>
                 {rank <= winnersCount && <Trophy className="h-3.5 w-3.5 shrink-0 text-[#f5c542]" aria-label={t("winningPosition")} />}
-                <BeanheadAvatar seed={entry.id || name} size={20} />
+                <PlayerAvatar picture={entry.profile_picture} seed={entry.id || name} size={20} />
                 <span className="min-w-0 truncate font-bold" style={{ color: colorFor(name) }}>{name}:</span>
                 <span className="ml-auto shrink-0 font-mono text-sm font-semibold text-[color:var(--k-fg)]">{formatTimeMs(entry.best_time_ms ?? entry.score_time_ms)}</span>
                 {delta > 0 && <span className="shrink-0 text-[11px] font-bold text-[color:var(--k-live-text)]">{"\u25B2"}{delta}</span>}

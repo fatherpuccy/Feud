@@ -125,6 +125,19 @@ describe("FeudComments", () => {
     expect(within(commentBox("2")).getByText("@al")).toHaveClass("text-orange-600");
   });
 
+  it("shows a player's uploaded profile picture on their comments", async () => {
+    commentThreadGet.mockResolvedValue({
+      ...THREAD,
+      player_pictures: [{ player_id: 20, picture: { url: "https://cdn.example/bea.png" } }],
+    });
+    renderComments();
+    await screen.findByText(/Can you ship abroad/);
+
+    const beaPicture = 'img[src="https://cdn.example/bea.png"]';
+    expect(commentBox("2").querySelector(beaPicture)).not.toBeNull();
+    expect(commentBox("3").querySelector(beaPicture)).toBeNull();
+  });
+
   it("keeps old Ask the Host answers visible under their question", async () => {
     renderComments();
     expect(await screen.findByText("Friday at noon")).toBeInTheDocument();
