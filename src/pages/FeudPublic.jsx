@@ -2771,7 +2771,18 @@ function LeaderboardCard({
 // and running the full width of the column. Every Play button scrolls here.
 const JOIN_SECTION_ID = "join-feud";
 
-function JoinPanel({ game, previewUrl, onHowToPlay, t, children }) {
+function JoinPanel({ game, previewUrl, hold, onHowToPlay, t, children }) {
+  const videoRef = useRef(null);
+
+  // Same as the hero: during a run this would keep decoding behind the game,
+  // and on iOS that extra memory is what gets the tab killed and reloaded.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (hold) video.pause();
+    else video.play?.()?.catch?.(() => {});
+  }, [hold, previewUrl]);
+
   return (
     <section
       aria-label={t("joinTitle")}
@@ -2779,7 +2790,7 @@ function JoinPanel({ game, previewUrl, onHowToPlay, t, children }) {
     >
       <div className="relative h-52 overflow-hidden bg-neutral-900 text-white sm:h-64">
         {previewUrl ? (
-          <video src={previewUrl} className="absolute inset-0 h-full w-full object-cover opacity-80" autoPlay muted loop playsInline />
+          <video ref={videoRef} src={previewUrl} className="absolute inset-0 h-full w-full object-cover opacity-80" autoPlay muted loop playsInline />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center">
             <Gamepad2 className="h-12 w-12 text-white/30" />
@@ -3915,6 +3926,23 @@ export default function FeudPublic() {
     return () => clearTimeout(focusTimer);
   }, [playVisible, playUrl]);
 
+  // Mobile pull-to-refresh fires on any downward drag at the top of the page:
+  // a slightly diagonal swipe on the hero carousel, or a drag that chains out
+  // of the leaderboard or a modal's scroll area, reloads the page mid-form.
+  // Held for the whole visit, not just a run.
+  useEffect(() => {
+    const body = document.body;
+    const html = document.documentElement;
+    const prevBodyOverscrollY = body.style.overscrollBehaviorY;
+    const prevHtmlOverscrollY = html.style.overscrollBehaviorY;
+    body.style.overscrollBehaviorY = "none";
+    html.style.overscrollBehaviorY = "none";
+    return () => {
+      body.style.overscrollBehaviorY = prevBodyOverscrollY;
+      html.style.overscrollBehaviorY = prevHtmlOverscrollY;
+    };
+  }, []);
+
   useEffect(() => {
     if (!playVisible || !playUrl) return undefined;
 
@@ -3926,15 +3954,17 @@ export default function FeudPublic() {
     const prevBodyPosition = body.style.position;
     const prevBodyTop = body.style.top;
     const prevBodyWidth = body.style.width;
-    const prevBodyOverscroll = body.style.overscrollBehavior;
-    const prevHtmlOverscroll = html.style.overscrollBehavior;
+    // Longhands, so restoring them leaves the page-wide pull-to-refresh guard
+    // above intact (a shorthand read comes back empty when only Y is set).
+    const prevBodyOverscrollX = body.style.overscrollBehaviorX;
+    const prevHtmlOverscrollX = html.style.overscrollBehaviorX;
 
     body.style.overflow = "hidden";
     body.style.position = "fixed";
     body.style.top = `-${scrollY}px`;
     body.style.width = "100%";
-    body.style.overscrollBehavior = "none";
-    html.style.overscrollBehavior = "none";
+    body.style.overscrollBehaviorX = "none";
+    html.style.overscrollBehaviorX = "none";
 
     const blockedKeys = new Set([
       " ",
@@ -3963,8 +3993,8 @@ export default function FeudPublic() {
       body.style.position = prevBodyPosition;
       body.style.top = prevBodyTop;
       body.style.width = prevBodyWidth;
-      body.style.overscrollBehavior = prevBodyOverscroll;
-      html.style.overscrollBehavior = prevHtmlOverscroll;
+      body.style.overscrollBehaviorX = prevBodyOverscrollX;
+      html.style.overscrollBehaviorX = prevHtmlOverscrollX;
       window.scrollTo(0, scrollY);
     };
   }, [playVisible, playUrl]);
@@ -5670,6 +5700,7 @@ export default function FeudPublic() {
         <JoinPanel
           game={game}
           previewUrl={gamePreviewUrl}
+          hold={fullscreenOpen || playVisible}
           onHowToPlay={() => setInstructionsOpen(true)}
           t={t}
         >
