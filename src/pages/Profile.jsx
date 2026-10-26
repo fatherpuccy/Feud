@@ -845,7 +845,7 @@ export default function Profile() {
                 <div className="text-sm font-semibold text-gray-900">Refer a host, earn 5%</div>
                 <p className="mt-1 text-sm text-gray-600">
                   Share your code with someone who wants to host feuds. When they enter it at signup, you earn 5% of the
-                  Boost revenue from their first feud. It comes out of Feud's share, so they still keep their full 50%.
+                  Boost revenue from their first feud. It comes out of Feud's share, so they still keep their full 60%.
                 </p>
               </div>
               <div className="mt-3 flex shrink-0 items-center gap-2 sm:mt-0">
@@ -1029,7 +1029,7 @@ export default function Profile() {
                       const playersValue = stats?.players_count ?? getFeudPlayerCount(feud);
                       const attemptsValue = stats?.attempts_count ?? feud.attempts_count ?? 0;
                       const impressionsValue = stats?.impressions_count ?? feud.impressions_count ?? 0;
-                      // Host's 50% share, computed server-side in cents: recorded earnings after
+                      // Host's 60% share, computed server-side in cents: recorded earnings after
                       // Stripe's fee (settlement currency) once payouts are live, else a gross estimate
                       const hostRevenueCents = Number(stats?.revenue_cents ?? stats?.host_revenue_cents ?? 0) || 0;
                       const revenueCurrency = String(stats?.revenue_currency || "usd").toUpperCase();

@@ -135,6 +135,35 @@ export async function feudGamingPlatformFeudFeudIdPlayerPlayerIdProfilePicturePO
   }
 }
 
+// Whether a referral code (a player's username) belongs to a player in this feud.
+// Resolves to `{ valid }`.
+export async function feudGamingPlatformFeudFeudIdCheckReferralCodePOST({ feudId, code } = {}) {
+  const url = `/feud/${encodeURIComponent(feudId ?? "")}/check_referral_code`;
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", data: { code } });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+// A registered player rates the feud's game 1–5 stars (rating again replaces it).
+// Resolves to `{ stars, rating_avg, rating_count }` for the game.
+export async function feudGamingPlatformFeudFeudIdPlayerPlayerIdRateGamePOST({ feudId, playerId, playerToken, stars } = {}) {
+  const url = `/feud/${encodeURIComponent(feudId ?? "")}/player/${encodeURIComponent(playerId ?? "")}/rate_game`;
+  try {
+    const res = await apiClient.request({
+      baseURL: SERVICE_BASE_URL,
+      url,
+      method: "POST",
+      data: { player_token: playerToken || "", stars },
+    });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
 export async function feudGamingPlatformFeudFeudIdPlayerPlayerIdGET(options = {}) {
   const { pathParams = {}, query, headers } = options;
   let url = "/feud/{feud_id}/player/{player_id}";

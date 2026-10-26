@@ -1,6 +1,7 @@
-// Turn one paid boost sale into earnings rows: the host's 50% of net, plus the
+// Turn one paid boost sale into earnings rows: the host's 60% of net, plus the
 // referrer's 5% of net when the sale is on the referred host's first revenue
-// feud (that 5% comes out of Feud's share, so the host keeps 50%).
+// feud. Feud keeps the rest: 40%, or 35% when a referrer is paid (the 5% comes
+// out of Feud's share, so the host always keeps 60%).
 // Net and currency come from Stripe's balance transaction for the charge.
 // Safe to call twice: it returns early if the host row already exists.
 function "payout/record_sale_earnings" {
@@ -40,7 +41,7 @@ function "payout/record_sale_earnings" {
       error_type = "inputerror"
       error = "Stripe returned no charge for this payment."
     }
-
+  
     precondition ($charge.balance_transaction != null) {
       error_type = "inputerror"
       error = "Stripe returned no settled charge for this payment."
@@ -74,7 +75,7 @@ function "payout/record_sale_earnings" {
     }
   
     var $host_share {
-      value = ($bt.net * 50 / 100)|floor
+      value = ($bt.net * 60 / 100)|floor
     }
   
     db.add boost_earning {

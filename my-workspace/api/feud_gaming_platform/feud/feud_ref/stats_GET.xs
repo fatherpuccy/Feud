@@ -75,15 +75,15 @@ query "feud/{feud_ref}/stats" verb=GET {
           }
         }
       
-        // Host keeps 50% of boost sales, rounded down to the cent
+        // Host keeps 60% of boost sales, rounded down to the cent
         var.update $host_revenue_cents {
-          value = ($boost_cents / 2)|floor
+          value = ($boost_cents * 60 / 100)|floor
         }
       }
     }
   
     // Once payouts run on the live key, show what was actually recorded
-    // (50% of net after Stripe's fee, in the settlement currency). Until
+    // (60% of net after Stripe's fee, in the settlement currency). Until
     // then, keep showing the gross estimate above.
     var $revenue_basis {
       value = "estimate"

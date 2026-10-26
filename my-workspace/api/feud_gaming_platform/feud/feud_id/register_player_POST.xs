@@ -66,6 +66,45 @@ query "feud/{feud_id}/register_player" verb=POST {
       error = "This phone number is already registered for this feud."
     }
   
+    // Referral code: another player's username in this feud. Resolved before the
+    // insert, so a mistyped code fails the registration with nothing created.
+    var $referral_code {
+      value = (($input.referrer_code_used|first_notnull:"")|to_text)|trim
+    }
+  
+    var $referrer {
+      value = null
+    }
+  
+    conditional {
+      if ($referral_code != "") {
+        function.run "referral/find_player_by_code" {
+          input = {feud_id: $input.feud_id, code: $referral_code}
+        } as $found_referrer
+      
+        precondition ($found_referrer != null) {
+          error_type = "inputerror"
+          error = "That referral code doesn't match any player in this feud."
+        }
+      
+        var.update $referrer {
+          value = $found_referrer
+        }
+      }
+    }
+  
+    var $referrer_username {
+      value = null
+    }
+  
+    conditional {
+      if ($referrer != null) {
+        var.update $referrer_username {
+          value = $referrer.username
+        }
+      }
+    }
+  
     // Wrap insert + count update in a transaction to prevent concurrent registrations
     // from producing a stale players_count on the feud.
     db.transaction {
@@ -80,7 +119,7 @@ query "feud/{feud_id}/register_player" verb=POST {
             password          : $input.password
             password_hash     : null
             referral_code     : $input.username
-            referrer_code_used: $input.referrer_code_used
+            referrer_code_used: $referrer_username
             status            : "registered"
             attempts_available: 0
           }
@@ -100,40 +139,26 @@ query "feud/{feud_id}/register_player" verb=POST {
       }
     }
   
-    // Find referrer if a referral code was provided (paid feuds only)
+    // Remember who referred this player; their reward comes with this player's
+    // first Boost purchase (referral/player_reward_on_purchase).
     conditional {
-      if ($feud.is_free != true) {
-        db.query feud_player {
-          where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.username == $input.referrer_code_used && $db.feud_player.id != $player.id
-          return = {type: "single"}
-        } as $referrer
-
-        // Create referral record if valid referrer found
-        conditional {
-          if ($referrer != null) {
-            db.add referral {
-              data = {
-                feud_id           : $input.feud_id
-                referrer_player_id: $referrer.id
-                referred_player_id: $player.id
-                approved          : false
-                retry_granted     : false
-                retry_used        : false
-              }
-            } as $referral_record
+      if ($referrer != null) {
+        db.add player_referral {
+          data = {
+            feud_id           : $input.feud_id
+            referrer_player_id: $referrer.id
+            referred_player_id: $player.id
+            status            : "pending"
           }
-        }
+        } as $_player_referral
       }
     }
-
+  
     // Always create the feud_entry immediately (platform is 100% free; no payment step exists)
     function.run "feud/join_feud" {
-      input = {
-        feud_id       : $input.feud_id
-        feud_player_id: $player.id
-      }
+      input = {feud_id: $input.feud_id, feud_player_id: $player.id}
     } as $_join_result
-
+  
     // Generate a session token and persist it so the player can authenticate attempt submissions
     var $session_token {
       value = (($player.id|to_text) ~ "-" ~ ("now"|to_ms|to_text))|sha256
@@ -144,24 +169,21 @@ query "feud/{feud_id}/register_player" verb=POST {
       field_value = $player.id
       data = {session_token: $session_token}
     } as $__
-
+  
     // Welcome Boosts. Wrapped so a Boost failure can never cost the player a
     // successful registration.
     try_catch {
       try {
         function.run "feud/boost_grant_welcome" {
-          input = {
-            feud_id       : $input.feud_id
-            feud_player_id: $player.id
-          }
+          input = {feud_id: $input.feud_id, feud_player_id: $player.id}
         } as $_welcome_boosts
       }
-
+    
       catch {
         // Non-fatal — registration is already committed above.
       }
     }
-
+  
     // Send registration confirmation email — wrapped so delivery failure
     // never prevents a successful registration response.
     try_catch {
@@ -174,7 +196,7 @@ query "feud/{feud_id}/register_player" verb=POST {
           }
         } as $_email
       }
-
+    
       catch {
         // Non-fatal — registration is already committed above.
       }

@@ -11,6 +11,10 @@ query "feud/{feud_id}/player/google" verb=POST {
     text id_token filters=trim|min:1
     text username? filters=trim
     text phone? filters=trim
+  
+    // Optional referral code (another player's username in this feud), sent with
+    // username + phone when a new player completes registration.
+    text referrer_code_used? filters=trim
   }
 
   stack {
@@ -227,6 +231,45 @@ query "feud/{feud_id}/player/google" verb=POST {
               error = "That username is already taken in this feud."
             }
           
+            // Referral code: resolved before the insert so a mistyped code fails
+            // the registration with nothing created.
+            var $referral_code {
+              value = (($input.referrer_code_used|first_notnull:"")|to_text)|trim
+            }
+          
+            var $referrer {
+              value = null
+            }
+          
+            conditional {
+              if ($referral_code != "") {
+                function.run "referral/find_player_by_code" {
+                  input = {feud_id: $input.feud_id, code: $referral_code}
+                } as $found_referrer
+              
+                precondition ($found_referrer != null) {
+                  error_type = "inputerror"
+                  error = "That referral code doesn't match any player in this feud."
+                }
+              
+                var.update $referrer {
+                  value = $found_referrer
+                }
+              }
+            }
+          
+            var $referrer_username {
+              value = null
+            }
+          
+            conditional {
+              if ($referrer != null) {
+                var.update $referrer_username {
+                  value = $referrer.username
+                }
+              }
+            }
+          
             // Google players never use a password; generate a strong random one
             // to satisfy the schema.
             security.create_password {
@@ -252,6 +295,8 @@ query "feud/{feud_id}/player/google" verb=POST {
                     password     : $generated_password
                     password_hash: null
                     google_sub   : $google_sub
+                    referral_code: $username_clean
+                    referrer_code_used: $referrer_username
                     status       : "registered"
                   }
                 } as $new_player
@@ -273,6 +318,21 @@ query "feud/{feud_id}/player/google" verb=POST {
             function.run "feud/join_feud" {
               input = {feud_id: $input.feud_id, feud_player_id: $new_player.id}
             } as $_join_result
+          
+            // Remember who referred this player; their reward comes with this
+            // player's first Boost purchase (referral/player_reward_on_purchase).
+            conditional {
+              if ($referrer != null) {
+                db.add player_referral {
+                  data = {
+                    feud_id           : $input.feud_id
+                    referrer_player_id: $referrer.id
+                    referred_player_id: $new_player.id
+                    status            : "pending"
+                  }
+                } as $_player_referral
+              }
+            }
           
             var $session_token {
               value = (($new_player.id|to_text) ~ "-" ~ ("now"|to_ms|to_text))|sha256

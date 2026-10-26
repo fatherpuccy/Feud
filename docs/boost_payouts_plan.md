@@ -8,8 +8,8 @@ Status: planning, 2026-09-28. Built and tested against the **FEUDS sandbox**
 | Rule | Decision |
 |---|---|
 | Split basis | **Net** of Stripe's fee (the balance transaction's `net`), not the sale price |
-| Normal feud | Host 50% / Feud 50% of net |
-| Referred host's first feud | Host 50% / Feud 45% / referrer 5% of net. The 5% comes out of Feud's share |
+| Normal feud | Host 60% / Feud 40% of net (was 50/50 until 2026-10-26 20:46 UTC; earnings recorded before then keep 50%) |
+| Referred host's first feud | Host 60% / Feud 35% / referrer 5% of net. The 5% comes out of Feud's share (was 50/45/5) |
 | "First feud" | The referred host's first feud to make a paid boost sale; stays first even if later cancelled or refunded (`referral/first_revenue_feud`) |
 | Referral code | Entered only at signup (email form or post-Google prompt) |
 | Hold | Earnings become payable 7 days after the sale |

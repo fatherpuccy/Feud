@@ -3,6 +3,7 @@ import { Check, ChevronDown, PlusCircle, X } from 'lucide-react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { Loading } from '../components/Loading';
+import { StarRatingDisplay } from '../components/StarRating';
 import { feudCreate, feudGetById, feudUpdate, gameLibraryList, uploadFile } from '../api/feudMarketplaceService';
 import { useAuth } from '../hooks/useAuth';
 import resolveImageUrl from '../lib/resolveImageUrl';
@@ -1117,6 +1118,26 @@ export default function CreateFeud() {
                         </div>
                         <div>
                           <div className='text-lg font-semibold text-gray-900'>{game.title}</div>
+                          {/* Players' all-time rating; the library is sorted by it. */}
+                          {Number(game.rating_count) > 0 ? (
+                            <div className='mb-1 flex items-center gap-1.5 text-xs text-gray-500'>
+                              <StarRatingDisplay
+                                value={Number(game.rating_avg) || 0}
+                                size={14}
+                                emptyColor='#9ca3af'
+                                label={`Rated ${(Number(game.rating_avg) || 0).toFixed(1)} out of 5`}
+                              />
+                              <span className='font-semibold text-gray-800'>{(Number(game.rating_avg) || 0).toFixed(1)}</span>
+                              <span>
+                                ({game.rating_count} {Number(game.rating_count) === 1 ? 'rating' : 'ratings'})
+                              </span>
+                            </div>
+                          ) : (
+                            <div className='mb-1 flex items-center gap-1.5 text-xs text-gray-400'>
+                              <StarRatingDisplay value={0} size={14} emptyColor='#9ca3af' label='No ratings yet' />
+                              <span>No ratings yet</span>
+                            </div>
+                          )}
                           <p className='text-sm text-gray-600 max-w-xl'>{game.description}</p>
                           <div className='mt-2 flex flex-wrap gap-4 text-xs text-gray-500'>
                             <span>

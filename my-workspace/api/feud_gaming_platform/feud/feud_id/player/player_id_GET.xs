@@ -32,6 +32,53 @@ query "feud/{feud_id}/player/{player_id}" verb=GET {
       error = "Player not found"
     }
   
+    // The stars this person gave the feud's game (0 = not rated yet). Matched
+    // by email, the same way rate_game stores it.
+    var $rater_email {
+      value = (($player.email|first_notnull:"")|to_text)|trim|to_lower
+    }
+  
+    conditional {
+      if ($rater_email == "") {
+        var.update $rater_email {
+          value = "player:" ~ $player.id
+        }
+      }
+    }
+  
+    var $my_game_rating {
+      value = 0
+    }
+  
+    conditional {
+      if (($feud.game_id|first_notnull:0) > 0) {
+        db.query game_rating {
+          where = $db.game_rating.game_id == $feud.game_id && $db.game_rating.rater_email == $rater_email
+          return = {type: "single"}
+        } as $rating_row
+      
+        conditional {
+          if ($rating_row != null) {
+            var.update $my_game_rating {
+              value = $rating_row.stars
+            }
+          }
+        }
+      }
+    }
+  
+    // Players who joined with this player's referral code, and how many of
+    // them have already earned this player a free pass.
+    db.query player_referral {
+      where = $db.player_referral.referrer_player_id == $player.id
+      return = {type: "count"}
+    } as $referrals_count
+  
+    db.query player_referral {
+      where = $db.player_referral.referrer_player_id == $player.id && $db.player_referral.status == "rewarded"
+      return = {type: "count"}
+    } as $referral_rewards_count
+  
     // Return player data without sensitive fields
     var $player_data {
       value = ```
@@ -50,6 +97,9 @@ query "feud/{feud_id}/player/{player_id}" verb=GET {
           score_time_ms     : $player.score_time_ms
           status            : $player.status
           created_at        : $player.created_at
+          my_game_rating    : $my_game_rating
+          referrals_count   : $referrals_count
+          referral_rewards_count: $referral_rewards_count
         }
         ```
     }

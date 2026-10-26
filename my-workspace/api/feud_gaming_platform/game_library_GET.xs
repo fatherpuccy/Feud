@@ -13,17 +13,23 @@ query game_library verb=GET {
   
     // Items per page
     int per_page?=25 filters=min:1|max:100
-
+  
     // Adds feuds_count + the Boost catalogue to each game. Off by default so the
     // player-facing callers don't pay for three extra queries per game — only
     // the feud creation picker opts in.
-    bool include_stats?=false
+    bool include_stats?
   }
 
   stack {
     db.query game_library {
       where = $db.game_library.status ==? $input.status
-      sort = {game_library.title: "asc"}
+      // Best rated first; among equal averages the more-rated game leads, and
+      // unrated games (average 0) fall to the end in title order.
+      sort = {
+        game_library.rating_avg  : "desc"
+        game_library.rating_count: "desc"
+        game_library.title       : "asc"
+      }
       return = {
         type  : "list"
         paging: {
@@ -33,20 +39,20 @@ query game_library verb=GET {
         }
       }
     } as $games
-
+  
     conditional {
       if ($input.include_stats) {
         var $enriched {
           value = []
         }
-
+      
         foreach ($games.items) {
           each as $g {
             db.query feud {
               where = $db.feud.game_id == $g.id
               return = {type: "count"}
             } as $feuds_count_raw
-
+          
             // Same catalogue filter the buy panel uses (enabled only, sort_order),
             // so a host previews exactly what players will be offered.
             db.query boost_type {
@@ -54,11 +60,11 @@ query game_library verb=GET {
               sort = {boost_type.sort_order: "asc"}
               return = {type: "list"}
             } as $boost_rows
-
+          
             var $boosts {
               value = []
             }
-
+          
             foreach ($boost_rows) {
               each as $b {
                 array.push $boosts {
@@ -73,16 +79,16 @@ query game_library verb=GET {
                 }
               }
             }
-
+          
             db.query boost_combo {
               where = $db.boost_combo.game_id == $g.id && $db.boost_combo.enabled == true
               return = {type: "single"}
             } as $combo_row
-
+          
             var $combo {
               value = null
             }
-
+          
             conditional {
               if ($combo_row != null) {
                 var.update $combo {
@@ -95,13 +101,16 @@ query game_library verb=GET {
                 }
               }
             }
-
+          
             array.push $enriched {
-              value = $g|set:"feuds_count":($feuds_count_raw|first_notnull:0)|set:"boosts":$boosts|set:"boost_combo":$combo
+              value = $g
+                |set:"feuds_count":($feuds_count_raw|first_notnull:0)
+                |set:"boosts":$boosts
+                |set:"boost_combo":$combo
             }
           }
         }
-
+      
         var.update $games {
           value = $games|set:"items":$enriched
         }
