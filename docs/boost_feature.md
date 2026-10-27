@@ -194,8 +194,8 @@ endpoint so the existing single-boost path stays untouched:
 ## Unlimited Boost Pass
 
 The third and last way Boosts are sold. One flat price lifts the balance cap
-on **every** enabled Boost the game offers, for a fixed window — 6 hours at
-$29.99 on both games today. `boost_unlimited_pass` holds one row per game
+on **every** enabled Boost the game offers, for a fixed window — 24 hours at
+$24.99 on both games today. `boost_unlimited_pass` holds one row per game
 (`duration_hours`, `price_cents`, `currency`, `name`, `description`,
 `enabled`); like `boost_type` and `boost_combo` it never lists which
 `boost_keys` it covers, because "every enabled `boost_type` row for this game"
@@ -304,8 +304,8 @@ exists. Both games that have boosts have one, seeded to match their combos
 
 | `id` | `game_id` | game | `duration_hours` | `price_cents` | `sort_order` | `enabled` |
 |---|---|---|---|---|---|---|
-| 1 | 2 | Road Hopper | 6 | 2999 | 3 | true |
-| 2 | 1 | Astray | 6 | 2999 | 3 | true |
+| 1 | 2 | Road Hopper | 24 | 2499 | 3 | true |
+| 2 | 1 | Astray | 24 | 2499 | 3 | true |
 
 Both are named `Unlimited Boost Pass` and carry a description naming that
 game's two boosts and restating the per-attempt rule.

@@ -5866,7 +5866,7 @@ export default function FeudPublic() {
                             <p className="mt-1 text-[11px] font-light leading-relaxed text-[color:var(--k-success)]">
                               {boostPassOffer.description
                                 || t("boostUnlimitedPitch", {
-                                  hours: Number(boostPassOffer.duration_hours) || 6,
+                                  hours: Number(boostPassOffer.duration_hours) || 24,
                                 })}
                             </p>
                             <button
@@ -5879,7 +5879,7 @@ export default function FeudPublic() {
                               {boostsLocked
                                 ? t("boostComingSoonCta")
                                 : t("boostUnlimitedGetCta", {
-                                    hours: Number(boostPassOffer.duration_hours) || 6,
+                                    hours: Number(boostPassOffer.duration_hours) || 24,
                                     price: formatBoostPrice(boostPassOffer.price_cents, boostPassOffer.currency),
                                   })}
                             </button>

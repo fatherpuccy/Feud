@@ -99,7 +99,7 @@ function "referral/player_reward_on_purchase" {
             }
 
             var $hours {
-              value = $pass_type.duration_hours|first_notnull:6|to_int
+              value = $pass_type.duration_hours|first_notnull:24|to_int
             }
 
             conditional {
