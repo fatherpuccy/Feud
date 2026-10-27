@@ -135,6 +135,18 @@ export async function feudGamingPlatformFeudFeudIdPlayerPlayerIdProfilePicturePO
   }
 }
 
+// Every registered (not disqualified) player in a feud, alphabetically:
+// `[{ id, username, profile_picture }]`. Feeds the referral-code suggestions.
+export async function feudGamingPlatformFeudFeudIdPlayerDirectoryGET({ feudId } = {}) {
+  const url = `/feud/${encodeURIComponent(feudId ?? "")}/player_directory`;
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "GET" });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
 // Whether a referral code (a player's username) belongs to a player in this feud.
 // Resolves to `{ valid }`.
 export async function feudGamingPlatformFeudFeudIdCheckReferralCodePOST({ feudId, code } = {}) {

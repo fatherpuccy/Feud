@@ -12,6 +12,7 @@ import { Footer } from "../components/Footer";
 import { ConfettiZone } from "../components/ConfettiButton";
 import { PlayerAvatar } from "../components/PlayerAvatar";
 import { StarRatingDisplay } from "../components/StarRating";
+import { ReferrerPicker } from "../components/ReferrerPicker";
 import { ProfilePicturePicker, PROFILE_PICTURE_TYPES, profilePictureError } from "../components/ProfilePicturePicker";
 import {
   feudGetByRef,
@@ -24,6 +25,7 @@ import {
 import {
   feudGamingPlatformCheckUsernamePOST,
   feudGamingPlatformFeudFeudIdCheckReferralCodePOST,
+  feudGamingPlatformFeudFeudIdPlayerDirectoryGET,
   feudGamingPlatformFeudFeudIdRegisterPlayerPOST,
   feudGamingPlatformFeudFeudIdPlayerLoginPOST,
   feudGamingPlatformFeudFeudIdPlayerGooglePOST,
@@ -149,13 +151,14 @@ const FEUD_PUBLIC_TEXT = {
     rateThisGame: "Rate this game",
     yourRating: "You rated {n}/5",
     referralCodeLabel: "Referral code",
-    referralCodePlaceholder: "Optional",
+    referralCodePlaceholder: "Start typing a player's name",
+    referralNoMatch: "No player with that name in this feud.",
     errorReferralInvalid: "That referral code doesn't match any player in this feud.",
     referralTitle: "Invite players",
     referralBody: "Share your code. When a player who joins with it buys Boosts for the first time, you get a free Unlimited Boost Pass for this feud.",
     referralYourCode: "Your code",
-    referralCopyLink: "Copy invite link",
-    referralCopied: "Link copied!",
+    referralCopyCode: "Copy code",
+    referralCopied: "Code copied!",
     referralJoined: "Joined with your code: {count}",
     referralEarned: "Free passes earned: {count}",
     noRatingsYet: "No ratings yet",
@@ -445,13 +448,14 @@ const FEUD_PUBLIC_TEXT = {
     rateThisGame: "Notez ce jeu",
     yourRating: "Votre note : {n}/5",
     referralCodeLabel: "Code de parrainage",
-    referralCodePlaceholder: "Facultatif",
+    referralCodePlaceholder: "Commencez à taper le nom d'un joueur",
+    referralNoMatch: "Aucun joueur de ce feud ne porte ce nom.",
     errorReferralInvalid: "Ce code de parrainage ne correspond à aucun joueur de ce feud.",
     referralTitle: "Invitez des joueurs",
     referralBody: "Partagez votre code. Quand un joueur qui s'inscrit avec achète des Boosts pour la première fois, vous recevez un Pass Boost Illimité gratuit pour ce feud.",
     referralYourCode: "Votre code",
-    referralCopyLink: "Copier le lien d'invitation",
-    referralCopied: "Lien copié !",
+    referralCopyCode: "Copier le code",
+    referralCopied: "Code copié !",
     referralJoined: "Inscrits avec votre code : {count}",
     referralEarned: "Pass gratuits gagnés : {count}",
     noRatingsYet: "Pas encore de notes",
@@ -701,13 +705,14 @@ const FEUD_PUBLIC_TEXT = {
     rateThisGame: "Califica este juego",
     yourRating: "Tu calificación: {n}/5",
     referralCodeLabel: "Código de referido",
-    referralCodePlaceholder: "Opcional",
+    referralCodePlaceholder: "Empieza a escribir el nombre de un jugador",
+    referralNoMatch: "Ningún jugador de este feud tiene ese nombre.",
     errorReferralInvalid: "Ese código de referido no coincide con ningún jugador de este feud.",
     referralTitle: "Invita jugadores",
     referralBody: "Comparte tu código. Cuando un jugador que se una con él compre Boosts por primera vez, recibirás un Pase de Boosts Ilimitados gratis para este feud.",
     referralYourCode: "Tu código",
-    referralCopyLink: "Copiar enlace de invitación",
-    referralCopied: "¡Enlace copiado!",
+    referralCopyCode: "Copiar código",
+    referralCopied: "¡Código copiado!",
     referralJoined: "Unidos con tu código: {count}",
     referralEarned: "Pases gratis ganados: {count}",
     noRatingsYet: "Aún sin calificaciones",
@@ -959,13 +964,14 @@ const FEUD_PUBLIC_TEXT = {
     rateThisGame: "Avalie este jogo",
     yourRating: "Sua avaliação: {n}/5",
     referralCodeLabel: "Código de indicação",
-    referralCodePlaceholder: "Opcional",
+    referralCodePlaceholder: "Comece a digitar o nome de um jogador",
+    referralNoMatch: "Nenhum jogador deste feud tem esse nome.",
     errorReferralInvalid: "Esse código de indicação não corresponde a nenhum jogador deste feud.",
     referralTitle: "Convide jogadores",
     referralBody: "Compartilhe seu código. Quando um jogador que entrar com ele comprar Boosts pela primeira vez, você ganha um Passe de Boosts Ilimitados grátis para este feud.",
     referralYourCode: "Seu código",
-    referralCopyLink: "Copiar link de convite",
-    referralCopied: "Link copiado!",
+    referralCopyCode: "Copiar código",
+    referralCopied: "Código copiado!",
     referralJoined: "Entraram com seu código: {count}",
     referralEarned: "Passes grátis ganhos: {count}",
     noRatingsYet: "Ainda sem avaliações",
@@ -1214,13 +1220,14 @@ const FEUD_PUBLIC_TEXT = {
     rateThisGame: "Bewerte dieses Spiel",
     yourRating: "Deine Bewertung: {n}/5",
     referralCodeLabel: "Empfehlungscode",
-    referralCodePlaceholder: "Optional",
+    referralCodePlaceholder: "Gib den Namen eines Spielers ein",
+    referralNoMatch: "In diesem Feud gibt es keinen Spieler mit diesem Namen.",
     errorReferralInvalid: "Dieser Empfehlungscode passt zu keinem Spieler in diesem Feud.",
     referralTitle: "Spieler einladen",
     referralBody: "Teile deinen Code. Wenn ein Spieler, der sich damit anmeldet, zum ersten Mal Boosts kauft, bekommst du einen kostenlosen Unlimited Boost Pass für diesen Feud.",
     referralYourCode: "Dein Code",
-    referralCopyLink: "Einladungslink kopieren",
-    referralCopied: "Link kopiert!",
+    referralCopyCode: "Code kopieren",
+    referralCopied: "Code kopiert!",
     referralJoined: "Mit deinem Code beigetreten: {count}",
     referralEarned: "Verdiente Gratis-Pässe: {count}",
     noRatingsYet: "Noch keine Bewertungen",
@@ -1469,13 +1476,14 @@ const FEUD_PUBLIC_TEXT = {
     rateThisGame: "Valuta questo gioco",
     yourRating: "La tua valutazione: {n}/5",
     referralCodeLabel: "Codice invito",
-    referralCodePlaceholder: "Facoltativo",
+    referralCodePlaceholder: "Inizia a digitare il nome di un giocatore",
+    referralNoMatch: "Nessun giocatore di questo feud ha questo nome.",
     errorReferralInvalid: "Questo codice invito non corrisponde a nessun giocatore di questo feud.",
     referralTitle: "Invita giocatori",
     referralBody: "Condividi il tuo codice. Quando un giocatore che si iscrive con esso acquista Boost per la prima volta, ricevi un Pass Boost Illimitato gratuito per questo feud.",
     referralYourCode: "Il tuo codice",
-    referralCopyLink: "Copia link di invito",
-    referralCopied: "Link copiato!",
+    referralCopyCode: "Copia codice",
+    referralCopied: "Codice copiato!",
     referralJoined: "Iscritti con il tuo codice: {count}",
     referralEarned: "Pass gratuiti ottenuti: {count}",
     noRatingsYet: "Ancora nessuna valutazione",
@@ -1725,13 +1733,14 @@ const FEUD_PUBLIC_TEXT = {
     rateThisGame: "为这款游戏评分",
     yourRating: "你的评分：{n}/5",
     referralCodeLabel: "邀请码",
-    referralCodePlaceholder: "选填",
+    referralCodePlaceholder: "输入玩家名称",
+    referralNoMatch: "此 Feud 中没有该名称的玩家。",
     errorReferralInvalid: "该邀请码与此 Feud 中的任何玩家都不匹配。",
     referralTitle: "邀请玩家",
     referralBody: "分享你的邀请码。使用它加入的玩家首次购买 Boost 时，你将免费获得此 Feud 的无限 Boost 通行证。",
     referralYourCode: "你的邀请码",
-    referralCopyLink: "复制邀请链接",
-    referralCopied: "链接已复制！",
+    referralCopyCode: "复制邀请码",
+    referralCopied: "邀请码已复制！",
     referralJoined: "使用你的邀请码加入：{count}",
     referralEarned: "已获得免费通行证：{count}",
     noRatingsYet: "暂无评分",
@@ -1980,13 +1989,14 @@ const FEUD_PUBLIC_TEXT = {
     rateThisGame: "このゲームを評価",
     yourRating: "あなたの評価：{n}/5",
     referralCodeLabel: "招待コード",
-    referralCodePlaceholder: "任意",
+    referralCodePlaceholder: "プレイヤー名を入力してください",
+    referralNoMatch: "この Feud にその名前のプレイヤーはいません。",
     errorReferralInvalid: "この招待コードはこの Feud のどのプレイヤーとも一致しません。",
     referralTitle: "プレイヤーを招待",
     referralBody: "コードを共有しましょう。そのコードで参加したプレイヤーが初めて Boost を購入すると、この Feud の無制限 Boost パスが無料でもらえます。",
     referralYourCode: "あなたのコード",
-    referralCopyLink: "招待リンクをコピー",
-    referralCopied: "リンクをコピーしました！",
+    referralCopyCode: "コードをコピー",
+    referralCopied: "コードをコピーしました！",
     referralJoined: "あなたのコードで参加：{count}",
     referralEarned: "獲得した無料パス：{count}",
     noRatingsYet: "まだ評価はありません",
@@ -3148,8 +3158,10 @@ export default function FeudPublic() {
   const [googlePhone, setGooglePhone] = useState("");
   const [googlePhoneCountry, setGooglePhoneCountry] = useState("CA");
   const [googleReferralCode, setGoogleReferralCode] = useState("");
-  // "Copy invite link" feedback on the registered card.
-  const [referralLinkCopied, setReferralLinkCopied] = useState(false);
+  // "Copy code" feedback on the registered card.
+  const [referralCodeCopied, setReferralCodeCopied] = useState(false);
+  // The feud's players, suggested in the referral-code field at sign-up.
+  const [referralPlayers, setReferralPlayers] = useState([]);
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [googleError, setGoogleError] = useState(null);
   const [returningError, setReturningError] = useState(null);
@@ -3921,6 +3933,23 @@ export default function FeudPublic() {
     setPictureFile(null);
     setPictureNotice("");
   }, [slug]);
+
+  // Only someone still signing up needs the player list for referral suggestions.
+  const needsReferralPlayers = Boolean(feud?.id) && !registrationSummary?.player_id;
+  useEffect(() => {
+    if (!needsReferralPlayers) return undefined;
+    let cancelled = false;
+    feudGamingPlatformFeudFeudIdPlayerDirectoryGET({ feudId: feud.id })
+      .then((list) => {
+        if (!cancelled) setReferralPlayers(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {
+        // Suggestions are a convenience; the field still accepts a typed code.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [needsReferralPlayers, feud?.id]);
 
   // An invite link (?ref=<code>) fills the referral code in both sign-up forms.
   // Declared after the reset above so it runs after it on a feud change.
@@ -4694,19 +4723,17 @@ export default function FeudPublic() {
   };
 
   // Step 1: check the details, then move on to the optional picture step.
-  // Copies this feud's page link with the player's code, so a friend who opens
-  // it lands on the sign-up form with the code already filled in.
-  const handleCopyReferralLink = async () => {
-    const code = registrationSummary?.referral_code_self || registrationSummary?.username;
-    if (!code) return;
-    const url = new URL(window.location.pathname, window.location.origin);
-    url.searchParams.set("ref", code);
+  // The player's referral code is their username in this feud, unique within it.
+  const referralCode = registrationSummary?.referral_code_self || registrationSummary?.username || "";
+
+  const handleCopyReferralCode = async () => {
+    if (!referralCode) return;
     try {
-      await navigator.clipboard.writeText(url.toString());
-      setReferralLinkCopied(true);
-      setTimeout(() => setReferralLinkCopied(false), 2500);
+      await navigator.clipboard.writeText(referralCode);
+      setReferralCodeCopied(true);
+      setTimeout(() => setReferralCodeCopied(false), 2500);
     } catch (_) {
-      window.prompt(t("referralCopyLink"), url.toString());
+      window.prompt(t("referralCopyCode"), referralCode);
     }
   };
 
@@ -4731,7 +4758,8 @@ export default function FeudPublic() {
     // Client-side uniqueness check
     const desired = String(registration.username || "").trim().toLowerCase();
     if (desired) {
-      const conflict = leaderboard.some((e) => String(e.username || "").toLowerCase() === desired);
+      // Every registered player counts, not just those on the leaderboard.
+      const conflict = [...leaderboard, ...referralPlayers].some((e) => String(e.username || "").trim().toLowerCase() === desired);
       if (conflict) {
         setRegistrationError(new Error(t("errorUsernameTaken")));
         return;
@@ -4946,7 +4974,7 @@ export default function FeudPublic() {
     if (!username) return setGoogleError(t("errorEnterUsername"));
     if (!phone) return setGoogleError(t("errorEnterPhone"));
     const desired = username.toLowerCase();
-    if (leaderboard.some((entry) => String(entry.username || "").toLowerCase() === desired)) {
+    if ([...leaderboard, ...referralPlayers].some((entry) => String(entry.username || "").trim().toLowerCase() === desired)) {
       return setGoogleError(t("errorUsernameTaken"));
     }
     setGoogleSubmitting(true);
@@ -5308,13 +5336,14 @@ export default function FeudPublic() {
                       </div>
                       <div>
                         <label className="block text-[10px] uppercase tracking-widest text-[color:var(--k-muted)] mb-2">{t("referralCodeLabel")}</label>
-                        <input
-                          type="text"
-                          autoComplete="off"
+                        <ReferrerPicker
+                          players={referralPlayers}
                           value={googleReferralCode}
-                          onChange={(e) => setGoogleReferralCode(e.target.value)}
+                          onChange={setGoogleReferralCode}
                           placeholder={t("referralCodePlaceholder")}
-                          className="w-full bg-[color:var(--k-bg)] border border-[color:var(--k-border)] p-3 text-[color:var(--k-fg)] text-sm placeholder:text-[color:var(--k-faint)] focus:border-[color:var(--k-muted)] focus:outline-none transition-colors"
+                          copy={{ noMatch: t("referralNoMatch") }}
+                          disabled={googleSubmitting}
+                          inputClassName="w-full bg-[color:var(--k-bg)] border border-[color:var(--k-border)] p-3 text-[color:var(--k-fg)] text-sm placeholder:text-[color:var(--k-faint)] focus:border-[color:var(--k-muted)] focus:outline-none transition-colors"
                         />
                       </div>
                       <div>
@@ -5568,13 +5597,13 @@ export default function FeudPublic() {
                       </div>
                       <div className="col-span-2">
                         <label className="block text-[10px] uppercase tracking-widest text-[color:var(--k-muted)] mb-2">{t("referralCodeLabel")}</label>
-                        <input
-                          type="text"
-                          autoComplete="off"
+                        <ReferrerPicker
+                          players={referralPlayers}
                           value={registration.referral_code}
-                          onChange={(e) => setRegistration((r) => ({ ...r, referral_code: e.target.value }))}
+                          onChange={(code) => setRegistration((r) => ({ ...r, referral_code: code }))}
                           placeholder={t("referralCodePlaceholder")}
-                          className="w-full bg-[color:var(--k-bg)] border border-[color:var(--k-border)] p-3 text-[color:var(--k-fg)] text-sm placeholder:text-[color:var(--k-faint)] focus:border-[color:var(--k-muted)] focus:outline-none transition-colors"
+                          copy={{ noMatch: t("referralNoMatch") }}
+                          inputClassName="w-full bg-[color:var(--k-bg)] border border-[color:var(--k-border)] p-3 text-[color:var(--k-fg)] text-sm placeholder:text-[color:var(--k-faint)] focus:border-[color:var(--k-muted)] focus:outline-none transition-colors"
                         />
                       </div>
                     </div>
@@ -5911,7 +5940,7 @@ export default function FeudPublic() {
                     {/* Player referral: the code is the player's username in
                         this feud. A referred player's first Boost purchase
                         earns this player a free Unlimited Boost Pass. */}
-                    {(registrationSummary.referral_code_self || registrationSummary.username) && (
+                    {referralCode && (
                       <div className="mx-auto w-full max-w-xs border-t border-[color:var(--k-elevated)] pt-4 text-left">
                         <div className="text-[10px] font-bold uppercase tracking-widest text-[color:var(--k-faint)]">
                           {t("referralTitle")}
@@ -5922,16 +5951,16 @@ export default function FeudPublic() {
                         <div className="mt-2.5 flex items-center justify-between gap-3 border border-[color:var(--k-border)] px-3 py-2">
                           <div className="min-w-0">
                             <div className="text-[9px] uppercase tracking-widest text-[color:var(--k-faint)]">{t("referralYourCode")}</div>
-                            <div className="truncate font-mono text-sm font-semibold text-[color:var(--k-fg)]">
-                              {registrationSummary.referral_code_self || registrationSummary.username}
+                            <div className="truncate font-mono text-sm font-semibold text-[color:var(--k-fg)] select-all">
+                              {referralCode}
                             </div>
                           </div>
                           <button
                             type="button"
-                            onClick={handleCopyReferralLink}
+                            onClick={handleCopyReferralCode}
                             className="shrink-0 text-[10px] font-bold uppercase tracking-widest text-orange-500 transition-colors hover:text-orange-600"
                           >
-                            {referralLinkCopied ? t("referralCopied") : t("referralCopyLink")}
+                            {referralCodeCopied ? t("referralCopied") : t("referralCopyCode")}
                           </button>
                         </div>
                         {(registrationSummary.referrals_count > 0 || registrationSummary.referral_rewards_count > 0) && (

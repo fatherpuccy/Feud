@@ -221,12 +221,12 @@ query "feud/{feud_id}/player/google" verb=POST {
         
           else {
             // Username must be unique within this feud.
-            db.query feud_player {
-              where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.username == $username_clean
-              return = {type: "single"}
-            } as $existing_username
+            // Ignores case: usernames are also referral codes, matched without case.
+            function.run "feud/username_taken" {
+              input = {feud_id: $input.feud_id, username: $username_clean}
+            } as $username_taken
           
-            precondition ($existing_username == null) {
+            precondition ($username_taken == false) {
               error_type = "inputerror"
               error = "That username is already taken in this feud."
             }
@@ -287,17 +287,17 @@ query "feud/{feud_id}/player/google" verb=POST {
               stack {
                 db.add feud_player {
                   data = {
-                    feud_id      : $input.feud_id
-                    full_name    : $google_full_name
-                    email        : $google_email
-                    phone        : $phone_clean
-                    username     : $username_clean
-                    password     : $generated_password
-                    password_hash: null
-                    google_sub   : $google_sub
-                    referral_code: $username_clean
+                    feud_id           : $input.feud_id
+                    full_name         : $google_full_name
+                    email             : $google_email
+                    phone             : $phone_clean
+                    username          : $username_clean
+                    password          : $generated_password
+                    password_hash     : null
+                    google_sub        : $google_sub
+                    referral_code     : $username_clean
                     referrer_code_used: $referrer_username
-                    status       : "registered"
+                    status            : "registered"
                   }
                 } as $new_player
               

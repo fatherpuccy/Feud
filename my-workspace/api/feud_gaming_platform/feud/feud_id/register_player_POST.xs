@@ -35,12 +35,12 @@ query "feud/{feud_id}/register_player" verb=POST {
     }
   
     // Fast early exit — username must also be unique within this feud.
-    db.query feud_player {
-      where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.username == $input.username
-      return = {type: "single"}
-    } as $existing_username
+    // Ignores case: usernames are also referral codes, matched without case.
+    function.run "feud/username_taken" {
+      input = {feud_id: $input.feud_id, username: $input.username}
+    } as $username_taken
   
-    precondition ($existing_username == null) {
+    precondition ($username_taken == false) {
       error_type = "inputerror"
       error = "That username is already taken in this feud."
     }

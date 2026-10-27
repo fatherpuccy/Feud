@@ -20,13 +20,13 @@ query user_check_username verb=POST {
         // Check feud_player table when feud_id is provided (per-feud uniqueness)
         conditional {
           if ($input.feud_id != null) {
-            db.query feud_player {
-              where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.username == $input.username
-              return = {type: "list"}
-            } as $matches
+            // Ignores case, the same rule registration enforces.
+            function.run "feud/username_taken" {
+              input = {feud_id: $input.feud_id, username: $input.username}
+            } as $username_taken
           
             var $available {
-              value = ($matches|count) == 0
+              value = $username_taken == false
             }
           
             var $resp {
