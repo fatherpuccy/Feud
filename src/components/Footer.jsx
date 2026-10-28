@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../components/ui/button';
+import { BugReportDialog } from './BugReportDialog';
 
 // Informational/legal pages that should open in a new browser tab.
 const NEW_TAB_ROUTES = new Set([
@@ -43,6 +44,8 @@ export function Footer({
   // Follow the page's --k-* theme colours (light/dark) instead of plain white.
   themed = false,
 }) {
+  const [bugReportOpen, setBugReportOpen] = useState(false);
+  const closeBugReport = useCallback(() => setBugReportOpen(false), []);
   const linkClass = themed
     ? "text-sm text-[color:var(--k-muted)] hover:text-[color:var(--k-fg)] hover:underline"
     : "text-sm text-neutral-500 hover:text-black hover:underline";
@@ -81,6 +84,15 @@ export function Footer({
                   />
                 </li>
               ))}
+              <li className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setBugReportOpen(true)}
+                  className={`${linkClass} font-bold`}
+                >
+                  Report a bug
+                </button>
+              </li>
             </ul>
           </nav>
           <div className="mt-6 lg:mt-0 lg:col-[4/11]">
@@ -103,6 +115,7 @@ export function Footer({
           </div>
         </div>
       </div>
+      <BugReportDialog open={bugReportOpen} onClose={closeBugReport} />
     </footer>
   );
 }

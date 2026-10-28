@@ -19,7 +19,7 @@ query feud verb=POST {
     timestamp end_time
   
     // Whether this feud is private (not listed on the Marketplace)
-    bool is_private?=false
+    bool is_private?
   
     // How many top players win this feud
     int winners_count?=1 filters=min:1|max:10
@@ -27,22 +27,26 @@ query feud verb=POST {
     // Optional item specifics
     json item_specifics?
   
+    // What the prize includes, one entry per item
+    json prize_includes?
+  
     // Optional media attachments
-    attachment[] item_media?
+    attachment[]? item_media?
   }
 
   stack {
     function.run "feud/create_feud" {
       input = {
-        user_id           : $auth.id
-        title             : $input.title
-        description       : $input.description
-        item_media        : $input.item_media
-        item_specifics    : $input.item_specifics
-        game_id           : $input.game_id
-        end_time          : $input.end_time
-        is_private        : $input.is_private
-        winners_count     : $input.winners_count
+        user_id       : $auth.id
+        title         : $input.title
+        description   : $input.description
+        item_media    : $input.item_media
+        item_specifics: $input.item_specifics
+        prize_includes: $input.prize_includes
+        game_id       : $input.game_id
+        end_time      : $input.end_time
+        is_private    : $input.is_private
+        winners_count : $input.winners_count
       }
     } as $feud
   }

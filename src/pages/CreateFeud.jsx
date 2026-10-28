@@ -4,11 +4,11 @@ import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { Loading } from '../components/Loading';
 import { StarRatingDisplay } from '../components/StarRating';
+import { PrizeIncludesInput } from '../components/PrizeIncludesInput';
 import { feudCreate, feudGetById, feudUpdate, gameLibraryList, uploadFile } from '../api/feudMarketplaceService';
 import { useAuth } from '../hooks/useAuth';
 import resolveImageUrl from '../lib/resolveImageUrl';
 import { SHIPS_FROM_COUNTRIES } from '../constants/shipsFromCountries';
-import { ITEM_CONDITIONS } from '../constants/itemConditions';
 import { ITEM_CATEGORIES } from '../constants/itemCategories';
 import {
   createRequiredSpecifics,
@@ -127,14 +127,17 @@ const normalizeAttachment = (attachment) => {
 
 const ITEM_CATEGORIES_NORMALIZED = ITEM_CATEGORIES.map((category) => category.toLowerCase());
 const SHIPS_FROM_COUNTRIES_NORMALIZED = SHIPS_FROM_COUNTRIES.map((country) => country.toLowerCase());
-const ITEM_CONDITIONS_NORMALIZED = ITEM_CONDITIONS.map((condition) => condition.toLowerCase());
 
 const isAllowedCategory = (value = '') =>
   ITEM_CATEGORIES_NORMALIZED.includes(String(value).trim().toLowerCase());
 const isAllowedShipsFromCountry = (value = '') =>
   SHIPS_FROM_COUNTRIES_NORMALIZED.includes(String(value).trim().toLowerCase());
-const isAllowedCondition = (value = '') =>
-  ITEM_CONDITIONS_NORMALIZED.includes(String(value).trim().toLowerCase());
+
+// The stored "Includes" list as plain trimmed strings ([] when missing).
+const normalizePrizeIncludes = (value) =>
+  (Array.isArray(value) ? value : [])
+    .map((entry) => String(entry ?? '').trim())
+    .filter(Boolean);
 
 const normalizeSpecificsForForm = (specifics) => {
   const raw = Array.isArray(specifics) ? specifics : [];
@@ -194,9 +197,6 @@ const normalizeSpecificsForForm = (specifics) => {
     if (key === 'ships_from_country' && !isAllowedShipsFromCountry(row.value)) {
       row.value = '';
     }
-    if (key === 'condition' && !isAllowedCondition(row.value)) {
-      row.value = '';
-    }
   });
 
   return {
@@ -241,6 +241,8 @@ export default function CreateFeud() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [itemSpecifics, setItemSpecifics] = useState(createRequiredSpecifics);
+  // Everything the prize includes, one entry per item. Required.
+  const [prizeIncludes, setPrizeIncludes] = useState([]);
   const [imageFiles, setImageFiles] = useState([]);
   const [videoFiles, setVideoFiles] = useState([]);
   const [existingMedia, setExistingMedia] = useState([]);
@@ -306,6 +308,7 @@ export default function CreateFeud() {
     const normalizedSpecifics = normalizeSpecificsForForm(specifics);
     setItemSpecifics(normalizedSpecifics.rows);
     itemSpecificIdRef.current = normalizedSpecifics.nextId;
+    setPrizeIncludes(normalizePrizeIncludes(data?.prize_includes));
 
     const media = Array.isArray(data?.item_media) ? data.item_media : [];
     setExistingMedia(media.map(normalizeAttachment).filter(Boolean));
@@ -368,6 +371,7 @@ export default function CreateFeud() {
         const normalizedSpecifics = normalizeSpecificsForForm(specifics);
         setItemSpecifics(normalizedSpecifics.rows);
         itemSpecificIdRef.current = normalizedSpecifics.nextId;
+        setPrizeIncludes(normalizePrizeIncludes(data?.prize_includes));
 
         const media = Array.isArray(data?.item_media) ? data.item_media : [];
         setExistingMedia(media.map(normalizeAttachment).filter(Boolean));
@@ -395,7 +399,7 @@ export default function CreateFeud() {
   const lockGameSelection = isEditing && hasRecordedAttempts;
 
   const steps = useMemo(() => {
-    const nextSteps = [{ id: 1, label: 'Listing', description: 'Item details + media' }];
+    const nextSteps = [{ id: 1, label: 'Listing', description: 'Prize details + media' }];
     if (!lockGameSelection) {
       nextSteps.push({ id: 2, label: 'Game selection', description: 'Choose a game' });
     }
@@ -415,8 +419,7 @@ export default function CreateFeud() {
           getRequiredSpecificKey(item.label) === required.key &&
           item.value.trim() !== '' &&
           (required.key !== 'category' || isAllowedCategory(item.value)) &&
-          (required.key !== 'ships_from_country' || isAllowedShipsFromCountry(item.value)) &&
-          (required.key !== 'condition' || isAllowedCondition(item.value))
+          (required.key !== 'ships_from_country' || isAllowedShipsFromCountry(item.value))
       )
     );
     const allRowsComplete =
@@ -442,8 +445,8 @@ export default function CreateFeud() {
   ]);
 
   const canProceedListing = useMemo(() => {
-    return title.trim() && descriptionText && validItemSpecifics && totalImages > 0;
-  }, [title, descriptionText, validItemSpecifics, totalImages]);
+    return title.trim() && descriptionText && validItemSpecifics && prizeIncludes.length > 0 && totalImages > 0;
+  }, [title, descriptionText, validItemSpecifics, prizeIncludes.length, totalImages]);
 
   const canProceedGame = useMemo(() => {
     if (!gameId) return false;
@@ -598,7 +601,7 @@ export default function CreateFeud() {
       return;
     }
     if (!canProceedListing) {
-      setError(new Error('Please complete the listing details, item specifics, and add at least one photo.'));
+      setError(new Error('Please complete the listing details and prize specifics (including what the prize includes), and add at least one photo.'));
       setStep(0);
       return;
     }
@@ -672,6 +675,7 @@ export default function CreateFeud() {
           label: item.label.trim(),
           value: item.value.trim(),
         })),
+        prize_includes: prizeIncludes,
         item_media: [...existingMedia, ...uploadedMedia].map(normalizeAttachment).filter(Boolean),
       };
 
@@ -819,7 +823,7 @@ export default function CreateFeud() {
             )}
             {step === 0 && (<div className='space-y-6'>
             <div>
-              <label className='block text-sm font-medium text-gray-700'>Item title</label>
+              <label className='block text-sm font-medium text-gray-700'>Prize title</label>
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -830,11 +834,11 @@ export default function CreateFeud() {
             </div>
 
             <div>
-              <label className='block text-sm font-medium text-gray-700'>Item description</label>
+              <label className='block text-sm font-medium text-gray-700'>Prize description</label>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder='Describe condition, included items, and delivery details.'
+                placeholder='Describe the prize, its condition, and delivery details.'
                 className='mt-2 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400'
                 rows={6}
               />
@@ -842,11 +846,30 @@ export default function CreateFeud() {
 
             <div>
               <div>
-                <label className='block text-sm font-medium text-gray-700'>Item specifics</label>
+                <label className='block text-sm font-medium text-gray-700'>Prize specifics</label>
               </div>
               <p className='mt-2 text-xs text-gray-500'>
-                Required specifics: Category, Ships-from country, and Condition.
+                Required specifics: Includes, Category, and Ships-from country.
               </p>
+              {/* Required: a prize is often a bundle, so players see every item in it. */}
+              <div className='mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto]'>
+                <input
+                  value='Includes'
+                  readOnly
+                  aria-label='Includes'
+                  className='h-10 w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-600'
+                />
+                <div className='sm:col-span-2'>
+                  <PrizeIncludesInput
+                    entries={prizeIncludes}
+                    onChange={setPrizeIncludes}
+                    placeholder='e.g. iPhone 17, then press Enter'
+                  />
+                  <p className='mt-1 text-xs text-gray-500'>
+                    List everything the winner gets, one item per entry.
+                  </p>
+                </div>
+              </div>
               <div className='mt-3 space-y-3'>
                 {itemSpecifics.map((item, index) => (
                   <div key={item.id} className='grid gap-3 sm:grid-cols-[1fr_1fr_auto]'>
@@ -863,7 +886,7 @@ export default function CreateFeud() {
                             readOnly={isRequired}
                             required
                           />
-                          {requiredMeta?.key === 'category' || requiredMeta?.key === 'ships_from_country' || requiredMeta?.key === 'condition' ? (
+                          {requiredMeta?.key === 'category' || requiredMeta?.key === 'ships_from_country' ? (
                             <select
                               value={item.value}
                               onChange={(e) => updateItemSpecific(index, 'value', e.target.value)}
@@ -871,7 +894,7 @@ export default function CreateFeud() {
                               required
                             >
                               <option value=''>{requiredMeta.valuePlaceholder}</option>
-                              {(requiredMeta.key === 'category' ? ITEM_CATEGORIES : requiredMeta.key === 'ships_from_country' ? SHIPS_FROM_COUNTRIES : ITEM_CONDITIONS).map((optionValue) => (
+                              {(requiredMeta.key === 'category' ? ITEM_CATEGORIES : SHIPS_FROM_COUNTRIES).map((optionValue) => (
                                 <option key={optionValue} value={optionValue}>
                                   {optionValue}
                                 </option>
@@ -891,7 +914,7 @@ export default function CreateFeud() {
                             onClick={() => removeItemSpecific(index)}
                             className='inline-flex h-10 w-10 items-center justify-center rounded-full text-gray-500 hover:bg-white disabled:opacity-40'
                             disabled={isRequired}
-                            aria-label='Remove item specific'
+                            aria-label='Remove prize specific'
                           >
                             <X className='h-4 w-4' />
                           </button>
@@ -905,14 +928,14 @@ export default function CreateFeud() {
                 type='button'
                 onClick={addItemSpecific}
                 className='mt-3 inline-flex h-10 w-10 items-center justify-center rounded-full text-orange-700 hover:bg-orange-50'
-                aria-label='Add another item specific'
+                aria-label='Add another prize specific'
               >
                 <PlusCircle className='h-5 w-5' />
               </button>
             </div>
 
             <div>
-              <label className='block text-sm font-medium text-gray-700'>Item photos</label>
+              <label className='block text-sm font-medium text-gray-700'>Prize photos</label>
               <div className='mt-2 rounded-md border border-gray-300 px-3 py-6'>
                 <div className='flex flex-col items-center justify-center gap-3 text-center'>
                   <button
@@ -980,7 +1003,7 @@ export default function CreateFeud() {
             </div>
 
             <div>
-              <label className='block text-sm font-medium text-gray-700'>Item videos</label>
+              <label className='block text-sm font-medium text-gray-700'>Prize videos</label>
               <div className='mt-2 rounded-md border border-gray-300 px-3 py-6'>
                 <div className='flex flex-col items-center justify-center gap-3 text-center'>
                   <button

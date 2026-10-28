@@ -39,7 +39,7 @@ const CARDS = [
   },
   {
     src: "/images/prizes/prize-w2.jpg",
-    alt: "Prize item",
+    alt: "Prize",
     style: { left: "54%", top: "50%", width: 166, height: 132 },
     z: 40,
     rotate: 8,

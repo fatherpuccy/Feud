@@ -105,3 +105,52 @@ export async function adminListCommentNotifications({ status = "unanswered", pag
 
   return data?.data || data;
 }
+
+// Shared by the bug report calls: authenticated admin request, same session
+// handling as the calls above.
+async function adminRequest(path, { method = "GET", body, fallbackError } = {}) {
+  const token = getAdminToken();
+  if (!token) throw new Error("Not signed in as an admin.");
+
+  const res = await fetch(`${normalizeBase(ADMIN_BASE_URL)}${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+
+  const data = await res.json().catch(() => ({}));
+
+  if (res.status === 401 || res.status === 403) {
+    clearAdminToken();
+    throw new Error("Your admin session has expired. Sign in again at /admin.");
+  }
+
+  if (!res.ok) {
+    throw new Error(data?.message || data?.error || fallbackError);
+  }
+
+  return data?.data || data;
+}
+
+/**
+ * Bug reports visitors sent from the site footer. `status` is "open" (not yet
+ * resolved), "new", "in_progress", "resolved" or "all". Resolves to
+ * `{ items, paging, new_count }`.
+ */
+export function adminListBugReports({ status = "open", page = 1, perPage = 25 } = {}) {
+  const params = new URLSearchParams({ status, page: String(page), per_page: String(perPage) });
+  return adminRequest(`/admin/bug_reports?${params.toString()}`, { fallbackError: "Unable to load bug reports." });
+}
+
+/** Move a bug report to "new", "in_progress" or "resolved", optionally with a private note. */
+export function adminUpdateBugReportStatus({ id, status, adminNote } = {}) {
+  return adminRequest(`/admin/bug_reports/${encodeURIComponent(id)}/status`, {
+    method: "POST",
+    body: { status, ...(adminNote !== undefined ? { admin_note: adminNote } : {}) },
+    fallbackError: "Unable to update the bug report.",
+  });
+}

@@ -76,7 +76,7 @@ export default function Terms() {
 
       <ContentSection heading="6. Host responsibilities">
         <p>
-          Hosts are responsible for listing accurate item descriptions, photos, and condition details,
+          Hosts are responsible for listing accurate prize descriptions, photos, and condition details,
           and for making the prize available to the winner after the feud ends.
         </p>
       </ContentSection>
@@ -99,7 +99,7 @@ export default function Terms() {
 
       <ContentSection heading="9. Editing and cloning feuds">
         <p>
-          Active feuds allow edits to the title, description, item specifics, images, videos, and end
+          Active feuds allow edits to the title, description, prize specifics, images, videos, and end
           time. There is no upcoming or scheduled mode; all feuds go live immediately upon creation.
           Cloning creates a new feud with the same listing information — it does not restore or revert a
           previous feud.
@@ -114,9 +114,9 @@ export default function Terms() {
         </p>
       </ContentSection>
 
-      <ContentSection heading="11. Prohibited items">
+      <ContentSection heading="11. Prohibited prizes">
         <p>
-          Items listed on Feud must be legal and ethical. Hosts listing prohibited items — including but
+          Prizes listed on Feud must be legal and ethical. Hosts listing prohibited prizes — including but
           not limited to pornography, weapons, controlled substances, items related to human
           trafficking, organ trafficking, or any other illegal goods — will be permanently banned
           without appeal.

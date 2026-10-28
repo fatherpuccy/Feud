@@ -64,7 +64,7 @@ export default function Disclaimer() {
 
       <ContentSection heading="Editing active feuds">
         <p>
-          Active feuds allow edits to title, description, item specifics, images, videos, and end time.
+          Active feuds allow edits to title, description, prize specifics, images, videos, and end time.
           There is no upcoming or scheduled mode — all feuds go live immediately upon creation.
         </p>
       </ContentSection>
@@ -83,9 +83,9 @@ export default function Disclaimer() {
         </p>
       </ContentSection>
 
-      <ContentSection heading="Prohibited items">
+      <ContentSection heading="Prohibited prizes">
         <p>
-          Items listed on Feud must be legal and ethical. Hosts listing prohibited items — including but
+          Prizes listed on Feud must be legal and ethical. Hosts listing prohibited prizes — including but
           not limited to pornography, weapons, controlled substances, items related to human
           trafficking, organ trafficking, or any other illegal goods — will be permanently banned
           without appeal.

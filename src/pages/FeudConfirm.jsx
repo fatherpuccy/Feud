@@ -77,7 +77,7 @@ export default function FeudConfirm() {
       (feud.winner_user_id != null ? `User #${feud.winner_user_id}` : "the winner")
     );
   }, [feud, winnerInfo]);
-  const itemTitle = feud?.title || "the item";
+  const itemTitle = feud?.title || "the prize";
 
   useEffect(() => {
     let cancelled = false;
@@ -293,7 +293,7 @@ export default function FeudConfirm() {
               <div className="rounded-xl border border-gray-200 p-4">
                 <div className="text-sm font-semibold text-gray-900">Confirm receipt</div>
                 <p className="mt-2 text-sm text-gray-600">
-                  I, <span className="font-semibold text-gray-900">{winnerName}</span>, confirm receipt of the item "<span className="font-semibold text-gray-900">{itemTitle}</span>".
+                  I, <span className="font-semibold text-gray-900">{winnerName}</span>, confirm receipt of the prize "<span className="font-semibold text-gray-900">{itemTitle}</span>".
                 </p>
                 {disputed ? (
                   <div className="mt-4 inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700">
@@ -359,7 +359,7 @@ export default function FeudConfirm() {
                   {disputeOpen && (
                     <>
                       <p className="mt-2 text-sm text-gray-600">
-                        If the item never arrives or is not as described, submit a dispute. Admins can refund all entrants.
+                        If the prize never arrives or is not as described, submit a dispute. Admins can refund all entrants.
                       </p>
                       <div className="mt-3 space-y-2 text-sm text-gray-700">
                         <label className="flex items-start gap-2">
@@ -371,7 +371,7 @@ export default function FeudConfirm() {
                             onChange={() => setDisputeNature("not_arrived_after_eta")}
                             className="mt-1"
                           />
-                          <span>Item didn't arrive after estimated delivery date</span>
+                          <span>Prize didn't arrive after estimated delivery date</span>
                         </label>
                         <label className="flex items-start gap-2">
                           <input
@@ -382,7 +382,7 @@ export default function FeudConfirm() {
                             onChange={() => setDisputeNature("arrived_damaged")}
                             className="mt-1"
                           />
-                          <span>Item arrived but is damaged</span>
+                          <span>Prize arrived but is damaged</span>
                         </label>
                         <label className="flex items-start gap-2">
                           <input
@@ -393,7 +393,7 @@ export default function FeudConfirm() {
                             onChange={() => setDisputeNature("arrived_different_from_pictures")}
                             className="mt-1"
                           />
-                          <span>Item arrived but is different from pictures</span>
+                          <span>Prize arrived but is different from pictures</span>
                         </label>
                         <label className="flex items-start gap-2">
                           <input

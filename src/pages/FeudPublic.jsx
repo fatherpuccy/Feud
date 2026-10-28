@@ -3,7 +3,7 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useS
 import { Link, useLocation, useParams } from "react-router-dom";
 // Infinity is aliased: lucide exports an icon by that name, and importing it
 // unaliased would shadow the JS global inside this module.
-import { X, Camera, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, RotateCcw, BadgeCheck, BookOpen, Star, Zap, Snowflake, Ghost, ListOrdered, Pause, Timer, Infinity as InfinityIcon } from "lucide-react";
+import { X, Check, Camera, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, RotateCcw, BadgeCheck, BookOpen, Star, Zap, Snowflake, Ghost, ListOrdered, Pause, Timer, Infinity as InfinityIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
@@ -119,7 +119,7 @@ const FEUD_PUBLIC_TEXT = {
     feudId: "Feud ID",
     readFullDetails: "Read full details",
     next: "Next",
-    itemFallback: "Item",
+    itemFallback: "Prize",
     itemSpecWinnersLabel: "Winners",
     winningPositionTooltip: "Currently in a winning position",
     enterCompetition: "Enter Competition",
@@ -132,7 +132,7 @@ const FEUD_PUBLIC_TEXT = {
     registrationRequired: "Registration Required",
     howToPlay: "How to Play",
     howItWorksTitle: "How it works",
-    howItWorksBody1: "Register below for this Feud, then play the game as many times as you want before the countdown ends \u2014 it is completely free, and every completed run counts: your most recent time is your leaderboard time, so a slower run can move you down. Some games offer Boosts, temporary in-game advantages you get for free on a 72-hour refill cycle, or can buy instantly instead of waiting \u2014 but a Boost never posts a time for you, so you still have to make the run yourself. When the timer reaches zero, the player holding the fastest leaderboard time wins the item. There is no entry fee and no random draw: the winner is simply the most skilled player.",
+    howItWorksBody1: "Register below for this Feud, then play the game as many times as you want before the countdown ends \u2014 it is completely free, and every completed run counts: your most recent time is your leaderboard time, so a slower run can move you down. Some games offer Boosts, temporary in-game advantages you get for free on a 72-hour refill cycle, or can buy instantly instead of waiting \u2014 but a Boost never posts a time for you, so you still have to make the run yourself. When the timer reaches zero, the player holding the fastest leaderboard time wins the prize. There is no entry fee and no random draw: the winner is simply the most skilled player.",
     howItWorksBody2: "If you hold the fastest leaderboard time when the feud ends, your registration details are shared with the host so they can get in touch with you and arrange delivery of the prize. The host is the only person who receives this information, and only if you win.",
     howItWorksBody3: "Your personal information is kept only for as long as it is needed to run this Feud and arrange delivery, and is automatically deleted afterwards. See our {privacyLink} for full details on how your data is handled.",
     privacyPolicyLinkLabel: "Privacy Policy",
@@ -221,15 +221,16 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "Play slideshow",
     choosePhoto: "Choose photo",
     openFullscreen: "Open full screen",
-    aboutThisItem: "About this item",
+    aboutThisItem: "About this prize",
+    includesHeading: "What's included",
     readMore: "Read more",
     showLess: "Show less",
     fromHost: "{host}",
     descriptionHeading: "Description",
-    specificsHeading: "Item specifics",
+    specificsHeading: "Prize specifics",
     detailsCount: "{n} details",
     joinTitle: "Join this FEUD",
-    similarTitle: "Feuds with similar items",
+    similarTitle: "Feuds with similar prizes",
     similarSubtitle: "Other Feuds you can join right now.",
     similarFallbackTitle: "You might also like",
     totalEntries: "Total Entries",
@@ -242,7 +243,6 @@ const FEUD_PUBLIC_TEXT = {
     copyright: "\u00A9 2026 Feud Platform. All rights reserved.",
     footerTerms: "Terms & Conditions",
     footerCopyright: "© {year} FEUD. All rights reserved.",
-    footerTagline: "The competitive gaming marketplace. Play to win exclusive items with the best time.",
     aboutHost: "About {host}",
     instructions: "Instructions",
     gameFallback: "Game",
@@ -316,7 +316,7 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "your@email.com",
     sendResetLink: "Send Reset Link",
     sending: "Sending...",
-    landingNotice: "Your latest run is your leaderboard time — the fastest when the feud ends wins the item. Register now!",
+    landingNotice: "Your latest run is your leaderboard time — the fastest when the feud ends wins the prize. Register now!",
     spamNotice: "Check your spam folder for future communications from the host. You may be the winner.",
     closeNotice: "Close Notice",
     close: "Close",
@@ -422,7 +422,7 @@ const FEUD_PUBLIC_TEXT = {
     feudId: "ID du Feud",
     readFullDetails: "Lire tous les d\u00e9tails",
     next: "Suivant",
-    itemFallback: "Article",
+    itemFallback: "Lot",
     enterCompetition: "Entrer dans la comp\u00e9tition",
     secureEntryHint: "Entr\u00e9e s\u00e9curis\u00e9e \u2022 Acc\u00e8s instantan\u00e9",
     activeChallenge: "D\u00e9fi actif",
@@ -518,14 +518,15 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "Lancer le diaporama",
     choosePhoto: "Choisir une photo",
     openFullscreen: "Ouvrir en plein \u00e9cran",
-    aboutThisItem: "\u00c0 propos de cet article",
+    aboutThisItem: "\u00c0 propos de ce lot",
+    includesHeading: "Ce lot comprend",
     readMore: "Lire la suite",
     showLess: "R\u00e9duire",
     descriptionHeading: "Description",
     specificsHeading: "Caract\u00e9ristiques",
     detailsCount: "{n} d\u00e9tails",
     joinTitle: "Rejoindre ce FEUD",
-    similarTitle: "Feuds avec des articles similaires",
+    similarTitle: "Feuds avec des lots similaires",
     similarFallbackTitle: "Vous aimerez peut-\u00eatre aussi",
     similarSubtitle: "D'autres Feuds que vous pouvez rejoindre d\u00e8s maintenant.",
     totalEntries: "Total des entr\u00e9es",
@@ -538,7 +539,6 @@ const FEUD_PUBLIC_TEXT = {
     copyright: "\u00a9 2026 Plateforme Feud. Tous droits r\u00e9serv\u00e9s.",
     footerTerms: "Conditions d'utilisation",
     footerCopyright: "© {year} FEUD. Tous droits réservés.",
-    footerTagline: "Le marché du jeu compétitif. Jouez pour gagner des objets exclusifs avec le meilleur temps.",
     aboutHost: "\u00c0 propos de {host}",
     instructions: "Instructions",
     gameFallback: "Jeu",
@@ -574,7 +574,7 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "votre@email.com",
     sendResetLink: "Envoyer le lien",
     sending: "Envoi...",
-    landingNotice: "Votre dernière partie est votre temps au classement — le plus rapide à la fin du feud remporte l'objet. Inscrivez-vous maintenant !",
+    landingNotice: "Votre dernière partie est votre temps au classement — le plus rapide à la fin du feud remporte le lot. Inscrivez-vous maintenant !",
     spamNotice: "V\u00e9rifiez votre dossier spam pour les futures communications de l'h\u00f4te. Vous pourriez \u00eatre le gagnant.",
     closeNotice: "Fermer l'avis",
     close: "Fermer",
@@ -679,7 +679,7 @@ const FEUD_PUBLIC_TEXT = {
     feudId: "ID del Feud",
     readFullDetails: "Leer todos los detalles",
     next: "Siguiente",
-    itemFallback: "Art\u00edculo",
+    itemFallback: "Premio",
     enterCompetition: "Entrar a la competencia",
     secureEntryHint: "Entrada segura \u2022 Acceso instant\u00e1neo",
     activeChallenge: "Desaf\u00edo activo",
@@ -775,14 +775,15 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "Reanudar presentaci\u00f3n",
     choosePhoto: "Elegir foto",
     openFullscreen: "Abrir en pantalla completa",
-    aboutThisItem: "Sobre este art\u00edculo",
+    aboutThisItem: "Sobre este premio",
+    includesHeading: "Qué incluye",
     readMore: "Leer m\u00e1s",
     showLess: "Ver menos",
     descriptionHeading: "Descripci\u00f3n",
     specificsHeading: "Caracter\u00edsticas",
     detailsCount: "{n} detalles",
     joinTitle: "\u00danete a este FEUD",
-    similarTitle: "Feuds con art\u00edculos similares",
+    similarTitle: "Feuds con premios similares",
     similarFallbackTitle: "Tambi\u00e9n te puede gustar",
     similarSubtitle: "Otros Feuds a los que puedes unirte ahora mismo.",
     totalEntries: "Entradas totales",
@@ -795,7 +796,6 @@ const FEUD_PUBLIC_TEXT = {
     copyright: "\u00a9 2026 Plataforma Feud. Todos los derechos reservados.",
     footerTerms: "Términos y condiciones",
     footerCopyright: "© {year} FEUD. Todos los derechos reservados.",
-    footerTagline: "El mercado del juego competitivo. Juega para ganar artículos exclusivos con el mejor tiempo.",
     aboutHost: "Acerca de {host}",
     instructions: "Instrucciones",
     gameFallback: "Juego",
@@ -831,7 +831,7 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "tu@email.com",
     sendResetLink: "Enviar enlace",
     sending: "Enviando...",
-    landingNotice: "Tu \u00faltima partida es tu tiempo en la clasificaci\u00f3n \u2014 el m\u00e1s r\u00e1pido al terminar el feud gana el art\u00edculo. \u00a1Reg\u00edstrate ahora!",
+    landingNotice: "Tu \u00faltima partida es tu tiempo en la clasificaci\u00f3n \u2014 el m\u00e1s r\u00e1pido al terminar el feud gana el premio. \u00a1Reg\u00edstrate ahora!",
     spamNotice: "Revisa tu carpeta de spam para futuras comunicaciones del anfitri\u00f3n. Podr\u00edas ser el ganador.",
     closeNotice: "Cerrar aviso",
     close: "Cerrar",
@@ -936,7 +936,7 @@ const FEUD_PUBLIC_TEXT = {
     feudId: "ID do Feud",
     readFullDetails: "Ler todos os detalhes",
     next: "Pr\u00f3ximo",
-    itemFallback: "Item",
+    itemFallback: "Prêmio",
     enterCompetition: "Entrar na competi\u00e7\u00e3o",
     secureEntryHint: "Entrada segura \u2022 Acesso instant\u00e2neo",
     activeChallenge: "Desafio ativo",
@@ -1034,14 +1034,15 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "Retomar apresenta\u00e7\u00e3o",
     choosePhoto: "Escolher foto",
     openFullscreen: "Abrir em tela cheia",
-    aboutThisItem: "Sobre este item",
+    aboutThisItem: "Sobre este prêmio",
+    includesHeading: "O que está incluído",
     readMore: "Ler mais",
     showLess: "Ver menos",
     descriptionHeading: "Descri\u00e7\u00e3o",
     specificsHeading: "Especifica\u00e7\u00f5es",
     detailsCount: "{n} detalhes",
     joinTitle: "Participe deste FEUD",
-    similarTitle: "Feuds com itens semelhantes",
+    similarTitle: "Feuds com prêmios semelhantes",
     similarFallbackTitle: "Voc\u00ea tamb\u00e9m pode gostar",
     similarSubtitle: "Outros Feuds em que voc\u00ea pode entrar agora.",
     totalEntries: "Total de entradas",
@@ -1054,7 +1055,6 @@ const FEUD_PUBLIC_TEXT = {
     copyright: "\u00a9 2026 Plataforma Feud. Todos os direitos reservados.",
     footerTerms: "Termos e condições",
     footerCopyright: "© {year} FEUD. Todos os direitos reservados.",
-    footerTagline: "O mercado do jogo competitivo. Jogue para ganhar itens exclusivos com o melhor tempo.",
     aboutHost: "Sobre {host}",
     instructions: "Instru\u00e7\u00f5es",
     gameFallback: "Jogo",
@@ -1090,7 +1090,7 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "seu@email.com",
     sendResetLink: "Enviar link",
     sending: "Enviando...",
-    landingNotice: "Sua última partida é seu tempo no ranking — o mais rápido ao fim do feud vence o item. Cadastre-se agora!",
+    landingNotice: "Sua última partida é seu tempo no ranking — o mais rápido ao fim do feud vence o prêmio. Cadastre-se agora!",
     spamNotice: "Verifique sua pasta de spam para futuras comunica\u00e7\u00f5es do anfitri\u00e3o. Voc\u00ea pode ser o vencedor.",
     closeNotice: "Fechar aviso",
     close: "Fechar",
@@ -1195,7 +1195,7 @@ const FEUD_PUBLIC_TEXT = {
     feudId: "Feud-ID",
     readFullDetails: "Alle Details lesen",
     next: "Weiter",
-    itemFallback: "Artikel",
+    itemFallback: "Preis",
     enterCompetition: "Wettbewerb betreten",
     secureEntryHint: "Sicherer Einstieg \u2022 Sofortiger Zugang",
     activeChallenge: "Aktive Herausforderung",
@@ -1290,14 +1290,15 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "Diashow fortsetzen",
     choosePhoto: "Foto w\u00e4hlen",
     openFullscreen: "Im Vollbild \u00f6ffnen",
-    aboutThisItem: "\u00dcber diesen Artikel",
+    aboutThisItem: "\u00dcber diesen Preis",
+    includesHeading: "Im Preis enthalten",
     readMore: "Mehr lesen",
     showLess: "Weniger anzeigen",
     descriptionHeading: "Beschreibung",
     specificsHeading: "Artikelmerkmale",
     detailsCount: "{n} Details",
     joinTitle: "Diesem FEUD beitreten",
-    similarTitle: "Feuds mit \u00e4hnlichen Artikeln",
+    similarTitle: "Feuds mit \u00e4hnlichen Preisen",
     similarFallbackTitle: "Das k\u00f6nnte dir auch gefallen",
     similarSubtitle: "Weitere Feuds, denen du jetzt beitreten kannst.",
     totalEntries: "Gesamteintr\u00e4ge",
@@ -1310,7 +1311,6 @@ const FEUD_PUBLIC_TEXT = {
     copyright: "\u00a9 2026 Feud-Plattform. Alle Rechte vorbehalten.",
     footerTerms: "Nutzungsbedingungen",
     footerCopyright: "© {year} FEUD. Alle Rechte vorbehalten.",
-    footerTagline: "Der Marktplatz für kompetitives Gaming. Spiele, um exklusive Artikel mit der besten Zeit zu gewinnen.",
     aboutHost: "\u00dcber {host}",
     instructions: "Anweisungen",
     gameFallback: "Spiel",
@@ -1346,7 +1346,7 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "dein@email.com",
     sendResetLink: "Link senden",
     sending: "Wird gesendet...",
-    landingNotice: "Dein letzter Lauf ist deine Ranglistenzeit — die schnellste bei Feud-Ende gewinnt den Artikel. Jetzt registrieren!",
+    landingNotice: "Dein letzter Lauf ist deine Ranglistenzeit — die schnellste bei Feud-Ende gewinnt den Preis. Jetzt registrieren!",
     spamNotice: "Pr\u00fcfe deinen Spam-Ordner auf k\u00fcnftige Nachrichten des Hosts. Vielleicht bist du der Gewinner.",
     closeNotice: "Hinweis schlie\u00dfen",
     close: "Schlie\u00dfen",
@@ -1451,7 +1451,7 @@ const FEUD_PUBLIC_TEXT = {
     feudId: "ID Feud",
     readFullDetails: "Leggi tutti i dettagli",
     next: "Avanti",
-    itemFallback: "Articolo",
+    itemFallback: "Premio",
     enterCompetition: "Entra nella competizione",
     secureEntryHint: "Ingresso sicuro \u2022 Accesso immediato",
     activeChallenge: "Sfida attiva",
@@ -1546,14 +1546,15 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "Riprendi la presentazione",
     choosePhoto: "Scegli foto",
     openFullscreen: "Apri a schermo intero",
-    aboutThisItem: "Informazioni sull'articolo",
+    aboutThisItem: "Informazioni sul premio",
+    includesHeading: "Cosa include",
     readMore: "Leggi di pi\u00f9",
     showLess: "Mostra meno",
     descriptionHeading: "Descrizione",
     specificsHeading: "Caratteristiche",
     detailsCount: "{n} dettagli",
     joinTitle: "Partecipa a questo FEUD",
-    similarTitle: "Feud con articoli simili",
+    similarTitle: "Feud con premi simili",
     similarFallbackTitle: "Potrebbe piacerti anche",
     similarSubtitle: "Altri Feud a cui puoi partecipare subito.",
     totalEntries: "Totale iscrizioni",
@@ -1566,7 +1567,6 @@ const FEUD_PUBLIC_TEXT = {
     copyright: "\u00a9 2026 Piattaforma Feud. Tutti i diritti riservati.",
     footerTerms: "Termini e condizioni",
     footerCopyright: "© {year} FEUD. Tutti i diritti riservati.",
-    footerTagline: "Il mercato del gaming competitivo. Gioca per vincere articoli esclusivi con il miglior tempo.",
     aboutHost: "Informazioni su {host}",
     instructions: "Istruzioni",
     gameFallback: "Gioco",
@@ -1602,7 +1602,7 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "tu@email.com",
     sendResetLink: "Invia link",
     sending: "Invio...",
-    landingNotice: "La tua ultima partita è il tuo tempo in classifica — il più veloce alla fine del feud vince l'articolo. Registrati ora!",
+    landingNotice: "La tua ultima partita è il tuo tempo in classifica — il più veloce alla fine del feud vince il premio. Registrati ora!",
     spamNotice: "Controlla la cartella spam per future comunicazioni dell'host. Potresti essere il vincitore.",
     closeNotice: "Chiudi avviso",
     close: "Chiudi",
@@ -1707,7 +1707,7 @@ const FEUD_PUBLIC_TEXT = {
     feudId: "Feud ID",
     readFullDetails: "\u67e5\u770b\u5b8c\u6574\u8be6\u60c5",
     next: "\u4e0b\u4e00\u6b65",
-    itemFallback: "\u7269\u54c1",
+    itemFallback: "\u5956\u54c1",
     enterCompetition: "\u53c2\u52a0\u6bd4\u8d5b",
     secureEntryHint: "\u5b89\u5168\u53c2\u4e0e \u2022 \u5373\u65f6\u8bbf\u95ee",
     activeChallenge: "\u5f53\u524d\u6311\u6218",
@@ -1803,14 +1803,15 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "\u7ee7\u7eed\u8f6e\u64ad",
     choosePhoto: "\u9009\u62e9\u7167\u7247",
     openFullscreen: "\u5168\u5c4f\u67e5\u770b",
-    aboutThisItem: "\u5173\u4e8e\u6b64\u7269\u54c1",
+    aboutThisItem: "\u5173\u4e8e\u6b64\u5956\u54c1",
+    includesHeading: "奖品包含",
     readMore: "\u5c55\u5f00\u9605\u8bfb",
     showLess: "\u6536\u8d77",
     descriptionHeading: "\u63cf\u8ff0",
-    specificsHeading: "\u7269\u54c1\u8be6\u60c5",
+    specificsHeading: "\u5956\u54c1\u8be6\u60c5",
     detailsCount: "{n} \u9879\u8be6\u60c5",
     joinTitle: "\u52a0\u5165\u6b64 FEUD",
-    similarTitle: "\u7c7b\u4f3c\u7269\u54c1\u7684 Feud",
+    similarTitle: "\u7c7b\u4f3c\u5956\u54c1\u7684 Feud",
     similarFallbackTitle: "\u4f60\u53ef\u80fd\u4e5f\u4f1a\u559c\u6b22",
     similarSubtitle: "\u4f60\u73b0\u5728\u5c31\u53ef\u4ee5\u52a0\u5165\u7684\u5176\u4ed6 Feud\u3002",
     totalEntries: "\u603b\u53c2\u8d5b\u6570",
@@ -1823,7 +1824,6 @@ const FEUD_PUBLIC_TEXT = {
     copyright: "\u00a9 2026 Feud Platform. \u4fdd\u7559\u6240\u6709\u6743\u5229\u3002",
     footerTerms: "条款与条件",
     footerCopyright: "© {year} FEUD. 保留所有权利。",
-    footerTagline: "竞技游戏平台市场。以最佳时间赢取独家物品。",
     aboutHost: "\u5173\u4e8e {host}",
     instructions: "\u8bf4\u660e",
     gameFallback: "\u6e38\u620f",
@@ -1859,7 +1859,7 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "your@email.com",
     sendResetLink: "\u53d1\u9001\u91cd\u7f6e\u94fe\u63a5",
     sending: "\u53d1\u9001\u4e2d...",
-    landingNotice: "\u4f60\u6700\u8fd1\u4e00\u5c40\u7684\u6210\u7ee9\u5373\u6392\u884c\u699c\u6210\u7ee9\u2014\u2014\u6d3b\u52a8\u7ed3\u675f\u65f6\u6700\u5feb\u7684\u73a9\u5bb6\u8d62\u5f97\u8be5\u7269\u54c1\u3002\u7acb\u5373\u6ce8\u518c\uff01",
+    landingNotice: "\u4f60\u6700\u8fd1\u4e00\u5c40\u7684\u6210\u7ee9\u5373\u6392\u884c\u699c\u6210\u7ee9\u2014\u2014\u6d3b\u52a8\u7ed3\u675f\u65f6\u6700\u5feb\u7684\u73a9\u5bb6\u8d62\u5f97\u8be5\u5956\u54c1\u3002\u7acb\u5373\u6ce8\u518c\uff01",
     spamNotice: "\u8bf7\u68c0\u67e5\u5783\u573e\u90ae\u4ef6\u6587\u4ef6\u5939\uff0c\u4ee5\u514d\u9519\u8fc7\u4e3b\u529e\u65b9\u7684\u540e\u7eed\u901a\u77e5\u3002\u4f60\u53ef\u80fd\u5c31\u662f\u8d62\u5bb6\u3002",
     closeNotice: "\u5173\u95ed\u901a\u77e5",
     close: "\u5173\u95ed",
@@ -1964,7 +1964,7 @@ const FEUD_PUBLIC_TEXT = {
     feudId: "Feud ID",
     readFullDetails: "\u8a73\u7d30\u3092\u8aad\u3080",
     next: "\u6b21\u3078",
-    itemFallback: "\u5546\u54c1",
+    itemFallback: "\u8cde\u54c1",
     enterCompetition: "\u7af6\u6280\u306b\u53c2\u52a0",
     secureEntryHint: "\u5b89\u5168\u306a\u53c2\u52a0 \u2022 \u5373\u6642\u30a2\u30af\u30bb\u30b9",
     activeChallenge: "\u9032\u884c\u4e2d\u306e\u30c1\u30e3\u30ec\u30f3\u30b8",
@@ -2059,14 +2059,15 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "\u30b9\u30e9\u30a4\u30c9\u30b7\u30e7\u30fc\u3092\u518d\u958b",
     choosePhoto: "\u5199\u771f\u3092\u9078\u3076",
     openFullscreen: "\u5168\u753b\u9762\u3067\u958b\u304f",
-    aboutThisItem: "\u3053\u306e\u30a2\u30a4\u30c6\u30e0\u306b\u3064\u3044\u3066",
+    aboutThisItem: "\u3053\u306e\u8cde\u54c1\u306b\u3064\u3044\u3066",
+    includesHeading: "賞品の内容",
     readMore: "\u7d9a\u304d\u3092\u8aad\u3080",
     showLess: "\u9589\u3058\u308b",
     descriptionHeading: "\u8aac\u660e",
-    specificsHeading: "\u30a2\u30a4\u30c6\u30e0\u8a73\u7d30",
+    specificsHeading: "\u8cde\u54c1\u8a73\u7d30",
     detailsCount: "{n}\u4ef6\u306e\u8a73\u7d30",
     joinTitle: "\u3053\u306eFEUD\u306b\u53c2\u52a0",
-    similarTitle: "\u4f3c\u305f\u30a2\u30a4\u30c6\u30e0\u306eFeud",
+    similarTitle: "\u4f3c\u305f\u8cde\u54c1\u306eFeud",
     similarFallbackTitle: "\u3053\u3061\u3089\u3082\u304a\u3059\u3059\u3081",
     similarSubtitle: "\u4eca\u3059\u3050\u53c2\u52a0\u3067\u304d\u308b\u4ed6\u306eFeud\u3002",
     totalEntries: "\u53c2\u52a0\u7dcf\u6570",
@@ -2079,7 +2080,6 @@ const FEUD_PUBLIC_TEXT = {
     copyright: "\u00a9 2026 Feud Platform. All rights reserved.",
     footerTerms: "利用規約",
     footerCopyright: "© {year} FEUD. 無断転載を禁じます。",
-    footerTagline: "競技ゲームのマーケットプレイス。最速タイムで限定アイテムを手に入れよう。",
     aboutHost: "{host} \u306b\u3064\u3044\u3066",
     instructions: "\u8aac\u660e",
     gameFallback: "\u30b2\u30fc\u30e0",
@@ -2115,7 +2115,7 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "your@email.com",
     sendResetLink: "\u30ea\u30f3\u30af\u3092\u9001\u4fe1",
     sending: "\u9001\u4fe1\u4e2d...",
-    landingNotice: "\u6700\u65b0\u306e\u30d7\u30ec\u30a4\u304c\u30e9\u30f3\u30ad\u30f3\u30b0\u30bf\u30a4\u30e0\u306b\u306a\u308a\u307e\u3059\u3002\u7d42\u4e86\u6642\u306b\u6700\u901f\u306e\u30d7\u30ec\u30a4\u30e4\u30fc\u304c\u5546\u54c1\u3092\u7372\u5f97\u3002\u4eca\u3059\u3050\u767b\u9332\u3057\u307e\u3057\u3087\u3046\uff01",
+    landingNotice: "\u6700\u65b0\u306e\u30d7\u30ec\u30a4\u304c\u30e9\u30f3\u30ad\u30f3\u30b0\u30bf\u30a4\u30e0\u306b\u306a\u308a\u307e\u3059\u3002\u7d42\u4e86\u6642\u306b\u6700\u901f\u306e\u30d7\u30ec\u30a4\u30e4\u30fc\u304c\u8cde\u54c1\u3092\u7372\u5f97\u3002\u4eca\u3059\u3050\u767b\u9332\u3057\u307e\u3057\u3087\u3046\uff01",
     spamNotice: "\u4eca\u5f8c\u306e\u9023\u7d61\u306e\u305f\u3081\u3001\u30db\u30b9\u30c8\u304b\u3089\u306e\u30e1\u30fc\u30eb\u304c\u8ff7\u60d1\u30e1\u30fc\u30eb\u30d5\u30a9\u30eb\u30c0\u306b\u5165\u3063\u3066\u3044\u306a\u3044\u304b\u78ba\u8a8d\u3057\u3066\u304f\u3060\u3055\u3044\u3002\u3042\u306a\u305f\u304c\u52dd\u8005\u304b\u3082\u3057\u308c\u307e\u305b\u3093\u3002",
     closeNotice: "\u901a\u77e5\u3092\u9589\u3058\u308b",
     close: "\u9589\u3058\u308b",
@@ -2681,11 +2681,15 @@ function FeudHero({
 // the key facts).
 const ITEM_HIGHLIGHT_COUNT = 3;
 
-function ItemDetails({ description, specs, hostName, hostAbout, t }) {
+function ItemDetails({ description, includes, specs, hostName, hostAbout, t }) {
   const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(true);
   const [expandedText, setExpandedText] = useState(false);
   const text = String(description || "").trim();
+  // Everything the prize includes, as the host listed it (often a bundle).
+  const includedItems = (Array.isArray(includes) ? includes : [])
+    .map((entry) => String(entry ?? "").trim())
+    .filter(Boolean);
   const preview = text.split("\n").find((line) => line.trim()) || "";
   const isLong = text.length > 280 || (text.match(/\n/g) || []).length > 4;
   // Winners count is always first; the host's first specs follow.
@@ -2752,6 +2756,20 @@ function ItemDetails({ description, specs, hostName, hostAbout, t }) {
                     </motion.div>
                   ))}
                 </div>
+              )}
+
+              {includedItems.length > 0 && (
+                <section>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[color:var(--k-muted)]">{t("includesHeading")}</h3>
+                  <ul className="mt-2 grid gap-x-8 gap-y-1.5 sm:grid-cols-2">
+                    {includedItems.map((entry, i) => (
+                      <li key={`${entry}-${i}`} className="flex items-start gap-2 text-[15px] leading-snug">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#ff5a1f]" aria-hidden="true" />
+                        <span className="min-w-0 break-words font-semibold [overflow-wrap:anywhere]">{entry}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               )}
 
               {text && (
@@ -6073,6 +6091,7 @@ export default function FeudPublic() {
       node: (
         <ItemDetails
           description={feud.description}
+          includes={feud.prize_includes}
           specs={itemSpecs}
           hostName={sellerProfile?.username}
           hostAbout={sellerProfile?.about}
@@ -6203,8 +6222,6 @@ export default function FeudPublic() {
           ]}
           copyright={{
             text: t("footerCopyright", { year: new Date().getFullYear() }),
-            license: t("footerTagline"),
-            credit: "By Lamine & Abdoulaye",
           }}
         />
       ),

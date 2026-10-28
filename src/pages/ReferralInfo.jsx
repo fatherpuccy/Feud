@@ -20,7 +20,7 @@ const REFERRAL_TEXT = {
   en: {
     deliverTo: "Deliver to",
     compete: "Compete",
-    searchPlaceholder: "Search for an item to compete for...",
+    searchPlaceholder: "Search for a prize to compete for...",
     searchBtn: "Search",
     home: "Home",
     referral: "Referral",
@@ -38,7 +38,7 @@ const REFERRAL_TEXT = {
   fr: {
     deliverTo: "Livrer au",
     compete: "Participer",
-    searchPlaceholder: "Rechercher un article pour lequel participer...",
+    searchPlaceholder: "Rechercher un lot pour lequel participer...",
     searchBtn: "Rechercher",
     home: "Accueil",
     referral: "Parrainage",
@@ -56,7 +56,7 @@ const REFERRAL_TEXT = {
   es: {
     deliverTo: "Entregar a",
     compete: "Competir",
-    searchPlaceholder: "Busca un articulo para competir...",
+    searchPlaceholder: "Busca un premio para competir...",
     searchBtn: "Buscar",
     home: "Inicio",
     referral: "Referidos",
@@ -74,7 +74,7 @@ const REFERRAL_TEXT = {
   pt: {
     deliverTo: "Entregar em",
     compete: "Competir",
-    searchPlaceholder: "Pesquise um item para competir...",
+    searchPlaceholder: "Pesquise um prêmio para competir...",
     searchBtn: "Pesquisar",
     home: "Inicio",
     referral: "Indicacao",
@@ -92,7 +92,7 @@ const REFERRAL_TEXT = {
   de: {
     deliverTo: "Liefern nach",
     compete: "Antreten",
-    searchPlaceholder: "Suche nach einem Artikel zum Antreten...",
+    searchPlaceholder: "Suche nach einem Preis zum Antreten...",
     searchBtn: "Suche",
     home: "Startseite",
     referral: "Empfehlung",
@@ -110,7 +110,7 @@ const REFERRAL_TEXT = {
   it: {
     deliverTo: "Spedisci in",
     compete: "Competi",
-    searchPlaceholder: "Cerca un oggetto per cui competere...",
+    searchPlaceholder: "Cerca un premio per cui competere...",
     searchBtn: "Cerca",
     home: "Home",
     referral: "Invita amici",
@@ -128,7 +128,7 @@ const REFERRAL_TEXT = {
   zh: {
     deliverTo: "\u9001\u81f3",
     compete: "\u7ade\u4e89",
-    searchPlaceholder: "\u641c\u7d22\u8981\u7ade\u4e89\u7684\u7269\u54c1...",
+    searchPlaceholder: "\u641c\u7d22\u8981\u7ade\u4e89\u7684\u5956\u54c1...",
     searchBtn: "\u641c\u7d22",
     home: "\u9996\u9875",
     referral: "\u63a8\u8350",
@@ -146,7 +146,7 @@ const REFERRAL_TEXT = {
   ja: {
     deliverTo: "\u304a\u5c4a\u3051\u5148",
     compete: "\u7af6\u3046",
-    searchPlaceholder: "\u7af6\u3044\u5408\u3046\u30a2\u30a4\u30c6\u30e0\u3092\u691c\u7d22...",
+    searchPlaceholder: "\u7af6\u3044\u5408\u3046\u8cde\u54c1\u3092\u691c\u7d22...",
     searchBtn: "\u691c\u7d22",
     home: "\u30db\u30fc\u30e0",
     referral: "\u7d39\u4ecb",

@@ -38,7 +38,7 @@ export const BLOG_POSTS = [
         blocks: [
           {
             type: "p",
-            text: "Playing a feud is free and stays free. A Boost is never required to enter, never required to take an attempt, and never required to place on the leaderboard. Nothing about the item, the rules, or the winning condition changes based on whether anyone bought anything. A player who never spends a cent can win any feud on the platform, and plenty do.",
+            text: "Playing a feud is free and stays free. A Boost is never required to enter, never required to take an attempt, and never required to place on the leaderboard. Nothing about the prize, the rules, or the winning condition changes based on whether anyone bought anything. A player who never spends a cent can win any feud on the platform, and plenty do.",
           },
           {
             type: "p",
@@ -103,7 +103,7 @@ export const BLOG_POSTS = [
           },
           {
             type: "p",
-            text: "If you never buy one, you have lost nothing. The item, the game, the leaderboard and the winning condition are all identical for you. That was the design constraint from the first line of code, and it is the one I am least willing to move on.",
+            text: "If you never buy one, you have lost nothing. The prize, the game, the leaderboard and the winning condition are all identical for you. That was the design constraint from the first line of code, and it is the one I am least willing to move on.",
           },
         ],
       },
@@ -326,7 +326,7 @@ export const BLOG_POSTS = [
             type: "ul",
             items: [
               "Repeatedly submitting cheated, automated, or exploited times.",
-              "For hosts: listing prohibited items, or running feuds in bad faith.",
+              "For hosts: listing prohibited prizes, or running feuds in bad faith.",
               "Any deliberate attempt to manipulate outcomes, leaderboards, or the platform itself.",
             ],
           },
@@ -337,11 +337,11 @@ export const BLOG_POSTS = [
         blocks: [
           {
             type: "p",
-            text: "Hosts who violate the rules receive an account flag, and two flags result in a permanent ban. Some violations skip straight to a permanent ban with no appeal — most notably listing prohibited items such as pornography, weapons, controlled substances, or anything tied to illegal goods or trafficking. Feud reserves the right to remove any listing or account that breaks these terms at any time.",
+            text: "Hosts who violate the rules receive an account flag, and two flags result in a permanent ban. Some violations skip straight to a permanent ban with no appeal — most notably listing prohibited prizes such as pornography, weapons, controlled substances, or anything tied to illegal goods or trafficking. Feud reserves the right to remove any listing or account that breaks these terms at any time.",
           },
           {
             type: "p",
-            text: "The thresholds are deliberately strict because the cost of a dishonest leaderboard is high: every cheated win is a real item taken from a player who earned it. Strict enforcement is what keeps the competition worth entering.",
+            text: "The thresholds are deliberately strict because the cost of a dishonest leaderboard is high: every cheated win is a real prize taken from a player who earned it. Strict enforcement is what keeps the competition worth entering.",
           },
         ],
       },
@@ -357,7 +357,7 @@ export const BLOG_POSTS = [
             items: [
               "Play the game yourself, with normal inputs — no scripts, macros, or assists.",
               "If you find a bug that lets you skip part of the game, do not exploit it; report it.",
-              "Hosts: list only legal, ethical items, and describe them honestly.",
+              "Hosts: list only legal, ethical prizes, and describe them honestly.",
               "When in doubt, ask whether your advantage comes from skill or from a shortcut. Skill is always fine.",
             ],
           },
@@ -379,14 +379,14 @@ export const BLOG_POSTS = [
     readingTime: "7 min read",
     tag: "Beginner",
     lead:
-      "Feud turns winning real items into a competition: instead of a random draw, the player holding the fastest valid leaderboard time when the feud ends wins the item. That sounds intimidating if you have never done it, but winning your first feud is mostly about approach, not raw talent. Here is the path a smart beginner takes.",
+      "Feud turns winning real prizes into a competition: instead of a random draw, the player holding the fastest valid leaderboard time when the feud ends wins the prize. That sounds intimidating if you have never done it, but winning your first feud is mostly about approach, not raw talent. Here is the path a smart beginner takes.",
     sections: [
       {
         heading: "Understand what you are actually competing for",
         blocks: [
           {
             type: "p",
-            text: "Every feud is built around one real item — the prize — and one game from the Feud Game Library. Whoever holds the fastest valid completion time when the feud's timer hits zero wins that item. There is no entry fee, no purchase, and no luck involved: you are racing the clock and the other players, nothing else.",
+            text: "Every feud is built around one real prize — a single item or a whole bundle — and one game from the Feud Game Library. Whoever holds the fastest valid completion time when the feud's timer hits zero wins that item. There is no entry fee, no purchase, and no luck involved: you are racing the clock and the other players, nothing else.",
           },
           {
             type: "p",
@@ -650,21 +650,21 @@ export const BLOG_POSTS = [
   {
     slug: "hosting-a-great-feud",
     path: "/blog/hosting-a-great-feud",
-    title: "Hosting a great feud: choosing the right item, game, and end time",
+    title: "Hosting a great feud: choosing the right prize, game, and end time",
     excerpt:
-      "A great feud is not just a prize — it is a well-run competition. Here is how hosts pick the item, write the listing, choose the game, and set a timer that draws players.",
+      "A great feud is not just a prize — it is a well-run competition. Here is how hosts pick the prize, write the listing, choose the game, and set a timer that draws players.",
     date: "2026-05-24",
     readingTime: "7 min read",
     tag: "Hosting",
     lead:
-      "Hosting on Feud is its own skill. The prize matters, but so does everything around it: an honest listing, a game that fits, and an end time that gives players room to compete. Get those right and your feud fills up; get them wrong and even a great item sits quiet.",
+      "Hosting on Feud is its own skill. The prize matters, but so does everything around it: an honest listing, a game that fits, and an end time that gives players room to compete. Get those right and your feud fills up; get them wrong and even a great prize sits quiet.",
     sections: [
       {
-        heading: "Pick an item people actually want to compete for",
+        heading: "Pick a prize people actually want to compete for",
         blocks: [
           {
             type: "p",
-            text: "The best feud items are desirable, clearly describable, and genuinely yours to give. You do not need a luxury prize — you need something that makes a player think 'I'd put in real effort to win that.' Niche items with a passionate audience often draw more committed competition than generic ones.",
+            text: "The best feud prizes are desirable, clearly describable, and genuinely yours to give. You do not need a luxury prize — you need something that makes a player think 'I'd put in real effort to win that.' Niche prizes with a passionate audience often draw more committed competition than generic ones.",
           },
         ],
       },
@@ -679,7 +679,7 @@ export const BLOG_POSTS = [
             type: "ul",
             items: [
               "Use a clear title and a description that states condition, specifics, and anything a winner should know.",
-              "Add at least one real photo or video of the actual item — not a stock image.",
+              "Add at least one real photo or video of the actual prize — not a stock image.",
               "Set expectations about delivery so the eventual winner knows what happens next.",
             ],
           },
@@ -728,19 +728,19 @@ export const BLOG_POSTS = [
     path: "/blog/skill-vs-chance",
     title: "Skill vs. chance: why Feud is a competition, not gambling",
     excerpt:
-      "Feud awards real items, but it is a game of skill — not gambling. Here is the practical difference, and why it matters for how the platform is built.",
+      "Feud awards real prizes, but it is a game of skill — not gambling. Here is the practical difference, and why it matters for how the platform is built.",
     date: "2026-05-12",
     readingTime: "5 min read",
     tag: "How Feud works",
     lead:
-      "Because Feud awards real items, people sometimes ask whether it is a form of gambling. It is not, and the distinction is not just semantics — it is built into how every feud works. The short version: gambling pays out on chance, while Feud pays out on performance.",
+      "Because Feud awards real prizes, people sometimes ask whether it is a form of gambling. It is not, and the distinction is not just semantics — it is built into how every feud works. The short version: gambling pays out on chance, while Feud pays out on performance.",
     sections: [
       {
         heading: "The practical difference between skill and chance",
         blocks: [
           {
             type: "p",
-            text: "Gambling generally combines three things: you pay to enter (a wager), the outcome is decided by chance, and you win or lose money based on that chance. Remove any one of those and you no longer have gambling. Feud removes all three. There is no wager, the outcome is decided by skill, and the prize is an item earned by performance.",
+            text: "Gambling generally combines three things: you pay to enter (a wager), the outcome is decided by chance, and you win or lose money based on that chance. Remove any one of those and you no longer have gambling. Feud removes all three. There is no wager, the outcome is decided by skill, and the prize is earned by performance.",
           },
         ],
       },
@@ -794,7 +794,7 @@ export const BLOG_POSTS = [
         blocks: [
           {
             type: "p",
-            text: "The leaderboard does not keep your fastest run, your average, or your total attempts. It keeps a single number for each player: the time of your most recent valid completed run. Post a faster run and you move up; post a slower run and it replaces your old time, so you can move down. At the scheduled end of the feud, whoever holds the top valid time wins the item.",
+            text: "The leaderboard does not keep your fastest run, your average, or your total attempts. It keeps a single number for each player: the time of your most recent valid completed run. Post a faster run and you move up; post a slower run and it replaces your old time, so you can move down. At the scheduled end of the feud, whoever holds the top valid time wins the prize.",
           },
         ],
       },

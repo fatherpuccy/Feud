@@ -3,13 +3,11 @@
 export const REQUIRED_ITEM_SPECIFICS = [
   { key: 'category', label: 'Category', valuePlaceholder: 'Select category' },
   { key: 'ships_from_country', label: 'Ships-from country', valuePlaceholder: 'Select country' },
-  { key: 'condition', label: 'Condition', valuePlaceholder: 'Select condition' },
 ];
 
 export const getRequiredSpecificKey = (label = '') => {
   const l = String(label).toLowerCase();
   if (l.includes('category')) return 'category';
-  if (l.includes('condition')) return 'condition';
   if (l.includes('ship') && l.includes('country')) return 'ships_from_country';
   return null;
 };

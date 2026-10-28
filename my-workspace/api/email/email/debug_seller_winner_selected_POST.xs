@@ -77,11 +77,11 @@ query "email/debug_seller_winner_selected" verb=POST {
   
     // XS-safe: single-line string
     var $htmlbody {
-      value = "<p>Your FEUD <strong>" ~ $feud_title ~ "</strong> has ended and a winner has been selected.</p><p>Please log in to FEUD to view the winner information and ship the item.</p><p><strong>For security</strong>, winner details are only visible inside your dashboard.</p><p>Thanks,<br>The FEUD Team</p>"
+      value = "<p>Your FEUD <strong>" ~ $feud_title ~ "</strong> has ended and a winner has been selected.</p><p>Please log in to FEUD to view the winner information and ship the prize.</p><p><strong>For security</strong>, winner details are only visible inside your dashboard.</p><p>Thanks,<br>The FEUD Team</p>"
     }
   
     var $textbody {
-      value = "Your FEUD " ~ $feud_title ~ " has ended and a winner has been selected.\n\nPlease log in to FEUD to view the winner information and ship the item.\nFor security, winner details are only visible inside your dashboard.\n\nThanks,\nThe FEUD Team"
+      value = "Your FEUD " ~ $feud_title ~ " has ended and a winner has been selected.\n\nPlease log in to FEUD to view the winner information and ship the prize.\nFor security, winner details are only visible inside your dashboard.\n\nThanks,\nThe FEUD Team"
     }
   
     // 6) ZeptoMail payload

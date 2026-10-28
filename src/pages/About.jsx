@@ -5,18 +5,18 @@ export default function About() {
     <ContentPageLayout
       title="About Feud"
       documentTitle="About"
-      subtitle="Feud is a competitive hub that turns winning real items into a game of skill."
+      subtitle="Feud is a competitive hub that turns winning real prizes into a game of skill."
     >
       <ContentSection heading="What we are building">
         <p>
-          Feud reimagines how people win real items online, turning it into a competition. Instead of a
-          random draw, players earn the chance to win real items through skill. Hosts list real items,
+          Feud reimagines how people win real prizes online, turning it into a competition. Instead of a
+          random draw, players earn the chance to win real prizes through skill. Hosts list real prizes,
           choose a game, and host a feud. Players across the Feud hub compete head-to-head, and the
           person with the best valid performance when the feud ends takes the prize home.
         </p>
         <p>
           The result is a Feud hub that is fun to participate in, rewards practice and skill, and
-          gives hosts an engaging new way to share items and grow an audience.
+          gives hosts an engaging new way to give away prizes and grow an audience.
         </p>
       </ContentSection>
 
@@ -27,7 +27,7 @@ export default function About() {
             same conditions, and winners are decided by performance.
           </li>
           <li>
-            <strong>Real items, real outcomes.</strong> Prizes are genuine items listed by hosts and
+            <strong>Real prizes, real outcomes.</strong> Prizes are genuine goods listed by hosts and
             awarded to the winners.
           </li>
           <li>
@@ -35,7 +35,7 @@ export default function About() {
             leaderboard reflects true skill.
           </li>
           <li>
-            <strong>Transparency.</strong> Item details, the game being played, and the live
+            <strong>Transparency.</strong> Prize details, the game being played, and the live
             leaderboard are visible before you compete.
           </li>
         </ul>

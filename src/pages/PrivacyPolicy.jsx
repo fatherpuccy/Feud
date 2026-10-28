@@ -28,7 +28,7 @@ export default function PrivacyPolicy() {
           <li>
             <strong>Player contact details</strong> &mdash; when you register to play a feud we collect
             only your username, email address, and phone number. This information is collected for a
-            single purpose: so the host can reach out to you if you win the item. We do not collect
+            single purpose: so the host can reach out to you if you win the prize. We do not collect
             your home or shipping address.
           </li>
           <li>
@@ -45,7 +45,7 @@ export default function PrivacyPolicy() {
       <ContentSection heading="How we use your information">
         <ul className="list-disc space-y-2 pl-5">
           <li>To operate the Platform, run feuds, and record leaderboard results.</li>
-          <li>To contact a winner and connect them with the host who provided the item.</li>
+          <li>To contact a winner and connect them with the host who provided the prize.</li>
           <li>To communicate with you about your account, feuds, and important updates.</li>
           <li>To prevent fraud, cheating, and abuse, and to enforce our Terms &amp; Conditions.</li>
           <li>To measure and improve the performance and content of the Platform.</li>
@@ -78,7 +78,7 @@ export default function PrivacyPolicy() {
           <strong>Player information is kept only as long as it is needed to award a prize.</strong>
           When a feud ends, the contact information (username, email, and phone number) of every player
           who did not win is erased automatically. The winner's contact information is retained for
-          <strong> 60 days</strong> so that the host can reach out and arrange delivery of the item.
+          <strong> 60 days</strong> so that the host can reach out and arrange delivery of the prize.
           After 60 days, the winner's contact information is deleted as well.
         </p>
         <p>

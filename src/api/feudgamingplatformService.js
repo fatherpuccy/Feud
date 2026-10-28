@@ -135,6 +135,28 @@ export async function feudGamingPlatformFeudFeudIdPlayerPlayerIdProfilePicturePO
   }
 }
 
+// Files a bug report from the footer's "Report a bug" dialog. Public. The page
+// URL, browser and window size are attached so the team can reproduce it.
+// `website` is the form's hidden honeypot and must stay empty.
+export async function bugReportSubmit({ description, contactEmail, website } = {}) {
+  const data = {
+    description,
+    contact_email: contactEmail || undefined,
+    website: website || undefined,
+  };
+  if (typeof window !== "undefined") {
+    data.page_url = window.location.href;
+    data.viewport = `${window.innerWidth}x${window.innerHeight}`;
+  }
+  if (typeof navigator !== "undefined") data.user_agent = navigator.userAgent;
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url: "/bug_report", method: "POST", data });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
 // Every registered (not disqualified) player in a feud, alphabetically:
 // `[{ id, username, profile_picture }]`. Feeds the referral-code suggestions.
 export async function feudGamingPlatformFeudFeudIdPlayerDirectoryGET({ feudId } = {}) {

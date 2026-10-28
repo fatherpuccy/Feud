@@ -14,10 +14,13 @@ query "feud/{feud_ref}" verb=PATCH {
     text description? filters=trim
   
     // Optional list of item media attachments
-    attachment[] item_media?
+    attachment[]? item_media?
   
     // Optional item specifics as JSON (label/value pairs)
     json item_specifics?
+  
+    // What the prize includes, one entry per item
+    json prize_includes?
   
     // Game id from the game library
     int game_id?
@@ -42,10 +45,10 @@ query "feud/{feud_ref}" verb=PATCH {
   
     // Scheduled deletion timestamp
     timestamp delete_at?
-
+  
     // Whether this feud is private (not listed on the Marketplace)
     bool is_private?
-
+  
     // How many top players win this feud
     int winners_count? filters=min:1|max:10
   }
@@ -57,18 +60,19 @@ query "feud/{feud_ref}" verb=PATCH {
   
     function.run "feud/update_feud" {
       input = {
-        feud_id           : $feud.id
-        user_id           : $auth.id
-        title             : $input.title
-        description       : $input.description
-        item_specifics    : $input.item_specifics
-        item_media        : $input.item_media
-        game_id           : $input.game_id
-        end_time          : $input.end_time
-        status            : $input.status
-        delete_at         : $input.delete_at
-        is_private        : $input.is_private
-        winners_count     : $input.winners_count
+        feud_id       : $feud.id
+        user_id       : $auth.id
+        title         : $input.title
+        description   : $input.description
+        item_specifics: $input.item_specifics
+        prize_includes: $input.prize_includes
+        item_media    : $input.item_media
+        game_id       : $input.game_id
+        end_time      : $input.end_time
+        status        : $input.status
+        delete_at     : $input.delete_at
+        is_private    : $input.is_private
+        winners_count : $input.winners_count
       }
     } as $feud
   }

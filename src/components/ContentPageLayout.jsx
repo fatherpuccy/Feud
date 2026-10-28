@@ -132,7 +132,7 @@ export default function ContentPageLayout({ title, subtitle, documentTitle, desc
         copyright={{
           text: `© ${new Date().getFullYear()} FEUD. All rights reserved.`,
           license:
-            "Feud is a skill-based competitive hub where players compete to win real items.",
+            "Feud is a skill-based competitive hub where players compete to win real prizes.",
         }}
       />
     </div>

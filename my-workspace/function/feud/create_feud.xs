@@ -4,11 +4,15 @@ function "feud/create_feud" {
     int user_id
     text title filters=trim|min:1
     text description filters=trim|min:1
-    attachment[] item_media?
+    attachment[]? item_media?
     json item_specifics?
+  
+    // What the prize includes, one entry per item.
+    json prize_includes?
+  
     int game_id
     timestamp end_time
-    bool is_private?=false
+    bool is_private?
     int winners_count?=1 filters=min:1|max:10
   }
 
@@ -93,22 +97,27 @@ function "feud/create_feud" {
       error = "End time cannot exceed 60 days from start time"
     }
   
+    function.run "feud/clean_prize_includes" {
+      input = {entries: $input.prize_includes}
+    } as $prize_includes
+  
     function.run "feud/generate_slug" as $slug
     db.add feud {
       data = {
-        user_id           : $user_id
-        title             : $input.title
-        description       : $input.description
-        item_specifics    : $input.item_specifics
-        item_media        : $input.item_media
-        game_id           : $game_id
-        start_time        : $now_ts
-        end_time          : $input.end_time
-        status            : "active"
-        is_free           : true
-        is_private        : $input.is_private
-        winners_count     : ($input.winners_count|first_notnull:1)|to_int
-        slug              : $slug
+        user_id       : $user_id
+        title         : $input.title
+        description   : $input.description
+        item_specifics: $input.item_specifics
+        prize_includes: $prize_includes
+        item_media    : $input.item_media
+        game_id       : $game_id
+        start_time    : $now_ts
+        end_time      : $input.end_time
+        status        : "active"
+        is_free       : true
+        is_private    : $input.is_private
+        winners_count : ($input.winners_count|first_notnull:1)|to_int
+        slug          : $slug
       }
     } as $feud
   }

@@ -85,19 +85,19 @@ function "email/send_seller_dispute_opened" {
     conditional {
       if ($nature == "not_arrived_after_eta") {
         var $nature_label {
-          value = "Item didn’t arrive after ETA"
+          value = "Prize didn’t arrive after ETA"
         }
       }
     
       elseif ($nature == "arrived_damaged") {
         var $nature_label {
-          value = "Item arrived damaged"
+          value = "Prize arrived damaged"
         }
       }
     
       elseif ($nature == "arrived_different_from_pictures") {
         var $nature_label {
-          value = "Item different from pictures"
+          value = "Prize different from pictures"
         }
       }
     

@@ -7,16 +7,16 @@ export default function HowItWorks() {
     <ContentPageLayout
       title="How Feud Works"
       documentTitle="How It Works"
-      subtitle="Feud is a skill-based competitive hub. Hosts list real items as prizes, choose a game, and host a feud. Players compete head-to-head and the best performance wins the item."
+      subtitle="Feud is a skill-based competitive hub. Hosts list real prizes, choose a game, and host a feud. Players compete head-to-head and the best performance wins the prize."
     >
       <EligibilityBanner />
 
       <ContentSection heading="The basics">
         <p>
-          A <strong>feud</strong> is a head-to-head competition built around a real item. A host puts
-          up an item as the prize, selects one of the games from the Feud Game Library, and sets an end
+          A <strong>feud</strong> is a head-to-head competition built around a real prize. A host puts
+          up a prize, selects one of the games from the Feud Game Library, and sets an end
           time. Players then attempt the game as many times as they like. When the feud closes, the
-          player with the best valid completion time is declared the winner and receives the item.
+          player with the best valid completion time is declared the winner and receives the prize.
         </p>
         <p>
           Every game on Feud is <strong>skill-based</strong>. Each player starts under identical
@@ -28,11 +28,11 @@ export default function HowItWorks() {
       <ContentSection heading="For players">
         <ol className="list-decimal space-y-2 pl-5">
           <li>
-            <strong>Browse the Feud hub.</strong> Explore active feuds and find an item worth
+            <strong>Browse the Feud hub.</strong> Explore active feuds and find a prize worth
             competing for.
           </li>
           <li>
-            <strong>Open a feud.</strong> Review the item details, photos, the game being played, and
+            <strong>Open a feud.</strong> Review the prize details, photos, the game being played, and
             the current leaderboard.
           </li>
           <li>
@@ -44,7 +44,7 @@ export default function HowItWorks() {
             valid time counts.
           </li>
           <li>
-            <strong>Win the item.</strong> If you hold the best valid time when the feud ends, you win
+            <strong>Win the prize.</strong> If you hold the best valid time when the feud ends, you win
             and receive a confirmation email with next steps.
           </li>
         </ol>
@@ -53,7 +53,7 @@ export default function HowItWorks() {
       <ContentSection heading="For hosts">
         <ol className="list-decimal space-y-2 pl-5">
           <li>
-            <strong>List your item.</strong> Add a clear title, an honest description, and at least one
+            <strong>List your prize.</strong> Add a clear title, an honest description, and at least one
             photo or video so players know exactly what they are competing for.
           </li>
           <li>
@@ -70,7 +70,7 @@ export default function HowItWorks() {
           </li>
           <li>
             <strong>Crown the winner.</strong> When the feud ends, the player at the top of the
-            leaderboard with a valid time wins the item. The result is shown on your dashboard and the
+            leaderboard with a valid time wins the prize. The result is shown on your dashboard and the
             winner is notified by email.
           </li>
         </ol>

@@ -6,7 +6,7 @@ const FEATURES = [
   {
     image: "/images/Create a feud.png",
     title: "Create a Feud",
-    description: "List items, pick games, and set entry fees — all in a guided 3-step wizard.",
+    description: "List prizes, pick games, and set entry fees — all in a guided 3-step wizard.",
   },
   {
     image: "/images/Profile page.png",
@@ -94,7 +94,7 @@ export default function ComingSoon() {
 
             <p className="text-base sm:text-lg text-neutral-500 max-w-xl mx-auto leading-relaxed mb-2">
               We&apos;re building something exciting. Soon you&apos;ll be able to create an account, 
-              list items, choose games, and host competitive feuds with real prizes.
+              list prizes, choose games, and host competitive feuds with real prizes.
             </p>
             <p className="text-sm text-neutral-400">
               Players can still join and compete in existing feuds right now.

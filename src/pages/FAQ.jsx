@@ -4,7 +4,7 @@ import EligibilityBanner from "../components/EligibilityBanner";
 const FAQS = [
   {
     q: "What is Feud?",
-    a: "Feud is a skill-based competitive hub. Hosts list real items as prizes, choose a game, and host a feud. Players compete head-to-head, and the player with the fastest leaderboard time when the feud ends wins the item.",
+    a: "Feud is a skill-based competitive hub. Hosts list real prizes, choose a game, and host a feud. Players compete head-to-head, and the player with the fastest leaderboard time when the feud ends wins the prize.",
   },
   {
     q: "Does it cost anything to enter? Is Feud free?",
@@ -15,7 +15,7 @@ const FAQS = [
     a: "No. Every game on Feud is skill-based. All players start under identical conditions with no advantage from spending or account history, and winners are determined by performance, not chance. Feud is a competition platform, not a gambling service.",
   },
   {
-    q: "How do I win an item?",
+    q: "How do I win a prize?",
     a: "Open a feud, start an attempt, and complete the selected game as fast as you can. Every completed attempt is saved to the leaderboard automatically, and your most recent run is your leaderboard time. If you hold the top time at the moment the feud ends, you win.",
   },
   {
@@ -35,12 +35,12 @@ const FAQS = [
     a: "Hosts can enable Privacy Mode on a feud so it is not listed publicly on the Feud hub. The feud is then accessible only through a direct link shared by the host, which lets hosts run competitions for their own community.",
   },
   {
-    q: "What items are not allowed?",
-    a: "Items must be legal and ethical. Prohibited items include (but are not limited to) pornography, weapons, controlled substances, and anything related to illegal goods or trafficking. Listing prohibited items results in a permanent ban.",
+    q: "What prizes are not allowed?",
+    a: "Prizes must be legal and ethical. Prohibited prizes include (but are not limited to) pornography, weapons, controlled substances, and anything related to illegal goods or trafficking. Listing prohibited prizes results in a permanent ban.",
   },
   {
     q: "Can I edit a feud after it goes live?",
-    a: "Yes. Active feuds allow edits to the title, description, item specifics, images, videos, and end time. All feuds go live immediately upon creation — there is no scheduled or upcoming mode.",
+    a: "Yes. Active feuds allow edits to the title, description, prize specifics, images, videos, and end time. All feuds go live immediately upon creation — there is no scheduled or upcoming mode.",
   },
   {
     q: "What does cloning a feud do?",

@@ -2,13 +2,15 @@ import { useCallback, useEffect, useState } from "react";
 import AdminDashboardOverview from "./AdminDashboardOverview";
 import AdminFeudsReview from "./AdminFeudsReview";
 import AdminCommentNotifications from "./AdminCommentNotifications";
-import { adminListCommentNotifications, hasAdminSession } from "../../api/adminService";
+import AdminBugReports from "./AdminBugReports";
+import { adminListBugReports, adminListCommentNotifications, hasAdminSession } from "../../api/adminService";
 
 const UNANSWERED_POLL_MS = 30000;
 
 export default function AdminDashboard() {
   const [active, setActive] = useState("overview");
   const [unansweredCount, setUnansweredCount] = useState(0);
+  const [newBugCount, setNewBugCount] = useState(0);
 
   const pollUnanswered = useCallback(async () => {
     if (!hasAdminSession()) return;
@@ -17,6 +19,12 @@ export default function AdminDashboard() {
       setUnansweredCount(Number(data?.unanswered_count) || 0);
     } catch (_) {
       // A failed poll just leaves the badge at its last known value.
+    }
+    try {
+      const bugs = await adminListBugReports({ status: "new", page: 1, perPage: 1 });
+      setNewBugCount(Number(bugs?.new_count) || 0);
+    } catch (_) {
+      // Same: keep the last known count.
     }
   }, []);
 
@@ -79,6 +87,20 @@ export default function AdminDashboard() {
                 </span>
               )}
             </button>
+            <button
+              type="button"
+              onClick={() => setActive("bugs")}
+              className={`flex items-center justify-between text-sm w-full text-left ${
+                active === "bugs" ? "font-semibold text-gray-900" : "text-gray-700"
+              }`}
+            >
+              <span>Bug Reports</span>
+              {newBugCount > 0 && (
+                <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-orange-500 text-white text-[11px] font-semibold">
+                  {newBugCount}
+                </span>
+              )}
+            </button>
           </div>
         </aside>
 
@@ -86,6 +108,7 @@ export default function AdminDashboard() {
           {active === "overview" && <AdminDashboardOverview />}
           {active === "feuds" && <AdminFeudsReview />}
           {active === "comments" && <AdminCommentNotifications />}
+          {active === "bugs" && <AdminBugReports onCountsChange={setNewBugCount} />}
         </main>
       </div>
     </div>

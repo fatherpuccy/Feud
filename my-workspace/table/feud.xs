@@ -17,7 +17,12 @@ table feud {
     // Item specifics captured at listing time (label/value pairs).
     json item_specifics?
   
-    attachment[] item_media?
+    // What the prize includes, one entry per item (a prize is often a bundle):
+    // ["iPhone 17", "MacBook Air", ...]. Required by the create form and
+    // listed on the public feud page. Written via feud/clean_prize_includes.
+    json prize_includes?
+  
+    attachment[]? item_media?
     int game_id {
       table = "game_library"
     }
@@ -31,7 +36,7 @@ table feud {
     }
   
     // Moderation fields
-    enum moderation_status?="pending_review" {
+    enum moderation_status?=pending_review {
       values = ["pending_review", "approved", "removed"]
     }
   
@@ -56,16 +61,16 @@ table feud {
   
     // Scheduled deletion timestamp (30 days after closure)
     timestamp delete_at?
-
+  
     // Total number of public FeudPublic page views (impressions)
-    int impressions_count?=0 filters=min:0
-
+    int impressions_count? filters=min:0
+  
     // Whether this feud requires no payment (players can join and attempt for free)
-    bool is_free?=false
-
+    bool is_free?
+  
     // Whether this feud is hidden from the Marketplace (accessible via direct link only)
-    bool is_private?=false
-
+    bool is_private?
+  
     // How many top players the host awards when the feud ends
     int winners_count?=1 filters=min:1|max:10
   }

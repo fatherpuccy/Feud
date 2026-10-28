@@ -5,8 +5,12 @@ function "feud/update_feud" {
     int user_id
     text title? filters=trim
     text description? filters=trim
-    attachment[] item_media?
+    attachment[]? item_media?
     json item_specifics?
+  
+    // Replaces the prize's "Includes" list when sent; left alone when omitted.
+    json prize_includes?
+  
     int game_id?
     timestamp end_time?
     enum status? {
@@ -15,10 +19,10 @@ function "feud/update_feud" {
   
     // Scheduled deletion timestamp
     timestamp delete_at?
-
+  
     // Whether this feud is private (not listed on the Marketplace)
     bool is_private?
-
+  
     // How many top players win this feud.
     // No min:1 filter: an omitted int arrives as 0, and min:1 would reject
     // every caller that leaves it out (the edit form always does, since the
@@ -77,6 +81,22 @@ function "feud/update_feud" {
   
     var $next_item_specifics {
       value = $feud.item_specifics
+    }
+  
+    var $next_prize_includes {
+      value = $feud.prize_includes
+    }
+  
+    conditional {
+      if ($input.prize_includes != null) {
+        function.run "feud/clean_prize_includes" {
+          input = {entries: $input.prize_includes}
+        } as $cleaned_includes
+      
+        var.update $next_prize_includes {
+          value = $cleaned_includes
+        }
+      }
     }
   
     var $next_game_id {
@@ -229,23 +249,23 @@ function "feud/update_feud" {
         }
       }
     }
-
+  
     var $next_is_private {
       value = $feud.is_private|first_notnull:false
     }
-
+  
     conditional {
-      if ($input.is_private == true || $input.is_private == false) {
+      if ($input.is_private || $input.is_private == false) {
         var.update $next_is_private {
           value = $input.is_private
         }
       }
     }
-
+  
     var $next_winners_count {
       value = ($feud.winners_count|first_notnull:1)|to_int
     }
-
+  
     conditional {
       if ($input.winners_count >= 1) {
         var.update $next_winners_count {
@@ -253,23 +273,24 @@ function "feud/update_feud" {
         }
       }
     }
-
+  
     db.edit feud {
       field_name = "id"
       field_value = $feud_id
       data = {
-        title             : $next_title
-        description       : $next_description
-        item_specifics    : $next_item_specifics
-        item_media        : $next_item_media
-        game_id           : $next_game_id
-        start_time        : $feud.start_time
-        end_time          : $next_end_time
-        status            : $status
-        slug              : $slug
-        delete_at         : $next_delete_at
-        is_private        : $next_is_private
-        winners_count     : $next_winners_count
+        title         : $next_title
+        description   : $next_description
+        item_specifics: $next_item_specifics
+        prize_includes: $next_prize_includes
+        item_media    : $next_item_media
+        game_id       : $next_game_id
+        start_time    : $feud.start_time
+        end_time      : $next_end_time
+        status        : $status
+        slug          : $slug
+        delete_at     : $next_delete_at
+        is_private    : $next_is_private
+        winners_count : $next_winners_count
       }
     } as $updated
   }

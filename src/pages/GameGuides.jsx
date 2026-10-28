@@ -11,7 +11,7 @@ export default function GameGuides() {
     >
       <ContentSection heading="Why these guides exist">
         <p>
-          On Feud, the player with the fastest leaderboard time when a feud ends wins the item.
+          On Feud, the player with the fastest leaderboard time when a feud ends wins the prize.
           That means the difference between watching and winning is almost always technique — knowing
           the route, reading the board ahead of your character, and avoiding the small mistakes that
           add seconds to your time. Each guide below is written for that goal: practical, game-specific
