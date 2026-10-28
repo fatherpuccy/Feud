@@ -74,7 +74,7 @@ export function Footer({
         </div>
         <div className={`mt-6 border-t pt-6 md:mt-4 md:pt-8 lg:grid lg:grid-cols-10 ${themed ? "border-[color:var(--k-elevated)]" : ""}`}>
           <nav className="lg:mt-0 lg:col-[4/11]">
-            <ul className="list-none flex flex-wrap justify-center gap-x-4 gap-y-1 lg:justify-end">
+            <ul className="list-none flex flex-wrap items-center justify-center gap-x-4 gap-y-1 lg:justify-end">
               {mainLinks.map((link, i) => (
                 <li key={i} className="shrink-0">
                   <FooterLink
