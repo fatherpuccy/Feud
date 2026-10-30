@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../components/ui/button';
 import { BugReportDialog } from './BugReportDialog';
@@ -46,11 +46,12 @@ export function Footer({
 }) {
   const [bugReportOpen, setBugReportOpen] = useState(false);
   const closeBugReport = useCallback(() => setBugReportOpen(false), []);
+  const footerRef = useRef(null);
   const linkClass = themed
     ? "text-sm text-[color:var(--k-muted)] hover:text-[color:var(--k-fg)] hover:underline"
     : "text-sm text-neutral-500 hover:text-black hover:underline";
   return (
-    <footer className={`mt-auto border-t pb-6 pt-10 sm:pt-12 lg:pb-8 lg:pt-24 ${themed ? "border-[color:var(--k-elevated)] bg-[color:var(--k-bg)]" : "border-neutral-100 bg-white"}`}>
+    <footer ref={footerRef} className={`mt-auto border-t pb-6 pt-10 sm:pt-12 lg:pb-8 lg:pt-24 ${themed ? "border-[color:var(--k-elevated)] bg-[color:var(--k-bg)]" : "border-neutral-100 bg-white"}`}>
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center gap-4 md:flex-row md:items-start md:justify-between">
           {socialLinks && socialLinks.length > 0 && (
@@ -115,7 +116,11 @@ export function Footer({
           </div>
         </div>
       </div>
-      <BugReportDialog open={bugReportOpen} onClose={closeBugReport} />
+      <BugReportDialog
+        open={bugReportOpen}
+        onClose={closeBugReport}
+        container={footerRef.current?.closest(".feud-home") || undefined}
+      />
     </footer>
   );
 }
