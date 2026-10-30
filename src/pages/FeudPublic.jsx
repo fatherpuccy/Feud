@@ -3,7 +3,7 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useS
 import { Link, useLocation, useParams } from "react-router-dom";
 // Infinity is aliased: lucide exports an icon by that name, and importing it
 // unaliased would shadow the JS global inside this module.
-import { X, Check, Camera, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, RotateCcw, BadgeCheck, BookOpen, Star, Zap, Snowflake, Ghost, ListOrdered, Pause, Timer, Infinity as InfinityIcon } from "lucide-react";
+import { X, Check, Camera, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, RotateCcw, BadgeCheck, BookOpen, Star, Zap, Snowflake, Ghost, ListOrdered, Pause, Timer, Coins, Rainbow, ShieldCheck, Shield, ChevronsUp, LayoutGrid, Infinity as InfinityIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
@@ -43,7 +43,9 @@ import {
   boostCreateUnlimitedCheckout,
   boostGetBalance,
   boostGetLeaderboardFlags,
+  boostSetLoadout,
 } from "../api/boostService";
+import { BoostPicker } from "../components/BoostPicker";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import GoogleAuthButton from "../components/auth/GoogleAuthButton";
 import { useAppLanguage } from "../hooks/useAppLanguage";
@@ -66,15 +68,17 @@ const SimilarFeudsCarousel = lazy(() => import("../components/SimilarFeudsCarous
 // page — it just looks generic until it gets an entry here.
 // Rainbow Racers uses `nitro` rather than Astray's `speed`: its S key is the
 // brake, so that boost's S shortcut would fire a boost every time a player
-// slowed down. Its second boost reuses `freeze`, which already has the
-// snowflake and the F shortcut from Road Hopper's retired freeze.
-const BOOST_ICONS = { transparent: Ghost, jetpack: Zap, freeze: Snowflake, ghost: Ghost, speed: Zap, nitro: Zap };
-const BOOST_SHORTCUTS = { transparent: " ", jetpack: "j", freeze: "f", ghost: " ", speed: "s", nitro: "n" };
-const BOOST_SHORTCUT_LABELS = { transparent: "SPC", jetpack: "J", freeze: "F", ghost: "SPC", speed: "S", nitro: "N" };
+// slowed down. Its second boost is `freeze`, Time Freeze, which Road Hopper
+// sells too, so both games share the snowflake and the F shortcut.
+// Road Hopper's Forward Bounce shares N with nitro: a key only fires a boost
+// in the player's loadout, and the two never share a game.
+const BOOST_ICONS = { transparent: Ghost, jetpack: Zap, freeze: Snowflake, ghost: Ghost, speed: Zap, nitro: Zap, golden: Coins, leap: Rainbow, rails: ShieldCheck, shield: Shield, bounce: ChevronsUp };
+const BOOST_SHORTCUTS = { transparent: " ", jetpack: "j", freeze: "f", ghost: " ", speed: "s", nitro: "n", golden: "g", leap: "l", rails: "r", shield: "b", bounce: "n" };
+const BOOST_SHORTCUT_LABELS = { transparent: "SPC", jetpack: "J", freeze: "F", ghost: "SPC", speed: "S", nitro: "N", golden: "G", leap: "L", rails: "R", shield: "B", bounce: "N" };
 
 // Icons drawn as outlines rather than filled shapes. Filling these turns them
 // into unreadable blobs at leaderboard size.
-const BOOST_OUTLINE_ICONS = new Set(["freeze", "ghost", "transparent"]);
+const BOOST_OUTLINE_ICONS = new Set(["freeze", "ghost", "transparent", "bounce"]);
 
 // Pre-game countdown, in seconds.
 const GAME_COUNTDOWN_SECONDS = 3;
@@ -262,6 +266,18 @@ const FEUD_PUBLIC_TEXT = {
     boostComingSoonCta: "Coming soon",
     boostComboGetCta: "Get {count} of Each — {price}",
     boostComboFallbackName: "Boost Combo",
+    boostBrowseMore: "Browse more boosts",
+    boostPickerTitle: "Pick your {count} Boosts",
+    boostPickerIntro: "Your {count} picks are the Boosts you can use in your attempts, and the ones your combo tops up. Starter Boosts come with 2 free. Any other Boost gets 2 free 72 hours after you first pick it.",
+    boostPickerStarter: "Starter: 2 free, refilled every 72 hours",
+    boostPickerFreeLater: "2 free 72 hours after you pick it",
+    boostPickerUnlimited: "Unlimited with your pass",
+    boostPickerChooseMore: "Pick {count} more",
+    boostPickerSave: "Use these {count}",
+    boostPickerSaving: "Saving…",
+    boostPickerSaveFailed: "Couldn't save your picks. Please try again.",
+    boostFreeIn: "2 free in {time}",
+    boostFreeSoon: "2 free arriving any moment",
     boostUnlimitedFallbackName: "Unlimited Boost Pass",
     boostUnlimitedGetCta: "Go Unlimited for {hours}h — {price}",
     boostUnlimitedPitch: "Every Boost, uncapped, for {hours} hours straight. One Boost of each kind per attempt still applies.",
@@ -269,13 +285,13 @@ const FEUD_PUBLIC_TEXT = {
     boostUnlimitedActiveBody: "Your Boosts are uncapped for the next {time}. One of each kind per attempt, as always.",
     boostUnlimitedReady: "Use {name} — unlimited",
     boostUnlimitedBadge: "∞",
-    boostRenewsInDaysNote: "Free refill in 72 hours — buy a pack now to skip the wait.",
+    boostRenewsInDaysNote: "Free refill in 72 hours — get the combo now to skip the wait.",
     boostInfoToggle: "What does this Boost do?",
     boostPanelHint: "A temporary advantage lasting {seconds} seconds during your run.",
     boostPanelHintInstant: "A one-shot advantage you fire once during your run.",
     boostNotPayToWinTitle: "Boosts are not pay-to-win.",
     boostNotPayToWinBody: "One Boost per attempt, no matter how many you hold, and none can be bought once a run has started. A Boost never posts a time for you — it buys you a few seconds of relief in a run you still have to make. Any leaderboard time set with one is marked on the leaderboard for everyone to see.",
-    boostWelcomeGrantNote: "You get 2 free Boosts of each kind when you register, topping back up every 72 hours — or buy a pack any time to skip the wait.",
+    boostWelcomeGrantNote: "You get 2 free of each starter Boost when you register, topping back up every 72 hours. Any other Boost you pick gets its 2 free 72 hours after you first pick it — or get the combo any time to skip the wait.",
     boostReadMore: "How Boosts work, and why they can't buy a feud",
     boostOptionalNote: "Every feud is free to play. Fire a Boost from the strip at the top of the game.",
     boostReady: "Use {name} — {count} left",
@@ -3271,6 +3287,15 @@ export default function FeudPublic() {
   const [boostCatalog, setBoostCatalog] = useState([]);
   const [boostCombo, setBoostCombo] = useState(null);
 
+  // Every boost the game offers is in the catalogue, but a player uses two at
+  // a time: their picks from "Browse more boosts", or the game's two free
+  // defaults until they pick. These are the two keys, in the server's order.
+  const [boostLoadoutKeys, setBoostLoadoutKeys] = useState([]);
+  const [boostLoadoutSize, setBoostLoadoutSize] = useState(2);
+  const [boostPickerOpen, setBoostPickerOpen] = useState(false);
+  const [boostPickerSaving, setBoostPickerSaving] = useState(false);
+  const [boostPickerError, setBoostPickerError] = useState("");
+
   // The Unlimited Boost Pass, split the way the server reports it: what the
   // game sells (catalogue copy and price) and whether this player currently
   // holds a live one. A pass lifts the balance cap on every boost at once, so
@@ -3398,34 +3423,48 @@ export default function FeudPublic() {
     [boostUnlimited]
   );
 
-  // The combo tops up every boost at once, so it has nothing left to offer a
-  // player who is already stocked on all of them, so it only shows once at
-  // least one boost has run out. A live pass moots it entirely:
-  // there is no cap left for a pack to raise. The Unlimited Boost Pass offer
-  // rides the same gate.
+  // The player's two boosts, as catalogue rows. Only these are listed on the
+  // panel, fired in the game and sold in the combo; the rest wait in "Browse
+  // more boosts".
+  const boostLoadout = useMemo(() => {
+    if (boostLoadoutKeys.length > 0) {
+      return boostLoadoutKeys
+        .map((key) => boostCatalog.find((boost) => boost?.boost_key === key))
+        .filter(Boolean);
+    }
+    return boostCatalog.filter((boost) => boost?.in_loadout);
+  }, [boostCatalog, boostLoadoutKeys]);
+
+  // Something to browse: the game offers more boosts than the two in use.
+  const boostHasMoreToPick = boostCatalog.length > boostLoadout.length;
+
+  // The combo tops up both boosts at once, so it has nothing left to offer a
+  // player who is already stocked on both, so it only shows once at least one
+  // of them has run out. A live pass moots it entirely: there is no cap left
+  // for a pack to raise. The Unlimited Boost Pass offer rides the same gate.
   const comboWorthOffering = useMemo(() => {
     if (boostUnlimited) return false;
-    return boostCatalog.length > 0 && boostCatalog.some((boost) => Number(boost?.balance) <= 0);
-  }, [boostCatalog, boostUnlimited]);
+    return boostLoadout.length > 0 && boostLoadout.some((boost) => Number(boost?.balance) <= 0);
+  }, [boostLoadout, boostUnlimited]);
 
-  // The boost the space bar fires: the first one in catalogue order the player
-  // actually holds and hasn't already spent this attempt, so the shortcut
+  // The boost the space bar fires: the first of the player's two they
+  // actually hold and haven't already spent this attempt, so the shortcut
   // stays useful without silently picking an empty or exhausted wallet. Under
-  // a pass every boost qualifies, so this is simply the first one not yet
-  // fired this run.
+  // a pass both qualify, so this is simply the first one not yet fired this
+  // run.
   const defaultBoostKey = useMemo(() => {
-    const held = boostCatalog.find(
+    const held = boostLoadout.find(
       (boost) => hasBoostToSpend(boost) && !boostUsedKeys.has(boost?.boost_key)
     );
     return held ? held.boost_key : null;
-  }, [boostCatalog, boostUsedKeys, hasBoostToSpend]);
+  }, [boostLoadout, boostUsedKeys, hasBoostToSpend]);
 
-  // Maps a physical key to a boost this game actually offers. Space falls back
+  // Maps a physical key to one of the player's two boosts. Space falls back
   // to whatever the player holds so it stays useful in games that don't have a
   // transparent boost.
   const shortcutBoostKey = useCallback((rawKey) => {
     const pressed = String(rawKey || "").toLowerCase();
-    const has = (key) => boostCatalog.some((boost) => boost?.boost_key === key);
+    const has = (key) => boostLoadout.some((boost) => boost?.boost_key === key);
     if (pressed === " " || pressed === "space" || pressed === "spacebar") {
       if (has("transparent")) return "transparent";
       if (has("ghost")) return "ghost";
@@ -3435,7 +3474,7 @@ export default function FeudPublic() {
       (key) => BOOST_SHORTCUTS[key] === pressed && has(key)
     );
     return match || null;
-  }, [boostCatalog, defaultBoostKey]);
+  }, [boostLoadout, defaultBoostKey]);
 
   // The session token lives in up to three places depending on how the player
   // arrived (fresh registration, restored session, or another tab).
@@ -3460,9 +3499,11 @@ export default function FeudPublic() {
     const token = getPlayerToken();
     if (!feud?.id || !playerId || !token) return;
     try {
-      const res = await boostGetBalance({ feudId: feud.id, playerId, playerToken: token });
+      const res = await boostGetBalance({ feudId: feud.id, playerId, playerToken: token, includeAll: true });
       if (res && typeof res === "object" && !res.status && Array.isArray(res.boosts)) {
         setBoostCatalog(res.boosts);
+        setBoostLoadoutKeys(Array.isArray(res.loadout) ? res.loadout : []);
+        setBoostLoadoutSize(Number(res.loadout_size) || 2);
         setBoostCombo(res.combo || null);
         setBoostPassOffer(res.unlimited_pass || null);
         // Only the deadline is kept. The server's `active` flag was true at
@@ -3562,6 +3603,35 @@ export default function FeudPublic() {
     }
   }, [boostsLocked, feud?.id, feud?.slug, slug, registrationSummary?.player_id, getPlayerToken, t]);
 
+  // Saves the two boosts picked in "Browse more boosts", then re-reads the
+  // panel so balances, the combo's name and any free-grant clock all match
+  // what the server now holds.
+  const handleSaveLoadout = useCallback(async (keys) => {
+    const playerId = registrationSummary?.player_id;
+    const token = getPlayerToken();
+    if (!feud?.id || !playerId || !token) {
+      setBoostPickerError(t("boostNeedSession"));
+      return;
+    }
+    setBoostPickerSaving(true);
+    setBoostPickerError("");
+    try {
+      const res = await boostSetLoadout({ feudId: feud.id, playerId, playerToken: token, boostKeys: keys });
+      if (!res || res.status || !Array.isArray(res.loadout)) {
+        setBoostPickerError(res?.message || t("boostPickerSaveFailed"));
+        return;
+      }
+      setBoostLoadoutKeys(res.loadout);
+      setBoostPickerOpen(false);
+      setOpenBoostKey(null);
+      await refreshBoostBalance();
+    } catch (err) {
+      setBoostPickerError(err?.message || t("boostPickerSaveFailed"));
+    } finally {
+      setBoostPickerSaving(false);
+    }
+  }, [feud?.id, registrationSummary?.player_id, getPlayerToken, refreshBoostBalance, t]);
+
   const handleActivateBoost = useCallback(async (boostKey) => {
     if (boostsLocked) return;
     // The game iframe does not exist yet during the 3-2-1, so an activation here
@@ -3578,7 +3648,7 @@ export default function FeudPublic() {
       return;
     }
 
-    const entry = boostCatalog.find((boost) => boost?.boost_key === key);
+    const entry = boostLoadout.find((boost) => boost?.boost_key === key);
     if (!entry || !hasBoostToSpend(entry)) return;
 
     setBoostBusyKey(key);
@@ -3630,7 +3700,7 @@ export default function FeudPublic() {
     boostActiveKey,
     boostBusyKey,
     boostUsedKeys,
-    boostCatalog,
+    boostLoadout,
     hasBoostToSpend,
     feud?.id,
     registrationSummary?.player_id,
@@ -5755,7 +5825,7 @@ export default function FeudPublic() {
                         The in-game strip only spends what's already owned.
                         No divider above it — it reads as part of the same
                         "start a run" group as the button. */}
-                    {boostSupported && boostCatalog.length > 0 && (
+                    {boostSupported && boostLoadout.length > 0 && (
                       <div className="mx-auto w-full max-w-xs text-left">
                         <div className="text-[10px] font-bold uppercase tracking-widest text-[color:var(--k-faint)]">
                           {t("boostSectionTitle")}
@@ -5818,7 +5888,7 @@ export default function FeudPublic() {
                           </div>
                         )}
                         <div className="mt-2.5 space-y-3">
-                          {boostCatalog.map((boost) => {
+                          {boostLoadout.map((boost) => {
                             const key = boost?.boost_key;
                             const Icon = BOOST_ICONS[key] || Star;
                             const open = openBoostKey === key;
@@ -5856,6 +5926,36 @@ export default function FeudPublic() {
                             );
                           })}
                         </div>
+                        {/* The game's other boosts. Picking two from here
+                            swaps them in for the attempts, the combo and the
+                            in-game strip. */}
+                        {boostHasMoreToPick && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBoostPickerError("");
+                              setBoostPickerOpen(true);
+                            }}
+                            className="mx-auto mt-3 flex w-fit items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-orange-500 transition-colors hover:text-orange-600"
+                          >
+                            <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span className="hover:underline">{t("boostBrowseMore")}</span>
+                          </button>
+                        )}
+                        <BoostPicker
+                          open={boostPickerOpen}
+                          onClose={() => setBoostPickerOpen(false)}
+                          onSave={handleSaveLoadout}
+                          boosts={boostCatalog}
+                          size={boostLoadoutSize}
+                          unlimited={boostUnlimited}
+                          saving={boostPickerSaving}
+                          error={boostPickerError}
+                          icons={BOOST_ICONS}
+                          describe={describeBoost}
+                          t={t}
+                          container={pageRootRef.current?.closest(".feud-home") || undefined}
+                        />
                         {/* Combo has no single "balance" of its own — it tops
                             up every boost at once — so it renders outside
                             the per-boost list rather than as another row in
@@ -6482,9 +6582,9 @@ export default function FeudPublic() {
                   per boost the game offers. Optional and paid; the feud itself
                   is always free to play. Practice runs are excluded so a paid
                   boost can never be spent on a run that isn't recorded. */}
-              {boostSupported && !isTestPlay && boostCatalog.length > 0 && (
+              {boostSupported && !isTestPlay && boostLoadout.length > 0 && (
                 <div className="relative flex items-center gap-1.5">
-                  {boostCatalog.map((boost) => {
+                  {boostLoadout.map((boost) => {
                     const key = boost?.boost_key;
                     const Icon = BOOST_ICONS[key] || Star;
                     const shortcut = BOOST_SHORTCUT_LABELS[key];

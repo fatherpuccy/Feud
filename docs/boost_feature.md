@@ -20,20 +20,38 @@ kind at once (`boost_combo`), and an uncapped window across all kinds
 
 ## Road Hopper
 
-Two boosts, each sold in packs of 4 — never singly:
+Ghost and Jet Pack are the two free defaults; the other three are picked in
+"Browse more boosts":
 
-| Boost | `boost_key` | Effect | Pack |
-|---|---|---|---|
-| Ghost Boost | `transparent` | The chicken turns translucent and passes through cars, trucks and trees for 5 seconds. | $8.00 |
-| Jet Pack Boost | `jetpack` | The chicken flies forward on its own at 1.5× the normal step rate for 5 seconds, phasing through everything. Every lane flown over counts toward the 110. | $10.00 |
+| Boost | `boost_key` | Key | Effect | Pack |
+|---|---|---|---|---|
+| Ghost Boost | `transparent` | Space | The chicken turns translucent and passes through cars, trucks and trees for 5 seconds. | $8.00 |
+| Jet Pack Boost | `jetpack` | J | The chicken flies forward on its own at 1.5× the normal step rate for 5 seconds, phasing through everything. Every lane flown over counts toward the 110. | $10.00 |
+| Bubble Shield Boost | `shield` | B | A bubble soaks up the next 3 traffic hits (blue → yellow → red, the 3rd pops it). No timer; `duration_ms` 60000 is only a cap. Trees still block. | $7.99 |
+| Forward Bounce Boost | `bounce` | N | For 5s, a hit sends the chicken forward to the next grass lane (with no tree in its column) instead of back to the last one. | $7.99 |
+| Time Freeze Boost | `freeze` | F | For 5s time stops: traffic holds still and can't hit the chicken, the race clock stops counting, and everything but the chicken drains to grey. The chicken keeps its colour and walks through trees. | $7.99 |
+
+Bubble Shield: a vehicle whose hit was absorbed stays harmless until it has
+cleared the chicken, so one car sliding across counts as one hit, not one per
+frame, and the car that pops the bubble can't then hit the chicken a frame
+later. Forward Bounce builds every lane up to the landing (plus 10 beyond)
+before moving the chicken; lanes come from the seeded RNG strictly in order,
+so building them early doesn't change the world. Neither of those two makes
+the chicken immune to traffic or lets it walk through trees.
+
+Time Freeze (row 14) replaced Quick Feet on 2026-10-30; the `quickfeet` row
+(13) is disabled, not deleted, so its ledger history still resolves. It is
+Rainbow Racers' freeze plus Ghost's phasing. Frozen wall-clock time is kept in
+`frozenMs` and subtracted from both the on-screen timer and the reported
+`time_ms`, so a frozen second costs nothing. The grey is done by recolouring
+every material outside the chicken (original colour kept in
+`material.userData.thawColor`); lanes built mid-freeze are greyed in `addLane`.
 
 The `boost_key` for Ghost Boost is still `transparent` — only the player-facing
 name changed (to match Astray's boost of the same effect), not the machine key
-the game's own JS switches on. The Freeze Boost that used to exist here (all
-traffic stopped dead for 7 seconds) has been retired: its `boost_type` row was
-deleted, so it's no longer purchasable or granted. Its implementation is still
-present in `road-hopper/script.js` (`isFreezeActive()` and friends) as harmless
-dead code — nothing can ever activate it now that no catalog row exists for it.
+the game's own JS switches on. An older Freeze Boost here (traffic stopped
+dead, trees still blocked) was retired and its row deleted; Time Freeze reuses
+its `freeze` key and its traffic stop.
 
 Packs are bought **before** entering the game, from the registered-player panel
 on the feud page (next to Start Attempt). Each boost gets its own card there,
@@ -85,14 +103,71 @@ damps velocity by a fixed factor every step, so top speed is proportional to
 the impulse and scaling it by 2 gives exactly 2× speed; the ball's current
 velocity is also scaled once on activation so the boost is felt on the press.
 
+## Picks: two boosts at a time
+
+A game can offer more than two boosts, but a player uses **two at a time**,
+their *picks*. Until they pick, their two are the game's **free defaults**
+(`boost_type.free_default`). On the feud page the panel lists those two, and
+"Browse more boosts" (shown only when the game has more) opens a window
+listing every boost the game offers; the player picks exactly two.
+
+- **Stored** on `feud_player.boost_loadout` (json array of boost_keys) by
+  `POST feud/{feud_id}/player/{player_id}/boost/loadout`. Null means the
+  defaults. `functions/feud/boost_loadout_resolve` is the one definition of
+  "this player's two": stored picks that are still enabled, or the defaults
+  whole if any pick has been switched off.
+- **Enforced** on `boost/activate`: a key outside the player's two is refused,
+  pass or no pass. The Unlimited Boost Pass lifts the cap on whichever two are
+  picked (picks can be swapped freely); it never lifts the two-boost limit.
+- **Free boosts.** Registration grants 2 of each *default* only. A boost
+  picked for the first time gets a delta-0 `loadout_pick` ledger row, which
+  `boost_grant_renewal` treats as an anchor, so its first free 2 arrive 72
+  hours after the pick and it renews on the normal cadence after that. The row
+  is written only when the boost has never been picked or granted, so swapping
+  it out and back in never restarts its clock. The balance endpoint runs the
+  renewal on read, so a due grant shows up at once rather than at the next
+  six-hourly sweep. It reports `free_grant_at_ms` for a picked boost still
+  waiting for its first grant.
+- **No single packs.** Boosts are sold only as the combo of the two picks, or
+  as the Unlimited Boost Pass.
+- **Backward compatible.** `boost/balance` lists only the two unless
+  `include_all` is sent, so a frontend that predates picks sees exactly the
+  two boosts it can use.
+
 ## Rainbow Racers
 
-Two boosts, each sold in packs of 4:
+Five boosts. Need 4 Speed and Time Freeze are the free defaults; the other
+three are picked from "Browse more boosts":
 
-| Boost | `boost_key` | Effect | Pack |
+| Boost | `boost_key` | Key | Effect |
 |---|---|---|---|
-| Need 4 Speed Boost | `nitro` | 2× top speed for 5 seconds, on autopilot, unicorn glowing white. | $7.99 |
-| Time Freeze Boost | `freeze` | The world stops for 5 seconds while you keep riding. | $9.99 |
+| Need 4 Speed Boost | `nitro` | N | 2× top speed for 5 seconds, on autopilot, unicorn glowing white. |
+| Time Freeze Boost | `freeze` | F | The world stops for 5 seconds while you keep riding. |
+| Golden Touch Boost | `golden` | G | The next gold pad ahead slides into your lane; touching it fires 3× speed on autopilot for 2.5s. Works on the next 2 pads. |
+| Rainbow Leap Boost | `leap` | L | A straight 900-unit jump along the unicorn's nose that lands back on the rainbow (worth ~0.6s on a straight, up to ~2.4s across a bend). |
+| Rainbow Rails Boost | `rails` | R | For 10s, rails on both edges glance the unicorn back on instead of letting it run onto the grass, and each touch puts it on 2× speed for 1.5s. |
+
+**Golden Touch** (`duration_ms` 30000 is only a cap: the boost ends after the
+second pad's burst). After each burst the autopilot keeps driving until the
+speed is back near normal, because handed back at 3× a player can't make the
+next corner. A pad hit mid-burst is ignored, not spent.
+
+**Rainbow Leap** looks for its landing between 0.6× and 3× the jump distance up
+the circuit, and never further away than the jump itself, so a bad aim still
+moves you forward and can never fly further than a good one. A leap over the
+start/finish line credits the lap at the moment the arc passes the line, so it
+never posts a later time than running over it. Pads can't catch the unicorn
+for half a second after it lands.
+
+**Rainbow Rails** removes the grass penalty, and touching a rail never costs
+speed: the moment of contact puts the unicorn on 2× top speed and holds it
+there for 1.5s, and each new touch restarts that surge. The player keeps hand
+steering at 2× (unlike Need 4 Speed's autopilot), since the rails stop the
+unicorn reaching the grass. It does not protect against pads or rivals.
+
+Measured with a line-following bot (headless, the fixed 60 Hz simulation):
+clean 55.0s, Need 4 Speed + Freeze 42.4s, Golden Touch 35.2s, Golden Touch +
+Leap 34.9s, all above the 28s anti-cheat floor.
 
 The player-facing name is **Time Freeze Boost**; the `boost_key` stays `freeze`,
 which is what the game's JS, the icon map and the shortcut map all switch on.
@@ -156,6 +231,13 @@ game, below a two-boost run (a line-following bot finishes Nova Mile in about
 would be rejected as impossible.
 
 ## Combo bundle
+
+> **Now the player's two picks.** The combo credits 5 of each of the player's
+> two boosts (see [Picks](#picks-two-boosts-at-a-time)), named "<A> + <B>
+> Combo" by the balance endpoint. Checkout records the two keys on
+> `feud_boost_combo_purchase.boost_keys` and settling credits exactly those;
+> purchases from before picks (no keys recorded) credit every enabled boost,
+> as described below.
 
 Each game may also offer one **combo**: a single purchase that credits some
 quantity of **every** currently-enabled Boost the game has, for a flat price
@@ -336,8 +418,8 @@ completed run, which over-discloses rather than under-discloses.
 
 ## Welcome grant
 
-Every newly registered player receives **two free Boosts of each kind** the
-feud's game offers. `functions/feud/41_boost_grant_welcome.xs` is called from
+Every newly registered player receives **two free Boosts of each of the
+game's two free defaults** (see [Picks](#picks-two-boosts-at-a-time)). `functions/feud/41_boost_grant_welcome.xs` is called from
 both registration paths — `232_feud_feud_id_register_player_POST.xs` (email +
 password) and `311_feud_feud_id_player_google_POST.xs` (Google Sign-In, new
 registrant branch only) — inside a `try_catch`, so a Boost failure can never

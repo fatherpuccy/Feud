@@ -112,40 +112,65 @@ function "payment/boost_settle_session" {
               field_value = $settled_combo_purchase.combo_id
             } as $combo
           
-            // Data-driven, exactly like feud/boost_grant_welcome: the combo
-            // never lists its own boost_keys, so "every enabled boost_type
-            // row for this combo's game" IS the combo's contents.
+            // A combo credits the two boosts the player had picked when they
+            // bought it, recorded on the purchase at checkout. A purchase made
+            // before picks existed has none recorded and credits every enabled
+            // boost of the game, as combos used to.
             var $combo_credited {
               value = []
             }
-          
+
+            var $combo_keys {
+              value = []
+            }
+
             conditional {
-              if ($combo != null) {
+              if ($settled_combo_purchase.boost_keys != null) {
+                foreach ($settled_combo_purchase.boost_keys) {
+                  each as $recorded_key {
+                    array.push $combo_keys {
+                      value = $recorded_key
+                    }
+                  }
+                }
+              }
+            }
+
+            conditional {
+              if ($combo != null && ($combo_keys|count) == 0) {
                 db.query boost_type {
                   where = $db.boost_type.game_id == $combo.game_id && $db.boost_type.enabled == true
                   sort = {boost_type.sort_order: "asc"}
                   return = {type: "list"}
                 } as $combo_catalogue
-              
+
                 foreach ($combo_catalogue) {
                   each as $combo_boost {
-                    function.run "payment/boost_credit" {
-                      input = {
-                        feud_id       : $settled_combo_purchase.feud_id
-                        feud_player_id: $settled_combo_purchase.feud_player_id
-                        boost_key     : $combo_boost.boost_key
-                        quantity      : $settled_combo_purchase.quantity_per_boost
-                        reason        : "purchase"
-                        note          : "stripe combo:" ~ $input.session_id
-                      }
-                    } as $combo_credit_result
-                  
-                    array.push $combo_credited {
-                      value = {
-                        boost_key: $combo_boost.boost_key
-                        balance  : $combo_credit_result.balance
-                      }
+                    array.push $combo_keys {
+                      value = $combo_boost.boost_key
                     }
+                  }
+                }
+              }
+            }
+
+            foreach ($combo_keys) {
+              each as $combo_key {
+                function.run "payment/boost_credit" {
+                  input = {
+                    feud_id       : $settled_combo_purchase.feud_id
+                    feud_player_id: $settled_combo_purchase.feud_player_id
+                    boost_key     : $combo_key
+                    quantity      : $settled_combo_purchase.quantity_per_boost
+                    reason        : "purchase"
+                    note          : "stripe combo:" ~ $input.session_id
+                  }
+                } as $combo_credit_result
+
+                array.push $combo_credited {
+                  value = {
+                    boost_key: $combo_key
+                    balance  : $combo_credit_result.balance
                   }
                 }
               }
@@ -168,7 +193,7 @@ function "payment/boost_settle_session" {
                 // Non-fatal: the purchase is already settled and credited.
               }
             }
-            
+          
             return {
               value = {
                 settled           : true
@@ -337,7 +362,7 @@ function "payment/boost_settle_session" {
                     // Non-fatal: the purchase is already settled and credited.
                   }
                 }
-                
+              
                 return {
                   value = {
                     settled        : true
@@ -441,7 +466,7 @@ function "payment/boost_settle_session" {
         note          : "stripe:" ~ $input.session_id
       }
     } as $credit
-
+  
     // Referral reward: the buyer's first purchase gives their referrer a free
     // Unlimited Pass. Never allowed to fail the purchase itself.
     try_catch {

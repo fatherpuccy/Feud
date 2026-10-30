@@ -469,6 +469,12 @@ const buildSlipPadsMesh = padCount => {
       _padLane: Math.sin(phase) * travel,
       _padRadius: padWidth * 0.95,
       _idx,
+      // Golden Touch pulls a pad off its sweep and into the player's lane.
+      // _pull blends from the sweep (0) to that lane (1); _laneLimit is the
+      // widest it may go, the same edge clearance the sweep keeps.
+      _pull: 0,
+      _pullLane: 0,
+      _laneLimit: halfTrack - padWidth * 0.75,
     });
   }
 
@@ -478,12 +484,71 @@ const buildSlipPadsMesh = padCount => {
 // Slide every pad along its own sweep. Driven by the simulation tick rather
 // than a wall clock, so the pads are in the same place at the same point of
 // the race for everybody.
+//
+// While Golden Touch is hunting, the next pad ahead of the player leaves its
+// sweep and slides into the player's lane, so they run into it rather than
+// having to chase it. Once released it eases back onto its sweep instead of
+// snapping there.
+const GOLDEN_PULL_RATE = 0.03;
+const GOLDEN_RELEASE_RATE = 0.01;
+
 const updateSlipPads = e => {
+  const target = goldenTargetPad();
   slipPadData._slipPads.forEach(pad => {
-    pad._padLane = Math.sin(simTick * pad._rate + pad._phase) * pad._travel;
+    const sweep = Math.sin(simTick * pad._rate + pad._phase) * pad._travel;
+    if (pad === target) {
+      pad._pull = Math.min(1, pad._pull + GOLDEN_PULL_RATE);
+      const lane = (playerCar._x - pad._anchorX) * pad._rx + (playerCar._z - pad._anchorZ) * pad._rz;
+      pad._pullLane = Math.max(-pad._laneLimit, Math.min(pad._laneLimit, lane));
+    } else if (pad._pull > 0) {
+      pad._pull = Math.max(0, pad._pull - GOLDEN_RELEASE_RATE);
+    }
+    pad._padLane = sweep + (pad._pullLane - sweep) * pad._pull;
     pad.x = pad._anchorX + pad._rx * pad._padLane;
     pad.z = pad._anchorZ + pad._rz * pad._padLane;
   });
+};
+
+// Feud: the rails Rainbow Rails puts up along both edges of the rainbow. Built
+// once with the track and only drawn while that boost runs. One low box per
+// spline segment per side, banded through the rainbow's colours. Split into
+// as many meshes as it takes to keep each under the 16-bit index limit.
+const buildRailsMeshes = e => {
+  const meshes = [];
+  let vertices = [], indices = [];
+  const flush = () => {
+    if (indices.length) meshes.push({ _vertices: new Float32Array(vertices), _indices: new Uint16Array(indices) });
+    vertices = []; indices = [];
+  };
+
+  const railWidth = 3, railHeight = 6;
+  const offset = halfTrack + railWidth / 2;
+
+  for (let i = 0; i < totalSplinePoints; i++) {
+    const curr = splinePoints[i];
+    const next = splinePoints[(i + 1) % totalSplinePoints];
+    const dx = next[0] - curr[0], dy = next[1] - curr[1], dz = next[2] - curr[2];
+    const len = Math.hypot(dx, dy, dz) || 1;
+    const lenXZ = Math.hypot(dx, dz) || 1;
+    const F = [dx / len, dy / len, dz / len];
+    const R = [dz / lenXZ, 0, -dx / lenXZ];
+    const U = [0, 1, 0];
+    const color = ROYGBIV[(i >> 1) % 7];
+
+    for (const side of [-1, 1]) {
+      if (vertices.length / 6 + 24 > 65535) flush();
+      addBox(
+        vertices, indices,
+        (curr[0] + next[0]) / 2 + R[0] * offset * side,
+        (curr[1] + next[1]) / 2 + railHeight / 2,
+        (curr[2] + next[2]) / 2 + R[2] * offset * side,
+        railWidth, railHeight, len + 1,
+        R, color, U, F
+      );
+    }
+  }
+  flush();
+  return meshes;
 };
 
 // Fluff up the clouds.
@@ -1655,6 +1720,7 @@ let cloudVAO;
 let cliffVAO;
 let checkpointVAO;
 let slipPadVAOs = [];
+let railVAOs = [];
 
 let currentTrackVAOs = []; // Keep track of previous track objects.
 
@@ -1718,6 +1784,8 @@ const newTrack = (t, trackOnly = false) => {
   currentTrackVAOs = [];
   slipPadVAOs.forEach(obj => gl.deleteVertexArray(obj.vao));
   slipPadVAOs = [];
+  railVAOs.forEach(obj => gl.deleteVertexArray(obj.vao));
+  railVAOs = [];
 
   randomState = t._seed;
   
@@ -1745,6 +1813,7 @@ const newTrack = (t, trackOnly = false) => {
   // Each pad owns its VAO: they are drawn one at a time at wherever they have
   // slid to, so they cannot ride along in the static track batch.
   slipPadVAOs = slipPadData._slipPads.map(pad => (pad._vao = createBufferObject(pad._mesh)));
+  railVAOs = buildRailsMeshes().map(createBufferObject);
 
   // Pads are deliberately NOT in currentTrackVAOs: that list is drawn in one
   // batch at the origin, and a pad has to be drawn at its own position. They
@@ -1954,6 +2023,28 @@ const setBack = car => {
   }
 };
 
+// A car crossing the start/finish line going forwards: another lap, or home.
+const crossFinishLine = car => {
+  if (car._finished) {
+    // Already home; coasting back over the line changes nothing.
+
+  } else if (car._lap === numberOfLaps) {  // Car crossed finish line forward.
+    car._finished = true;
+
+    car._place = ++finshedCarCount;
+
+    if (car === playerCar) finishRun(car._place);
+
+    if (finshedCarCount >= allCars.length) raceFinished = true;
+
+  } else {
+
+    car._lap++;
+  }
+
+  car._currentLapTime = 0;
+};
+
 // Upate the given car.
 const updateCar = car => {
 
@@ -2019,6 +2110,9 @@ const updateCar = car => {
   // Process car whether finished or not.
   car._x += Math.sin(car._yaw) * car._speed;
   car._z += Math.cos(car._yaw) * car._speed;
+
+  // Rainbow Rails catch the unicorn at the edge before the grass can slow it.
+  if (car === playerCar && railsUp()) holdRails(car);
 
   const halfLen = CAR_LENGTH / 2;
   const speedLookAhead = Math.max(0, car._speed) * 1.2;
@@ -2296,28 +2390,43 @@ const render = draw => {
         0, // vz
         2, // size
         1.0, // life
-        [Math.random(), Math.random(), Math.random()] // color
+        // A pad Golden Touch is pulling in shimmers gold, so it reads as
+        // coming for you.
+        pad._pull > 0 ? [1.0, 0.85, 0.2] : [Math.random(), Math.random(), Math.random()] // color
       );
     });
 
-    // Anyone who touches a pad is knocked back. A boost makes the player
-    // untouchable for its window, the same as it does for collisions with
-    // other unicorns.
+    // Anyone who touches a pad is knocked back. Most boosts make the player
+    // untouchable for their window, the same as they do for collisions with
+    // other unicorns; Golden Touch turns the pad into a burst instead, and
+    // Rainbow Rails only guards the edges, so a pad still catches it.
     allCars.forEach(car => {
       if (car._setback > 0 || car._setbackImmune > 0 || car._finished) return;
-      if (car === playerCar && boostActiveKey) return;
 
-      for (const pad of slipPadData._slipPads) {
-        if (Math.hypot(car._x - pad.x, car._z - pad.z) < pad._padRadius + CAR_RADIUS) {
-          setBack(car);
-          break;
+      const pad = slipPadData._slipPads.find(
+        pad => Math.hypot(car._x - pad.x, car._z - pad.z) < pad._padRadius + CAR_RADIUS
+      );
+      if (!pad) return;
+
+      if (car === playerCar && boostEffect) {
+        if (boostEffect.golden) {
+          goldenPadTouched(pad);
+          return;
         }
+        if (liveEffect().padImmune) return;
       }
+
+      setBack(car);
     });
 
-    if (playersEnabled && !playerCar._finished && !playerCar._setback) { // Process player movement if players are enabled.
+    // Airborne on a Rainbow Leap: the flight moves the unicorn instead of the
+    // usual steering and driving, until it lands.
+    const airborne = !!leap;
+    if (airborne) flyLeap(playerCar);
 
-      if (boostEffect && boostEffect.autopilot) {
+    if (!airborne && playersEnabled && !playerCar._finished && !playerCar._setback) { // Process player movement if players are enabled.
+
+      if (liveEffect() && liveEffect().autopilot) {
         // Nitro drives for you: steering input is ignored for its window and
         // the unicorn follows the circuit itself. See autopilotSteer. Freeze
         // does not — the whole point there is that you still drive.
@@ -2343,25 +2452,26 @@ const render = draw => {
       if (keys[options.B]) {
         playerCar._speed = Math.max(-2.5, playerCar._speed - playerCar._braking);
       } else {
-        const topSpeed = playerCar._maxSpeed * boostMultiplier;
+        const topSpeed = playerCar._maxSpeed * (liveEffect() ? liveEffect().multiplier : 1);
         const rate = playerCar._speed > topSpeed ? BOOST_FALLOFF : 0.05;
         playerCar._speed += (topSpeed - playerCar._speed) * rate;
       }
     }
 
     // const centerTrack = updateCar(playerCar);
-    updateCar(playerCar);
+    if (!airborne) updateCar(playerCar);
 
-    if (boostEffect && boostEffect.autopilot) holdRacingLine(playerCar);
+    if (!airborne && liveEffect() && liveEffect().autopilot) holdRacingLine(playerCar);
 
-    // 
+    //
     // Handle collisions between cars.
-    // 
+    //
 
     // const allCars = [playerCar, ...aiCars];
+    const playerGhosted = !!(liveEffect() && liveEffect().ghost);
     for (let i = 0; i < allCars.length; i++) {
       for (let j = i + 1; j < allCars.length; j++) {
-        if (boostActiveKey && (allCars[i] === playerCar || allCars[j] === playerCar)) continue;
+        if (playerGhosted && (allCars[i] === playerCar || allCars[j] === playerCar)) continue;
         resolveCollision(allCars[i], allCars[j]);
       }
     }
@@ -2436,6 +2546,17 @@ const render = draw => {
       gl.drawElements(TRIANGLES, pad._vao.count, UNSIGNED_SHORT, 0);
     });
     gl.uniform3f(uPos, 0, 0, 0);
+
+    // Rainbow Rails, only while that boost holds them up. Washed a little
+    // toward white and pulsing, so they read as light rather than scenery.
+    if (railsUp()) {
+      gl.uniform1f(uWhiteLoc, 0.3 + 0.15 * Math.sin(performance.now() / 120));
+      railVAOs.forEach(obj => {
+        gl.bindVertexArray(obj.vao);
+        gl.drawElements(TRIANGLES, obj.count, UNSIGNED_SHORT, 0);
+      });
+      gl.uniform1f(uWhiteLoc, 0);
+    }
     }
 
     // 
@@ -2493,30 +2614,14 @@ const render = draw => {
       // Update race position.
       const currentIdx = findClosestTrackPoint(car._x, car._z)._index;
 
-      if (car._lastIdx > totalSplinePoints - 20 && currentIdx < 20) {
+      // A unicorn mid-leap is credited for the whole jump when it lands (see
+      // flyLeap), so the line is not judged from wherever its arc passes over.
+      if (!(car === playerCar && leap)) {
+        if (car._lastIdx > totalSplinePoints - 20 && currentIdx < 20) crossFinishLine(car);
 
-        if (car._finished) {
-          // Already home; coasting back over the line changes nothing.
-
-        } else if (car._lap === numberOfLaps) {  // Car crossed finish line forward.
-          car._finished = true;
-
-          car._place = ++finshedCarCount;
-
-          if (car === playerCar) finishRun(car._place);
-
-          if (finshedCarCount >= allCars.length) raceFinished = true;
-
-        } else {
-
-          car._lap++;
-        }
-
-        car._currentLapTime = 0;
+        if (car._lastIdx < 20 && currentIdx > totalSplinePoints - 20) car._lap--; // Cross finish line backward.
+        car._lastIdx = currentIdx;
       }
-
-      if (car._lastIdx < 20 && currentIdx > totalSplinePoints - 20) car._lap--; // Cross finish line backward.
-      car._lastIdx = currentIdx;
       car._progress = car._lap * totalSplinePoints + currentIdx;
 
       // Render.
@@ -3054,7 +3159,7 @@ const finishRun = place => {
 // has already debited one from the player's wallet, so everything here is the
 // effect itself. Duration is server-owned and arrives with the message.
 //
-// The two boosts differ in kind, not degree:
+// The boosts differ in kind, not degree:
 //
 //   nitro  - 2x top speed, and the unicorn drives itself for the window (see
 //            autopilotSteer). At 2x, hand steering mostly ends in the grass,
@@ -3063,25 +3168,77 @@ const finishRun = place => {
 //            and white, and the race clock stops counting. The player keeps
 //            their own speed and their own steering, so the window buys free
 //            distance instead of speed.
+//   golden - the gold pads turn from hazards into boosters. The next pad ahead
+//            slides into the player's lane, and touching it fires a 2.5s
+//            burst at 3x on autopilot. Ends after 2 pads, or when the
+//            server's window runs out, whichever comes first.
+//   leap   - a jump in the direction the unicorn faces that lands back on the
+//            rainbow further up the circuit. A straight line across a bend
+//            skips the bend, so where it is fired decides what it is worth.
+//   rails  - rails along both edges catch the unicorn and glance it back on
+//            instead of letting it run into the grass, and each touch puts it
+//            on 2x for 1.5s. Does not stop pads or rivals.
+//
+// Flags: `ghost` skips collisions with rivals, `padImmune` makes the pads
+// harmless, `autopilot`/`glow`/`multiplier` as described for nitro.
 // ---------------------------------------------------------------------------
 const BOOST_EFFECTS = {
-  nitro : {label: 'NEED 4 SPEED', multiplier: 2, autopilot: true, glow: true},
-  freeze: {label: 'TIME FREEZE', multiplier: 1, freeze: true},
+  nitro : {label: 'NEED 4 SPEED', multiplier: 2, autopilot: true, glow: true, ghost: true, padImmune: true},
+  freeze: {label: 'TIME FREEZE', multiplier: 1, freeze: true, ghost: true, padImmune: true},
+  golden: {label: 'GOLDEN TOUCH', multiplier: 1, golden: true},
+  leap  : {label: 'RAINBOW LEAP', multiplier: 1, leap: true, ghost: true, padImmune: true},
+  rails : {label: 'RAINBOW RAILS', multiplier: 1, rails: true},
 };
 const BOOST_DEFAULT_MS = 5000;
 
-let boostMultiplier = 1;
+// What a Golden Touch pad fires: nitro's autopilot at 3x, for 2.5 seconds.
+// Then the autopilot keeps driving while the extra speed bleeds off, and
+// hands steering back once the unicorn is near its normal pace: handed back
+// at the top of a 3x burst, a player can't make the next corner.
+const GOLDEN_BURST = {label: 'GOLDEN TOUCH', multiplier: 3, autopilot: true, glow: true, ghost: true, padImmune: true};
+const GOLDEN_SETTLE = {label: 'GOLDEN TOUCH', multiplier: 1, autopilot: true, ghost: true, padImmune: true};
+const GOLDEN_PADS = 2;
+const GOLDEN_BURST_TICKS = 150; // 2.5s of the fixed 60 Hz simulation.
+const GOLDEN_SETTLE_MAX_TICKS = 120;
+
 let boostActiveKey = null;
 let boostEffect = null;
 let boostEndsAt = 0;
 
+let goldenPadsLeft = 0;
+let goldenBurstTicks = 0;
+let goldenSettleTicks = 0;
+let goldenUsedPads = new Set();
+
+// The effect actually driving the unicorn this tick. Usually the boost's own,
+// but Golden Touch hands over to its burst while one is running.
+const liveEffect = e => {
+  if (boostEffect && boostEffect.rails && railsSurgeTicks > 0) return RAILS_SURGE;
+  if (!boostEffect || !boostEffect.golden) return boostEffect;
+  if (goldenBurstTicks > 0) return GOLDEN_BURST;
+  if (goldenSettleTicks > 0) return GOLDEN_SETTLE;
+  return boostEffect;
+};
+
 const isFrozen = e => !!(boostEffect && boostEffect.freeze);
+
+const railsUp = e => !!(boostEffect && boostEffect.rails);
+
+// A rail touch puts the unicorn straight onto 2x and HOLDS it there for the
+// surge, rather than kicking and letting it bleed off at once: a kick that
+// fades within half a second reads as the rail braking you. Each new touch
+// restarts the surge. Hand steering at 2x is fine here (unlike nitro) because
+// the rails won't let the unicorn reach the grass.
+const RAILS_SURGE = {label: 'RAINBOW RAILS', multiplier: 2, rails: true};
+const RAILS_SURGE_TICKS = 90; // 1.5s of the fixed 60 Hz simulation.
+let railsTouching = false;
+let railsSurgeTicks = 0;
 
 // Nitro turns the unicorn into light: its mesh is drawn white for the window,
 // pulsing a little so it reads as a glow rather than a flat cut-out. Only the
 // player's own car is ever passed a non-zero value (see the car draw).
 const glowAmount = e => {
-  if (!boostEffect || !boostEffect.glow) return 0;
+  if (!liveEffect() || !liveEffect().glow) return 0;
   // 0.82 to 1.0: never below 0.82, or the unicorn's own colours start showing
   // through and it stops reading as light.
   return 0.91 + 0.09 * Math.sin(performance.now() / 70);
@@ -3153,6 +3310,210 @@ const holdRacingLine = car => {
   car._z += (on._point[2] - car._z) * pull;
 };
 
+// Golden Touch. The pad it is hunting is the nearest one ahead that this boost
+// hasn't already used; updateSlipPads slides that one into the player's lane.
+// Nothing is hunted during a burst, so a pad met at 3x is passed over rather
+// than spent.
+const goldenTargetPad = e => {
+  if (!boostEffect || !boostEffect.golden || goldenBurstTicks > 0 || goldenSettleTicks > 0 || goldenPadsLeft <= 0) return null;
+  const here = findClosestTrackPoint(playerCar._x, playerCar._z)._index;
+  let best = null, bestAhead = Infinity;
+  for (const pad of slipPadData._slipPads) {
+    if (goldenUsedPads.has(pad)) continue;
+    const ahead = (pad._idx - here + totalSplinePoints) % totalSplinePoints;
+    if (ahead < bestAhead) {
+      best = pad;
+      bestAhead = ahead;
+    }
+  }
+  return best;
+};
+
+const goldenPadTouched = pad => {
+  // Mid-burst, settling, or a pad this boost already spent: harmless.
+  if (goldenBurstTicks > 0 || goldenSettleTicks > 0 || goldenUsedPads.has(pad) || goldenPadsLeft <= 0) return;
+
+  goldenUsedPads.add(pad);
+  goldenPadsLeft--;
+  goldenBurstTicks = GOLDEN_BURST_TICKS;
+  playSound(FX_BOOSTER);
+
+  for (let i = 0; i < 16; i++) {
+    newParticle(
+      pad.x + (Math.random() - 0.5) * 20,
+      pad.y + 2 + Math.random() * 4,
+      pad.z + (Math.random() - 0.5) * 20,
+      (Math.random() - 0.5) * 4,
+      1 + Math.random() * 3,
+      (Math.random() - 0.5) * 4,
+      1.0,
+      0.8 + Math.random() * 0.6,
+      [1.0, 0.85, 0.2]
+    );
+  }
+};
+
+// Counted in simulation steps, so a burst is the same length of race for
+// everybody whatever their frame rate. The boost ends once the last pad's
+// burst has settled.
+const tickGolden = e => {
+  if (!boostEffect || !boostEffect.golden) return;
+
+  if (goldenBurstTicks > 0) {
+    if (--goldenBurstTicks === 0) goldenSettleTicks = GOLDEN_SETTLE_MAX_TICKS;
+    return;
+  }
+
+  if (goldenSettleTicks > 0) {
+    const settled = playerCar._speed <= playerCar._maxSpeed * 1.15;
+    if (--goldenSettleTicks === 0 || settled) {
+      goldenSettleTicks = 0;
+      if (goldenPadsLeft <= 0) boostEndsAt = 0;
+    }
+  }
+};
+
+// Rainbow Leap. A straight jump of LEAP_DISTANCE along the unicorn's nose,
+// landing on the rainbow wherever the track comes closest to the end of that
+// line. The landing is looked for only a short way up the circuit, and never
+// less than a little way on, so facing sideways still moves the unicorn
+// forwards and the jump can never land on some far part of the circuit that
+// happens to pass nearby.
+const LEAP_DISTANCE = 900;
+const LEAP_TICKS = 36; // 0.6s in the air.
+const LEAP_HEIGHT = 70;
+const LEAP_LANDING_GRACE_TICKS = 30; // A pad under the landing spot can't catch it.
+
+let leap = null;
+
+const planLeap = car => {
+  const here = findClosestTrackPoint(car._x, car._z);
+  const endX = car._x + Math.sin(car._yaw) * LEAP_DISTANCE;
+  const endZ = car._z + Math.cos(car._yaw) * LEAP_DISTANCE;
+
+  let best = null, travelled = 0;
+  for (let k = 1; k < totalSplinePoints; k++) {
+    const a = splinePoints[(here._index + k - 1) % totalSplinePoints];
+    const b = splinePoints[(here._index + k) % totalSplinePoints];
+    travelled += Math.hypot(b[0] - a[0], b[2] - a[2]);
+    if (travelled > LEAP_DISTANCE * 3) break;
+    if (travelled < LEAP_DISTANCE * 0.6) continue;
+    // No landing further away than the jump itself, or a bad aim could fly
+    // further, and faster, than a good one.
+    if (Math.hypot(b[0] - car._x, b[2] - car._z) > LEAP_DISTANCE * 1.05) continue;
+    const d = Math.hypot(b[0] - endX, b[2] - endZ);
+    if (!best || d < best.d) best = { k, d };
+  }
+
+  const landIdx = (here._index + best.k) % totalSplinePoints;
+  const at = splinePoints[landIdx];
+  const next = splinePoints[(landIdx + 1) % totalSplinePoints];
+  const dx = next[0] - at[0], dz = next[2] - at[2];
+  const lenXZ = Math.hypot(dx, dz) || 1;
+  const rx = dz / lenXZ, rz = -dx / lenXZ;
+
+  // Keep the side of the track the line was aimed at, but well inside the
+  // edges, so the landing is never on the grass.
+  const lane = Math.max(-halfTrack * 0.4, Math.min(halfTrack * 0.4, (endX - at[0]) * rx + (endZ - at[2]) * rz));
+
+  // Where in the flight the arc passes over the start/finish line, if it
+  // does: the line is credited then, not on landing, so a leap over the
+  // finish never posts a later time than running over it would have.
+  const toLine = totalSplinePoints - here._index;
+
+  return {
+    _tick: 0,
+    _fromX: car._x, _fromY: car._y, _fromZ: car._z,
+    _toX: at[0] + rx * lane, _toY: at[1], _toZ: at[2] + rz * lane,
+    _toYaw: Math.atan2(dx, dz),
+    _landIdx: landIdx,
+    _lineAt: toLine <= best.k ? toLine / best.k : null,
+  };
+};
+
+const flyLeap = car => {
+  const t = ++leap._tick / LEAP_TICKS;
+
+  car._x = leap._fromX + (leap._toX - leap._fromX) * t;
+  car._z = leap._fromZ + (leap._toZ - leap._fromZ) * t;
+  car._y = leap._fromY + (leap._toY - leap._fromY) * t + LEAP_HEIGHT * 4 * t * (1 - t);
+  car._yaw = Math.atan2(leap._toX - leap._fromX, leap._toZ - leap._fromZ);
+  car._roll *= 0.8;
+  car._pitch += (-0.25 * (1 - 2 * t) - car._pitch) * 0.2;
+
+  // A rainbow trail behind it.
+  newParticle(
+    car._x + (Math.random() - 0.5) * CAR_WIDTH,
+    car._y + 3,
+    car._z + (Math.random() - 0.5) * CAR_LENGTH,
+    0, -0.5, 0,
+    1.5,
+    1.0,
+    ROYGBIV[(leap._tick >> 1) % 7]
+  );
+
+  if (leap._lineAt != null && t >= leap._lineAt) {
+    leap._lineAt = null;
+    crossFinishLine(car);
+  }
+
+  if (leap._tick < LEAP_TICKS) return;
+
+  // Landed: face up the circuit.
+  car._yaw = leap._toYaw;
+  car._speed = Math.max(car._speed, car._maxSpeed);
+  car._setbackImmune = Math.max(car._setbackImmune, LEAP_LANDING_GRACE_TICKS);
+  car._lastIdx = leap._landIdx;
+
+  leap = null;
+  boostEndsAt = 0;
+  playSpatialFX(FX_CHECKPOINT, car);
+};
+
+// Rainbow Rails. A unicorn that reaches the edge is held there, and its nose
+// is turned back along the circuit, so it glances off rather than running
+// onto the grass, and the touch itself starts a 2x surge (RAILS_SURGE).
+// Nothing here ever lowers the unicorn's speed.
+const holdRails = car => {
+  if (railsSurgeTicks > 0) railsSurgeTicks--;
+
+  const on = findClosestTrackPoint(car._x, car._z);
+  const limit = halfTrack - CAR_RADIUS;
+  if (on._dist <= limit) {
+    railsTouching = false;
+    return;
+  }
+
+  // The moment of contact starts (or restarts) the surge; riding along the
+  // rail keeps whatever is left of it.
+  if (!railsTouching) {
+    car._speed = Math.max(car._speed, car._maxSpeed * RAILS_SURGE.multiplier);
+    railsSurgeTicks = RAILS_SURGE_TICKS;
+    playSpatialFX(FX_BOOSTER, car);
+  }
+  railsTouching = true;
+
+  const pull = (on._dist - limit) / on._dist;
+  car._x += (on._point[0] - car._x) * pull;
+  car._z += (on._point[2] - car._z) * pull;
+
+  const at = splinePoints[on._index];
+  const next = splinePoints[(on._index + 1) % totalSplinePoints];
+  let diff = Math.atan2(next[0] - at[0], next[2] - at[2]) - car._yaw;
+  diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+  // Only a unicorn still heading up the circuit is glanced; one turned right
+  // round is left to sort itself out.
+  if (Math.abs(diff) < Math.PI / 2) car._yaw += diff * 0.5;
+
+  newParticle(
+    car._x, car._y + 4, car._z,
+    (Math.random() - 0.5) * 3, 1 + Math.random(), (Math.random() - 0.5) * 3,
+    1.2,
+    0.8,
+    ROYGBIV[(Math.random() * 7) | 0]
+  );
+};
+
 const tellParent = (type, payload) => {
   if (!window.parent || window.parent === window) return;
   try {
@@ -3167,11 +3528,27 @@ const startBoost = (key, ms) => {
   const duration = Number(ms) > 0 ? Number(ms) : BOOST_DEFAULT_MS;
   boostActiveKey = key;
   boostEffect = effect;
-  boostMultiplier = effect.multiplier;
   boostEndsAt = performance.now() + duration;
 
   // The clock stops here and resumes in tickBoost.
   if (effect.freeze) frozenSince = performance.now();
+
+  if (effect.golden) {
+    goldenPadsLeft = GOLDEN_PADS;
+    goldenBurstTicks = 0;
+    goldenSettleTicks = 0;
+    goldenUsedPads = new Set();
+  }
+
+  if (effect.leap) {
+    playerCar._setback = 0;
+    leap = planLeap(playerCar);
+  }
+
+  if (effect.rails) {
+    railsTouching = false;
+    railsSurgeTicks = 0;
+  }
 
   playSound(FX_BOOSTER);
   tellParent('feud_boost_started', { boost_key: key, duration_ms: duration });
@@ -3179,7 +3556,11 @@ const startBoost = (key, ms) => {
 
 // Called once per simulation step; ends a boost when its window closes.
 const tickBoost = e => {
+  tickGolden();
   if (!boostActiveKey || performance.now() < boostEndsAt) return;
+
+  // Never cut a leap off mid-air: it ends itself on landing.
+  if (leap) return;
 
   const endedKey = boostActiveKey;
 
@@ -3190,7 +3571,10 @@ const tickBoost = e => {
 
   boostActiveKey = null;
   boostEffect = null;
-  boostMultiplier = 1;
+  goldenPadsLeft = 0;
+  goldenBurstTicks = 0;
+  goldenSettleTicks = 0;
+  railsSurgeTicks = 0;
 
   // A boost makes the pads harmless while it runs. If it happens to run out
   // while the player is sitting on one, they get a moment's grace to clear it:
@@ -3213,9 +3597,14 @@ addEventListener('message', e => {
 
 // The frame holds keyboard focus for the whole run, so shortcuts are relayed
 // to the parent rather than acted on here: only the parent can spend a boost.
+// Space, N (Need 4 Speed), F (Time Freeze), G (Golden Touch), L (Rainbow
+// Leap), R (Rainbow Rails). The parent ignores a key for a boost the player
+// hasn't picked.
+const BOOST_RELAY_KEYS = [' ', 'n', 'f', 'g', 'l', 'r'];
+
 addEventListener('keydown', e => {
   const pressed = keyName(e);
-  if (pressed !== ' ' && pressed !== 'n' && pressed !== 'f') return;
+  if (!BOOST_RELAY_KEYS.includes(pressed)) return;
   tellParent('feud_boost_requested', { key: pressed });
 });
 
@@ -3251,11 +3640,23 @@ const renderHUD = e => {
   drawText('!TIME', 150, H - 200, 50);
   drawText(`${isFrozen() ? '%' : '$'}${formatRaceTime(elapsed)}`, 60, H - 120, 70, 'left');
 
-  // Active boost, above the clock: which one, and how long is left.
+  // Active boost, above the clock: which one, and how long is left. Golden
+  // Touch counts pads rather than seconds, and a leap is over too fast to
+  // count at all.
   if (boostActiveKey) {
     const secondsLeft = Math.max(0, (boostEndsAt - performance.now()) / 1e3);
     const label = (boostEffect && boostEffect.label) || 'BOOST';
-    drawText(`^${label} ${secondsLeft.toFixed(1)}s`, 60, H - 270, 45, 'left');
+    let detail = `${secondsLeft.toFixed(1)}s`;
+    if (boostEffect && boostEffect.golden) {
+      detail = goldenBurstTicks > 0
+        ? `3X ${(goldenBurstTicks / 60).toFixed(1)}s`
+        : goldenPadsLeft > 0
+          ? `${goldenPadsLeft} PAD${goldenPadsLeft === 1 ? '' : 'S'}`
+          : '';
+    } else if (boostEffect && boostEffect.leap) {
+      detail = '';
+    }
+    drawText(`^${label}${detail ? ' ' + detail : ''}`, 60, H - 270, 45, 'left');
   }
 
   if (countingDown) {

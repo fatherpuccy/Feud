@@ -89,12 +89,67 @@ function playHitSound() {
   thump.stop(t + 0.22);
 }
 
+// Soft "bonk" off the Bubble Shield, or a higher "pop" when it bursts
+function playShieldSound(popped) {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "sine";
+  const start = popped ? 900 : 320;
+  osc.frequency.setValueAtTime(start, t);
+  osc.frequency.exponentialRampToValueAtTime(popped ? 1800 : 180, t + 0.12);
+  gain.gain.setValueAtTime(0.3, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(t);
+  osc.stop(t + 0.17);
+}
+
+// Rising "boing" when Forward Bounce throws the chicken ahead
+function playBounceSound() {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(220, t);
+  osc.frequency.exponentialRampToValueAtTime(880, t + 0.25);
+  gain.gain.setValueAtTime(0.25, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(t);
+  osc.stop(t + 0.31);
+}
+
 /**************  TIMER  **************/
 let timerInterval = null;
 let timerStartTime = null;
 // 🔥 new flag so timer only starts once per full game
 let hasGameStarted = false;
 let completionPosted = false;
+
+// Wall-clock milliseconds the run has spent inside a Time Freeze. Subtracted
+// from every reading, so a frozen second costs the player nothing — that is
+// what the boost sells, as Rainbow Racers' freeze does.
+let frozenMs = 0;
+let frozenSince = 0;
+
+function runElapsedMs() {
+  const now = performance.now();
+  const frozenNow = frozenSince ? now - frozenSince : 0;
+  return now - timerStartTime - frozenMs - frozenNow;
+}
+
+// Folds a running freeze into frozenMs. Called whenever a boost ends or is
+// replaced, so the clock always picks up again from where it stopped.
+function bankFrozenTime() {
+  if (!frozenSince) return;
+  frozenMs += performance.now() - frozenSince;
+  frozenSince = 0;
+}
 
 function postCompletionToParent(timeMs) {
   if (completionPosted) return;
@@ -119,11 +174,14 @@ function startTimer() {
   }
 
   timerStartTime = performance.now();
+  frozenMs = 0;
+  frozenSince = 0;
   timerDOM.textContent = "Time: 0.00s";
 
   timerInterval = setInterval(() => {
-    const now = performance.now();
-    const elapsed = now - timerStartTime;
+    const elapsed = runElapsedMs();
+    // Ice blue while a Time Freeze holds the clock still.
+    timerDOM.style.color = frozenSince ? "#38bdf8" : "";
     const seconds = Math.floor(elapsed / 1000);
     const centiseconds = Math.floor((elapsed % 1000) / 10);
     timerDOM.textContent = "Time: " + seconds + "." + String(centiseconds).padStart(2, '0') + "s";
@@ -135,6 +193,7 @@ function stopTimer() {
     clearInterval(timerInterval);
     timerInterval = null;
   }
+  timerDOM.style.color = "";
 }
 
 /**************  THREE.JS SCENE SETUP  **************/
@@ -564,6 +623,8 @@ const addLane = () => {
   const index = lanes.length;
   const lane = new Lane(index);
   lane.mesh.position.y = index * positionWidth * zoom;
+  // A lane built mid-freeze (the chicken keeps walking) joins the grey world.
+  if (isFreezeActive()) setObjectFrozen(lane.mesh, true);
   scene.add(lane.mesh);
   lanes.push(lane);
 };
@@ -621,7 +682,7 @@ function checkGoalReached() {
   gameOver = true;
   stopTimer();
   if (timerStartTime != null) {
-    postCompletionToParent(performance.now() - timerStartTime);
+    postCompletionToParent(runElapsedMs());
   }
   endDOM.style.visibility = "visible";
 }
@@ -659,13 +720,21 @@ const chicken = new Chicken();
 scene.add(chicken);
 
 /**************  BOOST  **************/
-// Paid power-ups, three kinds:
+// Paid power-ups:
 //   transparent — the chicken turns translucent and ignores traffic and trees
 //   jetpack     — the chicken flies forward on its own, 1.5x the normal step
 //                 rate, phasing through everything; every lane flown over
 //                 counts toward the goal
-//   freeze      — all traffic stops dead for the duration and cannot hit the
-//                 chicken; trees still block it
+//   freeze      — Time Freeze. Time stops: traffic holds still and cannot hit
+//                 the chicken, the race clock stops counting, and everything
+//                 but the chicken drains to grey. The chicken keeps its colour
+//                 and walks straight through trees, as in the ghost boost.
+//   shield      — Bubble Shield. A bubble that soaks up the next 3 hits from
+//                 traffic: blue, then yellow after the 1st, red after the
+//                 2nd, and the 3rd pops it. No timer of its own; the server's
+//                 window is only a cap. Trees still block.
+//   bounce      — Forward Bounce. While it runs, a hit sends the chicken
+//                 FORWARD to the next grass lane instead of back to the last.
 //
 // This file never decides whether the player may have a boost. The buttons
 // live in the parent page and only send "feud_boost_activate" after the server
@@ -674,11 +743,57 @@ scene.add(chicken);
 const BOOST_DEFAULT_MS = 5000;
 const BOOST_OPACITY = 0.32;
 const JETPACK_SPEED_MULTIPLIER = 1.5;
+const SHIELD_HITS = 3;
+// Bubble colour by hits left: red on the last one, yellow, then blue when fresh.
+const SHIELD_COLORS = [0xef4444, 0xfacc15, 0x38bdf8];
+// How far ahead a bounce looks for grass it can land on. Grass turns up every
+// few lanes, so this is only a guard against an endless loop.
+const BOUNCE_SEARCH_LANES = 30;
+// Lanes kept built beyond the chicken: the same margin a normal forward step
+// keeps, so a bounce never lands at the edge of the generated world.
+const LANES_AHEAD = 10;
+
+const BOOST_KEYS = new Set(["transparent", "jetpack", "freeze", "shield", "bounce"]);
+// Boosts the traffic can't touch, and boosts that walk through trees. Shield
+// and Bounce are in neither: each changes what a hit does and leaves the rest
+// of the road as dangerous as ever.
+const TRAFFIC_IMMUNE_KEYS = new Set(["transparent", "jetpack", "freeze"]);
+const PHASING_KEYS = new Set(["transparent", "jetpack", "freeze"]);
+// Of the phasing boosts, only these turn the chicken see-through. Time Freeze
+// walks through trees too, but its chicken stays solid: it is the one thing
+// left in colour.
+const GHOSTED_KEYS = new Set(["transparent", "jetpack"]);
+// The sky's own colour, put back when a freeze thaws.
+const SKY_COLOR = 0x87ceeb;
 
 let activeBoostKey = null;
 let boostUntil = 0;
 let boostBadgeDOM = null;
 let jetpackStartLane = 0;
+let shieldHitsLeft = 0;
+let bounceLanesGained = 0;
+
+// Vehicles that have already had their hit soaked up by the shield. They pass
+// through the chicken until they've cleared it, or a car still overlapping it
+// a frame later would count as a second hit (or, once the bubble has popped,
+// a real one). Only ever holds vehicles of sparedLane.
+const sparedVehicles = new Set();
+let sparedLane = -1;
+
+// The bubble is its own scene object that follows the chicken, rather than a
+// child of it, so setChickenGhosted never touches its material.
+const bubble = new THREE.Mesh(
+  new THREE.SphereBufferGeometry(17 * zoom, 20, 14),
+  new THREE.MeshPhongMaterial({
+    color: SHIELD_COLORS[SHIELD_COLORS.length - 1],
+    transparent: true,
+    opacity: 0.35,
+    depthWrite: false,
+    flatShading: true
+  })
+);
+bubble.visible = false;
+scene.add(bubble);
 
 function isBoostActive() {
   return activeBoostKey !== null && performance.now() < boostUntil;
@@ -693,22 +808,32 @@ function isFreezeActive() {
   return activeBoostKey === "freeze" && performance.now() < boostUntil;
 }
 
-// Walking through trees is what transparent and jetpack buy; freeze does not.
-function isPhasing() {
-  return isBoostActive() && activeBoostKey !== "freeze";
+function isShieldActive() {
+  return activeBoostKey === "shield" && performance.now() < boostUntil && shieldHitsLeft > 0;
 }
 
-// Traffic cannot hit the chicken during any boost. Freeze needs this as much
-// as the phasing boosts do: a stopped car sits on the crossing for the whole
-// window, so without immunity every step into that lane bounces the player
-// straight back to the checkpoint and the boost reads as a lockout.
+function isBounceActive() {
+  return activeBoostKey === "bounce" && performance.now() < boostUntil;
+}
+
+// Walking through trees is what transparent, jetpack and Time Freeze buy.
+function isPhasing() {
+  return isBoostActive() && PHASING_KEYS.has(activeBoostKey);
+}
+
+// Traffic cannot hit the chicken during transparent, jetpack or freeze. Freeze
+// needs this as much as the phasing boosts do: a stopped car sits on the
+// crossing for the whole window, so without immunity every step into that
+// lane bounces the player straight back to the checkpoint and the boost reads
+// as a lockout.
 function isTrafficImmune() {
-  return isBoostActive();
+  return isBoostActive() && TRAFFIC_IMMUNE_KEYS.has(activeBoostKey);
 }
 
 // Jet pack flight is just the normal step animation on a shorter clock.
 function currentStepTime() {
-  return isJetpackActive() ? stepTime / JETPACK_SPEED_MULTIPLIER : stepTime;
+  if (isJetpackActive()) return stepTime / JETPACK_SPEED_MULTIPLIER;
+  return stepTime;
 }
 
 function tellParent(type, payload) {
@@ -762,40 +887,149 @@ function setChickenGhosted(ghosted) {
   });
 }
 
+function toGray(color) {
+  const g = color.r * 0.299 + color.g * 0.587 + color.b * 0.114;
+  color.setRGB(g, g, g);
+}
+
+// Time Freeze drains an object to grey. Each material keeps its own colour in
+// userData, so the thaw puts back exactly what was there, and a material that
+// is already grey is left alone.
+function setObjectFrozen(object, frozen) {
+  object.traverse((node) => {
+    if (!node.material) return;
+    const materials = Array.isArray(node.material) ? node.material : [node.material];
+    materials.forEach((material) => {
+      if (!material.color) return;
+      const thawColor = material.userData.thawColor;
+      if (frozen && thawColor === undefined) {
+        material.userData.thawColor = material.color.getHex();
+        toGray(material.color);
+      } else if (!frozen && thawColor !== undefined) {
+        material.color.setHex(thawColor);
+        delete material.userData.thawColor;
+      }
+    });
+  });
+}
+
+// Everything in the scene but the chicken. Walks the scene rather than
+// `lanes`, which leaves out the lanes behind the start.
+function setWorldFrozen(frozen) {
+  scene.children.forEach((child) => {
+    if (child !== chicken) setObjectFrozen(child, frozen);
+  });
+  scene.background.setHex(SKY_COLOR);
+  if (frozen) toGray(scene.background);
+}
+
 function ensureLaneExists(index) {
   while (index >= lanes.length) addLane();
+}
+
+function setBubbleColor() {
+  const index = Math.max(0, Math.min(SHIELD_COLORS.length - 1, shieldHitsLeft - 1));
+  bubble.material.color.setHex(SHIELD_COLORS[index]);
 }
 
 function startBoost(boostKey, durationMs) {
   if (gameOver) return;
 
-  const key =
-    boostKey === "jetpack" || boostKey === "freeze" ? boostKey : "transparent";
+  const key = BOOST_KEYS.has(boostKey) ? boostKey : "transparent";
 
   const requested = Number(durationMs);
   const ms = Number.isFinite(requested) && requested > 0 ? requested : BOOST_DEFAULT_MS;
+
+  // Whatever was running before stops holding the clock; a new freeze starts
+  // holding it again from now.
+  bankFrozenTime();
+  if (key === "freeze") frozenSince = performance.now();
+  setWorldFrozen(key === "freeze");
 
   // Re-activating while already boosted extends from now rather than stacking.
   activeBoostKey = key;
   boostUntil = performance.now() + ms;
   jetpackStartLane = currentLane;
-  // Freeze acts on the traffic, not the chicken, so the chicken stays solid.
-  setChickenGhosted(key !== "freeze");
+  bounceLanesGained = 0;
+  shieldHitsLeft = key === "shield" ? SHIELD_HITS : 0;
+  setBubbleColor();
+  bubble.visible = key === "shield";
+  // Only Ghost and Jet Pack turn the chicken see-through; the rest act on the
+  // world or on what a hit does, so the chicken stays solid.
+  setChickenGhosted(GHOSTED_KEYS.has(key));
   ensureBoostBadge().style.display = "block";
   tellParent("feud_boost_started", { boost_key: key, duration_ms: ms });
 }
 
 function endBoost(notifyParent) {
   const endedKey = activeBoostKey;
-  const flown = endedKey === "jetpack" ? Math.max(0, currentLane - jetpackStartLane) : 0;
+  let gained = 0;
+  if (endedKey === "jetpack") gained = Math.max(0, currentLane - jetpackStartLane);
+  if (endedKey === "bounce") gained = bounceLanesGained;
 
   activeBoostKey = null;
   boostUntil = 0;
+  shieldHitsLeft = 0;
+  bounceLanesGained = 0;
+  bubble.visible = false;
+  bankFrozenTime();
+  setWorldFrozen(false);
   setChickenGhosted(false);
   if (boostBadgeDOM) boostBadgeDOM.style.display = "none";
   if (endedKey && notifyParent !== false) {
-    tellParent("feud_boost_ended", { boost_key: endedKey, steps_gained: flown });
+    tellParent("feud_boost_ended", { boost_key: endedKey, steps_gained: gained });
   }
+}
+
+// Bubble Shield soaks up a hit. The third one pops it and ends the boost.
+function absorbShieldHit() {
+  shieldHitsLeft--;
+  playShieldSound(shieldHitsLeft <= 0);
+  if (shieldHitsLeft <= 0) {
+    endBoost(true);
+    return;
+  }
+  setBubbleColor();
+}
+
+// The landing for a Forward Bounce: the next grass lane ahead with no tree in
+// the chicken's column. Lanes are built from the seeded RNG strictly in
+// order, so building the ones ahead early changes nothing about them.
+function findBounceLanding() {
+  for (let index = currentLane + 1; index <= currentLane + BOUNCE_SEARCH_LANES; index++) {
+    ensureLaneExists(index);
+    const lane = lanes[index];
+    if (!GRASS_LANE_TYPES.has(lane.type)) continue;
+    if (lane.type === "forest" && lane.occupiedPositions.has(currentColumn)) continue;
+    return index;
+  }
+  return null;
+}
+
+// Forward Bounce: the hit throws the chicken on to the next grass lane rather
+// than back to the last one. Every lane up to the landing, and a screen's
+// worth beyond it, is built before the chicken moves, so it never lands on
+// track that isn't there yet.
+function bounceForward() {
+  const landing = findBounceLanding();
+  if (landing == null) {
+    playHitSound();
+    restoreToLastGrassCheckpoint();
+    return;
+  }
+  ensureLaneExists(landing + LANES_AHEAD);
+
+  moves = [];
+  startMoving = false;
+  stepStartTimestamp = null;
+
+  bounceLanesGained += landing - currentLane;
+  currentLane = landing;
+  updateLastGrassCheckpoint();
+  counterDOM.innerHTML = currentLane + '/' + GOAL_STEPS;
+  syncChickenAndCameraToCurrentPosition();
+  playBounceSound();
+  checkGoalReached();
 }
 
 function updateBoost() {
@@ -820,7 +1054,12 @@ function updateBoost() {
     const flown = Math.max(0, currentLane - jetpackStartLane);
     boostBadgeDOM.textContent = "🚀 Jet Pack " + (remaining / 1000).toFixed(1) + "s · +" + flown;
   } else if (activeBoostKey === "freeze") {
-    boostBadgeDOM.textContent = "❄ Freeze " + (remaining / 1000).toFixed(1) + "s";
+    boostBadgeDOM.textContent = "❄ Time Freeze " + (remaining / 1000).toFixed(1) + "s";
+  } else if (activeBoostKey === "shield") {
+    // No countdown: the bubble lasts until it has taken its hits.
+    boostBadgeDOM.textContent = "🫧 Bubble Shield · " + shieldHitsLeft + " hit" + (shieldHitsLeft === 1 ? "" : "s") + " left";
+  } else if (activeBoostKey === "bounce") {
+    boostBadgeDOM.textContent = "⏫ Forward Bounce " + (remaining / 1000).toFixed(1) + "s · +" + bounceLanesGained;
   } else {
     boostBadgeDOM.textContent = "👻 Ghost " + (remaining / 1000).toFixed(1) + "s";
   }
@@ -945,7 +1184,8 @@ window.addEventListener("keydown", (event) => {
     // its own.
     const isSpace = event.code === "Space" || event.keyCode === 32;
     const pressed = isSpace ? " " : String(event.key || "").toLowerCase();
-    if (!isSpace && pressed !== "j" && pressed !== "f") return;
+    // J jet pack, F Time Freeze, B Bubble Shield, N Forward Bounce.
+    if (!isSpace && !["j", "f", "b", "n"].includes(pressed)) return;
     event.preventDefault();
     tellParent("feud_boost_requested", { key: pressed });
   }
@@ -1146,26 +1386,53 @@ function animate(timestamp) {
   }
 
   // Hit test: if hit, auto-restart (timer now keeps running)
+  const onRoad =
+    lanes[currentLane].type === "car" || lanes[currentLane].type === "truck";
+  if (sparedLane !== currentLane || !onRoad) {
+    sparedVehicles.clear();
+    sparedLane = currentLane;
+  }
   if (
     !gameOver &&
     // Boosted chickens pass straight through traffic.
     !isTrafficImmune() &&
-    (lanes[currentLane].type === "car" ||
-      lanes[currentLane].type === "truck")
+    onRoad
   ) {
     const chickenMinX = chicken.position.x - (chickenSize * zoom) / 2;
     const chickenMaxX = chicken.position.x + (chickenSize * zoom) / 2;
     const vechicleLength = { car: 60, truck: 105 }[lanes[currentLane].type];
-    const hasCollision = lanes[currentLane].vechicles.some((vechicle) => {
+    const hitBy = lanes[currentLane].vechicles.filter((vechicle) => {
       const carMinX = vechicle.position.x - (vechicleLength * zoom) / 2;
       const carMaxX = vechicle.position.x + (vechicleLength * zoom) / 2;
       return chickenMaxX > carMinX && chickenMinX < carMaxX;
     });
 
-    if (hasCollision) {
-      playHitSound();
-      restoreToLastGrassCheckpoint();
+    // A vehicle the shield already absorbed stays harmless until it has
+    // cleared the chicken.
+    sparedVehicles.forEach((vechicle) => {
+      if (!hitBy.includes(vechicle)) sparedVehicles.delete(vechicle);
+    });
+
+    if (hitBy.some((vechicle) => !sparedVehicles.has(vechicle))) {
+      if (isShieldActive()) {
+        hitBy.forEach((vechicle) => sparedVehicles.add(vechicle));
+        absorbShieldHit();
+      } else if (isBounceActive()) {
+        bounceForward();
+      } else {
+        playHitSound();
+        restoreToLastGrassCheckpoint();
+      }
     }
+  }
+
+  // The bubble rides along with the chicken, hop included.
+  if (bubble.visible) {
+    bubble.position.set(
+      chicken.position.x,
+      chicken.position.y,
+      chicken.position.z + 11 * zoom
+    );
   }
 
   renderer.render(scene, camera);

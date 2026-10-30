@@ -22,14 +22,38 @@ const PAYMENTS_BASE_URL =
  * player currently holds a live one. Each boost's `balance` stays the literal
  * wallet figure even under a live pass; `unlimited.active` is the flag to
  * render against.
+ *
+ * Players use two boosts at a time: their picks, or the game's two free
+ * defaults until they pick. `includeAll` lists every boost the game offers,
+ * with `in_loadout` marking those two; without it only the two come back.
+ * `loadout` is the two keys, and the combo is named for and credits them.
  */
-export async function boostGetBalance({ feudId, playerId, playerToken } = {}) {
+export async function boostGetBalance({ feudId, playerId, playerToken, includeAll = false } = {}) {
   try {
     const res = await apiClient.request({
       baseURL: PLATFORM_BASE_URL,
       url: `/feud/${encodeURIComponent(feudId)}/player/${encodeURIComponent(playerId)}/boost/balance`,
       method: "POST",
-      data: { player_token: playerToken },
+      data: { player_token: playerToken, include_all: includeAll },
+    });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+/**
+ * Save the two boosts the player picked in "Browse more boosts". Only those
+ * two can be fired in their attempts. A boost picked for the first time gets
+ * its 2 free 72 hours later.
+ */
+export async function boostSetLoadout({ feudId, playerId, playerToken, boostKeys } = {}) {
+  try {
+    const res = await apiClient.request({
+      baseURL: PLATFORM_BASE_URL,
+      url: `/feud/${encodeURIComponent(feudId)}/player/${encodeURIComponent(playerId)}/boost/loadout`,
+      method: "POST",
+      data: { player_token: playerToken, boost_keys: boostKeys },
     });
     return res.data;
   } catch (e) {
@@ -184,6 +208,7 @@ export async function boostConfirmCheckout({ feudId, playerId, playerToken, sess
 
 const boostService = {
   boostGetBalance,
+  boostSetLoadout,
   boostActivate,
   boostGetLeaderboardFlags,
   boostCreateCheckout,

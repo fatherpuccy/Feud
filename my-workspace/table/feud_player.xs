@@ -12,11 +12,11 @@ table feud_player {
     text email?
     text phone?
     text username?
-
+  
     // Photo the player uploaded at registration. Empty means the page shows the
     // generated BeanHead avatar instead.
     image? profile_picture?
-
+  
     password password? filters=min:8|minAlpha:1|minDigit:1
   
     // Legacy SHA-256 password storage kept only for migration of older rows.
@@ -45,6 +45,11 @@ table feud_player {
   
     // Rank snapshot before the player's most recent best-time improvement (for rank change display)
     int prev_rank?
+
+    // The two boost_keys this player picked to use in their attempts. Null
+    // until they pick, which means the game's free defaults (see
+    // functions/feud/boost_loadout_resolve).
+    json boost_loadout?
   }
 
   index = [
