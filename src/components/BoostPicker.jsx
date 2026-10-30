@@ -77,7 +77,7 @@ export function BoostPicker({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[200] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-[200] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -86,27 +86,33 @@ export function BoostPicker({
         role="dialog"
         aria-modal="true"
         aria-labelledby="boost-picker-title"
-        className="relative flex max-h-[90vh] w-full max-w-md flex-col rounded-t-2xl border border-[color:var(--k-border)] bg-[color:var(--k-bg)] text-[color:var(--k-fg)] shadow-xl sm:rounded-2xl"
+        className="relative flex max-h-[90vh] w-full max-w-md flex-col rounded-sm border-t border-[color:var(--k-border)] bg-[color:var(--k-bg)] text-[color:var(--k-fg)] shadow-2xl sm:border"
       >
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t("close")}
-          className="absolute right-3 top-3 rounded-full p-1.5 text-[color:var(--k-muted)] hover:bg-[color:var(--k-elevated)] hover:text-[color:var(--k-fg)]"
-        >
-          <X className="h-5 w-5" />
-        </button>
-
-        <div className="px-5 pt-5 pr-12">
-          <h2 id="boost-picker-title" className="text-base font-bold uppercase tracking-wide">
-            {t("boostPickerTitle", { count: size })}
-          </h2>
-          <p className="mt-1 text-xs font-light leading-relaxed text-[color:var(--k-muted)]">
-            {t("boostPickerIntro", { count: size })}
-          </p>
+        <div className="flex items-start gap-3 border-b border-[color:var(--k-elevated)] px-5 pb-4 pt-5">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline gap-2">
+              <h2 id="boost-picker-title" className="text-sm font-bold uppercase tracking-wide">
+                {t("boostPickerTitle", { count: size })}
+              </h2>
+              <span className="font-mono text-xs text-[color:var(--k-muted)]" aria-hidden="true">
+                {picks.length}/{size}
+              </span>
+            </div>
+            <p className="mt-1.5 text-xs font-light leading-relaxed text-[color:var(--k-muted)]">
+              {t("boostPickerIntro", { count: size })}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("close")}
+            className="-mr-1.5 -mt-1 shrink-0 p-1.5 text-[color:var(--k-muted)] transition-colors hover:text-[color:var(--k-fg)]"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
-        <div className="mt-3 flex-1 space-y-2 overflow-y-auto px-5 pb-2">
+        <div className="flex-1 overflow-y-auto">
           {(boosts || []).map((boost) => {
             const key = boost?.boost_key;
             const Icon = icons[key] || Star;
@@ -118,45 +124,49 @@ export function BoostPicker({
                 type="button"
                 onClick={() => setPicks((current) => togglePick(current, key, size))}
                 aria-pressed={picked}
-                className={`w-full rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                className={`flex w-full gap-3 border-b border-l-2 border-b-[color:var(--k-elevated)] px-5 py-3.5 text-left transition-colors last:border-b-0 ${
                   picked
-                    ? "border-yellow-500 bg-yellow-500/10"
-                    : "border-[color:var(--k-border)] hover:border-yellow-500/60"
+                    ? "border-l-orange-500 bg-[color:var(--k-surface)]"
+                    : "border-l-transparent hover:bg-[color:var(--k-surface)]"
                 }`}
               >
-                <div className="flex items-center gap-2">
-                  <Icon className="h-4 w-4 shrink-0 text-yellow-500" aria-hidden="true" />
-                  <span className="truncate text-sm font-bold uppercase tracking-wide">{boost?.name}</span>
-                  {!unlimited && balance > 0 && (
-                    <span className="shrink-0 text-xs font-mono text-[color:var(--k-muted)]">×{balance}</span>
-                  )}
-                  <span
-                    className={`ml-auto flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                      picked ? "border-yellow-500 bg-yellow-500 text-black" : "border-[color:var(--k-border)]"
-                    }`}
-                    aria-hidden="true"
-                  >
-                    {picked && <Check className="h-3.5 w-3.5" />}
-                  </span>
-                </div>
-                <p className="mt-1 text-[11px] font-semibold text-[color:var(--k-live-text)]">{freeNote(boost)}</p>
-                {describe && (
-                  <p className="mt-1 text-[11px] font-light leading-relaxed text-[color:var(--k-muted)]">
-                    {describe(boost)}
+                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-yellow-500" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="truncate text-sm font-bold uppercase tracking-wide">{boost?.name}</span>
+                    {!unlimited && balance > 0 && (
+                      <span className="shrink-0 font-mono text-xs text-[color:var(--k-muted)]">×{balance}</span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-[10px] font-bold uppercase tracking-widest text-[color:var(--k-live-text)]">
+                    {freeNote(boost)}
                   </p>
-                )}
+                  {describe && (
+                    <p className="mt-1.5 text-xs font-light leading-relaxed text-[color:var(--k-muted)]">
+                      {describe(boost)}
+                    </p>
+                  )}
+                </div>
+                <span
+                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border transition-colors ${
+                    picked ? "border-orange-500 bg-orange-500 text-white" : "border-[color:var(--k-border)]"
+                  }`}
+                  aria-hidden="true"
+                >
+                  {picked && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                </span>
               </button>
             );
           })}
         </div>
 
-        <div className="border-t border-[color:var(--k-border)] px-5 py-3">
+        <div className="border-t border-[color:var(--k-elevated)] px-5 py-4">
           {error && <p className="mb-2 text-xs text-[color:var(--k-danger)]">{error}</p>}
           <button
             type="button"
             onClick={() => canSave && onSave(picks)}
             disabled={!canSave}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-yellow-500 px-8 py-3 text-xs font-bold uppercase tracking-widest text-black transition-colors hover:bg-yellow-400 disabled:cursor-not-allowed disabled:bg-neutral-400 disabled:text-white disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 bg-orange-500 px-8 py-3 text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-orange-400 disabled:cursor-not-allowed disabled:bg-neutral-400 disabled:opacity-50"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {saving
