@@ -1,23 +1,23 @@
-//  The Boosts this feud's game offers, each with the player's own balance.
+//   The Boosts this feud's game offers, each with the player's own balance.
+//  
+//   One call powers the whole buy panel and the in-game control strip: catalogue
+//   copy, pricing and balances arrive together, so the client never has to guess
+//   what exists or what it costs. All three ways of buying — a pack of one
+//   boost, the combo, the unlimited pass — are priced in this one response.
+//  
+//   Each boost's `balance` stays the literal wallet figure even while the
+//   player holds a live pass. A pass lifts the cap without touching the wallet,
+//   so reporting anything else here would leave the panel lying about what the
+//   player owns the moment the pass lapses. `unlimited.active` is the flag the
+//   client renders against.
+//  
+//   Players use two boosts at a time — their picks, or the game's two free
+//   defaults until they pick (feud/boost_loadout_resolve). `boosts` lists just
+//   those two unless `include_all` is set, which lists every boost the game
+//   offers with `in_loadout` marking the two, for the "Browse more boosts"
+//   window. The combo is named for, and credits, those two.
 // 
-//  One call powers the whole buy panel and the in-game control strip: catalogue
-//  copy, pricing and balances arrive together, so the client never has to guess
-//  what exists or what it costs. All three ways of buying — a pack of one
-//  boost, the combo, the unlimited pass — are priced in this one response.
-// 
-//  Each boost's `balance` stays the literal wallet figure even while the
-//  player holds a live pass. A pass lifts the cap without touching the wallet,
-//  so reporting anything else here would leave the panel lying about what the
-//  player owns the moment the pass lapses. `unlimited.active` is the flag the
-//  client renders against.
-// 
-//  Players use two boosts at a time — their picks, or the game's two free
-//  defaults until they pick (feud/boost_loadout_resolve). `boosts` lists just
-//  those two unless `include_all` is set, which lists every boost the game
-//  offers with `in_loadout` marking the two, for the "Browse more boosts"
-//  window. The combo is named for, and credits, those two.
-//
-//  POST rather than GET so the session token stays out of URLs and access logs.
+//   POST rather than GET so the session token stays out of URLs and access logs.
 query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
   api_group = "Feud Gaming Platform"
 
@@ -25,7 +25,7 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
     int feud_id filters=min:1
     int player_id filters=min:1
     text player_token? filters=trim
-
+  
     // List every boost the game offers, not just the player's two.
     bool include_all?
   }
@@ -100,7 +100,7 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
     var $pass_state_out {
       value = {active: false, expires_at: null, seconds_remaining: 0}
     }
-
+  
     // Any free top-up that has come due is paid out on read, rather than
     // waiting for the next six-hourly sweep: "2 free 72 hours after you pick
     // it" then holds to the minute for whoever is looking. The renewal only
@@ -116,20 +116,20 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
               }
             } as $_renewed
           }
-
+        
           catch {
             // Non-fatal: the sweep will catch it up.
           }
         }
       }
     }
-
+  
     // The player's two boosts. An unauthenticated read gets the defaults: picks
     // are the player's own business.
     var $resolve_player_id {
       value = 0
     }
-
+  
     conditional {
       if ($authed) {
         var.update $resolve_player_id {
@@ -137,28 +137,28 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
         }
       }
     }
-
+  
     function.run "feud/boost_loadout_resolve" {
       input = {
         feud_id       : $input.feud_id
         feud_player_id: $resolve_player_id
       }
     } as $resolved
-
+  
     var $loadout {
       value = $resolved.loadout
     }
-
+  
     var $include_all {
       value = ($input.include_all|first_notnull:false) == true
     }
-
+  
     // "A + B Combo", from the loadout's names in loadout order, without each
     // name's trailing "Boost" ("Need 4 Speed + Freeze Combo").
     var $loadout_names {
       value = []
     }
-
+  
     foreach ($loadout) {
       each as $lk {
         foreach ($resolved.catalogue) {
@@ -174,15 +174,15 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
         }
       }
     }
-
+  
     var $combo_name {
       value = ""
     }
-
+  
     var $combo_description_list {
       value = ""
     }
-
+  
     foreach ($loadout_names) {
       each as $n {
         conditional {
@@ -190,17 +190,17 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
             var.update $combo_name {
               value = $n
             }
-
+          
             var.update $combo_description_list {
               value = $n
             }
           }
-
+        
           else {
             var.update $combo_name {
               value = $combo_name ~ " + " ~ $n
             }
-
+          
             var.update $combo_description_list {
               value = $combo_description_list ~ " and " ~ $n
             }
@@ -208,7 +208,7 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
         }
       }
     }
-
+  
     conditional {
       if ($authed) {
         function.run "payment/boost_pass_status" {
@@ -260,27 +260,27 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
             var $combo_size {
               value = $combo.bundle_size|first_notnull:0|to_int
             }
-
+          
             var $combo_name_out {
               value = $combo.name
             }
-
+          
             var $combo_description_out {
               value = $combo.description
             }
-
+          
             conditional {
               if ($combo_name != "") {
                 var.update $combo_name_out {
                   value = $combo_name ~ " Combo"
                 }
-
+              
                 var.update $combo_description_out {
                   value = ($combo_size|to_text) ~ " of each: " ~ $combo_description_list ~ ", in one pack."
                 }
               }
             }
-
+          
             var.update $combo_out {
               value = {
                 combo_id          : $combo.id
@@ -294,7 +294,7 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
             }
           }
         }
-
+      
         var $catalogue {
           value = $resolved.catalogue
         }
@@ -319,7 +319,7 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
             var $in_loadout {
               value = false
             }
-
+          
             foreach ($loadout) {
               each as $lk {
                 conditional {
@@ -331,21 +331,30 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
                 }
               }
             }
-
+          
             var $listed {
               value = $include_all || $in_loadout
             }
-
+          
             var $row_balance {
               value = 0
             }
-
+          
             // When a picked boost's first free 2 arrive: 72 hours after it was
             // first picked, until a free grant has been paid out for it.
             var $free_grant_at_ms {
               value = null
             }
-
+          
+            // When this boost's 72-hour clock last started, in ms, and why.
+            var $last_clock_ms {
+              value = 0
+            }
+          
+            var $last_clock_reason {
+              value = ""
+            }
+          
             conditional {
               if ($authed && $listed) {
                 db.query feud_boost_ledger {
@@ -353,9 +362,17 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
                   sort = {feud_boost_ledger.created_at: "desc"}
                   return = {type: "single"}
                 } as $last_clock
-
+              
                 conditional {
                   if ($last_clock != null) {
+                    var.update $last_clock_ms {
+                      value = $last_clock.created_at|to_ms
+                    }
+                  
+                    var.update $last_clock_reason {
+                      value = $last_clock.reason
+                    }
+                  
                     conditional {
                       if ($last_clock.reason == "loadout_pick") {
                         var.update $free_grant_at_ms {
@@ -367,7 +384,7 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
                 }
               }
             }
-
+          
             conditional {
               if ($authed && $listed) {
                 function.run "payment/boost_get_wallet" {
@@ -380,6 +397,21 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
               
                 var.update $row_balance {
                   value = $wallet.balance|first_notnull:0
+                }
+              }
+            }
+          
+            // Registration grants 1 of every non-starter boost, so its clock
+            // can also run from that welcome grant or a later renewal. While
+            // it sits below the 2 a renewal tops up to, say when that lands.
+            var $is_starter {
+              value = ($boost.free_default|first_notnull:false) == true
+            }
+          
+            conditional {
+              if ($last_clock_ms > 0 && $last_clock_reason != "loadout_pick" && $is_starter == false && $row_balance < 2) {
+                var.update $free_grant_at_ms {
+                  value = $last_clock_ms + (72 * 3600 * 1000)
                 }
               }
             }
@@ -411,15 +443,15 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
             var $row_free_default {
               value = false
             }
-
+          
             conditional {
-              if ($boost.free_default == true) {
+              if ($boost.free_default) {
                 var.update $row_free_default {
                   value = true
                 }
               }
             }
-
+          
             conditional {
               if ($listed) {
                 array.push $boosts {

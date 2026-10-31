@@ -1,16 +1,24 @@
-//  Give a newly registered player two free Boosts of each of the game's two
-//  free defaults (boost_type.free_default).
+//   Give a newly registered player two free Boosts of each of the game's two
+//   free defaults (boost_type.free_default), and one free Boost of every other
+//   boost the game offers.
 // 
-//  Called once from each registration path. It is deliberately silent when the
-//  game has no Boosts or has them switched off, so it is safe to call for every
-//  registration regardless of which game the feud runs.
+//   Every grant here is a "welcome_grant" ledger row, which is also what starts
+//   each boost's 72-hour clock: feud/boost_grant_renewal tops every one of them
+//   up to 2 three days later, the non-defaults included.
+// 
+//   Called once from each registration path. It is deliberately silent when the
+//   game has no Boosts or has them switched off, so it is safe to call for every
+//   registration regardless of which game the feud runs.
 function "feud/boost_grant_welcome" {
   input {
     int feud_id
     int feud_player_id
   
-    // How many of each Boost to hand out.
+    // How many of each default Boost to hand out.
     int quantity?=2
+  
+    // How many of each other Boost to hand out.
+    int other_quantity?=1
   }
 
   stack {
@@ -45,31 +53,65 @@ function "feud/boost_grant_welcome" {
       
         conditional {
           if ($boost_enabled && $already_granted < 1) {
-            // Only the game's two free defaults. Every other boost is picked
-            // from "Browse more boosts" and gets its free 2 72 hours after it
-            // is first picked (see the boost/loadout endpoint).
             function.run "feud/boost_loadout_resolve" {
-              input = {
-                feud_id       : $input.feud_id
-                feud_player_id: 0
-              }
+              input = {feud_id: $input.feud_id, feud_player_id: 0}
             } as $resolved
-
-            foreach ($resolved.defaults) {
-              each as $boost_key {
-                function.run "payment/boost_credit" {
-                  input = {
-                    feud_id       : $input.feud_id
-                    feud_player_id: $input.feud_player_id
-                    boost_key     : $boost_key
-                    reason        : "welcome_grant"
-                    note          : "Free Boosts granted on registration"
-                    quantity      : $input.quantity|first_notnull:2
+          
+            var $default_qty {
+              value = $input.quantity|first_notnull:2
+            }
+          
+            var $other_qty {
+              value = $input.other_quantity|first_notnull:1
+            }
+          
+            foreach ($resolved.catalogue) {
+              each as $row {
+                var $is_default {
+                  value = false
+                }
+              
+                foreach ($resolved.defaults) {
+                  each as $default_key {
+                    conditional {
+                      if ($default_key == $row.boost_key) {
+                        var.update $is_default {
+                          value = true
+                        }
+                      }
+                    }
                   }
-                } as $credited
-
-                array.push $granted {
-                  value = {boost_key: $boost_key, balance: $credited.balance}
+                }
+              
+                var $qty {
+                  value = $other_qty
+                }
+              
+                conditional {
+                  if ($is_default) {
+                    var.update $qty {
+                      value = $default_qty
+                    }
+                  }
+                }
+              
+                conditional {
+                  if ($qty > 0) {
+                    function.run "payment/boost_credit" {
+                      input = {
+                        feud_id       : $input.feud_id
+                        feud_player_id: $input.feud_player_id
+                        boost_key     : $row.boost_key
+                        reason        : "welcome_grant"
+                        note          : "Free Boosts granted on registration"
+                        quantity      : $qty
+                      }
+                    } as $credited
+                  
+                    array.push $granted {
+                      value = {boost_key: $row.boost_key, balance: $credited.balance}
+                    }
+                  }
                 }
               }
             }

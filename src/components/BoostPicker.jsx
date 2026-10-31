@@ -27,6 +27,11 @@ export function togglePick(picks, key, size) {
  *
  * Portaled into `container` (the page's themed shell) so the theme's colour
  * variables still apply.
+ *
+ * `videoBase` is the game's boost-video folder ("/games/road-hopper/boosts/").
+ * Each card plays `<boost_key>.mp4` from it behind a grey wash, so the player
+ * sees the boost at work while picking. A boost with no video keeps the plain
+ * card.
  */
 export function BoostPicker({
   open,
@@ -41,8 +46,11 @@ export function BoostPicker({
   describe,
   t,
   container,
+  videoBase = "",
 }) {
   const [picks, setPicks] = useState([]);
+  // Boost keys whose video failed to load; their cards fall back to plain.
+  const [missingVideos, setMissingVideos] = useState({});
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -60,6 +68,9 @@ export function BoostPicker({
   }, [open]);
 
   if (!open) return null;
+
+  // Reduced-motion players get the video's first frame, not a loop.
+  const reduceMotion = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
   const current = (boosts || []).filter((b) => b?.in_loadout).map((b) => b.boost_key);
   const unchanged = picks.length === current.length && picks.every((k) => current.includes(k));
@@ -118,20 +129,45 @@ export function BoostPicker({
             const Icon = icons[key] || Star;
             const picked = picks.includes(key);
             const balance = Number(boost?.balance) || 0;
+            const videoSrc = videoBase && key && !missingVideos[key] ? `${videoBase}${key}.mp4` : "";
             return (
               <button
                 key={key}
                 type="button"
                 onClick={() => setPicks((current) => togglePick(current, key, size))}
                 aria-pressed={picked}
-                className={`flex w-full gap-3 border-b border-l-2 border-b-[color:var(--k-elevated)] px-5 py-3.5 text-left transition-colors last:border-b-0 ${
+                className={`group relative flex w-full gap-3 overflow-hidden border-b border-l-2 border-b-[color:var(--k-elevated)] px-5 py-3.5 text-left transition-colors last:border-b-0 ${
                   picked
                     ? "border-l-orange-500 bg-[color:var(--k-surface)]"
                     : "border-l-transparent hover:bg-[color:var(--k-surface)]"
                 }`}
               >
-                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-yellow-500" aria-hidden="true" />
-                <div className="min-w-0 flex-1">
+                {videoSrc && (
+                  <>
+                    <video
+                      src={videoSrc}
+                      autoPlay={!reduceMotion}
+                      muted
+                      loop
+                      playsInline
+                      preload="metadata"
+                      aria-hidden="true"
+                      tabIndex={-1}
+                      onError={() => setMissingVideos((missing) => ({ ...missing, [key]: true }))}
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                    />
+                    {/* The grey wash keeps the text readable; it thins on hover
+                        and once picked, so more of the boost shows through. */}
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-0 bg-[color:var(--k-elevated)] transition-opacity ${
+                        picked ? "opacity-80" : "opacity-90 group-hover:opacity-80"
+                      }`}
+                    />
+                  </>
+                )}
+                <Icon className="relative mt-0.5 h-4 w-4 shrink-0 text-yellow-500" aria-hidden="true" />
+                <div className="relative min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="truncate text-sm font-bold uppercase tracking-wide">{boost?.name}</span>
                     {!unlimited && balance > 0 && (
@@ -142,14 +178,18 @@ export function BoostPicker({
                     {freeNote(boost)}
                   </p>
                   {describe && (
-                    <p className="mt-1.5 text-xs font-light leading-relaxed text-[color:var(--k-muted)]">
+                    <p
+                      className={`mt-1.5 text-xs leading-relaxed ${
+                        videoSrc ? "font-medium text-[color:var(--k-soft)]" : "font-light text-[color:var(--k-muted)]"
+                      }`}
+                    >
                       {describe(boost)}
                     </p>
                   )}
                 </div>
                 <span
-                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border transition-colors ${
-                    picked ? "border-orange-500 bg-orange-500 text-white" : "border-[color:var(--k-border)]"
+                  className={`relative mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border transition-colors ${
+                    picked ? "border-orange-500 bg-orange-500 text-white" : "border-[color:var(--k-border)] bg-[color:var(--k-bg)]"
                   }`}
                   aria-hidden="true"
                 >

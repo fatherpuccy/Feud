@@ -103,20 +103,36 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
       error_type = "inputerror"
       error = "This boost is not available for this game"
     }
-
-    // Only the player's two picks can be fired, a live pass included: the
-    // pass lifts the cap on whichever two they pick, not the two-boost limit.
+  
+    // A live Unlimited Boost Pass lifts the balance cap on every boost this
+    // game offers until it lapses (see tables/48_boost_unlimited_pass.xs),
+    // and lifts the two-pick limit with it: a pass holder can fire any of
+    // the game's boosts, picked or not. The per-attempt rule below still
+    // applies unchanged, so a pass buys volume across a session and never a
+    // second boost of the same kind inside one run.
+    function.run "payment/boost_pass_status" {
+      input = {
+        feud_id       : $input.feud_id
+        feud_player_id: $input.player_id
+      }
+    } as $pass
+  
+    var $unlimited {
+      value = $pass.active == true
+    }
+  
+    // Without a pass, only the player's two picks can be fired.
     function.run "feud/boost_loadout_resolve" {
       input = {
         feud_id       : $input.feud_id
         feud_player_id: $input.player_id
       }
     } as $resolved
-
+  
     var $in_loadout {
       value = false
     }
-
+  
     foreach ($resolved.loadout) {
       each as $lk {
         conditional {
@@ -128,8 +144,8 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
         }
       }
     }
-
-    precondition ($in_loadout) {
+  
+    precondition ($unlimited || $in_loadout) {
       error_type = "inputerror"
       error = "Pick this boost in Browse more boosts before using it"
     }
@@ -145,22 +161,6 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
   
     var $balance {
       value = $wallet.balance|first_notnull:0
-    }
-  
-    // A live Unlimited Boost Pass lifts the balance cap on every boost this
-    // game offers until it lapses (see tables/48_boost_unlimited_pass.xs).
-    // It lifts ONLY the cap: the per-attempt rule below still applies
-    // unchanged, so a pass buys volume across a session and never a second
-    // boost of the same kind inside one run.
-    function.run "payment/boost_pass_status" {
-      input = {
-        feud_id       : $input.feud_id
-        feud_player_id: $input.player_id
-      }
-    } as $pass
-  
-    var $unlimited {
-      value = $pass.active == true
     }
   
     precondition ($unlimited || $balance > 0) {
