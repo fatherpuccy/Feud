@@ -5,11 +5,11 @@
 //  boost_key with no prior "welcome_grant" or "free_renewal" ledger row is
 //  skipped, since day 0 is functions/feud/41_boost_grant_welcome.xs's job.
 // 
-//  Renewal for a boost_key is skipped (not queued) while its wallet balance is
-//  already at or above the target, so a player who hasn't spent their
-//  existing free Boosts doesn't stack extra ones. When it is due, the credit
-//  only makes up the shortfall to the target — someone sitting at 1 gets +1,
-//  not a flat +2 — so a renewal can never push a balance past the target.
+//  When it is due, the credit only makes up the shortfall to the target —
+//  someone sitting at 1 gets +1, not a flat +2 — so a renewal can never push a
+//  balance past the target. A boost already at or above the target gets no
+//  credit, only a delta-0 "free_renewal" row that restarts its clock, so the
+//  next top-up is a full 72 hours away rather than the next time this runs.
 function "feud/boost_grant_renewal" {
   input {
     int feud_id
@@ -115,6 +115,26 @@ function "feud/boost_grant_renewal" {
                         array.push $renewed {
                           value = {boost_key: $boost.boost_key, balance: $credited.balance}
                         }
+                      }
+                    
+                      else {
+                        // Already full when the 72 hours came round: nothing
+                        // to credit, but the clock must still restart. Left
+                        // on the old grant, it stays "due" forever, and every
+                        // boost the player spends afterwards is refilled the
+                        // next time this runs (each balance refresh, each cron
+                        // sweep), so their balance never goes down.
+                        db.add feud_boost_ledger {
+                          data = {
+                            feud_id       : $input.feud_id
+                            feud_player_id: $input.feud_player_id
+                            boost_key     : $boost.boost_key
+                            delta         : 0
+                            reason        : "free_renewal"
+                            note          : "Already full at renewal; 72-hour clock restarted"
+                            balance_after : $current_balance
+                          }
+                        } as $_clock_restart
                       }
                     }
                   }

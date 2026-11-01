@@ -268,7 +268,7 @@ const FEUD_PUBLIC_TEXT = {
     boostComboFallbackName: "Boost Combo",
     boostBrowseMore: "Browse more boosts",
     boostPickerTitle: "Pick your {count} Boosts",
-    boostPickerIntro: "Your {count} picks are the Boosts you can use in your attempts, and the ones your combo tops up. Starter Boosts come with 2 free and every other Boost with 1, and they all refill to 2 every 72 hours.",
+    boostPickerIntro: "Your {count} picks are the Boosts you can use in your attempts, and the ones your combo tops up. Every Boost comes with 2 free and refills to 2 every 72 hours.",
     boostPickerStarter: "Starter: 2 free, refilled every 72 hours",
     boostPickerFreeLater: "Refills to 2 free every 72 hours",
     boostPickerUnlimited: "Unlimited with your pass",
