@@ -231,6 +231,22 @@ query "feud/{feud_id}/player/google" verb=POST {
               error = "That username is already taken in this feud."
             }
           
+            // Google already confirmed this inbox, but another alias of it
+            // (Gmail dots or a +tag) may be registered by email sign-up.
+            function.run "email/canonicalize" {
+              input = {email: $google_email}
+            } as $canon
+
+            db.query feud_player {
+              where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.email_canonical == $canon.canonical
+              return = {type: "single"}
+            } as $alias_player
+
+            precondition ($alias_player == null) {
+              error_type = "inputerror"
+              error = "This email is already registered for this feud."
+            }
+
             // Referral code: resolved before the insert so a mistyped code fails
             // the registration with nothing created.
             var $referral_code {
@@ -290,6 +306,7 @@ query "feud/{feud_id}/player/google" verb=POST {
                     feud_id           : $input.feud_id
                     full_name         : $google_full_name
                     email             : $google_email
+                    email_canonical   : $canon.canonical
                     phone             : $phone_clean
                     username          : $username_clean
                     password          : $generated_password
@@ -320,7 +337,9 @@ query "feud/{feud_id}/player/google" verb=POST {
             } as $_join_result
           
             // Remember who referred this player; their reward comes with this
-            // player's first Boost purchase (referral/player_reward_on_purchase).
+            // player's first Boost purchase (referral/player_reward_on_purchase),
+            // and every 10th player to join with their code earns them one too
+            // (referral/player_reward_on_milestone).
             conditional {
               if ($referrer != null) {
                 db.add player_referral {
@@ -331,6 +350,24 @@ query "feud/{feud_id}/player/google" verb=POST {
                     status            : "pending"
                   }
                 } as $_player_referral
+              
+                // Wrapped so a reward failure can never cost the player a
+                // successful registration; a missed milestone is picked up by
+                // the next one.
+                try_catch {
+                  try {
+                    function.run "referral/player_reward_on_milestone" {
+                      input = {
+                        feud_id           : $input.feud_id
+                        referrer_player_id: $referrer.id
+                      }
+                    } as $_milestone_reward
+                  }
+                
+                  catch {
+                    // Non-fatal — registration is already committed above.
+                  }
+                }
               }
             }
           

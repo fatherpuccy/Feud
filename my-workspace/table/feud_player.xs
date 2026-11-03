@@ -10,6 +10,12 @@ table feud_player {
   
     text full_name?
     text email?
+
+    // The email reduced to the inbox it reaches (email/canonicalize): Gmail
+    // dots and any +tag removed. Duplicate checks compare this, so aliases of
+    // one inbox can't register twice. Null on rows from before 2026-11-02.
+    text email_canonical?
+
     text phone?
     text username?
   
@@ -45,7 +51,7 @@ table feud_player {
   
     // Rank snapshot before the player's most recent best-time improvement (for rank change display)
     int prev_rank?
-
+  
     // The two boost_keys this player picked to use in their attempts. Null
     // until they pick, which means the game's free defaults (see
     // functions/feud/boost_loadout_resolve).

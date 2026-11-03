@@ -10,6 +10,10 @@ query "feud/{feud_id}/register_player" verb=POST {
     text username filters=trim|min:1
     password password filters=min:8|minAlpha:1|minDigit:1
     text referrer_code_used?
+
+    // From email/verify_code: proof this player owns the inbox. Optional only
+    // until the sign-up page that sends it is deployed; then required.
+    text email_verification_token?
   }
 
   stack {
@@ -23,9 +27,25 @@ query "feud/{feud_id}/register_player" verb=POST {
       error = "Feud not found"
     }
   
+    // The inbox this address reaches, ignoring Gmail dots and +tags, so
+    // aliases of one inbox can't register twice.
+    function.run "email/canonicalize" {
+      input = {email: $input.email}
+    } as $canon
+
+    function.run "email/is_disposable" {
+      input = {domain: $canon.domain}
+    } as $throwaway
+
+    precondition ($throwaway.disposable == false) {
+      error_type = "inputerror"
+      error = "Please use a permanent email address, not a temporary inbox."
+    }
+
     // Fast early exit — gives a clear error before hitting the unique constraint.
+    // The raw comparison covers rows stored before email_canonical existed.
     db.query feud_player {
-      where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.email == $input.email
+      where = $db.feud_player.feud_id == $input.feud_id && ($db.feud_player.email == $input.email || $db.feud_player.email_canonical == $canon.canonical)
       return = {type: "single"}
     } as $existing_player
   
@@ -66,6 +86,48 @@ query "feud/{feud_id}/register_player" verb=POST {
       error = "This phone number is already registered for this feud."
     }
   
+    // Email ownership: the token from email/verify_code must be for this feud
+    // and this inbox, and confirmed within the last 2 hours. Checked before
+    // the insert, so a bad token fails the registration with nothing created.
+    var $verification_token {
+      value = (($input.email_verification_token|first_notnull:"")|to_text)|trim
+    }
+
+    var $verification_id {
+      value = 0
+    }
+
+    conditional {
+      if ($verification_token != "") {
+        db.query email_verification {
+          where = $db.email_verification.token == $verification_token && $db.email_verification.feud_id == $input.feud_id
+          return = {type: "single"}
+        } as $verification
+
+        precondition ($verification != null) {
+          error_type = "inputerror"
+          error = "Please confirm your email again."
+        }
+
+        var $verified_ms {
+          value = ($verification.verified_at|to_ms)|first_notnull:0
+        }
+
+        var $fresh_after_ms {
+          value = ("now"|to_ms) - (2 * 3600 * 1000)
+        }
+
+        precondition ($verification.email_canonical == $canon.canonical && $verified_ms > $fresh_after_ms) {
+          error_type = "inputerror"
+          error = "Please confirm your email again."
+        }
+
+        var.update $verification_id {
+          value = $verification.id
+        }
+      }
+    }
+
     // Referral code: another player's username in this feud. Resolved before the
     // insert, so a mistyped code fails the registration with nothing created.
     var $referral_code {
@@ -114,6 +176,7 @@ query "feud/{feud_id}/register_player" verb=POST {
             feud_id           : $input.feud_id
             full_name         : $input.full_name
             email             : $input.email
+            email_canonical   : $canon.canonical
             phone             : $phone_normalized
             username          : $input.username
             password          : $input.password
@@ -140,7 +203,9 @@ query "feud/{feud_id}/register_player" verb=POST {
     }
   
     // Remember who referred this player; their reward comes with this player's
-    // first Boost purchase (referral/player_reward_on_purchase).
+    // first Boost purchase (referral/player_reward_on_purchase), and every
+    // 10th player to join with their code earns them one too
+    // (referral/player_reward_on_milestone).
     conditional {
       if ($referrer != null) {
         db.add player_referral {
@@ -151,9 +216,37 @@ query "feud/{feud_id}/register_player" verb=POST {
             status            : "pending"
           }
         } as $_player_referral
+      
+        // Wrapped so a reward failure can never cost the player a successful
+        // registration; a missed milestone is picked up by the next one.
+        try_catch {
+          try {
+            function.run "referral/player_reward_on_milestone" {
+              input = {
+                feud_id           : $input.feud_id
+                referrer_player_id: $referrer.id
+              }
+            } as $_milestone_reward
+          }
+        
+          catch {
+            // Non-fatal — registration is already committed above.
+          }
+        }
       }
     }
   
+    // The verification token works once: cleared now that it made a player.
+    conditional {
+      if ($verification_id > 0) {
+        db.edit email_verification {
+          field_name = "id"
+          field_value = $verification_id
+          data = {token: "", consumed_at: "now"|to_timestamp}
+        } as $_consumed
+      }
+    }
+
     // Always create the feud_entry immediately (platform is 100% free; no payment step exists)
     function.run "feud/join_feud" {
       input = {feud_id: $input.feud_id, feud_player_id: $player.id}

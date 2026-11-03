@@ -181,6 +181,31 @@ export async function feudGamingPlatformFeudFeudIdCheckReferralCodePOST({ feudId
   }
 }
 
+// Emails a 6-digit code to someone signing up for this feud. Throws with the
+// server's message for a throwaway inbox, an email already registered here, or
+// too many requests. Resolves to `{ sent, expires_in_seconds }`.
+export async function feudGamingPlatformFeudFeudIdEmailSendCodePOST({ feudId, email } = {}) {
+  const url = `/feud/${encodeURIComponent(feudId ?? "")}/email/send_code`;
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", data: { email } });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+// Checks the emailed code. Resolves to `{ verified, verification_token }`; the
+// token goes to register_player as `email_verification_token`.
+export async function feudGamingPlatformFeudFeudIdEmailVerifyCodePOST({ feudId, email, code } = {}) {
+  const url = `/feud/${encodeURIComponent(feudId ?? "")}/email/verify_code`;
+  try {
+    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url, method: "POST", data: { email, code } });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
 // A registered player rates the feud's game 1–5 stars (rating again replaces it).
 // Resolves to `{ stars, rating_avg, rating_count }` for the game.
 export async function feudGamingPlatformFeudFeudIdPlayerPlayerIdRateGamePOST({ feudId, playerId, playerToken, stars } = {}) {

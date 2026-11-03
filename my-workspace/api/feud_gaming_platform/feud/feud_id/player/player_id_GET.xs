@@ -67,8 +67,9 @@ query "feud/{feud_id}/player/{player_id}" verb=GET {
       }
     }
   
-    // Players who joined with this player's referral code, and how many of
-    // them have already earned this player a free pass.
+    // Players who joined with this player's referral code, and how many free
+    // passes those referrals have earned: one per referred buyer, plus one per
+    // 10 players referred.
     db.query player_referral {
       where = $db.player_referral.referrer_player_id == $player.id
       return = {type: "count"}
@@ -77,7 +78,16 @@ query "feud/{feud_id}/player/{player_id}" verb=GET {
     db.query player_referral {
       where = $db.player_referral.referrer_player_id == $player.id && $db.player_referral.status == "rewarded"
       return = {type: "count"}
-    } as $referral_rewards_count
+    } as $purchase_rewards_count
+  
+    db.query player_referral_milestone {
+      where = $db.player_referral_milestone.referrer_player_id == $player.id && $db.player_referral_milestone.reward_pass_purchase_id > 0
+      return = {type: "count"}
+    } as $milestone_rewards_count
+  
+    var $referral_rewards_count {
+      value = $purchase_rewards_count + $milestone_rewards_count
+    }
   
     // Return player data without sensitive fields
     var $player_data {

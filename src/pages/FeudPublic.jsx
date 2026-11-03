@@ -25,6 +25,8 @@ import {
 import {
   feudGamingPlatformCheckUsernamePOST,
   feudGamingPlatformFeudFeudIdCheckReferralCodePOST,
+  feudGamingPlatformFeudFeudIdEmailSendCodePOST,
+  feudGamingPlatformFeudFeudIdEmailVerifyCodePOST,
   feudGamingPlatformFeudFeudIdPlayerDirectoryGET,
   feudGamingPlatformFeudFeudIdRegisterPlayerPOST,
   feudGamingPlatformFeudFeudIdPlayerLoginPOST,
@@ -150,8 +152,16 @@ const FEUD_PUBLIC_TEXT = {
     status: "Status",
     playerDetails: "Player Details",
     active: "Active",
-    stepOneOfTwo: "Step 1 of 2",
-    stepTwoOfTwo: "Step 2 of 2",
+    stepOneOfThree: "Step 1 of 3",
+    stepTwoOfThree: "Step 2 of 3",
+    stepThreeOfThree: "Step 3 of 3",
+    verifyEmailTitle: "Confirm your email",
+    verifyEmailIntro: "We sent a 6-digit code to {email}. Enter it below. It expires in 15 minutes.",
+    verifyCodeLabel: "Verification code",
+    verifyCodeSubmit: "Confirm",
+    verifyResend: "Send a new code",
+    verifyResent: "A new code is on its way. Check your spam folder too.",
+    errorVerifyCodeFormat: "Enter the 6-digit code from the email.",
     rateThisGame: "Rate this game",
     yourRating: "You rated {n}/5",
     referralCodeLabel: "Referral code",
@@ -159,7 +169,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "No player with that name in this feud.",
     errorReferralInvalid: "That referral code doesn't match any player in this feud.",
     referralTitle: "Invite players",
-    referralBody: "Share your code. When a player who joins with it buys Boosts for the first time, you get a free Unlimited Boost Pass for this feud.",
+    referralBody: "Share your code. When a player who joins with it buys Boosts for the first time, you get a free Unlimited Boost Pass for this feud. You also get one for every 10 players who join with your code, whether they buy or not.",
     referralYourCode: "Your code",
     referralCopyCode: "Copy code",
     referralCopied: "Code copied!",
@@ -332,7 +342,6 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "your@email.com",
     sendResetLink: "Send Reset Link",
     sending: "Sending...",
-    landingNotice: "Your latest run is your leaderboard time — the fastest when the feud ends wins the prize. Register now!",
     spamNotice: "Check your spam folder for future communications from the host. You may be the winner.",
     closeNotice: "Close Notice",
     close: "Close",
@@ -459,8 +468,16 @@ const FEUD_PUBLIC_TEXT = {
     status: "Statut",
     playerDetails: "D\u00e9tails du joueur",
     active: "Actif",
-    stepOneOfTwo: "\u00c9tape 1 sur 2",
-    stepTwoOfTwo: "Étape 2 sur 2",
+    stepOneOfThree: "Étape 1 sur 3",
+    stepTwoOfThree: "Étape 2 sur 3",
+    stepThreeOfThree: "Étape 3 sur 3",
+    verifyEmailTitle: "Confirmez votre e-mail",
+    verifyEmailIntro: "Nous avons envoyé un code à 6 chiffres à {email}. Saisissez-le ci-dessous. Il expire dans 15 minutes.",
+    verifyCodeLabel: "Code de vérification",
+    verifyCodeSubmit: "Confirmer",
+    verifyResend: "Envoyer un nouveau code",
+    verifyResent: "Un nouveau code est en route. Vérifiez aussi vos spams.",
+    errorVerifyCodeFormat: "Saisissez le code à 6 chiffres reçu par e-mail.",
     rateThisGame: "Notez ce jeu",
     yourRating: "Votre note : {n}/5",
     referralCodeLabel: "Code de parrainage",
@@ -468,7 +485,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "Aucun joueur de ce feud ne porte ce nom.",
     errorReferralInvalid: "Ce code de parrainage ne correspond à aucun joueur de ce feud.",
     referralTitle: "Invitez des joueurs",
-    referralBody: "Partagez votre code. Quand un joueur qui s'inscrit avec achète des Boosts pour la première fois, vous recevez un Pass Boost Illimité gratuit pour ce feud.",
+    referralBody: "Partagez votre code. Quand un joueur qui s'inscrit avec achète des Boosts pour la première fois, vous recevez un Pass Boost Illimité gratuit pour ce feud. Vous en recevez aussi un tous les 10 joueurs inscrits avec votre code, qu'ils achètent ou non.",
     referralYourCode: "Votre code",
     referralCopyCode: "Copier le code",
     referralCopied: "Code copié !",
@@ -590,7 +607,6 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "votre@email.com",
     sendResetLink: "Envoyer le lien",
     sending: "Envoi...",
-    landingNotice: "Votre dernière partie est votre temps au classement — le plus rapide à la fin du feud remporte le lot. Inscrivez-vous maintenant !",
     spamNotice: "V\u00e9rifiez votre dossier spam pour les futures communications de l'h\u00f4te. Vous pourriez \u00eatre le gagnant.",
     closeNotice: "Fermer l'avis",
     close: "Fermer",
@@ -716,8 +732,16 @@ const FEUD_PUBLIC_TEXT = {
     status: "Estado",
     playerDetails: "Datos del jugador",
     active: "Activo",
-    stepOneOfTwo: "Paso 1 de 2",
-    stepTwoOfTwo: "Paso 2 de 2",
+    stepOneOfThree: "Paso 1 de 3",
+    stepTwoOfThree: "Paso 2 de 3",
+    stepThreeOfThree: "Paso 3 de 3",
+    verifyEmailTitle: "Confirma tu correo",
+    verifyEmailIntro: "Enviamos un código de 6 dígitos a {email}. Escríbelo abajo. Caduca en 15 minutos.",
+    verifyCodeLabel: "Código de verificación",
+    verifyCodeSubmit: "Confirmar",
+    verifyResend: "Enviar un código nuevo",
+    verifyResent: "Un código nuevo va en camino. Revisa también tu carpeta de spam.",
+    errorVerifyCodeFormat: "Escribe el código de 6 dígitos del correo.",
     rateThisGame: "Califica este juego",
     yourRating: "Tu calificación: {n}/5",
     referralCodeLabel: "Código de referido",
@@ -725,7 +749,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "Ningún jugador de este feud tiene ese nombre.",
     errorReferralInvalid: "Ese código de referido no coincide con ningún jugador de este feud.",
     referralTitle: "Invita jugadores",
-    referralBody: "Comparte tu código. Cuando un jugador que se una con él compre Boosts por primera vez, recibirás un Pase de Boosts Ilimitados gratis para este feud.",
+    referralBody: "Comparte tu código. Cuando un jugador que se una con él compre Boosts por primera vez, recibirás un Pase de Boosts Ilimitados gratis para este feud. También recibes uno por cada 10 jugadores que se unan con tu código, compren o no.",
     referralYourCode: "Tu código",
     referralCopyCode: "Copiar código",
     referralCopied: "¡Código copiado!",
@@ -847,7 +871,6 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "tu@email.com",
     sendResetLink: "Enviar enlace",
     sending: "Enviando...",
-    landingNotice: "Tu \u00faltima partida es tu tiempo en la clasificaci\u00f3n \u2014 el m\u00e1s r\u00e1pido al terminar el feud gana el premio. \u00a1Reg\u00edstrate ahora!",
     spamNotice: "Revisa tu carpeta de spam para futuras comunicaciones del anfitri\u00f3n. Podr\u00edas ser el ganador.",
     closeNotice: "Cerrar aviso",
     close: "Cerrar",
@@ -975,8 +998,16 @@ const FEUD_PUBLIC_TEXT = {
     status: "Status",
     playerDetails: "Dados do jogador",
     active: "Ativo",
-    stepOneOfTwo: "Etapa 1 de 2",
-    stepTwoOfTwo: "Etapa 2 de 2",
+    stepOneOfThree: "Etapa 1 de 3",
+    stepTwoOfThree: "Etapa 2 de 3",
+    stepThreeOfThree: "Etapa 3 de 3",
+    verifyEmailTitle: "Confirme seu e-mail",
+    verifyEmailIntro: "Enviamos um código de 6 dígitos para {email}. Digite-o abaixo. Ele expira em 15 minutos.",
+    verifyCodeLabel: "Código de verificação",
+    verifyCodeSubmit: "Confirmar",
+    verifyResend: "Enviar um novo código",
+    verifyResent: "Um novo código está a caminho. Verifique também a pasta de spam.",
+    errorVerifyCodeFormat: "Digite o código de 6 dígitos do e-mail.",
     rateThisGame: "Avalie este jogo",
     yourRating: "Sua avaliação: {n}/5",
     referralCodeLabel: "Código de indicação",
@@ -984,7 +1015,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "Nenhum jogador deste feud tem esse nome.",
     errorReferralInvalid: "Esse código de indicação não corresponde a nenhum jogador deste feud.",
     referralTitle: "Convide jogadores",
-    referralBody: "Compartilhe seu código. Quando um jogador que entrar com ele comprar Boosts pela primeira vez, você ganha um Passe de Boosts Ilimitados grátis para este feud.",
+    referralBody: "Compartilhe seu código. Quando um jogador que entrar com ele comprar Boosts pela primeira vez, você ganha um Passe de Boosts Ilimitados grátis para este feud. Você também ganha um a cada 10 jogadores que entrarem com seu código, comprando ou não.",
     referralYourCode: "Seu código",
     referralCopyCode: "Copiar código",
     referralCopied: "Código copiado!",
@@ -1106,7 +1137,6 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "seu@email.com",
     sendResetLink: "Enviar link",
     sending: "Enviando...",
-    landingNotice: "Sua última partida é seu tempo no ranking — o mais rápido ao fim do feud vence o prêmio. Cadastre-se agora!",
     spamNotice: "Verifique sua pasta de spam para futuras comunica\u00e7\u00f5es do anfitri\u00e3o. Voc\u00ea pode ser o vencedor.",
     closeNotice: "Fechar aviso",
     close: "Fechar",
@@ -1231,8 +1261,16 @@ const FEUD_PUBLIC_TEXT = {
     status: "Status",
     playerDetails: "Spielerdaten",
     active: "Aktiv",
-    stepOneOfTwo: "Schritt 1 von 2",
-    stepTwoOfTwo: "Schritt 2 von 2",
+    stepOneOfThree: "Schritt 1 von 3",
+    stepTwoOfThree: "Schritt 2 von 3",
+    stepThreeOfThree: "Schritt 3 von 3",
+    verifyEmailTitle: "Bestätige deine E-Mail",
+    verifyEmailIntro: "Wir haben einen 6-stelligen Code an {email} gesendet. Gib ihn unten ein. Er läuft in 15 Minuten ab.",
+    verifyCodeLabel: "Bestätigungscode",
+    verifyCodeSubmit: "Bestätigen",
+    verifyResend: "Neuen Code senden",
+    verifyResent: "Ein neuer Code ist unterwegs. Sieh auch im Spam-Ordner nach.",
+    errorVerifyCodeFormat: "Gib den 6-stelligen Code aus der E-Mail ein.",
     rateThisGame: "Bewerte dieses Spiel",
     yourRating: "Deine Bewertung: {n}/5",
     referralCodeLabel: "Empfehlungscode",
@@ -1240,7 +1278,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "In diesem Feud gibt es keinen Spieler mit diesem Namen.",
     errorReferralInvalid: "Dieser Empfehlungscode passt zu keinem Spieler in diesem Feud.",
     referralTitle: "Spieler einladen",
-    referralBody: "Teile deinen Code. Wenn ein Spieler, der sich damit anmeldet, zum ersten Mal Boosts kauft, bekommst du einen kostenlosen Unlimited Boost Pass für diesen Feud.",
+    referralBody: "Teile deinen Code. Wenn ein Spieler, der sich damit anmeldet, zum ersten Mal Boosts kauft, bekommst du einen kostenlosen Unlimited Boost Pass für diesen Feud. Außerdem bekommst du einen für je 10 Spieler, die sich mit deinem Code anmelden, egal ob sie kaufen oder nicht.",
     referralYourCode: "Dein Code",
     referralCopyCode: "Code kopieren",
     referralCopied: "Code kopiert!",
@@ -1362,7 +1400,6 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "dein@email.com",
     sendResetLink: "Link senden",
     sending: "Wird gesendet...",
-    landingNotice: "Dein letzter Lauf ist deine Ranglistenzeit — die schnellste bei Feud-Ende gewinnt den Preis. Jetzt registrieren!",
     spamNotice: "Pr\u00fcfe deinen Spam-Ordner auf k\u00fcnftige Nachrichten des Hosts. Vielleicht bist du der Gewinner.",
     closeNotice: "Hinweis schlie\u00dfen",
     close: "Schlie\u00dfen",
@@ -1487,8 +1524,16 @@ const FEUD_PUBLIC_TEXT = {
     status: "Stato",
     playerDetails: "Dettagli giocatore",
     active: "Attivo",
-    stepOneOfTwo: "Passo 1 di 2",
-    stepTwoOfTwo: "Passo 2 di 2",
+    stepOneOfThree: "Passo 1 di 3",
+    stepTwoOfThree: "Passo 2 di 3",
+    stepThreeOfThree: "Passo 3 di 3",
+    verifyEmailTitle: "Conferma la tua email",
+    verifyEmailIntro: "Abbiamo inviato un codice di 6 cifre a {email}. Inseriscilo qui sotto. Scade tra 15 minuti.",
+    verifyCodeLabel: "Codice di verifica",
+    verifyCodeSubmit: "Conferma",
+    verifyResend: "Invia un nuovo codice",
+    verifyResent: "Un nuovo codice è in arrivo. Controlla anche la cartella spam.",
+    errorVerifyCodeFormat: "Inserisci il codice di 6 cifre ricevuto via email.",
     rateThisGame: "Valuta questo gioco",
     yourRating: "La tua valutazione: {n}/5",
     referralCodeLabel: "Codice invito",
@@ -1496,7 +1541,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "Nessun giocatore di questo feud ha questo nome.",
     errorReferralInvalid: "Questo codice invito non corrisponde a nessun giocatore di questo feud.",
     referralTitle: "Invita giocatori",
-    referralBody: "Condividi il tuo codice. Quando un giocatore che si iscrive con esso acquista Boost per la prima volta, ricevi un Pass Boost Illimitato gratuito per questo feud.",
+    referralBody: "Condividi il tuo codice. Quando un giocatore che si iscrive con esso acquista Boost per la prima volta, ricevi un Pass Boost Illimitato gratuito per questo feud. Ne ricevi anche uno ogni 10 giocatori che si iscrivono con il tuo codice, che acquistino o no.",
     referralYourCode: "Il tuo codice",
     referralCopyCode: "Copia codice",
     referralCopied: "Codice copiato!",
@@ -1618,7 +1663,6 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "tu@email.com",
     sendResetLink: "Invia link",
     sending: "Invio...",
-    landingNotice: "La tua ultima partita è il tuo tempo in classifica — il più veloce alla fine del feud vince il premio. Registrati ora!",
     spamNotice: "Controlla la cartella spam per future comunicazioni dell'host. Potresti essere il vincitore.",
     closeNotice: "Chiudi avviso",
     close: "Chiudi",
@@ -1744,8 +1788,16 @@ const FEUD_PUBLIC_TEXT = {
     status: "\u72b6\u6001",
     playerDetails: "\u73a9\u5bb6\u4fe1\u606f",
     active: "\u6d3b\u8dc3",
-    stepOneOfTwo: "\u7b2c 1 \u6b65\uff0c\u5171 2 \u6b65",
-    stepTwoOfTwo: "第 2 步，共 2 步",
+    stepOneOfThree: "第 1 步，共 3 步",
+    stepTwoOfThree: "第 2 步，共 3 步",
+    stepThreeOfThree: "第 3 步，共 3 步",
+    verifyEmailTitle: "确认你的邮箱",
+    verifyEmailIntro: "我们已向 {email} 发送了 6 位验证码。请在下方输入，15 分钟内有效。",
+    verifyCodeLabel: "验证码",
+    verifyCodeSubmit: "确认",
+    verifyResend: "发送新验证码",
+    verifyResent: "新验证码已发送，也请检查垃圾邮件文件夹。",
+    errorVerifyCodeFormat: "请输入邮件中的 6 位验证码。",
     rateThisGame: "为这款游戏评分",
     yourRating: "你的评分：{n}/5",
     referralCodeLabel: "邀请码",
@@ -1753,7 +1805,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "此 Feud 中没有该名称的玩家。",
     errorReferralInvalid: "该邀请码与此 Feud 中的任何玩家都不匹配。",
     referralTitle: "邀请玩家",
-    referralBody: "分享你的邀请码。使用它加入的玩家首次购买 Boost 时，你将免费获得此 Feud 的无限 Boost 通行证。",
+    referralBody: "分享你的邀请码。使用它加入的玩家首次购买 Boost 时，你将免费获得此 Feud 的无限 Boost 通行证。此外，每有 10 名玩家使用你的邀请码加入，无论是否购买，你都会再获得一张。",
     referralYourCode: "你的邀请码",
     referralCopyCode: "复制邀请码",
     referralCopied: "邀请码已复制！",
@@ -1875,7 +1927,6 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "your@email.com",
     sendResetLink: "\u53d1\u9001\u91cd\u7f6e\u94fe\u63a5",
     sending: "\u53d1\u9001\u4e2d...",
-    landingNotice: "\u4f60\u6700\u8fd1\u4e00\u5c40\u7684\u6210\u7ee9\u5373\u6392\u884c\u699c\u6210\u7ee9\u2014\u2014\u6d3b\u52a8\u7ed3\u675f\u65f6\u6700\u5feb\u7684\u73a9\u5bb6\u8d62\u5f97\u8be5\u5956\u54c1\u3002\u7acb\u5373\u6ce8\u518c\uff01",
     spamNotice: "\u8bf7\u68c0\u67e5\u5783\u573e\u90ae\u4ef6\u6587\u4ef6\u5939\uff0c\u4ee5\u514d\u9519\u8fc7\u4e3b\u529e\u65b9\u7684\u540e\u7eed\u901a\u77e5\u3002\u4f60\u53ef\u80fd\u5c31\u662f\u8d62\u5bb6\u3002",
     closeNotice: "\u5173\u95ed\u901a\u77e5",
     close: "\u5173\u95ed",
@@ -2000,8 +2051,16 @@ const FEUD_PUBLIC_TEXT = {
     status: "\u30b9\u30c6\u30fc\u30bf\u30b9",
     playerDetails: "\u30d7\u30ec\u30a4\u30e4\u30fc\u60c5\u5831",
     active: "\u6709\u52b9",
-    stepOneOfTwo: "\u30b9\u30c6\u30c3\u30d7 1 / 2",
-    stepTwoOfTwo: "ステップ 2 / 2",
+    stepOneOfThree: "ステップ 1 / 3",
+    stepTwoOfThree: "ステップ 2 / 3",
+    stepThreeOfThree: "ステップ 3 / 3",
+    verifyEmailTitle: "メールアドレスを確認",
+    verifyEmailIntro: "{email} に 6 桁のコードを送信しました。下に入力してください。有効期限は 15 分です。",
+    verifyCodeLabel: "確認コード",
+    verifyCodeSubmit: "確認する",
+    verifyResend: "新しいコードを送信",
+    verifyResent: "新しいコードを送信しました。迷惑メールフォルダも確認してください。",
+    errorVerifyCodeFormat: "メールに記載された 6 桁のコードを入力してください。",
     rateThisGame: "このゲームを評価",
     yourRating: "あなたの評価：{n}/5",
     referralCodeLabel: "招待コード",
@@ -2009,7 +2068,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "この Feud にその名前のプレイヤーはいません。",
     errorReferralInvalid: "この招待コードはこの Feud のどのプレイヤーとも一致しません。",
     referralTitle: "プレイヤーを招待",
-    referralBody: "コードを共有しましょう。そのコードで参加したプレイヤーが初めて Boost を購入すると、この Feud の無制限 Boost パスが無料でもらえます。",
+    referralBody: "コードを共有しましょう。そのコードで参加したプレイヤーが初めて Boost を購入すると、この Feud の無制限 Boost パスが無料でもらえます。購入の有無にかかわらず、あなたのコードで 10 人が参加するごとにもう 1 枚もらえます。",
     referralYourCode: "あなたのコード",
     referralCopyCode: "コードをコピー",
     referralCopied: "コードをコピーしました！",
@@ -2131,7 +2190,6 @@ const FEUD_PUBLIC_TEXT = {
     emailPlaceholder: "your@email.com",
     sendResetLink: "\u30ea\u30f3\u30af\u3092\u9001\u4fe1",
     sending: "\u9001\u4fe1\u4e2d...",
-    landingNotice: "\u6700\u65b0\u306e\u30d7\u30ec\u30a4\u304c\u30e9\u30f3\u30ad\u30f3\u30b0\u30bf\u30a4\u30e0\u306b\u306a\u308a\u307e\u3059\u3002\u7d42\u4e86\u6642\u306b\u6700\u901f\u306e\u30d7\u30ec\u30a4\u30e4\u30fc\u304c\u8cde\u54c1\u3092\u7372\u5f97\u3002\u4eca\u3059\u3050\u767b\u9332\u3057\u307e\u3057\u3087\u3046\uff01",
     spamNotice: "\u4eca\u5f8c\u306e\u9023\u7d61\u306e\u305f\u3081\u3001\u30db\u30b9\u30c8\u304b\u3089\u306e\u30e1\u30fc\u30eb\u304c\u8ff7\u60d1\u30e1\u30fc\u30eb\u30d5\u30a9\u30eb\u30c0\u306b\u5165\u3063\u3066\u3044\u306a\u3044\u304b\u78ba\u8a8d\u3057\u3066\u304f\u3060\u3055\u3044\u3002\u3042\u306a\u305f\u304c\u52dd\u8005\u304b\u3082\u3057\u308c\u307e\u305b\u3093\u3002",
     closeNotice: "\u901a\u77e5\u3092\u9589\u3058\u308b",
     close: "\u9589\u3058\u308b",
@@ -3167,7 +3225,15 @@ export default function FeudPublic() {
   const [registrationSubmitting, setRegistrationSubmitting] = useState(false);
   const [registrationSummary, setRegistrationSummary] = useState(null);
   // Email sign-up is two steps: details, then an optional profile picture.
+  // 1 details, 2 confirm the emailed code, 3 optional photo, then register.
   const [registrationStep, setRegistrationStep] = useState(1);
+  // The emailed-code step: the code typed so far, which address the last code
+  // went to, and the token a confirmed code earns (sent with registration).
+  const [verifyCode, setVerifyCode] = useState("");
+  const [verifyCodeSentTo, setVerifyCodeSentTo] = useState("");
+  const [verifiedEmail, setVerifiedEmail] = useState({ email: "", token: "" });
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const [verifyNotice, setVerifyNotice] = useState("");
   // Photo picked during registration (either flow); uploaded once the player exists.
   const [pictureFile, setPictureFile] = useState(null);
   // Upload from the registered card (a retry, or a later change of photo).
@@ -3255,7 +3321,6 @@ export default function FeudPublic() {
   const suppressMediaClickRef = useRef(false);
   const suppressMediaClickTimerRef = useRef(null);
   const [showSpamNotice, setShowSpamNotice] = useState(false);
-  const [showLandingNotice, setShowLandingNotice] = useState(false);
   const [bestTimeMs, setBestTimeMs] = useState(null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [similarFeuds, setSimilarFeuds] = useState([]);
@@ -4094,16 +4159,11 @@ export default function FeudPublic() {
 
   useEffect(() => {
     if (!registrationSummary) return undefined;
-    setShowLandingNotice(false);
     const spamNoticeTimer = setTimeout(() => {
       setShowSpamNotice(true);
     }, 180);
     return () => clearTimeout(spamNoticeTimer);
   }, [registrationSummary]);
-
-  useEffect(() => {
-    setShowLandingNotice(true);
-  }, [slug]);
 
   useEffect(() => {
     if (!feud?.id || !registrationSummary?.player_id) return;
@@ -4885,10 +4945,63 @@ export default function FeudPublic() {
       return;
     }
 
-    setRegistrationStep(2);
+    // An email already confirmed in this sitting (say, after going back to fix
+    // another field) needs no second code.
+    const email = String(registration.email || "").trim().toLowerCase();
+    if (verifiedEmail.token && verifiedEmail.email === email) {
+      setRegistrationStep(3);
+      return;
+    }
+    if (await sendVerifyCode(email)) setRegistrationStep(2);
   };
 
-  // Step 2: register, with the picked photo or (on Skip) without one.
+  // Emails a code to the address; true once it's on its way. Server refusals
+  // (throwaway inbox, already registered, too many requests) land in the
+  // registration error box.
+  const sendVerifyCode = async (email) => {
+    setVerifyBusy(true);
+    setVerifyNotice("");
+    try {
+      await feudGamingPlatformFeudFeudIdEmailSendCodePOST({ feudId: feud?.id, email });
+      setVerifyCodeSentTo(email);
+      setVerifyCode("");
+      return true;
+    } catch (err) {
+      setRegistrationError(new Error(err?.message || t("errorRegistrationFailed")));
+      return false;
+    } finally {
+      setVerifyBusy(false);
+    }
+  };
+
+  const handleResendVerifyCode = async () => {
+    setRegistrationError(null);
+    if (await sendVerifyCode(verifyCodeSentTo)) setVerifyNotice(t("verifyResent"));
+  };
+
+  // Step 2: the code from the email earns the token registration requires.
+  const handleVerifyCodeSubmit = async (event) => {
+    event.preventDefault();
+    setRegistrationError(null);
+    setVerifyNotice("");
+    const code = verifyCode.replace(/\D/g, "");
+    if (code.length !== 6) {
+      setRegistrationError(new Error(t("errorVerifyCodeFormat")));
+      return;
+    }
+    setVerifyBusy(true);
+    try {
+      const res = await feudGamingPlatformFeudFeudIdEmailVerifyCodePOST({ feudId: feud?.id, email: verifyCodeSentTo, code });
+      setVerifiedEmail({ email: verifyCodeSentTo, token: res?.verification_token || "" });
+      setRegistrationStep(3);
+    } catch (err) {
+      setRegistrationError(new Error(err?.message || t("errorRegistrationFailed")));
+    } finally {
+      setVerifyBusy(false);
+    }
+  };
+
+  // Step 3: register, with the picked photo or (on Skip) without one.
   const handleRegistrationComplete = async (file) => {
     setRegistrationError(null);
     setPlayNotice("");
@@ -4905,6 +5018,7 @@ export default function FeudPublic() {
           username: registration.username,
           password: registration.password,
           referrer_code_used: String(registration.referral_code || "").trim() || undefined,
+          email_verification_token: verifiedEmail.token || undefined,
         },
       });
       
@@ -4928,9 +5042,13 @@ export default function FeudPublic() {
       setRegistrationError(null);
       setRegistrationStep(1);
       setPictureFile(null);
+      setVerifiedEmail({ email: "", token: "" });
     } catch (err) {
       // Every server-side rejection (email, phone or username taken) is about a
       // step-1 field, so send the player back there to fix it. The photo stays picked.
+      // The confirmed email is dropped too: if the server refused the token
+      // itself, keeping it would only loop, so the next try asks for a code.
+      setVerifiedEmail({ email: "", token: "" });
       setRegistrationStep(1);
       setRegistrationError(new Error(err?.message || t("errorRegistrationFailed")));
     } finally {
@@ -5344,7 +5462,9 @@ export default function FeudPublic() {
     page: "var(--k-bg)",
   };
 
-  const onPictureStep = !registrationSummary && !googleIdToken && !showReturningAccess && registrationStep === 2;
+  const onSignupFlow = !registrationSummary && !googleIdToken && !showReturningAccess;
+  const onVerifyStep = onSignupFlow && registrationStep === 2;
+  const onPictureStep = onSignupFlow && registrationStep === 3;
   const pictureCopy = {
     choosePhoto: t("pickPhoto"),
     changePhoto: t("changePhoto"),
@@ -5366,7 +5486,7 @@ export default function FeudPublic() {
                     <span className="text-[color:var(--k-live-text)] text-xs font-bold uppercase tracking-widest">{t("active")}</span>
                   ) : (
                     <span className="text-[color:var(--k-muted)] text-xs font-bold uppercase tracking-widest">
-                      {onPictureStep ? t("stepTwoOfTwo") : t("stepOneOfTwo")}
+                      {onPictureStep ? t("stepThreeOfThree") : onVerifyStep ? t("stepTwoOfThree") : t("stepOneOfThree")}
                     </span>
                   )}
                 </div>
@@ -5377,7 +5497,7 @@ export default function FeudPublic() {
                   </div>
                 )}
 
-                {!registrationSummary && !googleIdToken && !onPictureStep && (
+                {!registrationSummary && !googleIdToken && !onPictureStep && !onVerifyStep && (
                   <div className="mb-6 flex justify-end">
                     <button
                       type="button"
@@ -5553,7 +5673,7 @@ export default function FeudPublic() {
                   </form>
                 )}
 
-                {!registrationSummary && !showReturningAccess && !googleIdToken && !onPictureStep && (
+                {!registrationSummary && !showReturningAccess && !googleIdToken && !onPictureStep && !onVerifyStep && (
                   <form onSubmit={handleRegistrationNext} className="space-y-6" autoComplete="off">
                     <GoogleAuthButton onCredential={handleGoogleCredential} text="signup_with" disabled={registrationSubmitting} />
 
@@ -5717,11 +5837,82 @@ export default function FeudPublic() {
 
                     <button
                       type="submit"
-                      disabled={registrationSubmitting}
+                      disabled={registrationSubmitting || verifyBusy}
                       className="w-full py-4 bg-[color:var(--k-fg)] text-[color:var(--k-bg)] text-xs font-bold uppercase tracking-widest hover:opacity-90 transition-colors disabled:opacity-50"
                     >
-                      {registrationSubmitting ? t("processing") : t("next")}
+                      {registrationSubmitting || verifyBusy ? t("processing") : t("next")}
                     </button>
+                  </form>
+                )}
+
+                {onVerifyStep && (
+                  <form
+                    onSubmit={handleVerifyCodeSubmit}
+                    className="space-y-6 animate-in fade-in slide-in-from-right-2 duration-300"
+                    autoComplete="off"
+                  >
+                    <div className="text-center">
+                      <h4 className="text-[color:var(--k-fg)] text-lg">{t("verifyEmailTitle")}</h4>
+                      <p className="mt-2 text-sm text-[color:var(--k-muted)] break-words">
+                        {t("verifyEmailIntro", { email: verifyCodeSentTo })}
+                      </p>
+                    </div>
+                    <div>
+                      <label htmlFor="verify-code" className="block text-[10px] uppercase tracking-widest text-[color:var(--k-muted)] mb-2">
+                        {t("verifyCodeLabel")}
+                      </label>
+                      <input
+                        id="verify-code"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={7}
+                        value={verifyCode}
+                        onChange={(e) => setVerifyCode(e.target.value.replace(/[^\d ]/g, ""))}
+                        className="w-full bg-[color:var(--k-bg)] border border-[color:var(--k-border)] p-3 text-center font-mono text-2xl tracking-[0.5em] text-[color:var(--k-fg)] focus:border-[color:var(--k-muted)] focus:outline-none transition-colors"
+                        autoFocus
+                        required
+                      />
+                    </div>
+                    {verifyNotice && (
+                      <div className="px-4 py-3 bg-green-500/10 border border-green-500/40 text-[color:var(--k-success)] text-xs">
+                        {verifyNotice}
+                      </div>
+                    )}
+                    {registrationError && (
+                      <div className="px-4 py-3 bg-red-500/10 border border-red-500/40 text-[color:var(--k-danger)] text-xs">
+                        {registrationError.message || String(registrationError)}
+                      </div>
+                    )}
+                    <div className="space-y-3">
+                      <button
+                        type="submit"
+                        disabled={verifyBusy}
+                        className="w-full py-4 bg-[color:var(--k-fg)] text-[color:var(--k-bg)] text-xs font-bold uppercase tracking-widest hover:opacity-90 transition-colors disabled:opacity-50"
+                      >
+                        {verifyBusy ? t("processing") : t("verifyCodeSubmit")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleResendVerifyCode}
+                        disabled={verifyBusy}
+                        className="w-full py-4 border border-[color:var(--k-border)] text-[color:var(--k-fg)] text-xs font-bold uppercase tracking-widest transition-colors hover:bg-[color:var(--k-surface)] disabled:opacity-50"
+                      >
+                        {t("verifyResend")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRegistrationError(null);
+                          setVerifyNotice("");
+                          setRegistrationStep(1);
+                        }}
+                        disabled={verifyBusy}
+                        className="w-full text-center text-xs text-[color:var(--k-muted)] transition hover:text-[color:var(--k-fg)] disabled:opacity-50"
+                      >
+                        {t("back")}
+                      </button>
+                    </div>
                   </form>
                 )}
 
@@ -7076,38 +7267,6 @@ export default function FeudPublic() {
           </div>
         </div>
       )}
-
-      {/* Landing Notice (Bottom Center) */}
-      <AnimatePresence>
-        {!isClosedFeud && showLandingNotice && (
-          <div className="fixed inset-x-0 bottom-4 z-[200] px-4 sm:px-6">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 20 }}
-              className="mx-auto w-full max-w-5xl bg-white border border-black/10 p-4 rounded-sm shadow-2xl"
-            >
-              <div className="relative">
-                <div className="px-8">
-                  <p className="text-black/80 text-xs font-light leading-relaxed text-center">
-                    {t("landingNotice")}
-                  </p>
-                  <div className="mt-2 flex justify-center items-center">
-                    <img src="/feud-logo.png" alt="Feud" className="h-8 w-auto" />
-                  </div>
-                </div>
-                <button
-                  onClick={() => setShowLandingNotice(false)}
-                  className="absolute right-0 top-0 text-black/30 hover:text-black transition-colors"
-                  aria-label={t("closeNotice")}
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
 
       {/* Spam Notice (Bottom Right) */}
       <AnimatePresence>
