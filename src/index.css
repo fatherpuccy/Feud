@@ -26,6 +26,15 @@ html {
   scroll-behavior: smooth;
 }
 
+/* No pull-to-refresh. On phones, dragging down while the page is already at
+   the top reloads it, and a swipe inside a game frame that has nothing to
+   scroll is handed up to the page and does the same, mid-run. Players reload
+   on purpose with the browser's own button instead. */
+html,
+body {
+  overscroll-behavior-y: none;
+}
+
 body {
   @apply text-gray-900 antialiased font-sans;
   position: relative;

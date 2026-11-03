@@ -401,17 +401,20 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
               }
             }
           
-            // Registration grants 1 of every non-starter boost, so its clock
-            // can also run from that welcome grant or a later renewal. While
-            // it sits below the 2 a renewal tops up to, say when that lands.
-            var $is_starter {
-              value = ($boost.free_default|first_notnull:false) == true
-            }
-          
+            // A renewal only refills a boost that has run out (see
+            // feud/boost_grant_renewal), so the refill time is only reported
+            // for an empty one, from whichever clock it runs on. A boost with
+            // any left reports none, since nothing would arrive.
             conditional {
-              if ($last_clock_ms > 0 && $last_clock_reason != "loadout_pick" && $is_starter == false && $row_balance < 2) {
+              if ($last_clock_ms > 0 && $row_balance < 1) {
                 var.update $free_grant_at_ms {
                   value = $last_clock_ms + (72 * 3600 * 1000)
+                }
+              }
+            
+              else {
+                var.update $free_grant_at_ms {
+                  value = null
                 }
               }
             }

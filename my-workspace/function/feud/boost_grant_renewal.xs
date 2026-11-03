@@ -1,15 +1,18 @@
-//  Top a player's free Boosts back up on a 72-hour cadence, anchored to the
-//  last free grant they received for each boost_key (not a global reset day).
+//   Top a player's free Boosts back up on a 72-hour cadence, anchored to the
+//   last free grant they received for each boost_key (not a global reset day).
+//  
+//   This function only renews — it never performs the initial grant. A
+//   boost_key with no prior "welcome_grant" or "free_renewal" ledger row is
+//   skipped, since day 0 is functions/feud/41_boost_grant_welcome.xs's job.
+//  
+//   A boost is only topped up when it has run out: at 0 it goes to the target
+//   (2). Any boosts left, free or bought, are kept exactly as they are (1 stays
+//   1, a bought 5 stays 5) and only a delta-0 "free_renewal" row is written, to
+//   restart the clock so the next check is a full 72 hours away rather than
+//   the next time this runs.
 // 
-//  This function only renews — it never performs the initial grant. A
-//  boost_key with no prior "welcome_grant" or "free_renewal" ledger row is
-//  skipped, since day 0 is functions/feud/41_boost_grant_welcome.xs's job.
-// 
-//  When it is due, the credit only makes up the shortfall to the target —
-//  someone sitting at 1 gets +1, not a flat +2 — so a renewal can never push a
-//  balance past the target. A boost already at or above the target gets no
-//  credit, only a delta-0 "free_renewal" row that restarts its clock, so the
-//  next top-up is a full 72 hours away rather than the next time this runs.
+//   Each renewal is claimed first in boost_renewal_claim, whose unique index
+//   stops two simultaneous callers (balance panel + cron) both applying it.
 function "feud/boost_grant_renewal" {
   input {
     int feud_id
@@ -81,60 +84,85 @@ function "feud/boost_grant_renewal" {
               
                 conditional {
                   if ($last_grant != null && $last_grant.created_at <= $cutoff_ts) {
-                    function.run "payment/boost_get_wallet" {
-                      input = {
-                        feud_id       : $input.feud_id
-                        feud_player_id: $input.feud_player_id
-                        boost_key     : $boost.boost_key
-                      }
-                    } as $wallet
-                  
-                    var $current_balance {
-                      value = $wallet.balance|first_notnull:0
+                    // Claim this renewal before reading the wallet. The balance
+                    // panel and the cron sweep can both get here at once; the
+                    // unique index on (player, boost, clock row) lets exactly
+                    // one of them through, so a renewal can't be applied twice.
+                    var $claimed {
+                      value = false
                     }
                   
-                    // Only the shortfall to the target, so this can never
-                    // push a balance past it.
-                    var $top_up_qty {
-                      value = $target - $current_balance
+                    try_catch {
+                      try {
+                        db.add boost_renewal_claim {
+                          data = {
+                            feud_player_id : $input.feud_player_id
+                            boost_key      : $boost.boost_key
+                            clock_ledger_id: $last_grant.id
+                          }
+                        } as $_claim
+                      
+                        var.update $claimed {
+                          value = true
+                        }
+                      }
+                    
+                      catch {
+                        // Another caller already renewed this boost for this
+                        // 72-hour mark.
+                      }
                     }
                   
                     conditional {
-                      if ($top_up_qty > 0) {
-                        function.run "payment/boost_credit" {
+                      if ($claimed) {
+                        function.run "payment/boost_get_wallet" {
                           input = {
                             feud_id       : $input.feud_id
                             feud_player_id: $input.feud_player_id
                             boost_key     : $boost.boost_key
-                            quantity      : $top_up_qty
-                            reason        : "free_renewal"
-                            note          : "Free Boosts renewed on 72-hour cadence"
                           }
-                        } as $credited
+                        } as $wallet
                       
-                        array.push $renewed {
-                          value = {boost_key: $boost.boost_key, balance: $credited.balance}
+                        var $current_balance {
+                          value = $wallet.balance|first_notnull:0
                         }
-                      }
-                    
-                      else {
-                        // Already full when the 72 hours came round: nothing
-                        // to credit, but the clock must still restart. Left
-                        // on the old grant, it stays "due" forever, and every
-                        // boost the player spends afterwards is refilled the
-                        // next time this runs (each balance refresh, each cron
-                        // sweep), so their balance never goes down.
-                        db.add feud_boost_ledger {
-                          data = {
-                            feud_id       : $input.feud_id
-                            feud_player_id: $input.feud_player_id
-                            boost_key     : $boost.boost_key
-                            delta         : 0
-                            reason        : "free_renewal"
-                            note          : "Already full at renewal; 72-hour clock restarted"
-                            balance_after : $current_balance
+                      
+                        conditional {
+                          if ($current_balance <= 0) {
+                            function.run "payment/boost_credit" {
+                              input = {
+                                feud_id       : $input.feud_id
+                                feud_player_id: $input.feud_player_id
+                                boost_key     : $boost.boost_key
+                                quantity      : $target
+                                reason        : "free_renewal"
+                                note          : "Free Boosts renewed on 72-hour cadence"
+                              }
+                            } as $credited
+                          
+                            array.push $renewed {
+                              value = {boost_key: $boost.boost_key, balance: $credited.balance}
+                            }
                           }
-                        } as $_clock_restart
+                        
+                          else {
+                            // Boosts left (free or bought): nothing is added,
+                            // but the clock must still restart. Left on the old
+                            // grant, it stays "due" forever, and the moment the
+                            // player runs out they'd be refilled straight away.
+                            db.add feud_boost_ledger {
+                              data = {
+                                feud_id       : $input.feud_id
+                                feud_player_id: $input.feud_player_id
+                                boost_key     : $boost.boost_key
+                                delta         : 0
+                                reason        : "free_renewal"
+                                note          : "Boosts left at renewal; 72-hour clock restarted"
+                                balance_after : $current_balance
+                              }
+                            } as $_clock_restart
+                          }
+                        }
                       }
                     }
                   }

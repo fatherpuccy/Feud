@@ -27,6 +27,7 @@ import {
   feudGamingPlatformFeudFeudIdCheckReferralCodePOST,
   feudGamingPlatformFeudFeudIdEmailSendCodePOST,
   feudGamingPlatformFeudFeudIdEmailVerifyCodePOST,
+  feudGamingPlatformFxUsdRatesGET,
   feudGamingPlatformFeudFeudIdPlayerDirectoryGET,
   feudGamingPlatformFeudFeudIdRegisterPlayerPOST,
   feudGamingPlatformFeudFeudIdPlayerLoginPOST,
@@ -53,6 +54,8 @@ import GoogleAuthButton from "../components/auth/GoogleAuthButton";
 import { useAppLanguage } from "../hooks/useAppLanguage";
 import { PHONE_COUNTRY_CODES } from "../constants/phoneCountryCodes";
 import { useAuth } from "../hooks/useAuth";
+import useVisibleVideo from "../hooks/useVisibleVideo";
+import { convertUsdCents, detectViewerCurrency } from "../lib/viewerCurrency";
 import { RANK_BADGE, colorFor } from "./FeudHome";
 import { getGameSlug, getPlayUrl } from "../lib/gamePlayUrl";
 import { isGameDocumentLoaded } from "../lib/gameFrameReady";
@@ -275,12 +278,13 @@ const FEUD_PUBLIC_TEXT = {
     boostComingSoonBody: "Boosts aren't available yet, so nobody can buy or use one. Every attempt in this feud is decided on skill alone.",
     boostComingSoonCta: "Coming soon",
     boostComboGetCta: "Get {count} of Each — {price}",
+    boostPriceChargedInUsd: "Shown in {currency} for reference. You're charged {price} USD.",
     boostComboFallbackName: "Boost Combo",
     boostBrowseMore: "Browse more boosts",
     boostPickerTitle: "Pick your {count} Boosts",
-    boostPickerIntro: "Your {count} picks are the Boosts you can use in your attempts, and the ones your combo tops up. Every Boost comes with 2 free and refills to 2 every 72 hours.",
-    boostPickerStarter: "Starter: 2 free, refilled every 72 hours",
-    boostPickerFreeLater: "Refills to 2 free every 72 hours",
+    boostPickerIntro: "Your {count} picks are the Boosts you can use in your attempts, and the ones your combo tops up. Every Boost comes with 2 free. Once you've used them all, it refills to 2 within 72 hours.",
+    boostPickerStarter: "Starter: 2 free, refilled once used up",
+    boostPickerFreeLater: "Refills to 2 free once used up",
     boostPickerUnlimited: "Unlimited with your pass",
     boostPickerChooseMore: "Pick {count} more",
     boostPickerSave: "Use these {count}",
@@ -2588,13 +2592,9 @@ function FeudHero({
   const current = media[safeIndex];
   const videoRef = useRef(null);
 
-  // No point decoding a video nobody can see (it sits behind the game).
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    if (hold) video.pause();
-    else video.play?.()?.catch?.(() => {});
-  }, [hold, current?.url]);
+  // No point decoding a video nobody can see: behind the game, scrolled away,
+  // or in a background tab.
+  useVisibleVideo(videoRef, { hold, src: current?.url });
 
   const go = useCallback((delta) => {
     if (count < 2) return;
@@ -3081,14 +3081,10 @@ function GameRatingSummary({ game, t, rating }) {
 function JoinPanel({ game, rating, previewUrl, hold, onHowToPlay, t, children }) {
   const videoRef = useRef(null);
 
-  // Same as the hero: during a run this would keep decoding behind the game,
-  // and on iOS that extra memory is what gets the tab killed and reloaded.
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    if (hold) video.pause();
-    else video.play?.()?.catch?.(() => {});
-  }, [hold, previewUrl]);
+  // Same as the hero: behind the game, scrolled away or in a background tab
+  // this would keep decoding, and on iOS that extra memory is what gets the
+  // tab killed and reloaded.
+  useVisibleVideo(videoRef, { hold, src: previewUrl });
 
   return (
     <section
@@ -3424,18 +3420,79 @@ export default function FeudPublic() {
   // catalogue.
   const boostSupported = Boolean(game?.boost_enabled);
 
-  const formatBoostPrice = useCallback((cents, currency) => {
+  // The visitor's own currency, from where their device says it is, and
+  // today's rates from USD. Boost prices are shown converted so a player
+  // abroad knows roughly what they're paying; checkout still charges the real
+  // USD price. Rates are kept for 6 hours per browser, and with none (or a
+  // USD visitor) prices simply stay in USD.
+  const viewerCurrency = useMemo(() => detectViewerCurrency(), []);
+  const [usdRates, setUsdRates] = useState(null);
+  useEffect(() => {
+    if (!boostSupported || viewerCurrency === "USD") return undefined;
+    const cacheKey = "feud_fx_usd_rates";
+    try {
+      const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+      if (cached?.rates && Date.now() - Number(cached.savedAt) < 6 * 3600 * 1000) {
+        setUsdRates(cached.rates);
+        return undefined;
+      }
+    } catch (_) {
+      // Unreadable cache: fetch fresh rates instead.
+    }
+    let cancelled = false;
+    feudGamingPlatformFxUsdRatesGET()
+      .then((res) => {
+        if (cancelled || !res?.rates) return;
+        setUsdRates(res.rates);
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify({ rates: res.rates, savedAt: Date.now() }));
+        } catch (_) {
+          // Storage full or blocked: the rates still apply for this visit.
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [boostSupported, viewerCurrency]);
+
+  const formatMoney = useCallback((value, currency) => {
+    return new Intl.NumberFormat(language === "en" ? "en-US" : language, {
+      style: "currency",
+      currency: String(currency || "usd").toUpperCase(),
+    }).format(value);
+  }, [language]);
+
+  // The price exactly as charged, in its own currency (USD).
+  const formatBoostChargePrice = useCallback((cents, currency) => {
     const amount = Number(cents);
     if (!Number.isFinite(amount) || amount <= 0) return "";
     try {
-      return new Intl.NumberFormat(language === "en" ? "en-US" : language, {
-        style: "currency",
-        currency: String(currency || "usd").toUpperCase(),
-      }).format(amount / 100);
+      return formatMoney(amount / 100, currency);
     } catch (_) {
       return `$${(amount / 100).toFixed(2)}`;
     }
-  }, [language]);
+  }, [formatMoney]);
+
+  // Whether a price in `currency` is shown converted to the viewer's own.
+  const isBoostPriceConverted = useCallback((currency) => {
+    if (String(currency || "usd").toUpperCase() !== "USD" || viewerCurrency === "USD") return false;
+    return convertUsdCents(100, viewerCurrency, usdRates) != null;
+  }, [viewerCurrency, usdRates]);
+
+  // The price as shown: in the viewer's own currency when it can be
+  // converted, otherwise exactly as charged.
+  const formatBoostPrice = useCallback((cents, currency) => {
+    if (isBoostPriceConverted(currency)) {
+      const local = convertUsdCents(cents, viewerCurrency, usdRates);
+      try {
+        if (local != null && local > 0) return formatMoney(local, viewerCurrency);
+      } catch (_) {
+        // A currency this browser can't format: show the charged price.
+      }
+    }
+    return formatBoostChargePrice(cents, currency);
+  }, [isBoostPriceConverted, viewerCurrency, usdRates, formatMoney, formatBoostChargePrice]);
 
   // Host-written copy per boost, with generic wording as a fallback so an
   // unfilled catalogue column never leaves a card blank.
@@ -6198,6 +6255,14 @@ export default function FeudPublic() {
                                     price: formatBoostPrice(boostCombo.bundle_price_cents, boostCombo.currency),
                                   })}
                             </button>
+                            {!boostsLocked && isBoostPriceConverted(boostCombo.currency) && (
+                              <p className="mt-1.5 text-center text-[10px] font-light leading-relaxed text-purple-800">
+                                {t("boostPriceChargedInUsd", {
+                                  currency: viewerCurrency,
+                                  price: formatBoostChargePrice(boostCombo.bundle_price_cents, boostCombo.currency),
+                                })}
+                              </p>
+                            )}
                           </div>
                         )}
                         {/* The third way to buy, and the only one that sells
@@ -6237,6 +6302,14 @@ export default function FeudPublic() {
                                     price: formatBoostPrice(boostPassOffer.price_cents, boostPassOffer.currency),
                                   })}
                             </button>
+                            {!boostsLocked && isBoostPriceConverted(boostPassOffer.currency) && (
+                              <p className="mt-1.5 text-center text-[10px] font-light leading-relaxed text-[color:var(--k-success)]">
+                                {t("boostPriceChargedInUsd", {
+                                  currency: viewerCurrency,
+                                  price: formatBoostChargePrice(boostPassOffer.price_cents, boostPassOffer.currency),
+                                })}
+                              </p>
+                            )}
                           </div>
                         )}
                         <p className="mt-3 text-[11px] font-light leading-relaxed text-[color:var(--k-faint)]">
