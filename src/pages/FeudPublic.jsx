@@ -1,5 +1,5 @@
 // ...existing code...
-import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 // Infinity is aliased: lucide exports an icon by that name, and importing it
 // unaliased would shadow the JS global inside this module.
@@ -238,6 +238,7 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "Play slideshow",
     choosePhoto: "Choose photo",
     openFullscreen: "Open full screen",
+    playVideo: "Play video",
     aboutThisItem: "About this prize",
     includesHeading: "What's included",
     readMore: "Read more",
@@ -555,6 +556,7 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "Lancer le diaporama",
     choosePhoto: "Choisir une photo",
     openFullscreen: "Ouvrir en plein \u00e9cran",
+    playVideo: "Lire la vid\u00e9o",
     aboutThisItem: "\u00c0 propos de ce lot",
     includesHeading: "Ce lot comprend",
     readMore: "Lire la suite",
@@ -819,6 +821,7 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "Reanudar presentaci\u00f3n",
     choosePhoto: "Elegir foto",
     openFullscreen: "Abrir en pantalla completa",
+    playVideo: "Reproducir video",
     aboutThisItem: "Sobre este premio",
     includesHeading: "Qué incluye",
     readMore: "Leer m\u00e1s",
@@ -1085,6 +1088,7 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "Retomar apresenta\u00e7\u00e3o",
     choosePhoto: "Escolher foto",
     openFullscreen: "Abrir em tela cheia",
+    playVideo: "Reproduzir v\u00eddeo",
     aboutThisItem: "Sobre este prêmio",
     includesHeading: "O que está incluído",
     readMore: "Ler mais",
@@ -1348,6 +1352,7 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "Diashow fortsetzen",
     choosePhoto: "Foto w\u00e4hlen",
     openFullscreen: "Im Vollbild \u00f6ffnen",
+    playVideo: "Video abspielen",
     aboutThisItem: "\u00dcber diesen Preis",
     includesHeading: "Im Preis enthalten",
     readMore: "Mehr lesen",
@@ -1611,6 +1616,7 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "Riprendi la presentazione",
     choosePhoto: "Scegli foto",
     openFullscreen: "Apri a schermo intero",
+    playVideo: "Riproduci video",
     aboutThisItem: "Informazioni sul premio",
     includesHeading: "Cosa include",
     readMore: "Leggi di pi\u00f9",
@@ -1875,6 +1881,7 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "\u7ee7\u7eed\u8f6e\u64ad",
     choosePhoto: "\u9009\u62e9\u7167\u7247",
     openFullscreen: "\u5168\u5c4f\u67e5\u770b",
+    playVideo: "\u64ad\u653e\u89c6\u9891",
     aboutThisItem: "\u5173\u4e8e\u6b64\u5956\u54c1",
     includesHeading: "奖品包含",
     readMore: "\u5c55\u5f00\u9605\u8bfb",
@@ -2138,6 +2145,7 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "\u30b9\u30e9\u30a4\u30c9\u30b7\u30e7\u30fc\u3092\u518d\u958b",
     choosePhoto: "\u5199\u771f\u3092\u9078\u3076",
     openFullscreen: "\u5168\u753b\u9762\u3067\u958b\u304f",
+    playVideo: "\u52d5\u753b\u3092\u518d\u751f",
     aboutThisItem: "\u3053\u306e\u8cde\u54c1\u306b\u3064\u3044\u3066",
     includesHeading: "賞品の内容",
     readMore: "\u7d9a\u304d\u3092\u8aad\u3080",
@@ -2292,10 +2300,16 @@ const formatTimeMs = (value) => {
   return `${seconds.toFixed(3)}s`;
 };
 
+const VIDEO_EXTENSION = /\.(mp4|m4v|mov|webm|ogv|3gp)(?:[?#]|$)/i;
+// Uploads carry a full MIME ("video/quicktime") in `type` or `mime`, or just
+// the kind ("video"); the file extension is the last resort.
 const isVideoAttachment = (attachment) => {
   if (!attachment) return false;
-  const t = attachment.type || attachment.mime || "";
-  return t.startsWith("video/");
+  const kinds = [attachment.type, attachment.mime].map((v) => String(v || "").toLowerCase());
+  if (kinds.some((k) => k === "video" || k.startsWith("video/"))) return true;
+  if (kinds.some((k) => k.startsWith("image/") || k === "image")) return false;
+  const name = [attachment.name, attachment.path, attachment.url].find((v) => typeof v === "string" && v);
+  return Boolean(name && VIDEO_EXTENSION.test(name));
 };
 
 const resolveVideoUrl = (video) => {
@@ -2450,6 +2464,22 @@ const heroSlide = {
   center: { x: 0 },
   exit: (dir) => ({ x: dir > 0 ? "-100%" : "100%" }),
 };
+// Shrinks the hero from its open height to the compact banner over the first
+// (open - compact) pixels of page scroll.
+const HERO_RETRACT_CSS = `
+@keyframes feud-hero-retract {
+  from { height: var(--hero-expanded); }
+  to { height: var(--hero-collapsed); }
+}
+.feud-hero-retract {
+  animation: feud-hero-retract linear both;
+  animation-timeline: scroll(root block);
+  animation-range: 0px calc(var(--hero-expanded) - var(--hero-collapsed));
+}
+`;
+const SUPPORTS_SCROLL_TIMELINE = typeof CSS !== "undefined" && typeof CSS.supports === "function"
+  && CSS.supports("animation-timeline: scroll()");
+
 const heroFade = { enter: { opacity: 0 }, center: { opacity: 1 }, exit: { opacity: 0 } };
 
 function HeroChip({ children }) {
@@ -2591,10 +2621,109 @@ function FeudHero({
   const safeIndex = count ? index % count : 0;
   const current = media[safeIndex];
   const videoRef = useRef(null);
+  const sectionRef = useRef(null);
 
   // No point decoding a video nobody can see: behind the game, scrolled away,
   // or in a background tab.
-  useVisibleVideo(videoRef, { hold, src: current?.url });
+  const { blocked: videoBlocked, play: playVideo } = useVisibleVideo(videoRef, { hold, src: current?.url });
+
+  // The hero opens tall enough to show the photos uncropped, then retracts to
+  // the compact 4:3 (16:9 from sm) banner as the page scrolls down.
+  const [ratios, setRatios] = useState({});
+  const noteRatio = useCallback((url, w, h) => {
+    if (!url || !w || !h) return;
+    setRatios((prev) => (prev[url] === w / h ? prev : { ...prev, [url]: w / h }));
+  }, []);
+  useEffect(() => {
+    const imgs = media.filter((m) => m?.url && !m.isVideo).map((m) => {
+      const img = new Image();
+      img.onload = () => noteRatio(m.url, img.naturalWidth, img.naturalHeight);
+      img.src = m.url;
+      return img;
+    });
+    return () => imgs.forEach((img) => { img.onload = null; });
+  }, [media, noteRatio]);
+
+  const [box, setBox] = useState({ width: 0, viewport: 0, wide: false });
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return undefined;
+    const measure = () => setBox((prev) => {
+      const next = {
+        width: el.clientWidth,
+        viewport: window.innerHeight,
+        wide: window.matchMedia("(min-width: 640px)").matches,
+      };
+      return prev.width === next.width && prev.viewport === next.viewport && prev.wide === next.wide ? prev : next;
+    });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener("resize", measure);
+    return () => { ro.disconnect(); window.removeEventListener("resize", measure); };
+  }, []);
+
+  const collapsedH = box.width * (box.wide ? 9 / 16 : 3 / 4);
+  // Never taller than most of the screen, so the details below still peek in.
+  const capH = Math.max(collapsedH, Math.round(box.viewport * 0.8));
+  // One height for the whole set (the tallest photo that fits), so the page
+  // doesn't bounce every time the slideshow advances.
+  const naturalH = (url) => (ratios[url] ? box.width / ratios[url] : 0);
+  const expandedH = Math.min(capH, Math.max(collapsedH, ...media.map((m) => naturalH(m?.url))));
+
+  // The retract itself is a scroll-driven CSS animation where the browser has
+  // them: it runs in step with the scroll instead of a frame behind it, and
+  // nothing re-renders. Elsewhere a scroll listener writes the height directly.
+  const retractable = box.width > 0 && expandedH > collapsedH + 1;
+  const cssRetract = retractable && SUPPORTS_SCROLL_TIMELINE;
+  useLayoutEffect(() => {
+    const el = sectionRef.current;
+    if (!el || !box.width) return undefined;
+    if (!retractable || cssRetract) {
+      el.style.height = cssRetract ? "" : `${Math.round(collapsedH)}px`;
+      return undefined;
+    }
+    const apply = () => {
+      el.style.height = `${Math.round(Math.max(collapsedH, expandedH - window.scrollY))}px`;
+    };
+    apply();
+    // Frozen while the game is open: the scroll lock pins the body at top 0.
+    if (hold) return undefined;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => { frame = 0; apply(); });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); cancelAnimationFrame(frame); };
+  }, [box.width, collapsedH, expandedH, retractable, cssRetract, hold]);
+
+  // The height follows the scroll position directly; browser scroll anchoring
+  // would fight that by re-adjusting the scroll as the hero shrinks.
+  useEffect(() => {
+    const html = document.documentElement;
+    const prev = html.style.overflowAnchor;
+    html.style.overflowAnchor = "none";
+    return () => { html.style.overflowAnchor = prev; };
+  }, []);
+
+  // Each photo keeps one fixed size, centred in the frame, while only the
+  // frame's height changes: shown whole (over a blurred copy) while the frame
+  // is taller than the photo, cropped top and bottom once it retracts past it.
+  // Photos taller than the cap are letterboxed instead.
+  // Videos get no blurred copy (a second decoder is too costly on phones), so
+  // a wide one fills the frame as before and a tall one sits on black.
+  const mediaFit = (url, isVideo) => {
+    const h = naturalH(url);
+    if (h && h > capH + 1) return { className: `absolute inset-0 h-full w-full object-contain ${isVideo ? "bg-black" : ""}`, blur: !isVideo };
+    if (!h || (isVideo && h < expandedH - 1)) return { className: "absolute inset-0 h-full w-full object-cover", blur: false };
+    return {
+      className: "absolute left-0 top-1/2 w-full -translate-y-1/2 object-cover",
+      style: { height: Math.round(h) },
+      blur: h < expandedH - 1,
+    };
+  };
+  const fit = current ? mediaFit(current.url, current.isVideo) : null;
 
   const go = useCallback((delta) => {
     if (count < 2) return;
@@ -2625,12 +2754,15 @@ function FeudHero({
 
   return (
     <section
-      className="relative aspect-[4/3] w-full overflow-hidden bg-[color:var(--k-surface)] sm:aspect-video"
+      ref={sectionRef}
+      className={`relative w-full overflow-hidden bg-[color:var(--k-surface)] ${box.width ? "" : "aspect-[4/3] sm:aspect-video"} ${cssRetract ? "feud-hero-retract" : ""}`}
+      style={cssRetract ? { "--hero-expanded": `${Math.round(expandedH)}px`, "--hero-collapsed": `${Math.round(collapsedH)}px` } : undefined}
       aria-roledescription="carousel"
       aria-label={title}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
+      {cssRetract && <style>{HERO_RETRACT_CSS}</style>}
       <AnimatePresence initial={false} custom={direction}>
         {current ? (
           <motion.div
@@ -2643,10 +2775,42 @@ function FeudHero({
             transition={{ duration: 0.7, ease: [0.4, 0, 0.2, 1] }}
             className="absolute inset-0"
           >
+            {!current.isVideo && fit.blur && (
+              // Sized to the open frame, not the live one, so the blur is
+              // painted once rather than on every frame of the retract.
+              <img
+                src={current.url}
+                alt=""
+                aria-hidden="true"
+                className="absolute left-0 top-1/2 w-full -translate-y-1/2 scale-110 object-cover opacity-60 blur-2xl"
+                style={{ height: Math.round(expandedH) || "100%" }}
+                draggable={false}
+              />
+            )}
             {current.isVideo ? (
-              <video ref={videoRef} src={current.url} className="h-full w-full object-cover" autoPlay loop muted playsInline />
+              <video
+                ref={videoRef}
+                // The time fragment makes iOS paint the first frame instead of
+                // a blank box when it won't autoplay.
+                src={current.url.includes("#") ? current.url : `${current.url}#t=0.001`}
+                className={fit.className}
+                style={fit.style}
+                onLoadedMetadata={(e) => noteRatio(current.url, e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
+                preload="metadata"
+                autoPlay
+                loop
+                muted
+                playsInline
+              />
             ) : (
-              <img src={current.url} alt={title} className="h-full w-full object-cover" draggable={false} />
+              <img
+                src={current.url}
+                alt={title}
+                className={fit.className}
+                style={fit.style}
+                onLoad={(e) => noteRatio(current.url, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
+                draggable={false}
+              />
             )}
           </motion.div>
         ) : (
@@ -2659,6 +2823,19 @@ function FeudHero({
       {/* Whole photo opens the full-screen viewer; the controls below sit on top. */}
       {current && (
         <button type="button" onClick={onOpenMedia} aria-label={t("openFullscreen")} className="absolute inset-0 cursor-zoom-in" />
+      )}
+
+      {/* The browser wouldn't start the video by itself (e.g. iOS Low Power
+          Mode); a tap is allowed to. */}
+      {current?.isVideo && videoBlocked && (
+        <button
+          type="button"
+          onClick={playVideo}
+          aria-label={t("playVideo")}
+          className="absolute left-1/2 top-1/2 z-10 inline-flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition-transform hover:scale-105"
+        >
+          <Play className="ml-1 h-7 w-7" fill="currentColor" />
+        </button>
       )}
 
       {/* Darkens the bottom so the title and controls read straight off the photo. */}
