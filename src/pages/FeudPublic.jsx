@@ -1,5 +1,5 @@
 // ...existing code...
-import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 // Infinity is aliased: lucide exports an icon by that name, and importing it
 // unaliased would shadow the JS global inside this module.
@@ -2450,6 +2450,22 @@ const heroSlide = {
   center: { x: 0 },
   exit: (dir) => ({ x: dir > 0 ? "-100%" : "100%" }),
 };
+// Shrinks the hero from its open height to the compact banner over the first
+// (open - compact) pixels of page scroll.
+const HERO_RETRACT_CSS = `
+@keyframes feud-hero-retract {
+  from { height: var(--hero-expanded); }
+  to { height: var(--hero-collapsed); }
+}
+.feud-hero-retract {
+  animation: feud-hero-retract linear both;
+  animation-timeline: scroll(root block);
+  animation-range: 0px calc(var(--hero-expanded) - var(--hero-collapsed));
+}
+`;
+const SUPPORTS_SCROLL_TIMELINE = typeof CSS !== "undefined" && typeof CSS.supports === "function"
+  && CSS.supports("animation-timeline: scroll()");
+
 const heroFade = { enter: { opacity: 0 }, center: { opacity: 1 }, exit: { opacity: 0 } };
 
 function HeroChip({ children }) {
@@ -2641,19 +2657,32 @@ function FeudHero({
   const naturalH = (url) => (ratios[url] ? box.width / ratios[url] : 0);
   const expandedH = Math.min(capH, Math.max(collapsedH, ...media.map((m) => naturalH(m?.url))));
 
-  const [scrollY, setScrollY] = useState(() => (typeof window === "undefined" ? 0 : window.scrollY));
-  useEffect(() => {
+  // The retract itself is a scroll-driven CSS animation where the browser has
+  // them: it runs in step with the scroll instead of a frame behind it, and
+  // nothing re-renders. Elsewhere a scroll listener writes the height directly.
+  const retractable = box.width > 0 && expandedH > collapsedH + 1;
+  const cssRetract = retractable && SUPPORTS_SCROLL_TIMELINE;
+  useLayoutEffect(() => {
+    const el = sectionRef.current;
+    if (!el || !box.width) return undefined;
+    if (!retractable || cssRetract) {
+      el.style.height = cssRetract ? "" : `${Math.round(collapsedH)}px`;
+      return undefined;
+    }
+    const apply = () => {
+      el.style.height = `${Math.round(Math.max(collapsedH, expandedH - window.scrollY))}px`;
+    };
+    apply();
     // Frozen while the game is open: the scroll lock pins the body at top 0.
     if (hold) return undefined;
     let frame = 0;
     const onScroll = () => {
       if (frame) return;
-      frame = requestAnimationFrame(() => { frame = 0; setScrollY(window.scrollY); });
+      frame = requestAnimationFrame(() => { frame = 0; apply(); });
     };
-    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => { window.removeEventListener("scroll", onScroll); cancelAnimationFrame(frame); };
-  }, [hold]);
+  }, [box.width, collapsedH, expandedH, retractable, cssRetract, hold]);
 
   // The height follows the scroll position directly; browser scroll anchoring
   // would fight that by re-adjusting the scroll as the hero shrinks.
@@ -2664,14 +2693,21 @@ function FeudHero({
     return () => { html.style.overflowAnchor = prev; };
   }, []);
 
-  const frameH = box.width ? Math.round(Math.max(collapsedH, expandedH - scrollY)) : 0;
-  // Fill the frame whenever the photo is at least as tall as it (cropping only
-  // once it retracts); otherwise show it whole over a blurred copy of itself.
-  // At the switch point both fits look identical, so there is no jump.
-  const fitFor = (url) => {
+  // Each photo keeps one fixed size, centred in the frame, while only the
+  // frame's height changes: shown whole (over a blurred copy) while the frame
+  // is taller than the photo, cropped top and bottom once it retracts past it.
+  // Photos taller than the cap are letterboxed instead.
+  const mediaFit = (url) => {
     const h = naturalH(url);
-    return h && h <= capH + 1 && h >= frameH - 1 ? "object-cover" : "object-contain";
+    if (h && h > capH + 1) return { className: "absolute inset-0 h-full w-full object-contain", blur: true };
+    if (!h) return { className: "absolute inset-0 h-full w-full object-cover", blur: false };
+    return {
+      className: "absolute left-0 top-1/2 w-full -translate-y-1/2 object-cover",
+      style: { height: Math.round(h) },
+      blur: h < expandedH - 1,
+    };
   };
+  const fit = current ? mediaFit(current.url) : null;
 
   const go = useCallback((delta) => {
     if (count < 2) return;
@@ -2703,13 +2739,14 @@ function FeudHero({
   return (
     <section
       ref={sectionRef}
-      className={`relative w-full overflow-hidden bg-[color:var(--k-surface)] ${frameH ? "" : "aspect-[4/3] sm:aspect-video"}`}
-      style={frameH ? { height: frameH } : undefined}
+      className={`relative w-full overflow-hidden bg-[color:var(--k-surface)] ${box.width ? "" : "aspect-[4/3] sm:aspect-video"} ${cssRetract ? "feud-hero-retract" : ""}`}
+      style={cssRetract ? { "--hero-expanded": `${Math.round(expandedH)}px`, "--hero-collapsed": `${Math.round(collapsedH)}px` } : undefined}
       aria-roledescription="carousel"
       aria-label={title}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
+      {cssRetract && <style>{HERO_RETRACT_CSS}</style>}
       <AnimatePresence initial={false} custom={direction}>
         {current ? (
           <motion.div
@@ -2722,14 +2759,24 @@ function FeudHero({
             transition={{ duration: 0.7, ease: [0.4, 0, 0.2, 1] }}
             className="absolute inset-0"
           >
-            {!current.isVideo && (
-              <img src={current.url} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" draggable={false} />
+            {!current.isVideo && fit.blur && (
+              // Sized to the open frame, not the live one, so the blur is
+              // painted once rather than on every frame of the retract.
+              <img
+                src={current.url}
+                alt=""
+                aria-hidden="true"
+                className="absolute left-0 top-1/2 w-full -translate-y-1/2 scale-110 object-cover opacity-60 blur-2xl"
+                style={{ height: Math.round(expandedH) || "100%" }}
+                draggable={false}
+              />
             )}
             {current.isVideo ? (
               <video
                 ref={videoRef}
                 src={current.url}
-                className={`relative h-full w-full ${fitFor(current.url)}`}
+                className={fit.className}
+                style={fit.style}
                 onLoadedMetadata={(e) => noteRatio(current.url, e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
                 autoPlay
                 loop
@@ -2740,7 +2787,8 @@ function FeudHero({
               <img
                 src={current.url}
                 alt={title}
-                className={`relative h-full w-full ${fitFor(current.url)}`}
+                className={fit.className}
+                style={fit.style}
                 onLoad={(e) => noteRatio(current.url, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
                 draggable={false}
               />
