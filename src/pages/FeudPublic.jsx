@@ -2591,10 +2591,87 @@ function FeudHero({
   const safeIndex = count ? index % count : 0;
   const current = media[safeIndex];
   const videoRef = useRef(null);
+  const sectionRef = useRef(null);
 
   // No point decoding a video nobody can see: behind the game, scrolled away,
   // or in a background tab.
   useVisibleVideo(videoRef, { hold, src: current?.url });
+
+  // The hero opens tall enough to show the photos uncropped, then retracts to
+  // the compact 4:3 (16:9 from sm) banner as the page scrolls down.
+  const [ratios, setRatios] = useState({});
+  const noteRatio = useCallback((url, w, h) => {
+    if (!url || !w || !h) return;
+    setRatios((prev) => (prev[url] === w / h ? prev : { ...prev, [url]: w / h }));
+  }, []);
+  useEffect(() => {
+    const imgs = media.filter((m) => m?.url && !m.isVideo).map((m) => {
+      const img = new Image();
+      img.onload = () => noteRatio(m.url, img.naturalWidth, img.naturalHeight);
+      img.src = m.url;
+      return img;
+    });
+    return () => imgs.forEach((img) => { img.onload = null; });
+  }, [media, noteRatio]);
+
+  const [box, setBox] = useState({ width: 0, viewport: 0, wide: false });
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return undefined;
+    const measure = () => setBox((prev) => {
+      const next = {
+        width: el.clientWidth,
+        viewport: window.innerHeight,
+        wide: window.matchMedia("(min-width: 640px)").matches,
+      };
+      return prev.width === next.width && prev.viewport === next.viewport && prev.wide === next.wide ? prev : next;
+    });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener("resize", measure);
+    return () => { ro.disconnect(); window.removeEventListener("resize", measure); };
+  }, []);
+
+  const collapsedH = box.width * (box.wide ? 9 / 16 : 3 / 4);
+  // Never taller than most of the screen, so the details below still peek in.
+  const capH = Math.max(collapsedH, Math.round(box.viewport * 0.8));
+  // One height for the whole set (the tallest photo that fits), so the page
+  // doesn't bounce every time the slideshow advances.
+  const naturalH = (url) => (ratios[url] ? box.width / ratios[url] : 0);
+  const expandedH = Math.min(capH, Math.max(collapsedH, ...media.map((m) => naturalH(m?.url))));
+
+  const [scrollY, setScrollY] = useState(() => (typeof window === "undefined" ? 0 : window.scrollY));
+  useEffect(() => {
+    // Frozen while the game is open: the scroll lock pins the body at top 0.
+    if (hold) return undefined;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => { frame = 0; setScrollY(window.scrollY); });
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); cancelAnimationFrame(frame); };
+  }, [hold]);
+
+  // The height follows the scroll position directly; browser scroll anchoring
+  // would fight that by re-adjusting the scroll as the hero shrinks.
+  useEffect(() => {
+    const html = document.documentElement;
+    const prev = html.style.overflowAnchor;
+    html.style.overflowAnchor = "none";
+    return () => { html.style.overflowAnchor = prev; };
+  }, []);
+
+  const frameH = box.width ? Math.round(Math.max(collapsedH, expandedH - scrollY)) : 0;
+  // Fill the frame whenever the photo is at least as tall as it (cropping only
+  // once it retracts); otherwise show it whole over a blurred copy of itself.
+  // At the switch point both fits look identical, so there is no jump.
+  const fitFor = (url) => {
+    const h = naturalH(url);
+    return h && h <= capH + 1 && h >= frameH - 1 ? "object-cover" : "object-contain";
+  };
 
   const go = useCallback((delta) => {
     if (count < 2) return;
@@ -2625,7 +2702,9 @@ function FeudHero({
 
   return (
     <section
-      className="relative aspect-[4/3] w-full overflow-hidden bg-[color:var(--k-surface)] sm:aspect-video"
+      ref={sectionRef}
+      className={`relative w-full overflow-hidden bg-[color:var(--k-surface)] ${frameH ? "" : "aspect-[4/3] sm:aspect-video"}`}
+      style={frameH ? { height: frameH } : undefined}
       aria-roledescription="carousel"
       aria-label={title}
       onTouchStart={onTouchStart}
@@ -2643,10 +2722,28 @@ function FeudHero({
             transition={{ duration: 0.7, ease: [0.4, 0, 0.2, 1] }}
             className="absolute inset-0"
           >
+            {!current.isVideo && (
+              <img src={current.url} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" draggable={false} />
+            )}
             {current.isVideo ? (
-              <video ref={videoRef} src={current.url} className="h-full w-full object-cover" autoPlay loop muted playsInline />
+              <video
+                ref={videoRef}
+                src={current.url}
+                className={`relative h-full w-full ${fitFor(current.url)}`}
+                onLoadedMetadata={(e) => noteRatio(current.url, e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
+                autoPlay
+                loop
+                muted
+                playsInline
+              />
             ) : (
-              <img src={current.url} alt={title} className="h-full w-full object-cover" draggable={false} />
+              <img
+                src={current.url}
+                alt={title}
+                className={`relative h-full w-full ${fitFor(current.url)}`}
+                onLoad={(e) => noteRatio(current.url, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
+                draggable={false}
+              />
             )}
           </motion.div>
         ) : (
