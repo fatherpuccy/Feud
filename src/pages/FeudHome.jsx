@@ -42,7 +42,7 @@ import HomeAuthModal from "../components/auth/HomeAuthModal";
 import { useAuth } from "../hooks/useAuth";
 import { useHostPanelBadges } from "../hooks/useHostPanelBadges";
 import { ITEM_CATEGORIES } from "../constants/itemCategories";
-import { setStoredAppLanguage } from "../lib/appLanguage";
+import { languageDirection, setStoredAppLanguage } from "../lib/appLanguage";
 import { useAppLanguage } from "../hooks/useAppLanguage";
 import { HOME_TEXT } from "../constants/homeText";
 import { localizeCategory, localizeCountry } from "../lib/marketplaceValueLocalization";
@@ -564,6 +564,7 @@ const LANGUAGE_OPTIONS = [
   { value: "it", label: "IT" },
   { value: "zh", label: "ZH" },
   { value: "ja", label: "JP" },
+  { value: "ar", label: "AR" },
 ];
 
 function LanguageSelect() {
@@ -1517,6 +1518,8 @@ export function HomeLayout() {
     <div
       className="feud-home min-h-screen bg-[color:var(--k-bg)] text-[color:var(--k-fg)]"
       data-theme={theme}
+      dir={languageDirection(language)}
+      lang={language}
     >
       <style>{THEME_CSS}</style>
       <DesktopHeader onToggleSidebar={toggleSidebar} onSearch={runSearch} theme={theme} onToggleTheme={toggleTheme} badges={badges} />

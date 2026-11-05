@@ -7,6 +7,7 @@ const LANGUAGE_TO_LOCALE = {
   it: "it",
   zh: "zh-CN",
   ja: "ja",
+  ar: "ar",
 };
 
 const CATEGORY_TRANSLATIONS = {
@@ -80,6 +81,16 @@ const CATEGORY_TRANSLATIONS = {
     tools: "ツール",
     collectibles: "コレクティブル",
   },
+  ar: {
+    electronics: "إلكترونيات",
+    gaming: "ألعاب الفيديو",
+    "fashion & sneakers": "أزياء وأحذية رياضية",
+    luxury: "منتجات فاخرة",
+    vehicles: "مركبات",
+    "home & living": "المنزل والمعيشة",
+    tools: "أدوات",
+    collectibles: "مقتنيات",
+  },
 };
 
 const CONDITION_TRANSLATIONS = {
@@ -118,6 +129,11 @@ const CONDITION_TRANSLATIONS = {
     "like new": "新品同様",
     used: "中古",
   },
+  ar: {
+    new: "جديد",
+    "like new": "كالجديد",
+    used: "مستعمل",
+  },
 };
 
 const SPEC_LABEL_TRANSLATIONS = {
@@ -155,6 +171,11 @@ const SPEC_LABEL_TRANSLATIONS = {
     category: "カテゴリ",
     condition: "状態",
     shipsFrom: "発送元",
+  },
+  ar: {
+    category: "الفئة",
+    condition: "الحالة",
+    shipsFrom: "تُشحن من",
   },
 };
 
@@ -201,6 +222,12 @@ const COUNTRY_CODES = {
   tuvalu: "TV",
   china: "CN",
   japan: "JP",
+  qatar: "QA",
+  "saudi arabia": "SA",
+  "united arab emirates": "AE",
+  kuwait: "KW",
+  bahrain: "BH",
+  oman: "OM",
 };
 
 const SPEC_LABEL_ALIASES = {

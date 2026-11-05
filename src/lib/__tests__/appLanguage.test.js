@@ -76,7 +76,7 @@ describe('appLanguage', () => {
 
   describe('APP_LANGUAGE_VALUES', () => {
     it('contains all 8 supported languages', () => {
-      expect(APP_LANGUAGE_VALUES).toEqual(['en', 'fr', 'es', 'pt', 'de', 'it', 'zh', 'ja']);
+      expect(APP_LANGUAGE_VALUES).toEqual(['en', 'fr', 'es', 'pt', 'de', 'it', 'zh', 'ja', 'ar']);
     });
   });
 });

@@ -1,6 +1,11 @@
 export const APP_LANGUAGE_STORAGE_KEY = "feud_marketplace_language";
 export const APP_LANGUAGE_EVENT = "feud-language-change";
-export const APP_LANGUAGE_VALUES = ["en", "fr", "es", "pt", "de", "it", "zh", "ja"];
+export const APP_LANGUAGE_VALUES = ["en", "fr", "es", "pt", "de", "it", "zh", "ja", "ar"];
+
+// Languages written right to left. Pages that translate set dir="rtl" on
+// their own root for these, so untranslated pages keep their layout.
+export const RTL_LANGUAGES = new Set(["ar"]);
+export const languageDirection = (language) => (RTL_LANGUAGES.has(language) ? "rtl" : "ltr");
 
 export const normalizeAppLanguage = (value, fallback = "en") => {
   const normalized = String(value || "").trim().toLowerCase().slice(0, 2);

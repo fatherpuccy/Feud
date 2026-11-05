@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ChevronDown, ChevronRight, Globe2, MapPin, User } from "lucide-react";
 import { SearchBar } from "../components/SearchBar";
 import { useAuth } from "../hooks/useAuth";
-import { getStoredAppLanguage, setStoredAppLanguage } from "../lib/appLanguage";
+import { getStoredAppLanguage, languageDirection, setStoredAppLanguage } from "../lib/appLanguage";
 
 const LANGUAGE_OPTIONS = [
   { value: "en", label: "EN" },
@@ -14,6 +14,7 @@ const LANGUAGE_OPTIONS = [
   { value: "it", label: "IT" },
   { value: "zh", label: "ZH" },
   { value: "ja", label: "JP" },
+  { value: "ar", label: "AR" },
 ];
 
 const REFERRAL_TEXT = {
@@ -161,6 +162,24 @@ const REFERRAL_TEXT = {
     noteLabel: "\u91cd\u8981\u306a\u6ce8\u610f\u4e8b\u9805\uff1a",
     noteBody: "\u3053\u306e\u3088\u3046\u306b\u3057\u3066\u3001\u5168\u54e1\u304c\u30e1\u30ea\u30c3\u30c8\u3092\u5f97\u3089\u308c\u307e\u3059\u3002\u3042\u306a\u305f\u306f\u5831\u916c\u3092\u7372\u3066\u306a\u304c\u3089\u30b3\u30df\u30e5\u30cb\u30c6\u30a3\u306e\u6210\u9577\u3092\u52a9\u3051\u3001\u53cb\u4eba\u306f Feud \u4f53\u9a13\u3092\u697d\u3057\u3080\u305f\u3081\u306e\u30dc\u30fc\u30ca\u30b9\u8a66\u884c\u3092\u7372\u5f97\u3057\u307e\u3059\u3002",
   },
+  ar: {
+    deliverTo: "التوصيل إلى",
+    compete: "نافس",
+    searchPlaceholder: "ابحث عن جائزة لتنافس عليها...",
+    searchBtn: "بحث",
+    home: "الرئيسية",
+    referral: "الإحالة",
+    learnMore: "اعرف المزيد",
+    title: "كيف يعمل نظام الإحالة لدينا",
+    steps: [
+      { title: "1. شارك رمز الإحالة الخاص بك", body: "بعد التسجيل، تحصل على رمز إحالة فريد يظهر في ملفك الشخصي كلاعب. شارك هذا الرمز مع أصدقائك ليستخدموه أثناء التسجيل." },
+      { title: "2. يسجّلون باستخدام رمزك", body: "يُدخل أصدقاؤك رمز الإحالة الخاص بك في حقل \"هل تمت إحالتك؟\" عند إنشاء حساباتهم." },
+      { title: "3. يشترون محاولتهم الأولى", body: "بعد التسجيل، عليهم شراء محاولتهم الأولى لتفعيل مكافأة الإحالة. هذه هي الخطوة الأساسية التي تُفعّل نظام المكافآت." },
+      { title: "4. تحصل على مكافأتك", body: "تحصل أنت (صاحب الإحالة) تلقائيًا على محاولة مجانية واحدة تقديرًا منا لجلبك لاعبين جددًا إلى المجتمع." },
+    ],
+    noteLabel: "ملاحظة مهمة:",
+    noteBody: "بهذه الطريقة يربح الجميع. تساعد في نمو المجتمع وتكسب المكافآت، ويحصل أصدقاؤك على محاولات إضافية للاستمتاع بتجربة Feud. لا تُمنح المحاولة المجانية إلا بعد أن يشتري اللاعب المُحال محاولته الأولى.",
+  },
 };
 
 export default function ReferralInfo() {
@@ -186,7 +205,11 @@ export default function ReferralInfo() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f8fa] text-neutral-900 selection:bg-orange-200 selection:text-orange-900">
+    <div
+      className="min-h-screen bg-[#f7f8fa] text-neutral-900 selection:bg-orange-200 selection:text-orange-900"
+      dir={languageDirection(language)}
+      lang={language}
+    >
       <header className="sticky top-0 z-50 w-full border-b border-neutral-200 bg-white/95 backdrop-blur-md">
         <div className="mx-auto grid h-[4.5rem] w-full max-w-[1440px] grid-cols-[auto,1fr,auto] items-center gap-3 px-3 sm:h-[5.4rem] sm:px-6 lg:h-[5.832rem] lg:px-8 md:gap-4">
           <div className="flex items-center gap-4">

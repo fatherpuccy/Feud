@@ -30,7 +30,7 @@ import {
   feudMarketplaceGetSections,
 } from "../api/feudMarketplaceService";
 import resolveImageUrl from "../lib/resolveImageUrl";
-import { getStoredAppLanguage, setStoredAppLanguage } from "../lib/appLanguage";
+import { getStoredAppLanguage, languageDirection, setStoredAppLanguage } from "../lib/appLanguage";
 import {
   localizeCategory,
   localizeCondition,
@@ -172,6 +172,7 @@ const LANGUAGE_OPTIONS = [
   { value: "it", label: "Italiano" },
   { value: "zh", label: "中文" },
   { value: "ja", label: "日本語" },
+  { value: "ar", label: "العربية" },
 ];
 const DESKTOP_LANGUAGE_LABELS = {
   en: "EN",
@@ -182,6 +183,7 @@ const DESKTOP_LANGUAGE_LABELS = {
   it: "IT",
   zh: "ZH",
   ja: "JP",
+  ar: "AR",
 };
 const MARKETPLACE_TEXT = {
   en: {
@@ -824,6 +826,107 @@ const MARKETPLACE_TEXT = {
     footerTerms: "利用規約",
     footerCopyright: "© {year} FEUD. 無断転載を禁じます。",
   },
+  ar: {
+    headerWords: ["سجّل", "نافس", "اربح"],
+    languageAria: "اختر اللغة",
+    createButton: "إنشاء",
+    createAria: "أنشئ Feud",
+    searchPlaceholder: "ابحث عن جائزة لتنافس عليها...",
+    searchButton: "بحث",
+    heroTitle: "العب بسرعة. اربح الكثير.",
+    heroSubtitle: "نافس في ألعاب بسيطة لتربح جوائز!",
+    browseFeuds: "ادخل Feud",
+    createFeud: "أنشئ Feud",
+    trendingWeekTitle: "الأكثر رواجًا هذا الأسبوع",
+    trendingWeekSubtitle: "أفضل 10 مسابقات FEUD حسب عدد التسجيلات هذا الأسبوع.",
+    trendingWeekTracked: "{count} قيد المتابعة هذا الأسبوع",
+    trendingWeekEmpty: "لا توجد مسابقات رائجة بعد هذا الأسبوع.",
+    trendingRegistrations: "التسجيلات",
+    howFeudWorksTitle: "كيف يعمل Feud",
+    howFeudWorksSubtitle: "كل نتيجة مبنية على المهارة ووقت إكمال صحيح.",
+    stepCompeteSkill: "نافس في لعبة تعتمد على المهارة",
+    stepBestTimeWins: "أسرع وقت في لوحة الصدارة يفوز بالجائزة",
+    snapshotTitle: "لمحة عن سوقك",
+    ongoingFeuds: "مسابقات Feud الجارية",
+    watchlist: "قائمة المتابعة",
+    loadingSections: "جارٍ تحميل أقسام السوق...",
+    sectionEndingSoon: "تنتهي قريبًا",
+    sectionNewlyCreated: "أُنشئت حديثًا",
+    sectionMostCompetitive: "الأكثر تنافسًا",
+    sectionHighValueItems: "جوائز عالية القيمة",
+    sectionByGameType: "حسب نوع اللعبة: {game}",
+    sectionShipsFromCountry: "تُشحن من بلدك",
+    skillGame: "لعبة مهارة",
+    sortEndingSoon: "تنتهي قريبًا",
+    sortMostPlayers: "الأكثر لاعبين",
+    sortHighestItemValue: "أعلى قيمة للجائزة",
+    sortNewest: "الأحدث",
+    sortTrending: "الأكثر رواجًا",
+    filters: "عوامل التصفية",
+    reset: "إعادة تعيين",
+    category: "الفئة",
+    timeLeft: "الوقت المتبقي",
+    under1Hour: "أقل من ساعة",
+    under24Hours: "أقل من 24 ساعة",
+    sellerRating: "تقييم البائع",
+    minPlayers: "أدنى عدد لاعبين",
+    maxPlayers: "أقصى عدد لاعبين",
+    minItemValue: "أدنى قيمة للجائزة",
+    maxItemValue: "أقصى قيمة للجائزة",
+    shipsFromCountry: "بلد الشحن",
+    condition: "الحالة",
+    gameType: "نوع اللعبة",
+    loading: "جارٍ التحميل...",
+    results: "{count} نتيجة",
+    sort: "ترتيب",
+    noFeudsMatch: "لا توجد مسابقات تطابق عوامل التصفية هذه.",
+    noFeudsHint: "جرّب بحثًا أوسع أو أعد تعيين عوامل التصفية لاستكشاف المزيد من مسابقات FEUD النشطة.",
+    prev: "السابق",
+    next: "التالي",
+    pageOf: "الصفحة {page} من {total}",
+    untitledItem: "جائزة بلا عنوان",
+    sellerFallback: "البائع",
+    noImage: "لا توجد صورة",
+    statusActive: "نشطة",
+    statusLive: "مباشر",
+    statusCancelled: "ملغاة",
+    statusEnded: "انتهت",
+    hot: "رائجة",
+    estimatedItemValue: "القيمة التقديرية للجائزة",
+    bestCompletionTime: "أفضل وقت",
+    players: "اللاعبون",
+    verifiedSeller: "بائع موثّق",
+    shipsFrom: "تُشحن من",
+    notAvailable: "غير متاح",
+    conditionNA: "الحالة غير متاحة",
+    shippingNote: "تتولى FEUD تنظيم اللعب، ويتولى البائع الشحن.",
+    newBestTime: "حققت أفضل وقت جديد!",
+    newBestTimeForItem: "{title}: حققت أفضل وقت جديد!",
+    bannerHowHeading: "اربح جوائز حقيقية بالمهارة، لا بالحظ",
+    bannerHowBody: "كل Feud هنا منافسة مباشرة مبنية حول جائزة حقيقية. تصفّح القوائم، وافتح الـ Feud لترى اللعبة ولوحة الصدارة المباشرة، ثم العب. عندما ينتهي الـ Feud، يفوز بالجائزة صاحب أسرع وقت في لوحة الصدارة — ووقت كل لاعب في لوحة الصدارة هو آخر محاولة مكتملة له. لا سحب عشوائي ولا أفضلية للإنفاق — فقط المهارة في مواجهة الوقت.",
+    bannerFreeHeading: "اللعب مجاني، وأعد اللعب بقدر ما تشاء",
+    bannerFreeBody: "الانضمام إلى أي Feud مجاني، ويمكنك محاولة اللعبة بقدر ما تشاء قبل إغلاقها. كل محاولة مكتملة تُحتسب: آخر وقت لك هو وقتك في لوحة الصدارة، فالمحاولة الأسرع ترفعك والأبطأ قد تُنزلك. تدرّب على المسار، وقلّص الثواني، واجعل كل محاولة مهمة.",
+    bannerGuidesHeading: "جديد هنا؟ تعلّم كل لعبة أولًا",
+    bannerGuidesBody: "يُحسم كل Feud بإحدى ألعاب مكتبة ألعاب Feud — من المتاهات ثلاثية الأبعاد إلى سباقات القفز والمراوغة السريعة وألغاز المنطق. تشرح أدلة الألعاب المفصّلة لدينا أدوات التحكم على الكمبيوتر والهاتف، وكيفية احتساب النتائج، والاستراتيجيات التي تحوّل المحاولة الجيدة إلى وقت فائز.",
+    bannerGuidesCta: "اقرأ أدلة الألعاب",
+    bannerHowCta: "كيف يعمل Feud",
+    introHeading: "ما هو Feud؟",
+    introBody1: "Feud سوق مجاني للمنافسات القائمة على المهارة. يعرض المضيفون جائزة حقيقية، ثم يتنافس اللاعبون للفوز بها عبر تحقيق أسرع وقت صحيح في لوحة الصدارة في لعبة متصفح بسيطة عند انتهاء الـ Feud. لا رسوم دخول ولا شراء ولا سحب عشوائي — الفائز دائمًا هو من يلعب بشكل أفضل، لا من يدفع أو يحالفه الحظ. وهذا يجعل Feud لعبة مهارة، لا مقامرة.",
+    introBody2: "تصفّح مسابقات Feud المباشرة أدناه، وافتح أي قائمة لترى لعبتها ولوحة صدارتها الفورية، ثم انضم والعب محاولات مجانية بقدر ما تشاء قبل انتهاء المؤقت. جديد على لعبة؟ تشرح أدلتنا أدوات التحكم والاستراتيجية لكل لعبة، وتغطي صفحة كيف يعمل الرحلة كاملة من الانضمام إلى Feud حتى استلام جائزتك.",
+    introHowCta: "شاهد كيف يعمل",
+    introGuidesCta: "تصفّح أدلة الألعاب",
+    trustNotGambling: "قائم على المهارة — ليس مقامرة",
+    trustFree: "دخول مجاني · بدون شراء",
+    trustAge: "+18 فقط",
+    stepsBrowseTitle: "1. تصفّح",
+    stepsBrowseBody: "اعثر على جائزة حقيقية تستحق المنافسة في منصة Feud.",
+    stepsPlayTitle: "2. العب",
+    stepsPlayBody: "افتح Feud والعب لعبة مهارة سريعة — مجانًا، بمحاولات غير محدودة.",
+    stepsWinTitle: "3. اربح",
+    stepsWinBody: "احتفظ بأسرع وقت في لوحة الصدارة عند انتهاء الـ Feud لتكون الجائزة لك. آخر محاولة مكتملة لك هي وقتك.",
+    footerTerms: "الشروط والأحكام",
+    footerCopyright: "© {year} FEUD. جميع الحقوق محفوظة.",
+  },
 };
 const DEFAULT_FILTERS = {
   category: "",
@@ -970,6 +1073,23 @@ const MARKETPLACE_CHROME_TEXT = {
     openDashboard: "ダッシュボードを開く",
     goToLogin: "ログインへ移動",
     profileAlt: "プロフィール",
+  },
+  ar: {
+    statusFilter: "الحالة",
+    statusDeleted: "محذوفة",
+    dashboard: "لوحة التحكم",
+    logOut: "تسجيل الخروج",
+    login: "تسجيل الدخول",
+    signUp: "إنشاء حساب",
+    openSearch: "فتح البحث",
+    closeSearch: "إغلاق البحث",
+    openHeaderMenu: "فتح قائمة الرأس",
+    closeHeaderMenu: "إغلاق قائمة الرأس",
+    openProfileMenu: "فتح قائمة الملف الشخصي",
+    openAuthenticationMenu: "فتح قائمة الدخول",
+    openDashboard: "فتح لوحة التحكم",
+    goToLogin: "الانتقال إلى تسجيل الدخول",
+    profileAlt: "الملف الشخصي",
   },
 };
 const EMPTY_SECTIONS = {
@@ -2318,7 +2438,11 @@ export default function FeudMarketplace() {
   );
 
   return (
-    <div className="feud-marketplace-page relative min-h-screen bg-white text-neutral-900 antialiased flex flex-col overflow-x-hidden">
+    <div
+      className="feud-marketplace-page relative min-h-screen bg-white text-neutral-900 antialiased flex flex-col overflow-x-hidden"
+      dir={languageDirection(language)}
+      lang={language}
+    >
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
 
