@@ -238,6 +238,7 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "Play slideshow",
     choosePhoto: "Choose photo",
     openFullscreen: "Open full screen",
+    playVideo: "Play video",
     aboutThisItem: "About this prize",
     includesHeading: "What's included",
     readMore: "Read more",
@@ -555,6 +556,7 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "Lancer le diaporama",
     choosePhoto: "Choisir une photo",
     openFullscreen: "Ouvrir en plein \u00e9cran",
+    playVideo: "Lire la vid\u00e9o",
     aboutThisItem: "\u00c0 propos de ce lot",
     includesHeading: "Ce lot comprend",
     readMore: "Lire la suite",
@@ -819,6 +821,7 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "Reanudar presentaci\u00f3n",
     choosePhoto: "Elegir foto",
     openFullscreen: "Abrir en pantalla completa",
+    playVideo: "Reproducir video",
     aboutThisItem: "Sobre este premio",
     includesHeading: "Qué incluye",
     readMore: "Leer m\u00e1s",
@@ -1085,6 +1088,7 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "Retomar apresenta\u00e7\u00e3o",
     choosePhoto: "Escolher foto",
     openFullscreen: "Abrir em tela cheia",
+    playVideo: "Reproduzir v\u00eddeo",
     aboutThisItem: "Sobre este prêmio",
     includesHeading: "O que está incluído",
     readMore: "Ler mais",
@@ -1348,6 +1352,7 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "Diashow fortsetzen",
     choosePhoto: "Foto w\u00e4hlen",
     openFullscreen: "Im Vollbild \u00f6ffnen",
+    playVideo: "Video abspielen",
     aboutThisItem: "\u00dcber diesen Preis",
     includesHeading: "Im Preis enthalten",
     readMore: "Mehr lesen",
@@ -1611,6 +1616,7 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "Riprendi la presentazione",
     choosePhoto: "Scegli foto",
     openFullscreen: "Apri a schermo intero",
+    playVideo: "Riproduci video",
     aboutThisItem: "Informazioni sul premio",
     includesHeading: "Cosa include",
     readMore: "Leggi di pi\u00f9",
@@ -1875,6 +1881,7 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "\u7ee7\u7eed\u8f6e\u64ad",
     choosePhoto: "\u9009\u62e9\u7167\u7247",
     openFullscreen: "\u5168\u5c4f\u67e5\u770b",
+    playVideo: "\u64ad\u653e\u89c6\u9891",
     aboutThisItem: "\u5173\u4e8e\u6b64\u5956\u54c1",
     includesHeading: "奖品包含",
     readMore: "\u5c55\u5f00\u9605\u8bfb",
@@ -2138,6 +2145,7 @@ const FEUD_PUBLIC_TEXT = {
     resumeSlideshow: "\u30b9\u30e9\u30a4\u30c9\u30b7\u30e7\u30fc\u3092\u518d\u958b",
     choosePhoto: "\u5199\u771f\u3092\u9078\u3076",
     openFullscreen: "\u5168\u753b\u9762\u3067\u958b\u304f",
+    playVideo: "\u52d5\u753b\u3092\u518d\u751f",
     aboutThisItem: "\u3053\u306e\u8cde\u54c1\u306b\u3064\u3044\u3066",
     includesHeading: "賞品の内容",
     readMore: "\u7d9a\u304d\u3092\u8aad\u3080",
@@ -2292,10 +2300,16 @@ const formatTimeMs = (value) => {
   return `${seconds.toFixed(3)}s`;
 };
 
+const VIDEO_EXTENSION = /\.(mp4|m4v|mov|webm|ogv|3gp)(?:[?#]|$)/i;
+// Uploads carry a full MIME ("video/quicktime") in `type` or `mime`, or just
+// the kind ("video"); the file extension is the last resort.
 const isVideoAttachment = (attachment) => {
   if (!attachment) return false;
-  const t = attachment.type || attachment.mime || "";
-  return t.startsWith("video/");
+  const kinds = [attachment.type, attachment.mime].map((v) => String(v || "").toLowerCase());
+  if (kinds.some((k) => k === "video" || k.startsWith("video/"))) return true;
+  if (kinds.some((k) => k.startsWith("image/") || k === "image")) return false;
+  const name = [attachment.name, attachment.path, attachment.url].find((v) => typeof v === "string" && v);
+  return Boolean(name && VIDEO_EXTENSION.test(name));
 };
 
 const resolveVideoUrl = (video) => {
@@ -2611,7 +2625,7 @@ function FeudHero({
 
   // No point decoding a video nobody can see: behind the game, scrolled away,
   // or in a background tab.
-  useVisibleVideo(videoRef, { hold, src: current?.url });
+  const { blocked: videoBlocked, play: playVideo } = useVisibleVideo(videoRef, { hold, src: current?.url });
 
   // The hero opens tall enough to show the photos uncropped, then retracts to
   // the compact 4:3 (16:9 from sm) banner as the page scrolls down.
@@ -2697,17 +2711,19 @@ function FeudHero({
   // frame's height changes: shown whole (over a blurred copy) while the frame
   // is taller than the photo, cropped top and bottom once it retracts past it.
   // Photos taller than the cap are letterboxed instead.
-  const mediaFit = (url) => {
+  // Videos get no blurred copy (a second decoder is too costly on phones), so
+  // a wide one fills the frame as before and a tall one sits on black.
+  const mediaFit = (url, isVideo) => {
     const h = naturalH(url);
-    if (h && h > capH + 1) return { className: "absolute inset-0 h-full w-full object-contain", blur: true };
-    if (!h) return { className: "absolute inset-0 h-full w-full object-cover", blur: false };
+    if (h && h > capH + 1) return { className: `absolute inset-0 h-full w-full object-contain ${isVideo ? "bg-black" : ""}`, blur: !isVideo };
+    if (!h || (isVideo && h < expandedH - 1)) return { className: "absolute inset-0 h-full w-full object-cover", blur: false };
     return {
       className: "absolute left-0 top-1/2 w-full -translate-y-1/2 object-cover",
       style: { height: Math.round(h) },
       blur: h < expandedH - 1,
     };
   };
-  const fit = current ? mediaFit(current.url) : null;
+  const fit = current ? mediaFit(current.url, current.isVideo) : null;
 
   const go = useCallback((delta) => {
     if (count < 2) return;
@@ -2774,10 +2790,13 @@ function FeudHero({
             {current.isVideo ? (
               <video
                 ref={videoRef}
-                src={current.url}
+                // The time fragment makes iOS paint the first frame instead of
+                // a blank box when it won't autoplay.
+                src={current.url.includes("#") ? current.url : `${current.url}#t=0.001`}
                 className={fit.className}
                 style={fit.style}
                 onLoadedMetadata={(e) => noteRatio(current.url, e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
+                preload="metadata"
                 autoPlay
                 loop
                 muted
@@ -2804,6 +2823,19 @@ function FeudHero({
       {/* Whole photo opens the full-screen viewer; the controls below sit on top. */}
       {current && (
         <button type="button" onClick={onOpenMedia} aria-label={t("openFullscreen")} className="absolute inset-0 cursor-zoom-in" />
+      )}
+
+      {/* The browser wouldn't start the video by itself (e.g. iOS Low Power
+          Mode); a tap is allowed to. */}
+      {current?.isVideo && videoBlocked && (
+        <button
+          type="button"
+          onClick={playVideo}
+          aria-label={t("playVideo")}
+          className="absolute left-1/2 top-1/2 z-10 inline-flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition-transform hover:scale-105"
+        >
+          <Play className="ml-1 h-7 w-7" fill="currentColor" />
+        </button>
       )}
 
       {/* Darkens the bottom so the title and controls read straight off the photo. */}

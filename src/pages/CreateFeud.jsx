@@ -78,10 +78,16 @@ const getMinEndTime = (startAt) => {
   return new Date(startAt.getTime() + FEUD_MIN_DURATION_MS);
 };
 
+const VIDEO_EXTENSION = /\.(mp4|m4v|mov|webm|ogv|3gp)(?:[?#]|$)/i;
+// Uploads carry a full MIME ("video/quicktime") in `type` or `mime`, or just
+// the kind ("video"); the file extension is the last resort.
 function isVideoAttachment(attachment) {
   if (!attachment) return false;
-  const t = attachment.type || attachment.mime || '';
-  return t.startsWith('video/');
+  const kinds = [attachment.type, attachment.mime].map((v) => String(v || '').toLowerCase());
+  if (kinds.some((k) => k === 'video' || k.startsWith('video/'))) return true;
+  if (kinds.some((k) => k.startsWith('image/') || k === 'image')) return false;
+  const name = [attachment.name, attachment.path, attachment.url].find((v) => typeof v === 'string' && v);
+  return Boolean(name && VIDEO_EXTENSION.test(name));
 }
 
 function resolveVideoUrl(urlOrObj) {
