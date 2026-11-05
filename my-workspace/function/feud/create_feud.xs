@@ -7,9 +7,13 @@ function "feud/create_feud" {
     attachment[]? item_media?
     json item_specifics?
   
-    // What the prize includes, one entry per item.
+    // What the prize includes, one entry per item. With several winners this
+    // is what 1st place gets; prize_includes_by_place holds every place.
     json prize_includes?
-  
+
+    // What each winning place gets: one "Includes" list per place, 1st first.
+    json prize_includes_by_place?
+
     int game_id
     timestamp end_time
     bool is_private?
@@ -100,7 +104,14 @@ function "feud/create_feud" {
     function.run "feud/clean_prize_includes" {
       input = {entries: $input.prize_includes}
     } as $prize_includes
-  
+
+    function.run "feud/clean_prize_includes_by_place" {
+      input = {
+        places       : $input.prize_includes_by_place
+        winners_count: ($input.winners_count|first_notnull:1)|to_int
+      }
+    } as $prize_includes_by_place
+
     function.run "feud/generate_slug" as $slug
     db.add feud {
       data = {
@@ -109,6 +120,7 @@ function "feud/create_feud" {
         description   : $input.description
         item_specifics: $input.item_specifics
         prize_includes: $prize_includes
+        prize_includes_by_place: $prize_includes_by_place
         item_media    : $input.item_media
         game_id       : $game_id
         start_time    : $now_ts

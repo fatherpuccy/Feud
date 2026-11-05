@@ -29,6 +29,9 @@ query feud verb=POST {
   
     // What the prize includes, one entry per item
     json prize_includes?
+    
+    // What each winning place gets: one "Includes" list per place, 1st first
+    json prize_includes_by_place?
   
     // Optional media attachments
     attachment[]? item_media?
@@ -43,6 +46,7 @@ query feud verb=POST {
         item_media    : $input.item_media
         item_specifics: $input.item_specifics
         prize_includes: $input.prize_includes
+        prize_includes_by_place: $input.prize_includes_by_place
         game_id       : $input.game_id
         end_time      : $input.end_time
         is_private    : $input.is_private

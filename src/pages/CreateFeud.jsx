@@ -139,6 +139,30 @@ const normalizePrizeIncludes = (value) =>
     .map((entry) => String(entry ?? '').trim())
     .filter(Boolean);
 
+// "1st", "2nd", "3rd", "4th"... for a winning place.
+const placeOrdinal = (place) => {
+  const tens = place % 100;
+  if (tens >= 11 && tens <= 13) return `${place}th`;
+  const suffix = { 1: 'st', 2: 'nd', 3: 'rd' }[place % 10] || 'th';
+  return `${place}${suffix}`;
+};
+
+// Exactly `count` lists, one per winning place, keeping what's already typed.
+const resizeIncludesByPlace = (places, count) =>
+  Array.from({ length: count }, (_, index) => places[index] ?? []);
+
+// One "Includes" list per winning place, 1st first. Feuds from before
+// per-place lists only stored one list, which every winner was shown, so
+// each place starts from that list.
+const normalizeIncludesByPlace = (data, count) => {
+  const stored = Array.isArray(data?.prize_includes_by_place)
+    ? data.prize_includes_by_place.map(normalizePrizeIncludes)
+    : [];
+  if (stored.some((list) => list.length > 0)) return resizeIncludesByPlace(stored, count);
+  const legacy = normalizePrizeIncludes(data?.prize_includes);
+  return Array.from({ length: count }, () => [...legacy]);
+};
+
 const normalizeSpecificsForForm = (specifics) => {
   const raw = Array.isArray(specifics) ? specifics : [];
   const requiredRowsByKey = {};
@@ -241,8 +265,9 @@ export default function CreateFeud() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [itemSpecifics, setItemSpecifics] = useState(createRequiredSpecifics);
-  // Everything the prize includes, one entry per item. Required.
-  const [prizeIncludes, setPrizeIncludes] = useState([]);
+  // What each winning place gets, 1st first, one entry per item. Every
+  // place needs at least one entry.
+  const [prizeIncludesByPlace, setPrizeIncludesByPlace] = useState([[]]);
   const [imageFiles, setImageFiles] = useState([]);
   const [videoFiles, setVideoFiles] = useState([]);
   const [existingMedia, setExistingMedia] = useState([]);
@@ -258,6 +283,14 @@ export default function CreateFeud() {
   const [initialEndDate, setInitialEndDate] = useState('');
   const [isPrivateFeud, setIsPrivateFeud] = useState(false);
   const [winnersCount, setWinnersCount] = useState(FEUD_MIN_WINNERS);
+
+  // One "Includes" list per winner: changing the count adds or drops places,
+  // keeping what was already typed for the rest.
+  useEffect(() => {
+    setPrizeIncludesByPlace((prev) =>
+      prev.length === winnersCount ? prev : resizeIncludesByPlace(prev, winnersCount)
+    );
+  }, [winnersCount]);
 
   // Step 3: (Template selection removed)
 
@@ -308,14 +341,15 @@ export default function CreateFeud() {
     const normalizedSpecifics = normalizeSpecificsForForm(specifics);
     setItemSpecifics(normalizedSpecifics.rows);
     itemSpecificIdRef.current = normalizedSpecifics.nextId;
-    setPrizeIncludes(normalizePrizeIncludes(data?.prize_includes));
+    const clonedWinners = clampWinnersCount(data?.winners_count ?? FEUD_MIN_WINNERS);
+    setPrizeIncludesByPlace(normalizeIncludesByPlace(data, clonedWinners));
 
     const media = Array.isArray(data?.item_media) ? data.item_media : [];
     setExistingMedia(media.map(normalizeAttachment).filter(Boolean));
     setImageFiles([]);
     setVideoFiles([]);
     setIsPrivateFeud(false);
-    setWinnersCount(clampWinnersCount(data?.winners_count ?? FEUD_MIN_WINNERS));
+    setWinnersCount(clonedWinners);
     
     setStep(0);
   }, [cloneFrom, isEditing]);
@@ -363,7 +397,8 @@ export default function CreateFeud() {
         setEndDate(endValue);
         setInitialEndDate(endValue);
         setIsPrivateFeud(Boolean(data?.is_private));
-        setWinnersCount(clampWinnersCount(data?.winners_count ?? FEUD_MIN_WINNERS));
+        const loadedWinners = clampWinnersCount(data?.winners_count ?? FEUD_MIN_WINNERS);
+        setWinnersCount(loadedWinners);
         setImageFiles([]);
         setVideoFiles([]);
 
@@ -371,7 +406,7 @@ export default function CreateFeud() {
         const normalizedSpecifics = normalizeSpecificsForForm(specifics);
         setItemSpecifics(normalizedSpecifics.rows);
         itemSpecificIdRef.current = normalizedSpecifics.nextId;
-        setPrizeIncludes(normalizePrizeIncludes(data?.prize_includes));
+        setPrizeIncludesByPlace(normalizeIncludesByPlace(data, loadedWinners));
 
         const media = Array.isArray(data?.item_media) ? data.item_media : [];
         setExistingMedia(media.map(normalizeAttachment).filter(Boolean));
@@ -444,9 +479,15 @@ export default function CreateFeud() {
     existingImageEntries.length,
   ]);
 
+  // Every winning place lists at least one thing it gets.
+  const everyPlaceHasIncludes = useMemo(
+    () => resizeIncludesByPlace(prizeIncludesByPlace, winnersCount).every((list) => list.length > 0),
+    [prizeIncludesByPlace, winnersCount]
+  );
+
   const canProceedListing = useMemo(() => {
-    return title.trim() && descriptionText && validItemSpecifics && prizeIncludes.length > 0 && totalImages > 0;
-  }, [title, descriptionText, validItemSpecifics, prizeIncludes.length, totalImages]);
+    return title.trim() && descriptionText && validItemSpecifics && everyPlaceHasIncludes && totalImages > 0;
+  }, [title, descriptionText, validItemSpecifics, everyPlaceHasIncludes, totalImages]);
 
   const canProceedGame = useMemo(() => {
     if (!gameId) return false;
@@ -666,6 +707,7 @@ export default function CreateFeud() {
         uploadedMedia = uploads.filter(Boolean);
       }
 
+      const includesByPlace = resizeIncludesByPlace(prizeIncludesByPlace, winnersCount);
       const payload = {
         title: title.trim(),
         description: description,
@@ -675,7 +717,9 @@ export default function CreateFeud() {
           label: item.label.trim(),
           value: item.value.trim(),
         })),
-        prize_includes: prizeIncludes,
+        // prize_includes stays the 1st-place list for anything that reads it.
+        prize_includes: includesByPlace[0] || [],
+        prize_includes_by_place: includesByPlace,
         item_media: [...existingMedia, ...uploadedMedia].map(normalizeAttachment).filter(Boolean),
       };
 
@@ -823,14 +867,17 @@ export default function CreateFeud() {
             )}
             {step === 0 && (<div className='space-y-6'>
             <div>
-              <label className='block text-sm font-medium text-gray-700'>Prize title</label>
+              <label className='block text-sm font-medium text-gray-700'>Feud title</label>
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 className='mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400'
-                placeholder='PlayStation 5 bundle'
+                placeholder='Celebrating 100K on Instagram!! New Feud for y&#39;all'
                 required
               />
+              <p className='mt-1 text-xs text-gray-500'>
+                Name the event, not just the item: "£5,000 worth of goods up for grabs!" works as well as a product name.
+              </p>
             </div>
 
             <div>
@@ -845,31 +892,71 @@ export default function CreateFeud() {
             </div>
 
             <div>
+              <label className='block text-sm font-medium text-gray-700'>Number of winners</label>
+              <select
+                value={winnersCount}
+                onChange={(e) => setWinnersCount(clampWinnersCount(e.target.value))}
+                disabled={isEditing}
+                className='mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 sm:max-w-xs disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed'
+              >
+                {Array.from({ length: FEUD_MAX_WINNERS }, (_, index) => index + FEUD_MIN_WINNERS).map((count) => (
+                  <option key={count} value={count}>
+                    {count === 1 ? '1 winner' : `${count} winners`}
+                  </option>
+                ))}
+              </select>
+              {isEditing ? (
+                <p className='mt-1 text-xs text-amber-700'>
+                  Number of winners is locked once a feud is created and can't be changed.
+                </p>
+              ) : (
+                <p className='mt-1 text-xs text-gray-500'>
+                  When the feud ends, the top {winnersCount === 1 ? 'player' : `${winnersCount} players`} on the
+                  leaderboard {winnersCount === 1 ? 'wins' : 'win'}. This can't be changed after the feud is created.
+                </p>
+              )}
+            </div>
+
+            <div>
               <div>
                 <label className='block text-sm font-medium text-gray-700'>Prize specifics</label>
               </div>
               <p className='mt-2 text-xs text-gray-500'>
-                Required specifics: Includes, Category, and Ships-from country.
+                Required specifics: Includes{winnersCount > 1 ? ' for each winning place' : ''}, Category, and Ships-from country.
               </p>
-              {/* Required: a prize is often a bundle, so players see every item in it. */}
-              <div className='mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto]'>
-                <input
-                  value='Includes'
-                  readOnly
-                  aria-label='Includes'
-                  className='h-10 w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-600'
-                />
-                <div className='sm:col-span-2'>
-                  <PrizeIncludesInput
-                    entries={prizeIncludes}
-                    onChange={setPrizeIncludes}
-                    placeholder='e.g. iPhone 17, then press Enter'
-                  />
-                  <p className='mt-1 text-xs text-gray-500'>
-                    List everything the winner gets, one item per entry.
-                  </p>
-                </div>
-              </div>
+              {/* Required: a prize is often a bundle, so players see every item in it,
+                  and with several winners, what each place gets. */}
+              {resizeIncludesByPlace(prizeIncludesByPlace, winnersCount).map((entries, index) => {
+                const label = winnersCount === 1 ? 'Includes' : `${placeOrdinal(index + 1)} place includes`;
+                return (
+                  <div key={index} className='mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto]'>
+                    <input
+                      value={label}
+                      readOnly
+                      aria-label={label}
+                      className='h-10 w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-600'
+                    />
+                    <div className='sm:col-span-2'>
+                      <PrizeIncludesInput
+                        entries={entries}
+                        onChange={(next) =>
+                          setPrizeIncludesByPlace((prev) =>
+                            resizeIncludesByPlace(prev, winnersCount).map((list, i) => (i === index ? next : list))
+                          )
+                        }
+                        placeholder={index === 0 ? 'e.g. iPhone 17, then press Enter' : 'e.g. AirPods, then press Enter'}
+                      />
+                      {index === 0 && (
+                        <p className='mt-1 text-xs text-gray-500'>
+                          {winnersCount === 1
+                            ? 'List everything the winner gets, one item per entry.'
+                            : 'List what each winning place gets, one item per entry.'}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
               <div className='mt-3 space-y-3'>
                 {itemSpecifics.map((item, index) => (
                   <div key={item.id} className='grid gap-3 sm:grid-cols-[1fr_1fr_auto]'>
@@ -1290,32 +1377,6 @@ export default function CreateFeud() {
                   </p>
                 )}
               </div>
-            </div>
-
-            <div>
-              <label className='block text-sm font-medium text-gray-700'>Number of winners</label>
-              <select
-                value={winnersCount}
-                onChange={(e) => setWinnersCount(clampWinnersCount(e.target.value))}
-                disabled={isEditing}
-                className='mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 sm:max-w-xs disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed'
-              >
-                {Array.from({ length: FEUD_MAX_WINNERS }, (_, index) => index + FEUD_MIN_WINNERS).map((count) => (
-                  <option key={count} value={count}>
-                    {count === 1 ? '1 winner' : `${count} winners`}
-                  </option>
-                ))}
-              </select>
-              {isEditing ? (
-                <p className='mt-1 text-xs text-amber-700'>
-                  Number of winners is locked once a feud is created and can't be changed.
-                </p>
-              ) : (
-                <p className='mt-1 text-xs text-gray-500'>
-                  When the feud ends, the top {winnersCount === 1 ? 'player' : `${winnersCount} players`} on the
-                  leaderboard {winnersCount === 1 ? 'wins' : 'win'}. This can't be changed after the feud is created.
-                </p>
-              )}
             </div>
 
             <div>

@@ -10,7 +10,11 @@ function "feud/update_feud" {
   
     // Replaces the prize's "Includes" list when sent; left alone when omitted.
     json prize_includes?
-  
+
+    // Replaces every place's "Includes" list (1st first) when sent; left alone
+    // when omitted.
+    json prize_includes_by_place?
+
     int game_id?
     timestamp end_time?
     enum status? {
@@ -98,7 +102,7 @@ function "feud/update_feud" {
         }
       }
     }
-  
+
     var $next_game_id {
       value = $feud.game_id
     }
@@ -274,6 +278,26 @@ function "feud/update_feud" {
       }
     }
   
+    var $next_prize_includes_by_place {
+      value = $feud.prize_includes_by_place
+    }
+
+    conditional {
+      if ($input.prize_includes_by_place != null) {
+        // One list per winning place, trimmed to the final number of winners.
+        function.run "feud/clean_prize_includes_by_place" {
+          input = {
+            places       : $input.prize_includes_by_place
+            winners_count: $next_winners_count
+          }
+        } as $cleaned_by_place
+
+        var.update $next_prize_includes_by_place {
+          value = $cleaned_by_place
+        }
+      }
+    }
+
     db.edit feud {
       field_name = "id"
       field_value = $feud_id
@@ -282,6 +306,7 @@ function "feud/update_feud" {
         description   : $next_description
         item_specifics: $next_item_specifics
         prize_includes: $next_prize_includes
+        prize_includes_by_place: $next_prize_includes_by_place
         item_media    : $next_item_media
         game_id       : $next_game_id
         start_time    : $feud.start_time

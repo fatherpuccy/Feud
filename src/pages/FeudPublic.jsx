@@ -2755,15 +2755,19 @@ function FeudHero({
 // the key facts).
 const ITEM_HIGHLIGHT_COUNT = 3;
 
-function ItemDetails({ description, includes, specs, hostName, hostAbout, t }) {
+function ItemDetails({ description, includes, includesByPlace, formatPlace, specs, hostName, hostAbout, t }) {
   const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(true);
   const [expandedText, setExpandedText] = useState(false);
   const text = String(description || "").trim();
+  const cleanList = (list) =>
+    (Array.isArray(list) ? list : []).map((entry) => String(entry ?? "").trim()).filter(Boolean);
   // Everything the prize includes, as the host listed it (often a bundle).
-  const includedItems = (Array.isArray(includes) ? includes : [])
-    .map((entry) => String(entry ?? "").trim())
-    .filter(Boolean);
+  const includedItems = cleanList(includes);
+  // With several winners, what each place gets, 1st first. Feuds from before
+  // per-place lists have none, and show the one list above for everyone.
+  const placeLists = (Array.isArray(includesByPlace) ? includesByPlace : []).map(cleanList);
+  const showPlaces = placeLists.length > 1 && placeLists.some((list) => list.length > 0);
   const preview = text.split("\n").find((line) => line.trim()) || "";
   const isLong = text.length > 280 || (text.match(/\n/g) || []).length > 4;
   // Winners count is always first; the host's first specs follow.
@@ -2832,7 +2836,26 @@ function ItemDetails({ description, includes, specs, hostName, hostAbout, t }) {
                 </div>
               )}
 
-              {includedItems.length > 0 && (
+              {showPlaces ? (
+                <section>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[color:var(--k-muted)]">{t("includesHeading")}</h3>
+                  <div className="mt-2 space-y-4">
+                    {placeLists.map((list, place) => list.length > 0 && (
+                      <div key={place}>
+                        <h4 className="text-sm font-bold text-[#ff5a1f]">{formatPlace(place + 1)}</h4>
+                        <ul className="mt-1.5 grid gap-x-8 gap-y-1.5 sm:grid-cols-2">
+                          {list.map((entry, i) => (
+                            <li key={`${entry}-${i}`} className="flex items-start gap-2 text-[15px] leading-snug">
+                              <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#ff5a1f]" aria-hidden="true" />
+                              <span className="min-w-0 break-words font-semibold [overflow-wrap:anywhere]">{entry}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ) : includedItems.length > 0 && (
                 <section>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-[color:var(--k-muted)]">{t("includesHeading")}</h3>
                   <ul className="mt-2 grid gap-x-8 gap-y-1.5 sm:grid-cols-2">
@@ -3455,6 +3478,32 @@ export default function FeudPublic() {
       cancelled = true;
     };
   }, [boostSupported, viewerCurrency]);
+
+  // A winning place as a heading, the way each language writes it: "1st place",
+  // "1re place", "1.º puesto", "1. Platz", "第 1 名", "1位"...
+  const formatPlace = useCallback((place) => {
+    switch (language) {
+      case "fr":
+        return `${place}${place === 1 ? "re" : "e"} place`;
+      case "es":
+        return `${place}.º puesto`;
+      case "pt":
+        return `${place}.º lugar`;
+      case "it":
+        return `${place}º posto`;
+      case "de":
+        return `${place}. Platz`;
+      case "zh":
+        return `第 ${place} 名`;
+      case "ja":
+        return `${place}位`;
+      default: {
+        const tens = place % 100;
+        const suffix = tens >= 11 && tens <= 13 ? "th" : { 1: "st", 2: "nd", 3: "rd" }[place % 10] || "th";
+        return `${place}${suffix} place`;
+      }
+    }
+  }, [language]);
 
   const formatMoney = useCallback((value, currency) => {
     return new Intl.NumberFormat(language === "en" ? "en-US" : language, {
@@ -6472,6 +6521,8 @@ export default function FeudPublic() {
         <ItemDetails
           description={feud.description}
           includes={feud.prize_includes}
+          includesByPlace={feud.prize_includes_by_place}
+          formatPlace={formatPlace}
           specs={itemSpecs}
           hostName={sellerProfile?.username}
           hostAbout={sellerProfile?.about}

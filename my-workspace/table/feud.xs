@@ -21,7 +21,14 @@ table feud {
     // ["iPhone 17", "MacBook Air", ...]. Required by the create form and
     // listed on the public feud page. Written via feud/clean_prize_includes.
     json prize_includes?
-  
+
+    // What each winning place gets, 1st first: [["iPhone 17", "Case"],
+    // ["AirPods"], ...], one "Includes" list per place up to winners_count.
+    // prize_includes mirrors the 1st-place list. Null on feuds created before
+    // 2026-11-05, which show prize_includes for every winner.
+    // Written via feud/clean_prize_includes_by_place.
+    json prize_includes_by_place?
+
     attachment[]? item_media?
     int game_id {
       table = "game_library"
