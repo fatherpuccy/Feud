@@ -156,25 +156,31 @@ export function BoostPicker({
                       onError={() => setMissingVideos((missing) => ({ ...missing, [key]: true }))}
                       className="pointer-events-none absolute inset-0 h-full w-full object-cover"
                     />
+                    {/* The grey wash keeps the text readable; it thins on hover
+                        and once picked, so more of the boost shows through. */}
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-0 bg-[color:var(--k-elevated)] transition-opacity ${
+                        picked ? "opacity-80" : "opacity-90 group-hover:opacity-80"
+                      }`}
+                    />
                   </>
                 )}
-                <Icon className={`relative mt-0.5 h-4 w-4 shrink-0 text-yellow-500 ${videoSrc ? "drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]" : ""}`} aria-hidden="true" />
-                {/* No wash over the video: the text goes white with a shadow
-                    so it reads straight off the footage. */}
-                <div className={`relative min-w-0 flex-1 ${videoSrc ? "text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.9),0_0_8px_rgba(0,0,0,0.6)]" : ""}`}>
+                <Icon className="relative mt-0.5 h-4 w-4 shrink-0 text-yellow-500" aria-hidden="true" />
+                <div className="relative min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="truncate text-sm font-bold uppercase tracking-wide">{boost?.name}</span>
                     {!unlimited && balance > 0 && (
-                      <span className={`shrink-0 font-mono text-xs ${videoSrc ? "text-white/85" : "text-[color:var(--k-muted)]"}`}>×{balance}</span>
+                      <span className="shrink-0 font-mono text-xs text-[color:var(--k-muted)]">×{balance}</span>
                     )}
                   </div>
-                  <p className={`mt-0.5 text-[10px] font-bold uppercase tracking-widest ${videoSrc ? "text-[#86efac]" : "text-[color:var(--k-live-text)]"}`}>
+                  <p className="mt-0.5 text-[10px] font-bold uppercase tracking-widest text-[color:var(--k-live-text)]">
                     {freeNote(boost)}
                   </p>
                   {describe && (
                     <p
                       className={`mt-1.5 text-xs leading-relaxed ${
-                        videoSrc ? "font-medium text-white" : "font-light text-[color:var(--k-muted)]"
+                        videoSrc ? "font-medium text-[color:var(--k-soft)]" : "font-light text-[color:var(--k-muted)]"
                       }`}
                     >
                       {describe(boost)}
