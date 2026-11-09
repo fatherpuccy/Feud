@@ -3273,30 +3273,8 @@ function FeudHero({
               </p>
             </div>
             <div className="mt-2 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex min-w-0 flex-wrap gap-2 [text-shadow:none]">
-                  {chips.map((chip) => <HeroChip key={chip}>{chip}</HeroChip>)}
-                </div>
-                {socialLinks.length > 0 && (
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    <span className="mr-0.5 text-xs font-semibold text-white/80">
-                      {t("hostSocialHeading", { host: host?.username || host?.name || "" })}
-                    </span>
-                    {socialLinks.map(({ key, url, label, Icon }) => (
-                      <a
-                        key={key}
-                        href={url}
-                        target="_blank"
-                        rel="noopener noreferrer nofollow"
-                        aria-label={label}
-                        title={label}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition-colors hover:bg-[#ff5a1f]"
-                      >
-                        <Icon className="h-4 w-4" aria-hidden="true" />
-                      </a>
-                    ))}
-                  </div>
-                )}
+              <div className="flex min-w-0 flex-wrap gap-2 [text-shadow:none]">
+                {chips.map((chip) => <HeroChip key={chip}>{chip}</HeroChip>)}
               </div>
               {count > 1 && (
                 <div className="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -3322,6 +3300,28 @@ function FeudHero({
                 </div>
               )}
             </div>
+            {/* The host's socials on one line under the chips, full width of
+                the text column; the label truncates before anything wraps. */}
+            {socialLinks.length > 0 && (
+              <div className="mt-2 flex min-w-0 flex-nowrap items-center gap-1.5">
+                <span className="mr-0.5 min-w-0 truncate text-xs font-semibold text-white/80">
+                  {t("hostSocialHeading", { host: host?.username || host?.name || "" })}
+                </span>
+                {socialLinks.map(({ key, url, label, Icon }) => (
+                  <a
+                    key={key}
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    aria-label={label}
+                    title={label}
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition-colors hover:bg-[#ff5a1f]"
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
