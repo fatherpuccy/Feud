@@ -3,7 +3,7 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useM
 import { Link, useLocation, useParams } from "react-router-dom";
 // Infinity is aliased: lucide exports an icon by that name, and importing it
 // unaliased would shadow the JS global inside this module.
-import { X, Check, Camera, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, RotateCcw, BadgeCheck, BookOpen, Star, Zap, Snowflake, Ghost, ListOrdered, Pause, Timer, Coins, Rainbow, ShieldCheck, Shield, ChevronsUp, LayoutGrid, Instagram, Music2, Twitter, Youtube, Facebook, Globe, Infinity as InfinityIcon } from "lucide-react";
+import { X, Check, Camera, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, RotateCcw, BadgeCheck, BookOpen, Star, Zap, Snowflake, Ghost, ListOrdered, Pause, Timer, Coins, Rainbow, ShieldCheck, Shield, ChevronsUp, LayoutGrid, Instagram, Music2, Youtube, Facebook, Globe, Infinity as InfinityIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
@@ -3334,11 +3334,21 @@ function FeudHero({
 // the key facts).
 const ITEM_HIGHLIGHT_COUNT = 3;
 
+// X's own logo; lucide only ships the old Twitter bird. Takes the same
+// className / aria props as the lucide icons beside it.
+function XLogo(props) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
+      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+    </svg>
+  );
+}
+
 // The host's social pages, in display order. Brand names stay untranslated.
 const HOST_SOCIAL_PLATFORMS = [
   { key: "instagram", label: "Instagram", Icon: Instagram },
   { key: "tiktok", label: "TikTok", Icon: Music2 },
-  { key: "x", label: "X", Icon: Twitter },
+  { key: "x", label: "X", Icon: XLogo },
   { key: "youtube", label: "YouTube", Icon: Youtube },
   { key: "facebook", label: "Facebook", Icon: Facebook },
   { key: "snapchat", label: "Snapchat", Icon: Ghost },

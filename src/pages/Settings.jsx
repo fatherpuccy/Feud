@@ -15,7 +15,7 @@ import { getMissingRequiredSettingsFieldsFromForm } from "../lib/profileComplete
 const SOCIAL_FIELDS = [
   { key: "instagram", label: "Instagram", placeholder: "instagram.com/yourname" },
   { key: "tiktok", label: "TikTok", placeholder: "tiktok.com/@yourname" },
-  { key: "x", label: "X (Twitter)", placeholder: "x.com/yourname" },
+  { key: "x", label: "X", placeholder: "x.com/yourname" },
   { key: "youtube", label: "YouTube", placeholder: "youtube.com/@yourname" },
   { key: "facebook", label: "Facebook", placeholder: "facebook.com/yourpage" },
   { key: "snapchat", label: "Snapchat", placeholder: "snapchat.com/add/yourname" },
