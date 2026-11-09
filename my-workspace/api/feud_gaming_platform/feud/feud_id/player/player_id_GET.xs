@@ -80,8 +80,9 @@ query "feud/{feud_id}/player/{player_id}" verb=GET {
       return = {type: "count"}
     } as $purchase_rewards_count
   
+    // A milestone counts once rewarded: boosts since 2026-11-09, a pass before.
     db.query player_referral_milestone {
-      where = $db.player_referral_milestone.referrer_player_id == $player.id && $db.player_referral_milestone.reward_pass_purchase_id > 0
+      where = $db.player_referral_milestone.referrer_player_id == $player.id && ($db.player_referral_milestone.reward_boosts_each > 0 || $db.player_referral_milestone.reward_pass_purchase_id > 0)
       return = {type: "count"}
     } as $milestone_rewards_count
   

@@ -1,7 +1,8 @@
 // A referral milestone a player has been rewarded for: every 10 players who
-// join a feud with their referral code earn them a free Unlimited Boost Pass
-// on that feud, whether or not those players ever buy anything. Separate from
-// the per-purchase reward in player_referral, and earned on top of it.
+// join a feud with their referral code earn them 5 Boosts of every kind on
+// that feud (a free Unlimited Boost Pass before 2026-11-09), whether or not
+// those players ever buy anything. Separate from the per-purchase reward in
+// player_referral, and earned on top of it.
 table player_referral_milestone {
   auth = false
 
@@ -19,9 +20,12 @@ table player_referral_milestone {
     // Referral count the reward was for: 10, 20, 30...
     int milestone filters=min:1
   
-    // The comp feud_boost_unlimited_purchase row granted. 0 when the game
-    // sells no Unlimited Pass, so the milestone is still marked as handled.
+    // The comp feud_boost_unlimited_purchase row granted, for milestones from
+    // before 2026-11-09. 0 since then.
     int reward_pass_purchase_id?
+  
+    // Boosts of each kind credited for this milestone (5). 0 on older rows.
+    int reward_boosts_each?
   }
 
   index = [

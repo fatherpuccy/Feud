@@ -32,6 +32,7 @@ table feud_boost_ledger {
         "welcome_grant"
         "free_renewal"
         "loadout_pick"
+        "referral_reward"
       ]
     }
   

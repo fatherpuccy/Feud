@@ -47,6 +47,48 @@ query "feuds/marketplace/sections" verb=GET {
       return = {type: "list", paging: {page: 1, per_page: 5}}
     } as $game_groups
   
+    // Feuds closed to the visitor's country are left out of every section.
+    function.run "geo/viewer_country" as $viewer
+    var $ending_source_list {
+      value = $ending_source.items ?? []
+    }
+    
+    function.run "geo/filter_visible_feuds" {
+      input = {feuds: $ending_source_list, country: $viewer.country}
+    } as $ending_visible
+  
+    var $new_source_list {
+      value = $new_source.items ?? []
+    }
+    
+    function.run "geo/filter_visible_feuds" {
+      input = {feuds: $new_source_list, country: $viewer.country}
+    } as $new_visible
+  
+    var $competitive_source_list {
+      value = $competitive_source.items ?? []
+    }
+    
+    function.run "geo/filter_visible_feuds" {
+      input = {feuds: $competitive_source_list, country: $viewer.country}
+    } as $competitive_visible
+  
+    var $value_source_list {
+      value = $value_source.items ?? []
+    }
+    
+    function.run "geo/filter_visible_feuds" {
+      input = {feuds: $value_source_list, country: $viewer.country}
+    } as $value_visible
+  
+    var $low_cost_source_list {
+      value = $low_cost_source.items ?? []
+    }
+    
+    function.run "geo/filter_visible_feuds" {
+      input = {feuds: $low_cost_source_list, country: $viewer.country}
+    } as $low_cost_visible
+  
     var $ending_soon {
       value = []
     }
@@ -75,7 +117,7 @@ query "feuds/marketplace/sections" verb=GET {
       value = []
     }
   
-    foreach ($ending_source.items ?? []) {
+    foreach ($ending_visible) {
       each as $f {
         conditional {
           if (($ending_soon|count) < 20) {
@@ -129,7 +171,7 @@ query "feuds/marketplace/sections" verb=GET {
       }
     }
   
-    foreach ($new_source.items ?? []) {
+    foreach ($new_visible) {
       each as $f {
         conditional {
           if (($newly_created|count) < 20 && ($f.end_time == null || ($f.end_time|to_ms) > $now_ms)) {
@@ -145,7 +187,7 @@ query "feuds/marketplace/sections" verb=GET {
       }
     }
   
-    foreach ($competitive_source.items ?? []) {
+    foreach ($competitive_visible) {
       each as $f {
         conditional {
           if (($most_competitive|count) < 20 && ($f.end_time == null || ($f.end_time|to_ms) > $now_ms)) {
@@ -161,7 +203,7 @@ query "feuds/marketplace/sections" verb=GET {
       }
     }
   
-    foreach ($value_source.items ?? []) {
+    foreach ($value_visible) {
       each as $f {
         conditional {
           if (($high_value|count) < 20 && ($f.end_time == null || ($f.end_time|to_ms) > $now_ms)) {
@@ -177,7 +219,7 @@ query "feuds/marketplace/sections" verb=GET {
       }
     }
   
-    foreach ($low_cost_source.items ?? []) {
+    foreach ($low_cost_visible) {
       each as $f {
         conditional {
           if (($low_buy_attempt_cost|count) < 20 && ($f.end_time == null || ($f.end_time|to_ms) > $now_ms)) {
@@ -205,7 +247,15 @@ query "feuds/marketplace/sections" verb=GET {
           value = []
         }
       
-        foreach ($game_feuds.items ?? []) {
+        var $game_feuds_list {
+          value = $game_feuds.items ?? []
+        }
+        
+        function.run "geo/filter_visible_feuds" {
+          input = {feuds: $game_feuds_list, country: $viewer.country}
+        } as $game_visible
+      
+        foreach ($game_visible) {
           each as $gf {
             conditional {
               if ($gf.end_time == null || ($gf.end_time|to_ms) > $now_ms) {
@@ -233,7 +283,7 @@ query "feuds/marketplace/sections" verb=GET {
   
     conditional {
       if ($input.country != null && $input.country != "") {
-        foreach ($ending_source.items ?? []) {
+        foreach ($ending_visible) {
           each as $f {
             conditional {
               if (($ships_from_user_country|count) < 20 && ($f.end_time == null || ($f.end_time|to_ms) > $now_ms)) {
@@ -275,7 +325,7 @@ query "feuds/marketplace/sections" verb=GET {
     input     : true
     auth      : false
     datasource: false
-    ip        : false
+    ip        : true
     headers   : []
     env       : []
   }

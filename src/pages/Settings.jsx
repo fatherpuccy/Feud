@@ -10,6 +10,22 @@ import { useAuth } from "../hooks/useAuth";
 import { SHIPS_FROM_COUNTRIES } from "../constants/shipsFromCountries";
 import { getMissingRequiredSettingsFieldsFromForm } from "../lib/profileCompleteness";
 
+// The host's social pages, shown on their Feud pages. Keys match the server's
+// social_links object.
+const SOCIAL_FIELDS = [
+  { key: "instagram", label: "Instagram", placeholder: "instagram.com/yourname" },
+  { key: "tiktok", label: "TikTok", placeholder: "tiktok.com/@yourname" },
+  { key: "x", label: "X (Twitter)", placeholder: "x.com/yourname" },
+  { key: "youtube", label: "YouTube", placeholder: "youtube.com/@yourname" },
+  { key: "facebook", label: "Facebook", placeholder: "facebook.com/yourpage" },
+  { key: "snapchat", label: "Snapchat", placeholder: "snapchat.com/add/yourname" },
+  { key: "website", label: "Website", placeholder: "yourwebsite.com" },
+];
+const EMPTY_SOCIAL = SOCIAL_FIELDS.reduce((acc, field) => ({ ...acc, [field.key]: "" }), {});
+const socialFromServer = (value) =>
+  SOCIAL_FIELDS.reduce((acc, field) => ({ ...acc, [field.key]: String(value?.[field.key] || "") }), {});
+const sameSocial = (a, b) => SOCIAL_FIELDS.every((field) => (a?.[field.key] || "").trim() === (b?.[field.key] || "").trim());
+
 const normalizeCountryOption = (value) => {
   const normalized = String(value || "").trim().toLowerCase();
   if (!normalized) return "";
@@ -33,6 +49,7 @@ export default function Settings() {
     postalCode: "",
     aboutMe: "",
   });
+  const [socialLinks, setSocialLinks] = useState(EMPTY_SOCIAL);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [saved, setSaved] = useState(false);
@@ -94,6 +111,9 @@ export default function Settings() {
       postalCode: pickServer(prev.postalCode, "postal_code", "postalCode"),
       aboutMe: pickServer(prev.aboutMe, "about_me", "bio"),
     }));
+    if (Object.prototype.hasOwnProperty.call(user, "social_links")) {
+      setSocialLinks(socialFromServer(user.social_links));
+    }
   }, [user]);
 
   const handleChange = (field) => (event) => {
@@ -152,6 +172,11 @@ export default function Settings() {
       // backward-compat: if backend expects `bio` instead of `about_me`, include it when changed
       if (Object.prototype.hasOwnProperty.call(payload, "about_me")) {
         payload.bio = payload.about_me;
+      }
+
+      // Social links go as one object, only when one of them changed.
+      if (!sameSocial(socialLinks, socialFromServer(existing.social_links))) {
+        payload.social_links = socialLinks;
       }
 
       // Do NOT include profile_picture unless it actually changed (upload flow manages it separately).
@@ -262,6 +287,10 @@ export default function Settings() {
 
       // Apply next form state and persist only non-empty values to cache
       setForm(next);
+      // The server cleans links (adds https://, drops spaces); show what it saved.
+      if (authoritative?.social_links && typeof authoritative.social_links === "object") {
+        setSocialLinks(socialFromServer(authoritative.social_links));
+      }
       try {
         const toStore = Object.keys(next).reduce((acc, k) => {
           const v = next[k];
@@ -445,7 +474,7 @@ export default function Settings() {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-800" htmlFor="aboutMe">About you (Shown on your Feud page)</label>
+            <label className="text-sm font-medium text-gray-800" htmlFor="aboutMe">About you (Shown on your public host page)</label>
             <textarea
               id="aboutMe"
               value={form.aboutMe}
@@ -454,6 +483,30 @@ export default function Settings() {
               className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
             />
           </div>
+
+          <fieldset className="space-y-3">
+            <legend className="text-sm font-medium text-gray-800">Social media pages (Shown on your Feud pages)</legend>
+            <p className="text-xs text-gray-500">
+              Add the pages you'd like players to follow. Leave any you don't use blank.
+            </p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {SOCIAL_FIELDS.map((field) => (
+                <div key={field.key} className="space-y-2">
+                  <label className="text-sm font-medium text-gray-800" htmlFor={`social-${field.key}`}>{field.label}</label>
+                  <input
+                    id={`social-${field.key}`}
+                    type="text"
+                    inputMode="url"
+                    autoComplete="off"
+                    value={socialLinks[field.key]}
+                    onChange={(e) => setSocialLinks((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                    placeholder={field.placeholder}
+                    className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
+                  />
+                </div>
+              ))}
+            </div>
+          </fieldset>
 
           <div className="flex justify-end pt-2">
             <button

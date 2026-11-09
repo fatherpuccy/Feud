@@ -102,12 +102,14 @@ function "feud/build_marketplace_item" {
   
     foreach ($f.item_specifics|first_notnull:[]) {
       each as $spec {
+        // to_text, not `+ ""`: `+` is numeric addition here, and adding to a
+        // text label throws "Not numeric", failing the whole marketplace.
         var $label {
-          value = ($spec.label|first_notnull:"") + ""
+          value = ($spec.label|first_notnull:"")|to_text
         }
-      
+
         var $value_text {
-          value = ($spec.value|first_notnull:"") + ""
+          value = ($spec.value|first_notnull:"")|to_text
         }
       
         conditional {

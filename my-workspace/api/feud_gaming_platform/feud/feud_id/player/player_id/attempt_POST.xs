@@ -31,9 +31,9 @@ query "feud/{feud_id}/player/{player_id}/attempt" verb=POST {
     // Throttle score submissions per player to block rapid-fire / scripted floods.
     function.run "utils/rate_limit_check" {
       input = {
-        key            : "attempt_submit:" ~ ($input.player_id|to_text)
-        max_requests   : 30
-        window_seconds : 60
+        key           : "attempt_submit:" ~ ($input.player_id|to_text)
+        max_requests  : 30
+        window_seconds: 60
       }
     } as $_rl_submit
   
@@ -62,7 +62,7 @@ query "feud/{feud_id}/player/{player_id}/attempt" verb=POST {
     }
   
     var $client_ip {
-      value = $env.remote_ip|first_notnull:""
+      value = $env.$remote_ip|first_notnull:""
     }
   
     var $user_agent {

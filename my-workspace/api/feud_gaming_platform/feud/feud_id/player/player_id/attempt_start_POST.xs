@@ -55,15 +55,15 @@ query "feud/{feud_id}/player/{player_id}/attempt_start" verb=POST {
     // Throttle how fast a single player can open game sessions.
     function.run "utils/rate_limit_check" {
       input = {
-        key            : "attempt_start:" ~ ($input.player_id|to_text)
-        max_requests   : 30
-        window_seconds : 60
+        key           : "attempt_start:" ~ ($input.player_id|to_text)
+        max_requests  : 30
+        window_seconds: 60
       }
     } as $_rl_start
   
     // Capture server-side anti-bot audit signals.
     var $client_ip {
-      value = $env.remote_ip|first_notnull:""
+      value = $env.$remote_ip|first_notnull:""
     }
   
     var $user_agent {
@@ -88,9 +88,6 @@ query "feud/{feud_id}/player/{player_id}/attempt_start" verb=POST {
     } as $session
   }
 
-  response = {
-    nonce: $nonce
-  }
-
+  response = {nonce: $nonce}
   guid = "feud-attempt-start-nonce-endpoint"
 }

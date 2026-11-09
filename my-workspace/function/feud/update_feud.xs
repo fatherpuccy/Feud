@@ -10,10 +10,14 @@ function "feud/update_feud" {
   
     // Replaces the prize's "Includes" list when sent; left alone when omitted.
     json prize_includes?
-
+  
     // Replaces every place's "Includes" list (1st first) when sent; left alone
     // when omitted.
     json prize_includes_by_place?
+
+    // Replaces the countries the feud is open to when sent ([] opens it
+    // everywhere); left alone when omitted.
+    json allowed_countries?
 
     int game_id?
     timestamp end_time?
@@ -102,7 +106,7 @@ function "feud/update_feud" {
         }
       }
     }
-
+  
     var $next_game_id {
       value = $feud.game_id
     }
@@ -281,7 +285,7 @@ function "feud/update_feud" {
     var $next_prize_includes_by_place {
       value = $feud.prize_includes_by_place
     }
-
+  
     conditional {
       if ($input.prize_includes_by_place != null) {
         // One list per winning place, trimmed to the final number of winners.
@@ -291,9 +295,25 @@ function "feud/update_feud" {
             winners_count: $next_winners_count
           }
         } as $cleaned_by_place
-
+      
         var.update $next_prize_includes_by_place {
           value = $cleaned_by_place
+        }
+      }
+    }
+  
+    var $next_allowed_countries {
+      value = $feud.allowed_countries
+    }
+
+    conditional {
+      if ($input.allowed_countries != null) {
+        function.run "feud/clean_allowed_countries" {
+          input = {countries: $input.allowed_countries}
+        } as $cleaned_countries
+
+        var.update $next_allowed_countries {
+          value = $cleaned_countries
         }
       }
     }
@@ -302,20 +322,21 @@ function "feud/update_feud" {
       field_name = "id"
       field_value = $feud_id
       data = {
-        title         : $next_title
-        description   : $next_description
-        item_specifics: $next_item_specifics
-        prize_includes: $next_prize_includes
+        title                  : $next_title
+        description            : $next_description
+        item_specifics         : $next_item_specifics
+        prize_includes         : $next_prize_includes
         prize_includes_by_place: $next_prize_includes_by_place
-        item_media    : $next_item_media
-        game_id       : $next_game_id
-        start_time    : $feud.start_time
-        end_time      : $next_end_time
-        status        : $status
-        slug          : $slug
-        delete_at     : $next_delete_at
-        is_private    : $next_is_private
-        winners_count : $next_winners_count
+        allowed_countries: $next_allowed_countries
+        item_media             : $next_item_media
+        game_id                : $next_game_id
+        start_time             : $feud.start_time
+        end_time               : $next_end_time
+        status                 : $status
+        slug                   : $slug
+        delete_at              : $next_delete_at
+        is_private             : $next_is_private
+        winners_count          : $next_winners_count
       }
     } as $updated
   }

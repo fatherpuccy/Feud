@@ -236,15 +236,26 @@ query "feud/{feud_id}/player/google" verb=POST {
             function.run "email/canonicalize" {
               input = {email: $google_email}
             } as $canon
-
+          
             db.query feud_player {
               where = $db.feud_player.feud_id == $input.feud_id && $db.feud_player.email_canonical == $canon.canonical
               return = {type: "single"}
             } as $alias_player
-
+          
             precondition ($alias_player == null) {
               error_type = "inputerror"
               error = "This email is already registered for this feud."
+            }
+          
+            // A feud limited to certain countries can only be joined from them.
+            function.run "geo/viewer_country" as $viewer
+            function.run "geo/feud_visible" {
+              input = {allowed_countries: $feud.allowed_countries, country: $viewer.country}
+            } as $geo_check
+
+            precondition ($geo_check.visible) {
+              error_type = "accessdenied"
+              error = "This Feud isn't available in your country."
             }
 
             // Referral code: resolved before the insert so a mistyped code fails

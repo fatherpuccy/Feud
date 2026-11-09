@@ -20,6 +20,11 @@ query "user/update_profile" verb=PATCH {
     json profile_picture?
     bool delete_profile_picture?
     json cover_picture?
+
+    // A host's social media pages ({instagram, tiktok, x, youtube, facebook,
+    // snapchat, website}). Replaces the saved set when sent; left alone when
+    // omitted.
+    json social_links?
   }
 
   stack {
@@ -42,6 +47,7 @@ query "user/update_profile" verb=PATCH {
         "about_me"
         "profile_picture"
         "cover_picture"
+        "social_links"
       ]
     } as $existing_user
   
@@ -105,12 +111,12 @@ query "user/update_profile" verb=PATCH {
         }
       }
     }
-
+  
     // Determine the cover picture value — explicit conditional mirrors profile_picture logic
     var $final_cover_picture {
       value = $existing_user.cover_picture
     }
-
+  
     conditional {
       if ($input.cover_picture != null) {
         var.update $final_cover_picture {
@@ -119,6 +125,22 @@ query "user/update_profile" verb=PATCH {
       }
     }
   
+    var $final_social_links {
+      value = $existing_user.social_links
+    }
+
+    conditional {
+      if ($input.social_links != null) {
+        function.run "user/clean_social_links" {
+          input = {links: $input.social_links}
+        } as $cleaned_links
+
+        var.update $final_social_links {
+          value = $cleaned_links
+        }
+      }
+    }
+
     db.edit user {
       field_name = "id"
       field_value = $auth.id
@@ -137,6 +159,7 @@ query "user/update_profile" verb=PATCH {
         about_me            : $input.about_me|first_notempty:$input.bio|first_notempty:$existing_user.about_me
         profile_picture     : $final_profile_picture
         cover_picture       : $final_cover_picture
+        social_links        : $final_social_links
       }
     } as $user
   }

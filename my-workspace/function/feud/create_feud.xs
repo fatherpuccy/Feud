@@ -10,9 +10,12 @@ function "feud/create_feud" {
     // What the prize includes, one entry per item. With several winners this
     // is what 1st place gets; prize_includes_by_place holds every place.
     json prize_includes?
-
+  
     // What each winning place gets: one "Includes" list per place, 1st first.
     json prize_includes_by_place?
+
+    // Countries the feud is open to (ISO codes); empty means everywhere.
+    json allowed_countries?
 
     int game_id
     timestamp end_time
@@ -104,7 +107,7 @@ function "feud/create_feud" {
     function.run "feud/clean_prize_includes" {
       input = {entries: $input.prize_includes}
     } as $prize_includes
-
+  
     function.run "feud/clean_prize_includes_by_place" {
       input = {
         places       : $input.prize_includes_by_place
@@ -112,24 +115,29 @@ function "feud/create_feud" {
       }
     } as $prize_includes_by_place
 
+    function.run "feud/clean_allowed_countries" {
+      input = {countries: $input.allowed_countries}
+    } as $allowed_countries
+
     function.run "feud/generate_slug" as $slug
     db.add feud {
       data = {
-        user_id       : $user_id
-        title         : $input.title
-        description   : $input.description
-        item_specifics: $input.item_specifics
-        prize_includes: $prize_includes
+        user_id                : $user_id
+        title                  : $input.title
+        description            : $input.description
+        item_specifics         : $input.item_specifics
+        prize_includes         : $prize_includes
         prize_includes_by_place: $prize_includes_by_place
-        item_media    : $input.item_media
-        game_id       : $game_id
-        start_time    : $now_ts
-        end_time      : $input.end_time
-        status        : "active"
-        is_free       : true
-        is_private    : $input.is_private
-        winners_count : ($input.winners_count|first_notnull:1)|to_int
-        slug          : $slug
+        allowed_countries: $allowed_countries
+        item_media             : $input.item_media
+        game_id                : $game_id
+        start_time             : $now_ts
+        end_time               : $input.end_time
+        status                 : "active"
+        is_free                : true
+        is_private             : $input.is_private
+        winners_count          : ($input.winners_count|first_notnull:1)|to_int
+        slug                   : $slug
       }
     } as $feud
   }

@@ -5,6 +5,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { Loading } from '../components/Loading';
 import { StarRatingDisplay } from '../components/StarRating';
 import { PrizeIncludesInput } from '../components/PrizeIncludesInput';
+import { CountryRestrictionPicker } from '../components/CountryRestrictionPicker';
 import { feudCreate, feudGetById, feudUpdate, gameLibraryList, uploadFile } from '../api/feudMarketplaceService';
 import { useAuth } from '../hooks/useAuth';
 import resolveImageUrl from '../lib/resolveImageUrl';
@@ -288,6 +289,8 @@ export default function CreateFeud() {
   const [endDate, setEndDate] = useState('');
   const [initialEndDate, setInitialEndDate] = useState('');
   const [isPrivateFeud, setIsPrivateFeud] = useState(false);
+  // Countries the feud is open to, as ISO codes. Empty means everywhere.
+  const [allowedCountries, setAllowedCountries] = useState([]);
   const [winnersCount, setWinnersCount] = useState(FEUD_MIN_WINNERS);
 
   // One "Includes" list per winner: changing the count adds or drops places,
@@ -355,6 +358,7 @@ export default function CreateFeud() {
     setImageFiles([]);
     setVideoFiles([]);
     setIsPrivateFeud(false);
+    setAllowedCountries(Array.isArray(data?.allowed_countries) ? data.allowed_countries : []);
     setWinnersCount(clonedWinners);
     
     setStep(0);
@@ -403,6 +407,7 @@ export default function CreateFeud() {
         setEndDate(endValue);
         setInitialEndDate(endValue);
         setIsPrivateFeud(Boolean(data?.is_private));
+        setAllowedCountries(Array.isArray(data?.allowed_countries) ? data.allowed_countries : []);
         const loadedWinners = clampWinnersCount(data?.winners_count ?? FEUD_MIN_WINNERS);
         setWinnersCount(loadedWinners);
         setImageFiles([]);
@@ -719,6 +724,7 @@ export default function CreateFeud() {
         description: description,
         game_id: Number(gameId),
         is_private: isPrivateFeud,
+        allowed_countries: allowedCountries,
         item_specifics: itemSpecifics.map((item) => ({
           label: item.label.trim(),
           value: item.value.trim(),
@@ -1413,6 +1419,8 @@ export default function CreateFeud() {
                 </div>
               </div>
             </div>
+
+            <CountryRestrictionPicker value={allowedCountries} onChange={setAllowedCountries} />
 
             <div className='border-t border-gray-200 pt-4'>
               <label className='inline-flex items-center gap-2 text-sm text-gray-700'>

@@ -11,7 +11,7 @@ query "feuds/marketplace" verb=GET {
     int max_players? filters=min:0
     text country? filters=trim
     text condition? filters=trim
-    enum sort?="ending_soon" {
+    enum sort?=ending_soon {
       values = [
         "ending_soon"
         "most_players"
@@ -103,8 +103,18 @@ query "feuds/marketplace" verb=GET {
     var $now_ms {
       value = "now"|to_timestamp|to_ms
     }
-  
-    foreach ($rows.items ?? []) {
+
+    // Feuds closed to the visitor's country are left out.
+    function.run "geo/viewer_country" as $viewer
+    var $rows_list {
+      value = $rows.items ?? []
+    }
+    
+    function.run "geo/filter_visible_feuds" {
+      input = {feuds: $rows_list, country: $viewer.country}
+    } as $visible_rows
+
+    foreach ($visible_rows) {
       each as $f {
         var $seller {
           value = null
@@ -241,15 +251,15 @@ query "feuds/marketplace" verb=GET {
         foreach ($f.item_specifics|first_notnull:[]) {
           each as $spec {
             var $label {
-              value = ($spec.label|first_notnull:"") + ""
+              value = ($spec.label|first_notnull:"")|to_text
             }
           
             var $value_text {
-              value = ($spec.value|first_notnull:"") + ""
+              value = ($spec.value|first_notnull:"")|to_text
             }
           
             text.append $specs_text {
-              value = " " + $value_text
+              value = " " ~ $value_text
             }
           
             conditional {

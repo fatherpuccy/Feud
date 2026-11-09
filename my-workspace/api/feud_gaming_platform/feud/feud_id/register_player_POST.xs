@@ -10,7 +10,7 @@ query "feud/{feud_id}/register_player" verb=POST {
     text username filters=trim|min:1
     password password filters=min:8|minAlpha:1|minDigit:1
     text referrer_code_used?
-
+  
     // From email/verify_code: proof this player owns the inbox. Optional only
     // until the sign-up page that sends it is deployed; then required.
     text email_verification_token?
@@ -32,16 +32,16 @@ query "feud/{feud_id}/register_player" verb=POST {
     function.run "email/canonicalize" {
       input = {email: $input.email}
     } as $canon
-
+  
     function.run "email/is_disposable" {
       input = {domain: $canon.domain}
     } as $throwaway
-
+  
     precondition ($throwaway.disposable == false) {
       error_type = "inputerror"
       error = "Please use a permanent email address, not a temporary inbox."
     }
-
+  
     // Fast early exit — gives a clear error before hitting the unique constraint.
     // The raw comparison covers rows stored before email_canonical existed.
     db.query feud_player {
@@ -92,40 +92,51 @@ query "feud/{feud_id}/register_player" verb=POST {
     var $verification_token {
       value = (($input.email_verification_token|first_notnull:"")|to_text)|trim
     }
-
+  
     var $verification_id {
       value = 0
     }
-
+  
     conditional {
       if ($verification_token != "") {
         db.query email_verification {
           where = $db.email_verification.token == $verification_token && $db.email_verification.feud_id == $input.feud_id
           return = {type: "single"}
         } as $verification
-
+      
         precondition ($verification != null) {
           error_type = "inputerror"
           error = "Please confirm your email again."
         }
-
+      
         var $verified_ms {
           value = ($verification.verified_at|to_ms)|first_notnull:0
         }
-
+      
         var $fresh_after_ms {
           value = ("now"|to_ms) - (2 * 3600 * 1000)
         }
-
+      
         precondition ($verification.email_canonical == $canon.canonical && $verified_ms > $fresh_after_ms) {
           error_type = "inputerror"
           error = "Please confirm your email again."
         }
-
+      
         var.update $verification_id {
           value = $verification.id
         }
       }
+    }
+  
+    // A feud limited to certain countries can only be joined from them.
+    function.run "geo/viewer_country" as $viewer
+    function.run "geo/feud_visible" {
+      input = {allowed_countries: $feud.allowed_countries, country: $viewer.country}
+    } as $geo_check
+
+    precondition ($geo_check.visible) {
+      error_type = "accessdenied"
+      error = "This Feud isn't available in your country."
     }
 
     // Referral code: another player's username in this feud. Resolved before the
@@ -246,7 +257,7 @@ query "feud/{feud_id}/register_player" verb=POST {
         } as $_consumed
       }
     }
-
+  
     // Always create the feud_entry immediately (platform is 100% free; no payment step exists)
     function.run "feud/join_feud" {
       input = {feud_id: $input.feud_id, feud_player_id: $player.id}

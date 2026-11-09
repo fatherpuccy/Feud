@@ -40,7 +40,23 @@ query feud verb=GET {
     var $source_items {
       value = $feuds.items ?? $feuds ?? []
     }
-  
+
+    // Public listings leave out feuds closed to the visitor's country. A
+    // host's own list (user_id given) always shows every one of their feuds.
+    // An unset int input can arrive as 0 rather than null.
+    conditional {
+      if ($input.user_id == null || $input.user_id == 0) {
+        function.run "geo/viewer_country" as $viewer
+        function.run "geo/filter_visible_feuds" {
+          input = {feuds: $source_items, country: $viewer.country}
+        } as $visible_items
+
+        var.update $source_items {
+          value = $visible_items
+        }
+      }
+    }
+
     var $items {
       value = []
     }

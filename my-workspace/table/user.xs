@@ -36,7 +36,12 @@ table user {
   
     // Text field for the user to share information about themselves.
     text about_me? filters=trim
-  
+
+    // A host's social media pages, shown on their feud pages: {instagram,
+    // tiktok, x, youtube, facebook, snapchat, website}, each a full URL or "".
+    // Written via user/clean_social_links.
+    json social_links?
+
     json total_revenue_by_currency?
     text google_sub? filters=trim
     text provider_consumer_id? filters=trim
@@ -54,10 +59,10 @@ table user {
     int pending_closure_requested_by_admin_id?
     timestamp pending_closure_requested_at?
     text pending_closure_reason? filters=trim
-
+  
     // Stable host referral code (uppercase). Not the username, since usernames can change.
     text referral_code? filters=trim
-
+  
     // Host whose referral code was entered at signup. The referrer earns 5% of
     // the boost revenue from this user's first feud, taken from Feud's share.
     int referred_by_user_id? {

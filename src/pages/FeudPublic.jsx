@@ -3,7 +3,7 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useM
 import { Link, useLocation, useParams } from "react-router-dom";
 // Infinity is aliased: lucide exports an icon by that name, and importing it
 // unaliased would shadow the JS global inside this module.
-import { X, Check, Camera, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, RotateCcw, BadgeCheck, BookOpen, Star, Zap, Snowflake, Ghost, ListOrdered, Pause, Timer, Coins, Rainbow, ShieldCheck, Shield, ChevronsUp, LayoutGrid, Infinity as InfinityIcon } from "lucide-react";
+import { X, Check, Camera, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, RotateCcw, BadgeCheck, BookOpen, Star, Zap, Snowflake, Ghost, ListOrdered, Pause, Timer, Coins, Rainbow, ShieldCheck, Shield, ChevronsUp, LayoutGrid, Instagram, Music2, Twitter, Youtube, Facebook, Globe, Infinity as InfinityIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
@@ -56,6 +56,7 @@ import { PHONE_COUNTRY_CODES } from "../constants/phoneCountryCodes";
 import { useAuth } from "../hooks/useAuth";
 import useVisibleVideo from "../hooks/useVisibleVideo";
 import { convertUsdCents, detectViewerCurrency } from "../lib/viewerCurrency";
+import { countryName } from "../constants/countries";
 import { RANK_BADGE, colorFor } from "./FeudHome";
 import { getGameSlug, getPlayUrl } from "../lib/gamePlayUrl";
 import { isGameDocumentLoaded } from "../lib/gameFrameReady";
@@ -172,12 +173,12 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "No player with that name in this feud.",
     errorReferralInvalid: "That referral code doesn't match any player in this feud.",
     referralTitle: "Invite players",
-    referralBody: "Share your code. When a player who joins with it buys Boosts for the first time, you get a free Unlimited Boost Pass for this feud. You also get one for every 10 players who join with your code, whether they buy or not.",
+    referralBody: "Share your code. When a player who joins with it buys Boosts for the first time, you get a free Unlimited Boost Pass for this feud. And for every 10 players who join with your code, whether they buy or not, you get 5 of every Boost.",
     referralYourCode: "Your code",
     referralCopyCode: "Copy code",
     referralCopied: "Code copied!",
     referralJoined: "Joined with your code: {count}",
-    referralEarned: "Free passes earned: {count}",
+    referralEarned: "Rewards earned: {count}",
     noRatingsYet: "No ratings yet",
     ratingOne: "1 rating",
     ratingMany: "{count} ratings",
@@ -358,6 +359,12 @@ const FEUD_PUBLIC_TEXT = {
     closedEndedTitle: "This Feud Has Ended",
     closedCancelledBody: "This event was cancelled by the host and is no longer accepting participants.",
     closedEndedBody: "This event has ended and is no longer accepting participants.",
+    geoBlockedTitle: "Not available in your country",
+    geoBlockedBody: "This Feud is only open to players in certain countries, and {country} isn't one of them.",
+    geoBlockedBodyNoCountry: "This Feud is only open to players in certain countries, and yours isn't one of them.",
+    geoBlockedCta: "Browse other Feuds",
+    hostSocialHeading: "Follow {host}",
+    hostSocialWebsite: "Website",
     startFeudCta: "Want to start a Feud?",
     noticeRegisterBeforePlay: "Please register below to take part in this Feud before playing.",
     noticeMissingUrl: "Game is missing a playable URL. Please contact support.",
@@ -490,12 +497,12 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "Aucun joueur de ce feud ne porte ce nom.",
     errorReferralInvalid: "Ce code de parrainage ne correspond à aucun joueur de ce feud.",
     referralTitle: "Invitez des joueurs",
-    referralBody: "Partagez votre code. Quand un joueur qui s'inscrit avec achète des Boosts pour la première fois, vous recevez un Pass Boost Illimité gratuit pour ce feud. Vous en recevez aussi un tous les 10 joueurs inscrits avec votre code, qu'ils achètent ou non.",
+    referralBody: "Partagez votre code. Quand un joueur qui s'inscrit avec achète des Boosts pour la première fois, vous recevez un Pass Boost Illimité gratuit pour ce feud. Et tous les 10 joueurs inscrits avec votre code, qu'ils achètent ou non, vous recevez 5 Boosts de chaque type.",
     referralYourCode: "Votre code",
     referralCopyCode: "Copier le code",
     referralCopied: "Code copié !",
     referralJoined: "Inscrits avec votre code : {count}",
-    referralEarned: "Pass gratuits gagnés : {count}",
+    referralEarned: "Récompenses gagnées : {count}",
     noRatingsYet: "Pas encore de notes",
     ratingOne: "1 note",
     ratingMany: "{count} notes",
@@ -624,6 +631,12 @@ const FEUD_PUBLIC_TEXT = {
     closedEndedTitle: "Ce Feud est termin\u00e9",
     closedCancelledBody: "Cet \u00e9v\u00e9nement a \u00e9t\u00e9 annul\u00e9 par l'h\u00f4te et n'accepte plus de participants.",
     closedEndedBody: "Cet \u00e9v\u00e9nement est termin\u00e9 et n'accepte plus de participants.",
+    geoBlockedTitle: "Indisponible dans votre pays",
+    geoBlockedBody: "Ce Feud est réservé aux joueurs de certains pays, et {country} n'en fait pas partie.",
+    geoBlockedBodyNoCountry: "Ce Feud est réservé aux joueurs de certains pays, et le vôtre n'en fait pas partie.",
+    geoBlockedCta: "Voir d'autres Feuds",
+    hostSocialHeading: "Suivre {host}",
+    hostSocialWebsite: "Site web",
     startFeudCta: "Envie de lancer un Feud ?",
     noticeRegisterBeforePlay: "Veuillez vous inscrire ci-dessous pour participer \u00e0 ce Feud avant de jouer.",
     noticeMissingUrl: "Le jeu n'a pas d'URL jouable. Veuillez contacter le support.",
@@ -755,12 +768,12 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "Ningún jugador de este feud tiene ese nombre.",
     errorReferralInvalid: "Ese código de referido no coincide con ningún jugador de este feud.",
     referralTitle: "Invita jugadores",
-    referralBody: "Comparte tu código. Cuando un jugador que se una con él compre Boosts por primera vez, recibirás un Pase de Boosts Ilimitados gratis para este feud. También recibes uno por cada 10 jugadores que se unan con tu código, compren o no.",
+    referralBody: "Comparte tu código. Cuando un jugador que se una con él compre Boosts por primera vez, recibirás un Pase de Boosts Ilimitados gratis para este feud. Y por cada 10 jugadores que se unan con tu código, compren o no, recibes 5 Boosts de cada tipo.",
     referralYourCode: "Tu código",
     referralCopyCode: "Copiar código",
     referralCopied: "¡Código copiado!",
     referralJoined: "Unidos con tu código: {count}",
-    referralEarned: "Pases gratis ganados: {count}",
+    referralEarned: "Recompensas ganadas: {count}",
     noRatingsYet: "Aún sin calificaciones",
     ratingOne: "1 calificación",
     ratingMany: "{count} calificaciones",
@@ -889,6 +902,12 @@ const FEUD_PUBLIC_TEXT = {
     closedEndedTitle: "Este Feud ha finalizado",
     closedCancelledBody: "Este evento fue cancelado por el anfitri\u00f3n y ya no acepta participantes.",
     closedEndedBody: "Este evento ha finalizado y ya no acepta participantes.",
+    geoBlockedTitle: "No disponible en tu país",
+    geoBlockedBody: "Este Feud solo está abierto a jugadores de ciertos países, y {country} no es uno de ellos.",
+    geoBlockedBodyNoCountry: "Este Feud solo está abierto a jugadores de ciertos países, y el tuyo no es uno de ellos.",
+    geoBlockedCta: "Ver otros Feuds",
+    hostSocialHeading: "Sigue a {host}",
+    hostSocialWebsite: "Sitio web",
     startFeudCta: "\u00bfQuieres iniciar un Feud?",
     noticeRegisterBeforePlay: "Reg\u00edstrate abajo para participar en este Feud antes de jugar.",
     noticeMissingUrl: "Falta la URL jugable del juego. Contacta con soporte.",
@@ -1022,12 +1041,12 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "Nenhum jogador deste feud tem esse nome.",
     errorReferralInvalid: "Esse código de indicação não corresponde a nenhum jogador deste feud.",
     referralTitle: "Convide jogadores",
-    referralBody: "Compartilhe seu código. Quando um jogador que entrar com ele comprar Boosts pela primeira vez, você ganha um Passe de Boosts Ilimitados grátis para este feud. Você também ganha um a cada 10 jogadores que entrarem com seu código, comprando ou não.",
+    referralBody: "Compartilhe seu código. Quando um jogador que entrar com ele comprar Boosts pela primeira vez, você ganha um Passe de Boosts Ilimitados grátis para este feud. E a cada 10 jogadores que entrarem com seu código, comprando ou não, você ganha 5 Boosts de cada tipo.",
     referralYourCode: "Seu código",
     referralCopyCode: "Copiar código",
     referralCopied: "Código copiado!",
     referralJoined: "Entraram com seu código: {count}",
-    referralEarned: "Passes grátis ganhos: {count}",
+    referralEarned: "Recompensas ganhas: {count}",
     noRatingsYet: "Ainda sem avaliações",
     ratingOne: "1 avaliação",
     ratingMany: "{count} avaliações",
@@ -1156,6 +1175,12 @@ const FEUD_PUBLIC_TEXT = {
     closedEndedTitle: "Este Feud terminou",
     closedCancelledBody: "Este evento foi cancelado pelo anfitri\u00e3o e n\u00e3o aceita mais participantes.",
     closedEndedBody: "Este evento terminou e n\u00e3o aceita mais participantes.",
+    geoBlockedTitle: "Indisponível no seu país",
+    geoBlockedBody: "Este Feud está aberto apenas a jogadores de certos países, e {country} não é um deles.",
+    geoBlockedBodyNoCountry: "Este Feud está aberto apenas a jogadores de certos países, e o seu não é um deles.",
+    geoBlockedCta: "Ver outros Feuds",
+    hostSocialHeading: "Siga {host}",
+    hostSocialWebsite: "Site",
     startFeudCta: "Quer iniciar um Feud?",
     noticeRegisterBeforePlay: "Registre-se abaixo para participar deste Feud antes de jogar.",
     noticeMissingUrl: "O jogo n\u00e3o possui URL jog\u00e1vel. Entre em contato com o suporte.",
@@ -1286,12 +1311,12 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "In diesem Feud gibt es keinen Spieler mit diesem Namen.",
     errorReferralInvalid: "Dieser Empfehlungscode passt zu keinem Spieler in diesem Feud.",
     referralTitle: "Spieler einladen",
-    referralBody: "Teile deinen Code. Wenn ein Spieler, der sich damit anmeldet, zum ersten Mal Boosts kauft, bekommst du einen kostenlosen Unlimited Boost Pass für diesen Feud. Außerdem bekommst du einen für je 10 Spieler, die sich mit deinem Code anmelden, egal ob sie kaufen oder nicht.",
+    referralBody: "Teile deinen Code. Wenn ein Spieler, der sich damit anmeldet, zum ersten Mal Boosts kauft, bekommst du einen kostenlosen Unlimited Boost Pass für diesen Feud. Und für je 10 Spieler, die sich mit deinem Code anmelden, egal ob sie kaufen oder nicht, bekommst du 5 Boosts jeder Art.",
     referralYourCode: "Dein Code",
     referralCopyCode: "Code kopieren",
     referralCopied: "Code kopiert!",
     referralJoined: "Mit deinem Code beigetreten: {count}",
-    referralEarned: "Verdiente Gratis-Pässe: {count}",
+    referralEarned: "Verdiente Belohnungen: {count}",
     noRatingsYet: "Noch keine Bewertungen",
     ratingOne: "1 Bewertung",
     ratingMany: "{count} Bewertungen",
@@ -1420,6 +1445,12 @@ const FEUD_PUBLIC_TEXT = {
     closedEndedTitle: "Dieses Feud ist beendet",
     closedCancelledBody: "Dieses Event wurde vom Host abgesagt und nimmt keine Teilnehmer mehr an.",
     closedEndedBody: "Dieses Event ist beendet und nimmt keine Teilnehmer mehr an.",
+    geoBlockedTitle: "In deinem Land nicht verfügbar",
+    geoBlockedBody: "Dieses Feud ist nur für Spieler aus bestimmten Ländern offen, und {country} gehört nicht dazu.",
+    geoBlockedBodyNoCountry: "Dieses Feud ist nur für Spieler aus bestimmten Ländern offen, und dein Land gehört nicht dazu.",
+    geoBlockedCta: "Andere Feuds ansehen",
+    hostSocialHeading: "{host} folgen",
+    hostSocialWebsite: "Website",
     startFeudCta: "M\u00f6chtest du ein Feud starten?",
     noticeRegisterBeforePlay: "Bitte registriere dich unten, bevor du an diesem Feud teilnimmst.",
     noticeMissingUrl: "F\u00fcr das Spiel fehlt eine spielbare URL. Bitte kontaktiere den Support.",
@@ -1550,12 +1581,12 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "Nessun giocatore di questo feud ha questo nome.",
     errorReferralInvalid: "Questo codice invito non corrisponde a nessun giocatore di questo feud.",
     referralTitle: "Invita giocatori",
-    referralBody: "Condividi il tuo codice. Quando un giocatore che si iscrive con esso acquista Boost per la prima volta, ricevi un Pass Boost Illimitato gratuito per questo feud. Ne ricevi anche uno ogni 10 giocatori che si iscrivono con il tuo codice, che acquistino o no.",
+    referralBody: "Condividi il tuo codice. Quando un giocatore che si iscrive con esso acquista Boost per la prima volta, ricevi un Pass Boost Illimitato gratuito per questo feud. E ogni 10 giocatori che si iscrivono con il tuo codice, che acquistino o no, ricevi 5 Boost di ogni tipo.",
     referralYourCode: "Il tuo codice",
     referralCopyCode: "Copia codice",
     referralCopied: "Codice copiato!",
     referralJoined: "Iscritti con il tuo codice: {count}",
-    referralEarned: "Pass gratuiti ottenuti: {count}",
+    referralEarned: "Ricompense ottenute: {count}",
     noRatingsYet: "Ancora nessuna valutazione",
     ratingOne: "1 valutazione",
     ratingMany: "{count} valutazioni",
@@ -1684,6 +1715,12 @@ const FEUD_PUBLIC_TEXT = {
     closedEndedTitle: "Questo Feud \u00e8 terminato",
     closedCancelledBody: "Questo evento \u00e8 stato annullato dall'host e non accetta pi\u00f9 partecipanti.",
     closedEndedBody: "Questo evento \u00e8 terminato e non accetta pi\u00f9 partecipanti.",
+    geoBlockedTitle: "Non disponibile nel tuo paese",
+    geoBlockedBody: "Questo Feud è aperto solo ai giocatori di alcuni paesi, e {country} non è tra questi.",
+    geoBlockedBodyNoCountry: "Questo Feud è aperto solo ai giocatori di alcuni paesi, e il tuo non è tra questi.",
+    geoBlockedCta: "Scopri altri Feud",
+    hostSocialHeading: "Segui {host}",
+    hostSocialWebsite: "Sito web",
     startFeudCta: "Vuoi iniziare un Feud?",
     noticeRegisterBeforePlay: "Registrati qui sotto per partecipare a questo Feud prima di giocare.",
     noticeMissingUrl: "Al gioco manca un URL giocabile. Contatta il supporto.",
@@ -1815,12 +1852,12 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "此 Feud 中没有该名称的玩家。",
     errorReferralInvalid: "该邀请码与此 Feud 中的任何玩家都不匹配。",
     referralTitle: "邀请玩家",
-    referralBody: "分享你的邀请码。使用它加入的玩家首次购买 Boost 时，你将免费获得此 Feud 的无限 Boost 通行证。此外，每有 10 名玩家使用你的邀请码加入，无论是否购买，你都会再获得一张。",
+    referralBody: "分享你的邀请码。使用它加入的玩家首次购买 Boost 时，你将免费获得此 Feud 的无限 Boost 通行证。此外，每有 10 名玩家使用你的邀请码加入，无论是否购买，你都会获得每种 Boost 各 5 个。",
     referralYourCode: "你的邀请码",
     referralCopyCode: "复制邀请码",
     referralCopied: "邀请码已复制！",
     referralJoined: "使用你的邀请码加入：{count}",
-    referralEarned: "已获得免费通行证：{count}",
+    referralEarned: "已获得奖励：{count}",
     noRatingsYet: "暂无评分",
     ratingOne: "1 个评分",
     ratingMany: "{count} 个评分",
@@ -1949,6 +1986,12 @@ const FEUD_PUBLIC_TEXT = {
     closedEndedTitle: "\u8be5 Feud \u5df2\u7ed3\u675f",
     closedCancelledBody: "\u8be5\u6d3b\u52a8\u5df2\u88ab\u4e3b\u529e\u65b9\u53d6\u6d88\uff0c\u4e0d\u518d\u63a5\u53d7\u53c2\u4e0e\u8005\u3002",
     closedEndedBody: "\u8be5\u6d3b\u52a8\u5df2\u7ed3\u675f\uff0c\u4e0d\u518d\u63a5\u53d7\u53c2\u4e0e\u8005\u3002",
+    geoBlockedTitle: "在你所在的国家/地区不可用",
+    geoBlockedBody: "此 Feud 仅向特定国家/地区的玩家开放，{country}不在其中。",
+    geoBlockedBodyNoCountry: "此 Feud 仅向特定国家/地区的玩家开放，你所在的国家/地区不在其中。",
+    geoBlockedCta: "浏览其他 Feud",
+    hostSocialHeading: "关注 {host}",
+    hostSocialWebsite: "网站",
     startFeudCta: "\u60f3\u521b\u5efa\u4e00\u4e2a Feud \u5417\uff1f",
     noticeRegisterBeforePlay: "\u8bf7\u5148\u5728\u4e0b\u65b9\u6ce8\u518c\uff0c\u7136\u540e\u518d\u53c2\u4e0e\u6b64 Feud\u3002",
     noticeMissingUrl: "\u8be5\u6e38\u620f\u7f3a\u5c11\u53ef\u6e38\u73a9\u7684\u94fe\u63a5\u3002\u8bf7\u8054\u7cfb\u652f\u6301\u3002",
@@ -2079,12 +2122,12 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "この Feud にその名前のプレイヤーはいません。",
     errorReferralInvalid: "この招待コードはこの Feud のどのプレイヤーとも一致しません。",
     referralTitle: "プレイヤーを招待",
-    referralBody: "コードを共有しましょう。そのコードで参加したプレイヤーが初めて Boost を購入すると、この Feud の無制限 Boost パスが無料でもらえます。購入の有無にかかわらず、あなたのコードで 10 人が参加するごとにもう 1 枚もらえます。",
+    referralBody: "コードを共有しましょう。そのコードで参加したプレイヤーが初めて Boost を購入すると、この Feud の無制限 Boost パスが無料でもらえます。さらに、購入の有無にかかわらず、あなたのコードで 10 人が参加するごとに、すべての Boost を 5 個ずつもらえます。",
     referralYourCode: "あなたのコード",
     referralCopyCode: "コードをコピー",
     referralCopied: "コードをコピーしました！",
     referralJoined: "あなたのコードで参加：{count}",
-    referralEarned: "獲得した無料パス：{count}",
+    referralEarned: "獲得した報酬：{count}",
     noRatingsYet: "まだ評価はありません",
     ratingOne: "評価 1 件",
     ratingMany: "評価 {count} 件",
@@ -2213,6 +2256,12 @@ const FEUD_PUBLIC_TEXT = {
     closedEndedTitle: "\u3053\u306e Feud \u306f\u7d42\u4e86\u3057\u307e\u3057\u305f",
     closedCancelledBody: "\u3053\u306e\u30a4\u30d9\u30f3\u30c8\u306f\u30db\u30b9\u30c8\u306b\u3088\u308a\u30ad\u30e3\u30f3\u30bb\u30eb\u3055\u308c\u3001\u53c2\u52a0\u3092\u53d7\u3051\u4ed8\u3051\u3066\u3044\u307e\u305b\u3093\u3002",
     closedEndedBody: "\u3053\u306e\u30a4\u30d9\u30f3\u30c8\u306f\u7d42\u4e86\u3057\u3001\u53c2\u52a0\u3092\u53d7\u3051\u4ed8\u3051\u3066\u3044\u307e\u305b\u3093\u3002",
+    geoBlockedTitle: "お住まいの国では利用できません",
+    geoBlockedBody: "この Feud は特定の国のプレイヤーのみが参加でき、{country}は対象外です。",
+    geoBlockedBodyNoCountry: "この Feud は特定の国のプレイヤーのみが参加でき、お住まいの国は対象外です。",
+    geoBlockedCta: "ほかの Feud を見る",
+    hostSocialHeading: "{host} をフォロー",
+    hostSocialWebsite: "ウェブサイト",
     startFeudCta: "Feud \u3092\u59cb\u3081\u307e\u3059\u304b\uff1f",
     noticeRegisterBeforePlay: "\u30d7\u30ec\u30a4\u3059\u308b\u524d\u306b\u3001\u4e0b\u306e\u30d5\u30a9\u30fc\u30e0\u304b\u3089\u3053\u306e Feud \u306b\u767b\u9332\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
     noticeMissingUrl: "\u30b2\u30fc\u30e0\u306e\u30d7\u30ec\u30a4 URL \u304c\u3042\u308a\u307e\u305b\u3093\u3002\u30b5\u30dd\u30fc\u30c8\u306b\u9023\u7d61\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
@@ -2350,12 +2399,12 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "لا يوجد لاعب بهذا الاسم في هذا الـ Feud.",
     errorReferralInvalid: "رمز الإحالة هذا لا يطابق أي لاعب في هذا الـ Feud.",
     referralTitle: "ادعُ لاعبين",
-    referralBody: "شارك رمزك. عندما يشتري لاعب انضم به معززات لأول مرة، تحصل على تذكرة معززات غير محدودة مجانية لهذا الـ Feud. وتحصل أيضًا على واحدة مقابل كل 10 لاعبين ينضمون برمزك، سواء اشتروا أم لا.",
+    referralBody: "شارك رمزك. عندما يشتري لاعب انضم به معززات لأول مرة، تحصل على تذكرة معززات غير محدودة مجانية لهذا الـ Feud. ومقابل كل 10 لاعبين ينضمون برمزك، سواء اشتروا أم لا، تحصل على 5 من كل نوع من المعززات.",
     referralYourCode: "رمزك",
     referralCopyCode: "انسخ الرمز",
     referralCopied: "تم نسخ الرمز!",
     referralJoined: "انضموا برمزك: {count}",
-    referralEarned: "التذاكر المجانية المكتسبة: {count}",
+    referralEarned: "المكافآت المكتسبة: {count}",
     noRatingsYet: "لا توجد تقييمات بعد",
     ratingOne: "تقييم واحد",
     ratingMany: "{count} تقييمات",
@@ -2536,6 +2585,12 @@ const FEUD_PUBLIC_TEXT = {
     closedEndedTitle: "انتهى هذا الـ Feud",
     closedCancelledBody: "ألغى المضيف هذه الفعالية ولم تعد تقبل مشاركين.",
     closedEndedBody: "انتهت هذه الفعالية ولم تعد تقبل مشاركين.",
+    geoBlockedTitle: "غير متاح في بلدك",
+    geoBlockedBody: "هذا الـ Feud متاح فقط للاعبين في دول معيّنة، و{country} ليست من بينها.",
+    geoBlockedBodyNoCountry: "هذا الـ Feud متاح فقط للاعبين في دول معيّنة، وبلدك ليس من بينها.",
+    geoBlockedCta: "تصفّح مسابقات Feud أخرى",
+    hostSocialHeading: "تابع {host}",
+    hostSocialWebsite: "الموقع الإلكتروني",
     startFeudCta: "هل تريد بدء Feud؟",
     noticeRegisterBeforePlay: "يُرجى التسجيل أدناه للمشاركة في هذا الـ Feud قبل اللعب.",
     noticeMissingUrl: "اللعبة تفتقد رابط تشغيل. يُرجى التواصل مع الدعم.",
@@ -3256,8 +3311,25 @@ function FeudHero({
 // the key facts).
 const ITEM_HIGHLIGHT_COUNT = 3;
 
-function ItemDetails({ description, includes, includesByPlace, formatPlace, specs, hostName, hostAbout, t }) {
+// The host's social pages, in display order. Brand names stay untranslated.
+const HOST_SOCIAL_PLATFORMS = [
+  { key: "instagram", label: "Instagram", Icon: Instagram },
+  { key: "tiktok", label: "TikTok", Icon: Music2 },
+  { key: "x", label: "X", Icon: Twitter },
+  { key: "youtube", label: "YouTube", Icon: Youtube },
+  { key: "facebook", label: "Facebook", Icon: Facebook },
+  { key: "snapchat", label: "Snapchat", Icon: Ghost },
+  { key: "website", label: null, Icon: Globe },
+];
+
+function ItemDetails({ description, includes, includesByPlace, formatPlace, specs, hostName, hostSocial, t }) {
   const reduceMotion = useReducedMotion();
+  // Only real web links are rendered, whatever was stored.
+  const socialLinks = HOST_SOCIAL_PLATFORMS.map((platform) => ({
+    ...platform,
+    url: String(hostSocial?.[platform.key] || "").trim(),
+    label: platform.label || t("hostSocialWebsite"),
+  })).filter((link) => /^https?:\/\//i.test(link.url));
   const [open, setOpen] = useState(true);
   const [expandedText, setExpandedText] = useState(false);
   const text = String(description || "").trim();
@@ -3406,13 +3478,26 @@ function ItemDetails({ description, includes, includesByPlace, formatPlace, spec
                 </section>
               )}
 
-              {hostAbout && (
-                <figure className="rounded-lg bg-[color:var(--k-bg)] px-4 py-3">
-                  <blockquote className="whitespace-pre-line break-words text-sm italic leading-relaxed text-[color:var(--k-soft)] [overflow-wrap:anywhere]">
-                    &ldquo;{hostAbout}&rdquo;
-                  </blockquote>
-                  <figcaption className="mt-1.5 text-xs font-bold text-[color:var(--k-fg)]">{t("fromHost", { host: hostName })}</figcaption>
-                </figure>
+              {socialLinks.length > 0 && (
+                <section>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[color:var(--k-muted)]">
+                    {t("hostSocialHeading", { host: hostName })}
+                  </h3>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {socialLinks.map(({ key, url, label, Icon }) => (
+                      <a
+                        key={key}
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[color:var(--k-bg)] px-3 py-1.5 text-sm font-semibold text-[color:var(--k-fg)] transition-colors hover:text-[#ff5a1f]"
+                      >
+                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {label}
+                      </a>
+                    ))}
+                  </div>
+                </section>
               )}
             </div>
           </motion.div>
@@ -5245,8 +5330,9 @@ export default function FeudPublic() {
     const username = usernameRaw ? `@${String(usernameRaw).replace(/^@/, "")}` : "@seller";
     const name = sellerObj?.username || sellerObj?.name || "seller";
     const about = sellerObj?.about_me || sellerObj?.bio || "";
+    const social = sellerObj?.social_links && typeof sellerObj.social_links === "object" ? sellerObj.social_links : null;
 
-    return { avatar, name, username, id: sellerId, about };
+    return { avatar, name, username, id: sellerId, about, social };
   }, [feud?.seller_public, feud?.seller_user, feud?.user, feud?.user_id]);
 
   const hostDisplayUser = useMemo(() => ({
@@ -6049,7 +6135,12 @@ export default function FeudPublic() {
 
   // One instance only: it hosts the live commentary ticker, which must not be
   // mounted twice. Pinned as a rail from xl up, inline below that.
-  const leaderboardCard = feud && !error ? (
+  // The server says the visitor's country isn't one this feud is open to. The
+  // host always sees their own feud, wherever they are.
+  const isFeudHost = Boolean(user?.id) && Number(user.id) === Number(feud?.user_id);
+  const geoBlocked = feud?.geo_allowed === false && !isFeudHost;
+
+  const leaderboardCard = feud && !error && !geoBlocked ? (
     <LeaderboardCard
       entries={commentatorEntries}
       loading={leaderboardLoading}
@@ -7030,7 +7121,7 @@ export default function FeudPublic() {
           formatPlace={formatPlace}
           specs={itemSpecs}
           hostName={sellerProfile?.username}
-          hostAbout={sellerProfile?.about}
+          hostSocial={sellerProfile?.social}
           t={t}
         />
       ),
@@ -7188,6 +7279,22 @@ export default function FeudPublic() {
           </div>
         ) : error ? (
           <div className="py-10"><ErrorAlert error={error} /></div>
+        ) : geoBlocked ? (
+          <div className="flex flex-col items-center gap-4 px-5 py-16 text-center text-[color:var(--k-fg)]">
+            <img src="/images/feud-logo-animation.gif" alt="" className="h-20 w-20 object-contain" />
+            <h2 className="text-xl font-bold">{t("geoBlockedTitle")}</h2>
+            <p className="max-w-md text-sm text-[color:var(--k-muted)]">
+              {feud?.viewer_country
+                ? t("geoBlockedBody", { country: countryName(feud.viewer_country, language) })
+                : t("geoBlockedBodyNoCountry")}
+            </p>
+            <Link
+              to="/"
+              className="mt-2 rounded-full bg-[#ff5a1f] px-6 py-2.5 text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-[#ff7a45]"
+            >
+              {t("geoBlockedCta")}
+            </Link>
+          </div>
         ) : columnSections.map((section, i) => {
           if (i === 0) return <Fragment key={section.key}>{section.node}</Fragment>;
           // Sections simply end where the next begins; a plain rule only

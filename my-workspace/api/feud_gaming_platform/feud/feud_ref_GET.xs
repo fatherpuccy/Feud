@@ -42,6 +42,7 @@ query "feud/{feud_ref}" verb=GET {
         profile_picture: $feud.user.profile_picture
         cover_picture  : $feud.user.cover_picture
         about_me       : $feud.user.about_me
+        social_links   : $feud.user.social_links ?? null
       }
     }
   
@@ -51,7 +52,7 @@ query "feud/{feud_ref}" verb=GET {
         db.get user {
           field_name = "id"
           field_value = $feud.user_id
-          output = ["id", "username", "profile_picture", "cover_picture", "about_me"]
+          output = ["id", "username", "profile_picture", "cover_picture", "about_me", "social_links"]
         } as $seller_public_row
       
         conditional {
@@ -89,13 +90,25 @@ query "feud/{feud_ref}" verb=GET {
         }
       }
     }
-
+  
     // Derive is_free from entry_fee_amount so feuds created as free are always
     // treated as free even if the column was reset to the default (false).
     // Paid feuds (entry_fee_amount > 0) keep is_free=false.
     var $is_free_effective {
       value = $feud.is_free == true || $feud.entry_fee_amount == null || $feud.entry_fee_amount == 0
     }
+  
+    // Whether the visitor's country may open this feud. The page shows a
+    // "not available in your country" screen when it can't; registration
+    // checks the same thing server side.
+    function.run "geo/viewer_country" as $viewer
+  
+    function.run "geo/feud_visible" {
+      input = {
+        allowed_countries: $feud.allowed_countries
+        country          : $viewer.country
+      }
+    } as $geo_check
   }
 
   response = $feud
@@ -103,5 +116,7 @@ query "feud/{feud_ref}" verb=GET {
     |set:"seller_public":$seller_public
     |set:"winner_summary":$winner_summary
     |set:"is_free":$is_free_effective
+    |set:"geo_allowed":$geo_check.visible
+    |set:"viewer_country":$viewer.country
   guid = "C4rMEpKB0Wt4vqMNRleecXz8elM"
 }
