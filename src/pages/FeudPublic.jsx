@@ -2996,6 +2996,7 @@ function FeudHero({
   const reduceMotion = useReducedMotion();
   const [paused, setPaused] = useState(false);
   const [direction, setDirection] = useState(1);
+  const socialLinks = buildHostSocialLinks(host?.social, t);
   const count = media.length;
   const safeIndex = count ? index % count : 0;
   const current = media[safeIndex];
@@ -3226,6 +3227,10 @@ function FeudHero({
           {players}
           <span className="sr-only">{t("playersLabel")}</span>
         </span>
+        <span className="inline-flex items-center gap-1.5 rounded-md bg-black/70 px-2 py-1 text-sm font-bold text-white backdrop-blur-sm">
+          <Timer className="h-3.5 w-3.5" aria-hidden="true" />
+          <HeroClock endTime={endTime} status={status} endedLabel={t("ended")} />
+        </span>
         {count > 1 && (
           <span className="rounded-md bg-black/60 px-2 py-1 text-xs font-semibold text-white/90 backdrop-blur-sm">
             {safeIndex + 1}/{count}
@@ -3265,15 +3270,33 @@ function FeudHero({
                   {host?.username}
                   <BadgeCheck className="h-4 w-4 shrink-0 text-[#60a5fa]" aria-label={t("verifiedSeller")} />
                 </span>
-                <span className="inline-flex items-center gap-1">
-                  <Timer className="h-3.5 w-3.5" />
-                  <HeroClock endTime={endTime} status={status} endedLabel={t("ended")} />
-                </span>
               </p>
             </div>
             <div className="mt-2 flex items-center justify-between gap-3">
-              <div className="flex min-w-0 flex-wrap gap-2 [text-shadow:none]">
-                {chips.map((chip) => <HeroChip key={chip}>{chip}</HeroChip>)}
+              <div className="min-w-0">
+                <div className="flex min-w-0 flex-wrap gap-2 [text-shadow:none]">
+                  {chips.map((chip) => <HeroChip key={chip}>{chip}</HeroChip>)}
+                </div>
+                {socialLinks.length > 0 && (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <span className="mr-0.5 text-xs font-semibold text-white/80">
+                      {t("hostSocialHeading", { host: host?.username || host?.name || "" })}
+                    </span>
+                    {socialLinks.map(({ key, url, label, Icon }) => (
+                      <a
+                        key={key}
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        aria-label={label}
+                        title={label}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition-colors hover:bg-[#ff5a1f]"
+                      >
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
               {count > 1 && (
                 <div className="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -3322,14 +3345,18 @@ const HOST_SOCIAL_PLATFORMS = [
   { key: "website", label: null, Icon: Globe },
 ];
 
-function ItemDetails({ description, includes, includesByPlace, formatPlace, specs, hostName, hostSocial, t }) {
-  const reduceMotion = useReducedMotion();
-  // Only real web links are rendered, whatever was stored.
-  const socialLinks = HOST_SOCIAL_PLATFORMS.map((platform) => ({
+// The host's links that can be shown. Only real web links are rendered,
+// whatever was stored.
+function buildHostSocialLinks(social, t) {
+  return HOST_SOCIAL_PLATFORMS.map((platform) => ({
     ...platform,
-    url: String(hostSocial?.[platform.key] || "").trim(),
+    url: String(social?.[platform.key] || "").trim(),
     label: platform.label || t("hostSocialWebsite"),
   })).filter((link) => /^https?:\/\//i.test(link.url));
+}
+
+function ItemDetails({ description, includes, includesByPlace, formatPlace, specs, t }) {
+  const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(true);
   const [expandedText, setExpandedText] = useState(false);
   const text = String(description || "").trim();
@@ -3478,27 +3505,6 @@ function ItemDetails({ description, includes, includesByPlace, formatPlace, spec
                 </section>
               )}
 
-              {socialLinks.length > 0 && (
-                <section>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[color:var(--k-muted)]">
-                    {t("hostSocialHeading", { host: hostName })}
-                  </h3>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {socialLinks.map(({ key, url, label, Icon }) => (
-                      <a
-                        key={key}
-                        href={url}
-                        target="_blank"
-                        rel="noopener noreferrer nofollow"
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[color:var(--k-bg)] px-3 py-1.5 text-sm font-semibold text-[color:var(--k-fg)] transition-colors hover:text-[#ff5a1f]"
-                      >
-                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        {label}
-                      </a>
-                    ))}
-                  </div>
-                </section>
-              )}
             </div>
           </motion.div>
         )}
@@ -7120,8 +7126,6 @@ export default function FeudPublic() {
           includesByPlace={feud.prize_includes_by_place}
           formatPlace={formatPlace}
           specs={itemSpecs}
-          hostName={sellerProfile?.username}
-          hostSocial={sellerProfile?.social}
           t={t}
         />
       ),
