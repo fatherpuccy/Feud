@@ -14,11 +14,11 @@ function "feud/update_feud" {
     // Replaces every place's "Includes" list (1st first) when sent; left alone
     // when omitted.
     json prize_includes_by_place?
-
+  
     // Replaces the countries the feud is open to when sent ([] opens it
     // everywhere); left alone when omitted.
     json allowed_countries?
-
+  
     int game_id?
     timestamp end_time?
     enum status? {
@@ -39,6 +39,25 @@ function "feud/update_feud" {
   }
 
   stack {
+    // An omitted json input arrives as {}, not null, so "was it sent" is
+    // asked of utils/json_input_sent instead of checked with != null.
+    // Otherwise saving one field wipes the others.
+    function.run "utils/json_input_sent" {
+      input = {value: $input.prize_includes}
+    } as $prize_includes_sent
+    
+    function.run "utils/json_input_sent" {
+      input = {value: $input.item_specifics}
+    } as $item_specifics_sent
+    
+    function.run "utils/json_input_sent" {
+      input = {value: $input.prize_includes_by_place}
+    } as $prize_includes_by_place_sent
+    
+    function.run "utils/json_input_sent" {
+      input = {value: $input.allowed_countries}
+    } as $allowed_countries_sent
+    
     var $feud_id {
       value = $input.feud_id|to_int
     }
@@ -96,7 +115,7 @@ function "feud/update_feud" {
     }
   
     conditional {
-      if ($input.prize_includes != null) {
+      if ($prize_includes_sent.sent) {
         function.run "feud/clean_prize_includes" {
           input = {entries: $input.prize_includes}
         } as $cleaned_includes
@@ -141,7 +160,7 @@ function "feud/update_feud" {
     }
   
     conditional {
-      if ($input.item_specifics != null) {
+      if ($item_specifics_sent.sent) {
         var.update $next_item_specifics {
           value = $input.item_specifics
         }
@@ -287,7 +306,7 @@ function "feud/update_feud" {
     }
   
     conditional {
-      if ($input.prize_includes_by_place != null) {
+      if ($prize_includes_by_place_sent.sent) {
         // One list per winning place, trimmed to the final number of winners.
         function.run "feud/clean_prize_includes_by_place" {
           input = {
@@ -305,19 +324,19 @@ function "feud/update_feud" {
     var $next_allowed_countries {
       value = $feud.allowed_countries
     }
-
+  
     conditional {
-      if ($input.allowed_countries != null) {
+      if ($allowed_countries_sent.sent) {
         function.run "feud/clean_allowed_countries" {
           input = {countries: $input.allowed_countries}
         } as $cleaned_countries
-
+      
         var.update $next_allowed_countries {
           value = $cleaned_countries
         }
       }
     }
-
+  
     db.edit feud {
       field_name = "id"
       field_value = $feud_id
@@ -327,7 +346,7 @@ function "feud/update_feud" {
         item_specifics         : $next_item_specifics
         prize_includes         : $next_prize_includes
         prize_includes_by_place: $next_prize_includes_by_place
-        allowed_countries: $next_allowed_countries
+        allowed_countries      : $next_allowed_countries
         item_media             : $next_item_media
         game_id                : $next_game_id
         start_time             : $feud.start_time

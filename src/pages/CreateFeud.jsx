@@ -724,7 +724,11 @@ export default function CreateFeud() {
         description: description,
         game_id: Number(gameId),
         is_private: isPrivateFeud,
-        allowed_countries: allowedCountries,
+        // ["*"] means "open everywhere". The server can't tell an empty list
+        // from a field that wasn't sent, so clearing every country on an edit
+        // needs a placeholder; it is dropped and stored as [] (see the
+        // server's utils/json_input_sent).
+        allowed_countries: allowedCountries.length > 0 ? allowedCountries : ["*"],
         item_specifics: itemSpecifics.map((item) => ({
           label: item.label.trim(),
           value: item.value.trim(),

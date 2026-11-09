@@ -20,7 +20,7 @@ query "user/update_profile" verb=PATCH {
     json profile_picture?
     bool delete_profile_picture?
     json cover_picture?
-
+  
     // A host's social media pages ({instagram, tiktok, x, youtube, facebook,
     // snapchat, website}). Replaces the saved set when sent; left alone when
     // omitted.
@@ -28,6 +28,21 @@ query "user/update_profile" verb=PATCH {
   }
 
   stack {
+    // An omitted json input arrives as {}, not null, so "was it sent" is
+    // asked of utils/json_input_sent instead of checked with != null.
+    // Otherwise saving one field wipes the others.
+    function.run "utils/json_input_sent" {
+      input = {value: $input.profile_picture}
+    } as $profile_picture_sent
+    
+    function.run "utils/json_input_sent" {
+      input = {value: $input.cover_picture}
+    } as $cover_picture_sent
+    
+    function.run "utils/json_input_sent" {
+      input = {value: $input.social_links}
+    } as $social_links_sent
+    
     db.get user {
       field_name = "id"
       field_value = $auth.id
@@ -105,7 +120,7 @@ query "user/update_profile" verb=PATCH {
     }
   
     conditional {
-      if ($input.delete_profile_picture != true && $input.profile_picture != null) {
+      if ($input.delete_profile_picture != true && $profile_picture_sent.sent) {
         var.update $final_profile_picture {
           value = $input.profile_picture
         }
@@ -118,7 +133,7 @@ query "user/update_profile" verb=PATCH {
     }
   
     conditional {
-      if ($input.cover_picture != null) {
+      if ($cover_picture_sent.sent) {
         var.update $final_cover_picture {
           value = $input.cover_picture
         }
@@ -128,19 +143,19 @@ query "user/update_profile" verb=PATCH {
     var $final_social_links {
       value = $existing_user.social_links
     }
-
+  
     conditional {
-      if ($input.social_links != null) {
+      if ($social_links_sent.sent) {
         function.run "user/clean_social_links" {
           input = {links: $input.social_links}
         } as $cleaned_links
-
+      
         var.update $final_social_links {
           value = $cleaned_links
         }
       }
     }
-
+  
     db.edit user {
       field_name = "id"
       field_value = $auth.id
