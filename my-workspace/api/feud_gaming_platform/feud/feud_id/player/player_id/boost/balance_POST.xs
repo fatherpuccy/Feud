@@ -93,6 +93,11 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
     var $pass_offer_out {
       value = null
     }
+
+    // The pass that lasts until the feud ends, null when the game has none.
+    var $feud_pass_offer_out {
+      value = null
+    }
   
     // The player's own live pass, if any. Unlike the catalogue above this is
     // private, so it stays at "not active" for an unauthenticated read rather
@@ -230,11 +235,13 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
   
     conditional {
       if ($boost_enabled) {
+        // The timed pass stays `unlimited_pass`, as the panel has always read
+        // it; the pass that lasts until the feud ends is `unlimited_pass_feud`.
         db.query boost_unlimited_pass {
-          where = $db.boost_unlimited_pass.game_id == $feud.game_id && $db.boost_unlimited_pass.enabled == true
+          where = $db.boost_unlimited_pass.game_id == $feud.game_id && $db.boost_unlimited_pass.enabled == true && $db.boost_unlimited_pass.until_feud_end != true
           return = {type: "single"}
         } as $pass_offer
-      
+
         conditional {
           if ($pass_offer != null) {
             var.update $pass_offer_out {
@@ -245,6 +252,26 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
                 duration_hours: $pass_offer.duration_hours|first_notnull:6|to_int
                 price_cents   : $pass_offer.price_cents|first_notnull:0|to_int
                 currency      : ($pass_offer.currency|first_notnull:"usd")|to_text|to_lower
+              }
+            }
+          }
+        }
+
+        db.query boost_unlimited_pass {
+          where = $db.boost_unlimited_pass.game_id == $feud.game_id && $db.boost_unlimited_pass.enabled == true && $db.boost_unlimited_pass.until_feud_end == true
+          return = {type: "single"}
+        } as $feud_pass_offer
+
+        conditional {
+          if ($feud_pass_offer != null) {
+            var.update $feud_pass_offer_out {
+              value = {
+                pass_id       : $feud_pass_offer.id
+                name          : $feud_pass_offer.name
+                description   : $feud_pass_offer.description
+                until_feud_end: true
+                price_cents   : $feud_pass_offer.price_cents|first_notnull:0|to_int
+                currency      : ($feud_pass_offer.currency|first_notnull:"usd")|to_text|to_lower
               }
             }
           }
@@ -489,6 +516,7 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
     boosts        : $boosts
     combo         : $combo_out
     unlimited_pass: $pass_offer_out
+    unlimited_pass_feud: $feud_pass_offer_out
     unlimited     : $pass_state_out
     loadout       : $loadout
     loadout_size  : $resolved.size

@@ -119,11 +119,11 @@ function "payment/boost_settle_session" {
             var $combo_credited {
               value = []
             }
-
+          
             var $combo_keys {
               value = []
             }
-
+          
             conditional {
               if ($settled_combo_purchase.boost_keys != null) {
                 foreach ($settled_combo_purchase.boost_keys) {
@@ -135,7 +135,7 @@ function "payment/boost_settle_session" {
                 }
               }
             }
-
+          
             conditional {
               if ($combo != null && ($combo_keys|count) == 0) {
                 db.query boost_type {
@@ -143,7 +143,7 @@ function "payment/boost_settle_session" {
                   sort = {boost_type.sort_order: "asc"}
                   return = {type: "list"}
                 } as $combo_catalogue
-
+              
                 foreach ($combo_catalogue) {
                   each as $combo_boost {
                     array.push $combo_keys {
@@ -153,7 +153,7 @@ function "payment/boost_settle_session" {
                 }
               }
             }
-
+          
             foreach ($combo_keys) {
               each as $combo_key {
                 function.run "payment/boost_credit" {
@@ -166,7 +166,7 @@ function "payment/boost_settle_session" {
                     note          : "stripe combo:" ~ $input.session_id
                   }
                 } as $combo_credit_result
-
+              
                 array.push $combo_credited {
                   value = {
                     boost_key: $combo_key
@@ -330,6 +330,40 @@ function "payment/boost_settle_session" {
                 var $pass_expires_at {
                   value = $pass_window_from
                     |add_secs_to_timestamp:$pass_window_secs
+                }
+
+                // A whole-feud pass (boost_unlimited_pass.until_feud_end) runs
+                // until the feud ends instead, whatever a live pass had left.
+                // Null checks are nested: reading a field of a null record
+                // throws even behind `!= null &&`.
+                db.get boost_unlimited_pass {
+                  field_name = "id"
+                  field_value = $pass_purchase.pass_id
+                } as $bought_pass
+
+                conditional {
+                  if ($bought_pass != null) {
+                    conditional {
+                      if ($bought_pass.until_feud_end == true) {
+                        db.get feud {
+                          field_name = "id"
+                          field_value = $pass_purchase.feud_id
+                        } as $pass_feud
+
+                        conditional {
+                          if ($pass_feud != null) {
+                            conditional {
+                              if ($pass_feud.end_time != null) {
+                                var.update $pass_expires_at {
+                                  value = $pass_feud.end_time
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
                 }
               
                 db.edit feud_boost_unlimited_purchase {

@@ -41,6 +41,7 @@ import {
 } from "../api/feudgamingplatformService";
 import {
   boostActivate,
+  boostWarm,
   boostConfirmCheckout,
   boostCreateComboCheckout,
   boostCreateUnlimitedCheckout,
@@ -173,7 +174,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "No player with that name in this feud.",
     errorReferralInvalid: "That referral code doesn't match any player in this feud.",
     referralTitle: "Invite players",
-    referralBody: "Share your code. When a player who joins with it makes their first purchase, you get the same thing for free: an Unlimited Boost Pass if they bought one, or the same Boost combo. And for every 10 players who join with your code, whether they buy or not, you get 5 of every Boost.",
+    referralBody: "Share your code. When a player who joins with it makes their first purchase, you get the same thing for free: a 24-hour Unlimited Boost Pass if they bought any pass, or the same Boost combo. And for every 10 players who join with your code, whether they buy or not, you get 5 of every Boost.",
     referralYourCode: "Your code",
     referralCopyCode: "Copy code",
     referralCopied: "Code copied!",
@@ -296,6 +297,9 @@ const FEUD_PUBLIC_TEXT = {
     boostFreeSoon: "Refill to 2 free arriving any moment",
     boostUnlimitedFallbackName: "Unlimited Boost Pass",
     boostUnlimitedGetCta: "Go Unlimited for {hours}h — {price}",
+    boostUnlimitedFeudFallbackName: "Whole-Feud Unlimited Boost Pass",
+    boostUnlimitedFeudPitch: "All Boosts unlimited until this feud ends. One of each per attempt.",
+    boostUnlimitedFeudGetCta: "Unlimited until the feud ends — {price}",
     boostUnlimitedPitch: "All Boosts unlimited for {hours} hours. One of each per attempt.",
     boostUnlimitedActiveTitle: "Unlimited Boost Pass active",
     boostUnlimitedActiveBody: "Every Boost in this game is yours, uncapped, for the next {time}. One of each kind per attempt, as always.",
@@ -497,7 +501,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "Aucun joueur de ce feud ne porte ce nom.",
     errorReferralInvalid: "Ce code de parrainage ne correspond à aucun joueur de ce feud.",
     referralTitle: "Invitez des joueurs",
-    referralBody: "Partagez votre code. Quand un joueur qui s'inscrit avec fait son premier achat, vous recevez la même chose gratuitement : un Pass Boost Illimité s'il en a acheté un, ou le même combo de Boosts. Et tous les 10 joueurs inscrits avec votre code, qu'ils achètent ou non, vous recevez 5 Boosts de chaque type.",
+    referralBody: "Partagez votre code. Quand un joueur qui s'inscrit avec fait son premier achat, vous recevez la même chose gratuitement : un Pass Boost Illimité de 24 heures s'il a acheté un pass, ou le même combo de Boosts. Et tous les 10 joueurs inscrits avec votre code, qu'ils achètent ou non, vous recevez 5 Boosts de chaque type.",
     referralYourCode: "Votre code",
     referralCopyCode: "Copier le code",
     referralCopied: "Code copié !",
@@ -768,7 +772,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "Ningún jugador de este feud tiene ese nombre.",
     errorReferralInvalid: "Ese código de referido no coincide con ningún jugador de este feud.",
     referralTitle: "Invita jugadores",
-    referralBody: "Comparte tu código. Cuando un jugador que se una con él haga su primera compra, recibirás lo mismo gratis: un Pase de Boosts Ilimitados si compró uno, o el mismo combo de Boosts. Y por cada 10 jugadores que se unan con tu código, compren o no, recibes 5 Boosts de cada tipo.",
+    referralBody: "Comparte tu código. Cuando un jugador que se una con él haga su primera compra, recibirás lo mismo gratis: un Pase de Boosts Ilimitados de 24 horas si compró cualquier pase, o el mismo combo de Boosts. Y por cada 10 jugadores que se unan con tu código, compren o no, recibes 5 Boosts de cada tipo.",
     referralYourCode: "Tu código",
     referralCopyCode: "Copiar código",
     referralCopied: "¡Código copiado!",
@@ -1041,7 +1045,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "Nenhum jogador deste feud tem esse nome.",
     errorReferralInvalid: "Esse código de indicação não corresponde a nenhum jogador deste feud.",
     referralTitle: "Convide jogadores",
-    referralBody: "Compartilhe seu código. Quando um jogador que entrar com ele fizer a primeira compra, você ganha a mesma coisa de graça: um Passe de Boosts Ilimitados se ele comprou um, ou o mesmo combo de Boosts. E a cada 10 jogadores que entrarem com seu código, comprando ou não, você ganha 5 Boosts de cada tipo.",
+    referralBody: "Compartilhe seu código. Quando um jogador que entrar com ele fizer a primeira compra, você ganha a mesma coisa de graça: um Passe de Boosts Ilimitados de 24 horas se ele comprou qualquer passe, ou o mesmo combo de Boosts. E a cada 10 jogadores que entrarem com seu código, comprando ou não, você ganha 5 Boosts de cada tipo.",
     referralYourCode: "Seu código",
     referralCopyCode: "Copiar código",
     referralCopied: "Código copiado!",
@@ -1311,7 +1315,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "In diesem Feud gibt es keinen Spieler mit diesem Namen.",
     errorReferralInvalid: "Dieser Empfehlungscode passt zu keinem Spieler in diesem Feud.",
     referralTitle: "Spieler einladen",
-    referralBody: "Teile deinen Code. Wenn ein Spieler, der sich damit anmeldet, zum ersten Mal etwas kauft, bekommst du dasselbe kostenlos: einen Unlimited Boost Pass, wenn er einen gekauft hat, oder dasselbe Boost-Kombi. Und für je 10 Spieler, die sich mit deinem Code anmelden, egal ob sie kaufen oder nicht, bekommst du 5 Boosts jeder Art.",
+    referralBody: "Teile deinen Code. Wenn ein Spieler, der sich damit anmeldet, zum ersten Mal etwas kauft, bekommst du dasselbe kostenlos: einen 24-Stunden-Unlimited-Boost-Pass, wenn er irgendeinen Pass gekauft hat, oder dasselbe Boost-Kombi. Und für je 10 Spieler, die sich mit deinem Code anmelden, egal ob sie kaufen oder nicht, bekommst du 5 Boosts jeder Art.",
     referralYourCode: "Dein Code",
     referralCopyCode: "Code kopieren",
     referralCopied: "Code kopiert!",
@@ -1581,7 +1585,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "Nessun giocatore di questo feud ha questo nome.",
     errorReferralInvalid: "Questo codice invito non corrisponde a nessun giocatore di questo feud.",
     referralTitle: "Invita giocatori",
-    referralBody: "Condividi il tuo codice. Quando un giocatore che si iscrive con esso fa il suo primo acquisto, ricevi la stessa cosa gratis: un Pass Boost Illimitato se ne ha acquistato uno, o la stessa combo di Boost. E ogni 10 giocatori che si iscrivono con il tuo codice, che acquistino o no, ricevi 5 Boost di ogni tipo.",
+    referralBody: "Condividi il tuo codice. Quando un giocatore che si iscrive con esso fa il suo primo acquisto, ricevi la stessa cosa gratis: un Pass Boost Illimitato di 24 ore se ha acquistato un qualsiasi pass, o la stessa combo di Boost. E ogni 10 giocatori che si iscrivono con il tuo codice, che acquistino o no, ricevi 5 Boost di ogni tipo.",
     referralYourCode: "Il tuo codice",
     referralCopyCode: "Copia codice",
     referralCopied: "Codice copiato!",
@@ -1852,7 +1856,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "此 Feud 中没有该名称的玩家。",
     errorReferralInvalid: "该邀请码与此 Feud 中的任何玩家都不匹配。",
     referralTitle: "邀请玩家",
-    referralBody: "分享你的邀请码。使用它加入的玩家首次购买时，你将免费获得相同的东西：如果对方购买了无限 Boost 通行证，你也获得一张；如果购买了 Boost 组合，你也获得同样的组合。此外，每有 10 名玩家使用你的邀请码加入，无论是否购买，你都会获得每种 Boost 各 5 个。",
+    referralBody: "分享你的邀请码。使用它加入的玩家首次购买时，你将免费获得相同的东西：如果对方购买了任意无限 Boost 通行证，你将获得一张 24 小时通行证；如果购买了 Boost 组合，你也获得同样的组合。此外，每有 10 名玩家使用你的邀请码加入，无论是否购买，你都会获得每种 Boost 各 5 个。",
     referralYourCode: "你的邀请码",
     referralCopyCode: "复制邀请码",
     referralCopied: "邀请码已复制！",
@@ -2122,7 +2126,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "この Feud にその名前のプレイヤーはいません。",
     errorReferralInvalid: "この招待コードはこの Feud のどのプレイヤーとも一致しません。",
     referralTitle: "プレイヤーを招待",
-    referralBody: "コードを共有しましょう。そのコードで参加したプレイヤーが初めて購入すると、同じものが無料でもらえます。無制限 Boost パスを購入したらパスを、Boost コンボを購入したら同じコンボを受け取れます。さらに、購入の有無にかかわらず、あなたのコードで 10 人が参加するごとに、すべての Boost を 5 個ずつもらえます。",
+    referralBody: "コードを共有しましょう。そのコードで参加したプレイヤーが初めて購入すると、同じものが無料でもらえます。無制限 Boost パス（種類を問わず）を購入したら 24 時間パスを、Boost コンボを購入したら同じコンボを受け取れます。さらに、購入の有無にかかわらず、あなたのコードで 10 人が参加するごとに、すべての Boost を 5 個ずつもらえます。",
     referralYourCode: "あなたのコード",
     referralCopyCode: "コードをコピー",
     referralCopied: "コードをコピーしました！",
@@ -2399,7 +2403,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "لا يوجد لاعب بهذا الاسم في هذا الـ Feud.",
     errorReferralInvalid: "رمز الإحالة هذا لا يطابق أي لاعب في هذا الـ Feud.",
     referralTitle: "ادعُ لاعبين",
-    referralBody: "شارك رمزك. عندما يُجري لاعب انضم برمزك أول عملية شراء، تحصل على الشيء نفسه مجانًا: تذكرة معززات غير محدودة إذا اشترى واحدة، أو مجموعة المعززات نفسها. ومقابل كل 10 لاعبين ينضمون برمزك، سواء اشتروا أم لا، تحصل على 5 من كل نوع من المعززات.",
+    referralBody: "شارك رمزك. عندما يُجري لاعب انضم برمزك أول عملية شراء، تحصل على الشيء نفسه مجانًا: تذكرة معززات غير محدودة لمدة 24 ساعة إذا اشترى أي تذكرة، أو مجموعة المعززات نفسها. ومقابل كل 10 لاعبين ينضمون برمزك، سواء اشتروا أم لا، تحصل على 5 من كل نوع من المعززات.",
     referralYourCode: "رمزك",
     referralCopyCode: "انسخ الرمز",
     referralCopied: "تم نسخ الرمز!",
@@ -2522,6 +2526,9 @@ const FEUD_PUBLIC_TEXT = {
     boostFreeSoon: "إعادة التعبئة إلى 2 مجانًا ستصل في أي لحظة",
     boostUnlimitedFallbackName: "تذكرة المعززات غير المحدودة",
     boostUnlimitedGetCta: "معززات غير محدودة لمدة {hours} ساعة — {price}",
+    boostUnlimitedFeudFallbackName: "تذكرة المعززات غير المحدودة طوال الـ Feud",
+    boostUnlimitedFeudPitch: "جميع المعززات بلا حدود حتى نهاية هذا الـ Feud. واحد من كل نوع في كل محاولة.",
+    boostUnlimitedFeudGetCta: "بلا حدود حتى نهاية الـ Feud — {price}",
     boostUnlimitedPitch: "جميع المعززات بلا حدود لمدة {hours} ساعة. واحد من كل نوع في كل محاولة.",
     boostUnlimitedActiveTitle: "تذكرة المعززات غير المحدودة مفعّلة",
     boostUnlimitedActiveBody: "كل معززات هذه اللعبة لك بلا حدود خلال الـ {time} القادمة. واحد من كل نوع في كل محاولة، كالمعتاد.",
@@ -3992,6 +3999,8 @@ export default function FeudPublic() {
   // holds a live one. A pass lifts the balance cap on every boost at once, so
   // it is a property of the player rather than of any one wallet.
   const [boostPassOffer, setBoostPassOffer] = useState(null);
+  // The pass that lasts until the feud ends, sold alongside the timed one.
+  const [boostFeudPassOffer, setBoostFeudPassOffer] = useState(null);
   const [boostPassExpiresAt, setBoostPassExpiresAt] = useState(null);
 
   // Boosts are temporarily unavailable platform-wide. They stay listed and
@@ -4187,6 +4196,14 @@ export default function FeudPublic() {
   // server then refuses.
   const boostUnlimited = boostPassExpiresMs != null && boostPassExpiresMs > boostPassNowMs;
 
+  // The whole-feud pass stays on offer to a player whose live pass ends
+  // before the feud does (a 24-hour one), so they can upgrade. A pass that
+  // already runs to the end (the server sets it to end_time) hides it.
+  const feudEndMs = feud?.end_time ? new Date(feud.end_time).getTime() : NaN;
+  const passCoversWholeFeud =
+    boostUnlimited && Number.isFinite(feudEndMs) && boostPassExpiresMs >= feudEndMs - 60 * 1000;
+  const showFeudPassOffer = Boolean(boostFeudPassOffer) && !passCoversWholeFeud;
+
   const boostPassTimeLeft = useMemo(() => {
     if (!boostUnlimited) return "";
     const totalMinutes = Math.max(0, Math.round((boostPassExpiresMs - boostPassNowMs) / 60000));
@@ -4296,6 +4313,7 @@ export default function FeudPublic() {
         setBoostLoadoutSize(Number(res.loadout_size) || 2);
         setBoostCombo(res.combo || null);
         setBoostPassOffer(res.unlimited_pass || null);
+        setBoostFeudPassOffer(res.unlimited_pass_feud || null);
         // Only the deadline is kept. The server's `active` flag was true at
         // the instant it answered; the deadline stays true afterwards, which
         // is what lets the panel count down without re-asking.
@@ -4364,7 +4382,9 @@ export default function FeudPublic() {
     }
   }, [boostsLocked, feud?.id, feud?.slug, slug, registrationSummary?.player_id, getPlayerToken, t]);
 
-  const handleBuyUnlimited = useCallback(async () => {
+  // `passId` picks which pass (timed or until the feud ends); without it the
+  // server sells the timed one.
+  const handleBuyUnlimited = useCallback(async (passId) => {
     if (boostsLocked) return;
     const playerId = registrationSummary?.player_id;
     const token = getPlayerToken();
@@ -4380,6 +4400,7 @@ export default function FeudPublic() {
         playerId,
         playerToken: token,
         returnPath: `/feud/${feud.slug || slug}`,
+        passId: typeof passId === "number" ? passId : undefined,
       });
       if (res?.checkout_url) {
         window.location.assign(res.checkout_url);
@@ -4499,6 +4520,20 @@ export default function FeudPublic() {
     refreshBoostBalance,
     t,
   ]);
+
+  // Keeps the boost endpoint warm while a run is on. Left idle for a minute or
+  // two it takes about a second longer to answer, and the leaderboard poll is
+  // paused during runs, so without this a boost tap is often the slow first
+  // request. One ping as the run opens, then every 25s; spends nothing.
+  useEffect(() => {
+    if (!playVisible || !boostSupported || isTestPlay || boostsLocked) return undefined;
+    const playerId = registrationSummary?.player_id;
+    if (!feud?.id || !playerId) return undefined;
+    const ping = () => boostWarm({ feudId: feud.id, playerId, playerToken: getPlayerToken() });
+    ping();
+    const intervalId = window.setInterval(ping, 25000);
+    return () => window.clearInterval(intervalId);
+  }, [playVisible, boostSupported, isTestPlay, boostsLocked, feud?.id, registrationSummary?.player_id, getPlayerToken]);
 
   // Keep the buttons' state in sync with what the game is actually doing.
   useEffect(() => {
@@ -6973,6 +7008,42 @@ export default function FeudPublic() {
                             )}
                           </div>
                         )}
+                        {/* The same pass, lasting until the feud ends rather
+                            than for a set number of hours. Still offered to a
+                            player on a 24-hour pass, as an upgrade; hidden
+                            once their pass already runs to the feud's end. */}
+                        {showFeudPassOffer && (
+                          <div className="mt-3 rounded-sm border border-amber-500/50 bg-gradient-to-br from-amber-500/15 to-orange-500/10 px-3 py-2.5">
+                            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-amber-600">
+                              <InfinityIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                              <span>{boostFeudPassOffer.name || t("boostUnlimitedFeudFallbackName")}</span>
+                            </div>
+                            <p className="mt-1 text-[11px] font-light leading-relaxed text-amber-700">
+                              {boostFeudPassOffer.description || t("boostUnlimitedFeudPitch")}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => handleBuyUnlimited(Number(boostFeudPassOffer.pass_id))}
+                              disabled={boostsLocked || Boolean(boostBusyKey)}
+                              title={boostsLocked ? t("boostComingSoonTitle") : undefined}
+                              className="mt-2.5 w-full rounded-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-amber-600 hover:bg-amber-500 hover:scale-[1.02] active:scale-100"
+                            >
+                              {boostsLocked
+                                ? t("boostComingSoonCta")
+                                : t("boostUnlimitedFeudGetCta", {
+                                    price: formatBoostPrice(boostFeudPassOffer.price_cents, boostFeudPassOffer.currency),
+                                  })}
+                            </button>
+                            {!boostsLocked && isBoostPriceConverted(boostFeudPassOffer.currency) && (
+                              <p className="mt-1.5 text-center text-[10px] font-light leading-relaxed text-amber-700">
+                                {t("boostPriceChargedInUsd", {
+                                  currency: viewerCurrency,
+                                  price: formatBoostChargePrice(boostFeudPassOffer.price_cents, boostFeudPassOffer.currency),
+                                })}
+                              </p>
+                            )}
+                          </div>
+                        )}
                         <p className="mt-3 text-[11px] font-light leading-relaxed text-[color:var(--k-faint)]">
                           {t("boostOptionalNote")}
                         </p>
@@ -6998,7 +7069,8 @@ export default function FeudPublic() {
 
                     {/* Player referral: the code is the player's username in
                         this feud. A referred player's first Boost purchase
-                        earns this player a free Unlimited Boost Pass. */}
+                        earns this player a copy (any pass earns the 24-hour
+                        pass; a whole-feud pass is only sold, never given). */}
                     {referralCode && (
                       <div className="mx-auto w-full max-w-xs border-t border-[color:var(--k-elevated)] pt-4 text-left">
                         <div className="text-[10px] font-bold uppercase tracking-widest text-[color:var(--k-faint)]">

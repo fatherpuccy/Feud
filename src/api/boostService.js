@@ -78,10 +78,35 @@ export async function boostActivate({ feudId, playerId, playerToken, boostKey, a
         attempt_nonce: attemptNonce || null,
         game_slug: gameSlug || null,
       },
+      // Mid-run, a boost that lands late is worse than one that fails fast:
+      // no silent retries, and give up after 8s instead of the default 20s.
+      timeout: 8000,
+      "axios-retry": { retries: 0 },
     });
     return res.data;
   } catch (e) {
     return handleApiError(e);
+  }
+}
+
+/**
+ * Keep-warm ping for the activate endpoint during a run. An endpoint left idle
+ * for a minute or two takes about a second longer to answer, and a boost tap
+ * is often the first request in a while; pinging every ~25s keeps the tap
+ * fast. Spends nothing; failures are ignored.
+ */
+export async function boostWarm({ feudId, playerId, playerToken } = {}) {
+  try {
+    await apiClient.request({
+      baseURL: PLATFORM_BASE_URL,
+      url: `/feud/${encodeURIComponent(feudId)}/player/${encodeURIComponent(playerId)}/boost/activate`,
+      method: "POST",
+      data: { player_token: playerToken || "warm", boost_key: "warm", warm: true },
+      timeout: 5000,
+      "axios-retry": { retries: 0 },
+    });
+  } catch (_) {
+    // A missed ping only means the next tap may be a little slower.
   }
 }
 
@@ -162,7 +187,9 @@ export async function boostCreateComboCheckout({ feudId, playerId, playerToken, 
  * The pass lifts the cap only. One boost of each kind per attempt still
  * applies, and the server enforces it identically either way.
  */
-export async function boostCreateUnlimitedCheckout({ feudId, playerId, playerToken, returnPath } = {}) {
+// `passId` picks which of the game's passes to buy (the timed one or the one
+// that lasts until the feud ends); without it the server sells the timed pass.
+export async function boostCreateUnlimitedCheckout({ feudId, playerId, playerToken, returnPath, passId } = {}) {
   try {
     const res = await apiClient.request({
       baseURL: PAYMENTS_BASE_URL,
@@ -173,6 +200,7 @@ export async function boostCreateUnlimitedCheckout({ feudId, playerId, playerTok
         player_id: playerId,
         player_token: playerToken,
         return_path: returnPath || null,
+        ...(passId ? { pass_id: passId } : {}),
       },
     });
     return res.data;
@@ -210,6 +238,7 @@ const boostService = {
   boostGetBalance,
   boostSetLoadout,
   boostActivate,
+  boostWarm,
   boostGetLeaderboardFlags,
   boostCreateCheckout,
   boostCreateComboCheckout,

@@ -25,9 +25,23 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
   
     // Which game the boost is being spent in, e.g. "road-hopper"
     text game_slug? filters=trim
+
+    // Keep-warm ping from the feud page during a run: returns at once and
+    // spends nothing. An endpoint left idle for a minute or two takes about a
+    // second longer to answer, and a boost tap is often the first request in
+    // a while, so the page pings this every ~25s while a run is on.
+    bool warm?
   }
 
   stack {
+    conditional {
+      if ($input.warm) {
+        return {
+          value = {warm: true}
+        }
+      }
+    }
+
     // Platform kill switch, checked before anything else so a locked window
     // cannot debit a wallet no matter what the client sends.
     function.run "payment/boosts_available" {
