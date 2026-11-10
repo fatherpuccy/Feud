@@ -3,7 +3,7 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useM
 import { Link, useLocation, useParams } from "react-router-dom";
 // Infinity is aliased: lucide exports an icon by that name, and importing it
 // unaliased would shadow the JS global inside this module.
-import { X, Check, Camera, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, RotateCcw, BadgeCheck, BookOpen, Star, Zap, Snowflake, Ghost, ListOrdered, Pause, Timer, Coins, Rainbow, ShieldCheck, Shield, ChevronsUp, LayoutGrid, Instagram, Music2, Twitter, Youtube, Facebook, Globe, Infinity as InfinityIcon } from "lucide-react";
+import { X, Check, Camera, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, RotateCcw, BadgeCheck, BookOpen, Star, Zap, Snowflake, Ghost, ListOrdered, Pause, Timer, Coins, Rainbow, ShieldCheck, Shield, ChevronsUp, LayoutGrid, Instagram, Music2, Youtube, Facebook, Globe, Infinity as InfinityIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
@@ -3273,30 +3273,8 @@ function FeudHero({
               </p>
             </div>
             <div className="mt-2 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex min-w-0 flex-wrap gap-2 [text-shadow:none]">
-                  {chips.map((chip) => <HeroChip key={chip}>{chip}</HeroChip>)}
-                </div>
-                {socialLinks.length > 0 && (
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    <span className="mr-0.5 text-xs font-semibold text-white/80">
-                      {t("hostSocialHeading", { host: host?.username || host?.name || "" })}
-                    </span>
-                    {socialLinks.map(({ key, url, label, Icon }) => (
-                      <a
-                        key={key}
-                        href={url}
-                        target="_blank"
-                        rel="noopener noreferrer nofollow"
-                        aria-label={label}
-                        title={label}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition-colors hover:bg-[#ff5a1f]"
-                      >
-                        <Icon className="h-4 w-4" aria-hidden="true" />
-                      </a>
-                    ))}
-                  </div>
-                )}
+              <div className="flex min-w-0 flex-wrap gap-2 [text-shadow:none]">
+                {chips.map((chip) => <HeroChip key={chip}>{chip}</HeroChip>)}
               </div>
               {count > 1 && (
                 <div className="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -3322,6 +3300,28 @@ function FeudHero({
                 </div>
               )}
             </div>
+            {/* The host's socials on one line under the chips, full width of
+                the text column; the label truncates before anything wraps. */}
+            {socialLinks.length > 0 && (
+              <div className="mt-2 flex min-w-0 flex-nowrap items-center gap-1.5">
+                <span className="mr-0.5 min-w-0 truncate text-xs font-semibold text-white/80">
+                  {t("hostSocialHeading", { host: host?.username || host?.name || "" })}
+                </span>
+                {socialLinks.map(({ key, url, label, Icon }) => (
+                  <a
+                    key={key}
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    aria-label={label}
+                    title={label}
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition-colors hover:bg-[#ff5a1f]"
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -3334,11 +3334,21 @@ function FeudHero({
 // the key facts).
 const ITEM_HIGHLIGHT_COUNT = 3;
 
+// X's own logo; lucide only ships the old Twitter bird. Takes the same
+// className / aria props as the lucide icons beside it.
+function XLogo(props) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
+      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+    </svg>
+  );
+}
+
 // The host's social pages, in display order. Brand names stay untranslated.
 const HOST_SOCIAL_PLATFORMS = [
   { key: "instagram", label: "Instagram", Icon: Instagram },
   { key: "tiktok", label: "TikTok", Icon: Music2 },
-  { key: "x", label: "X", Icon: Twitter },
+  { key: "x", label: "X", Icon: XLogo },
   { key: "youtube", label: "YouTube", Icon: Youtube },
   { key: "facebook", label: "Facebook", Icon: Facebook },
   { key: "snapchat", label: "Snapchat", Icon: Ghost },
