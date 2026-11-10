@@ -333,6 +333,30 @@ export default function Settings() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          <fieldset className="space-y-3">
+            <legend className="text-sm font-medium text-gray-800">Social media pages (Shown on your Feud pages)</legend>
+            <p className="text-xs text-gray-500">
+              Add the pages you'd like players to follow. Leave any you don't use blank.
+            </p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {SOCIAL_FIELDS.map((field) => (
+                <div key={field.key} className="space-y-2">
+                  <label className="text-sm font-medium text-gray-800" htmlFor={`social-${field.key}`}>{field.label}</label>
+                  <input
+                    id={`social-${field.key}`}
+                    type="text"
+                    inputMode="url"
+                    autoComplete="off"
+                    value={socialLinks[field.key]}
+                    onChange={(e) => setSocialLinks((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                    placeholder={field.placeholder}
+                    className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
+                  />
+                </div>
+              ))}
+            </div>
+          </fieldset>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <label className="text-sm font-medium text-gray-800" htmlFor="email">Email</label>
@@ -483,30 +507,6 @@ export default function Settings() {
               className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
             />
           </div>
-
-          <fieldset className="space-y-3">
-            <legend className="text-sm font-medium text-gray-800">Social media pages (Shown on your Feud pages)</legend>
-            <p className="text-xs text-gray-500">
-              Add the pages you'd like players to follow. Leave any you don't use blank.
-            </p>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {SOCIAL_FIELDS.map((field) => (
-                <div key={field.key} className="space-y-2">
-                  <label className="text-sm font-medium text-gray-800" htmlFor={`social-${field.key}`}>{field.label}</label>
-                  <input
-                    id={`social-${field.key}`}
-                    type="text"
-                    inputMode="url"
-                    autoComplete="off"
-                    value={socialLinks[field.key]}
-                    onChange={(e) => setSocialLinks((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                    placeholder={field.placeholder}
-                    className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200"
-                  />
-                </div>
-              ))}
-            </div>
-          </fieldset>
 
           <div className="flex justify-end pt-2">
             <button
