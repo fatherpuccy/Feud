@@ -2869,8 +2869,8 @@ const SUPPORTS_SCROLL_TIMELINE = typeof CSS !== "undefined" && typeof CSS.suppor
 const heroFade = { enter: { opacity: 0 }, center: { opacity: 1 }, exit: { opacity: 0 } };
 
 // The Boost offers hang off one thread line, like replies in the comments: it
-// drops from the "Browse more boosts" icon (7px in, the middle of its 14px
-// icon) and a curved elbow runs off it into each offer's button. The line
+// runs down the left, 7px in, fed from the centred "Browse more boosts" link,
+// and a curved elbow runs off it into each offer's button. The line
 // carries on past every offer but the last.
 const OFFER_LINE = "bg-[color:var(--k-elevated,#e5e5e5)]";
 function OfferBranch({ last, className = "", children }) {
@@ -2881,6 +2881,17 @@ function OfferBranch({ last, className = "", children }) {
     <div className={`relative pl-6 [overflow-y:clip] ${className}`}>
       {!last && <span aria-hidden="true" className={`absolute bottom-0 left-[7px] top-0 w-px ${OFFER_LINE}`} />}
       {children}
+    </div>
+  );
+}
+// Joins the centred "Browse more boosts" link to the offers' line: down from
+// under its middle, curving left, then down again onto the line at 7px.
+function OfferLineDrop() {
+  const edge = "border-[color:var(--k-elevated,#e5e5e5)]";
+  return (
+    <div aria-hidden="true" className="relative mt-1 h-5">
+      <span className={`absolute left-[7px] right-1/2 top-0 h-2.5 rounded-br-lg border-b border-r ${edge}`} />
+      <span className={`absolute bottom-0 left-[7px] top-[9px] w-3 rounded-tl-lg border-l border-t ${edge}`} />
     </div>
   );
 }
@@ -6927,12 +6938,13 @@ export default function FeudPublic() {
                               setBoostPickerError("");
                               setBoostPickerOpen(true);
                             }}
-                            className="mt-3 flex w-fit items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-orange-500 transition-colors hover:text-orange-600"
+                            className="mx-auto mt-3 flex w-fit items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-orange-500 transition-colors hover:text-orange-600"
                           >
                             <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                             <span className="hover:underline">{t("boostBrowseMore")}</span>
                           </button>
                         )}
+                        {boostHasMoreToPick && lastBoostOffer && <OfferLineDrop />}
                         <BoostPicker
                           open={boostPickerOpen}
                           onClose={() => setBoostPickerOpen(false)}
