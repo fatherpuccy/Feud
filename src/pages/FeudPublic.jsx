@@ -2868,6 +2868,34 @@ const SUPPORTS_SCROLL_TIMELINE = typeof CSS !== "undefined" && typeof CSS.suppor
 
 const heroFade = { enter: { opacity: 0 }, center: { opacity: 1 }, exit: { opacity: 0 } };
 
+// The Boost offers hang off one thread line, like replies in the comments: it
+// drops from the "Browse more boosts" icon (7px in, the middle of its 14px
+// icon) and a curved elbow runs off it into each offer's button. The line
+// carries on past every offer but the last.
+const OFFER_LINE = "bg-[color:var(--k-elevated,#e5e5e5)]";
+function OfferBranch({ last, className = "", children }) {
+  return (
+    // Clips the elbows above the offer's top (they're drawn tall, since how
+    // far down the button sits depends on its text) without clipping the
+    // buttons' hover growth sideways.
+    <div className={`relative pl-6 [overflow-y:clip] ${className}`}>
+      {!last && <span aria-hidden="true" className={`absolute bottom-0 left-[7px] top-0 w-px ${OFFER_LINE}`} />}
+      {children}
+    </div>
+  );
+}
+function OfferBranchTarget({ className = "", children }) {
+  return (
+    <div className={`relative ${className}`}>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-1/2 right-full h-[100vh] w-[17px] rounded-bl-xl border-b border-l border-[color:var(--k-elevated,#e5e5e5)]"
+      />
+      {children}
+    </div>
+  );
+}
+
 function HeroChip({ children }) {
   return (
     <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-black/45 px-2.5 py-0.5 text-xs font-semibold text-white backdrop-blur-sm">
@@ -4254,6 +4282,12 @@ export default function FeudPublic() {
     if (boostUnlimited) return false;
     return boostLoadout.length > 0 && boostLoadout.some((boost) => Number(boost?.balance) <= 0);
   }, [boostLoadout, boostUnlimited]);
+
+  // Which Boost offers show, and which is last: the thread line linking them
+  // stops at the last one's button.
+  const showComboOffer = Boolean(boostCombo) && comboWorthOffering;
+  const showPassOffer = Boolean(boostPassOffer) && !boostUnlimited;
+  const lastBoostOffer = showFeudPassOffer ? "feud" : showPassOffer ? "pass" : showComboOffer ? "combo" : null;
 
   // The boost the space bar fires: the first usable one they actually hold
   // and haven't already spent this attempt, so the shortcut stays useful
@@ -6893,7 +6927,7 @@ export default function FeudPublic() {
                               setBoostPickerError("");
                               setBoostPickerOpen(true);
                             }}
-                            className="mx-auto mt-3 flex w-fit items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-orange-500 transition-colors hover:text-orange-600"
+                            className="mt-3 flex w-fit items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-orange-500 transition-colors hover:text-orange-600"
                           >
                             <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                             <span className="hover:underline">{t("boostBrowseMore")}</span>
@@ -6923,26 +6957,29 @@ export default function FeudPublic() {
                             both so they are read before a purchase, not
                             after it. */}
                         {(boostCombo || boostPassOffer) && comboWorthOffering && !boostsLocked && (
-                          <p className="mt-3 text-center text-[10px] font-light leading-relaxed text-[color:var(--k-faint)]">
-                            {t("boostRenewsInDaysNote")}
-                          </p>
+                          <OfferBranch last={!lastBoostOffer} className="pt-3">
+                            <p className="text-[10px] font-light leading-relaxed text-[color:var(--k-faint)]">
+                              {t("boostRenewsInDaysNote")}
+                            </p>
+                          </OfferBranch>
                         )}
-                        {boostCombo && comboWorthOffering && (
-                          <div className="mt-3 rounded-sm border border-purple-200 bg-purple-50 px-3 py-2.5">
-                            <div className="text-xs font-bold uppercase tracking-wide text-purple-900">
+                        {showComboOffer && (
+                          <OfferBranch last={lastBoostOffer === "combo"} className="pt-4">
+                            <div className="text-xs font-bold uppercase tracking-wide text-purple-700 [.feud-home[data-theme=dark]_&]:text-purple-300">
                               {boostCombo.name || t("boostComboFallbackName")}
                             </div>
                             {boostCombo.description && (
-                              <p className="mt-1 text-[11px] font-light leading-relaxed text-purple-800">
+                              <p className="mt-1 text-[11px] font-light leading-relaxed text-[color:var(--k-muted)]">
                                 {boostCombo.description}
                               </p>
                             )}
+                            <OfferBranchTarget className="mt-2.5">
                             <button
                               type="button"
                               onClick={handleBuyCombo}
                               disabled={boostsLocked || Boolean(boostBusyKey)}
                               title={boostsLocked ? t("boostComingSoonTitle") : undefined}
-                              className="mt-2.5 w-full rounded-full px-8 py-3 text-black text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:text-white disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-yellow-500 hover:bg-yellow-400 hover:scale-[1.02] active:scale-100"
+                              className="w-full rounded-full px-8 py-3 text-black text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:text-white disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-yellow-500 hover:bg-yellow-400 hover:scale-[1.02] active:scale-100"
                             >
                               {boostsLocked
                                 ? t("boostComingSoonCta")
@@ -6951,15 +6988,16 @@ export default function FeudPublic() {
                                     price: formatBoostPrice(boostCombo.bundle_price_cents, boostCombo.currency),
                                   })}
                             </button>
+                            </OfferBranchTarget>
                             {!boostsLocked && isBoostPriceConverted(boostCombo.currency) && (
-                              <p className="mt-1.5 text-center text-[10px] font-light leading-relaxed text-purple-800">
+                              <p className="mt-1.5 text-center text-[10px] font-light leading-relaxed text-[color:var(--k-faint)]">
                                 {t("boostPriceChargedInUsd", {
                                   currency: viewerCurrency,
                                   price: formatBoostChargePrice(boostCombo.bundle_price_cents, boostCombo.currency),
                                 })}
                               </p>
                             )}
-                          </div>
+                          </OfferBranch>
                         )}
                         {/* The third way to buy, and the only one that sells
                             time rather than a quantity — so it sits last,
@@ -6972,24 +7010,25 @@ export default function FeudPublic() {
                             every boost rather than topping up two. Only a
                             live pass hides it: the card above already says
                             what they have. */}
-                        {boostPassOffer && !boostUnlimited && (
-                          <div className="mt-3 rounded-sm border border-green-500/40 bg-gradient-to-br from-green-500/10 to-emerald-500/10 px-3 py-2.5">
+                        {showPassOffer && (
+                          <OfferBranch last={lastBoostOffer === "pass"} className="pt-4">
                             <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[color:var(--k-success)]">
                               <InfinityIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
                               <span>{boostPassOffer.name || t("boostUnlimitedFallbackName")}</span>
                             </div>
-                            <p className="mt-1 text-[11px] font-light leading-relaxed text-[color:var(--k-success)]">
+                            <p className="mt-1 text-[11px] font-light leading-relaxed text-[color:var(--k-muted)]">
                               {boostPassOffer.description
                                 || t("boostUnlimitedPitch", {
                                   hours: Number(boostPassOffer.duration_hours) || 24,
                                 })}
                             </p>
+                            <OfferBranchTarget className="mt-2.5">
                             <button
                               type="button"
                               onClick={handleBuyUnlimited}
                               disabled={boostsLocked || Boolean(boostBusyKey)}
                               title={boostsLocked ? t("boostComingSoonTitle") : undefined}
-                              className="mt-2.5 w-full rounded-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-green-600 hover:bg-green-500 hover:scale-[1.02] active:scale-100"
+                              className="w-full rounded-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-green-600 hover:bg-green-500 hover:scale-[1.02] active:scale-100"
                             >
                               {boostsLocked
                                 ? t("boostComingSoonCta")
@@ -6998,35 +7037,37 @@ export default function FeudPublic() {
                                     price: formatBoostPrice(boostPassOffer.price_cents, boostPassOffer.currency),
                                   })}
                             </button>
+                            </OfferBranchTarget>
                             {!boostsLocked && isBoostPriceConverted(boostPassOffer.currency) && (
-                              <p className="mt-1.5 text-center text-[10px] font-light leading-relaxed text-[color:var(--k-success)]">
+                              <p className="mt-1.5 text-center text-[10px] font-light leading-relaxed text-[color:var(--k-faint)]">
                                 {t("boostPriceChargedInUsd", {
                                   currency: viewerCurrency,
                                   price: formatBoostChargePrice(boostPassOffer.price_cents, boostPassOffer.currency),
                                 })}
                               </p>
                             )}
-                          </div>
+                          </OfferBranch>
                         )}
                         {/* The same pass, lasting until the feud ends rather
                             than for a set number of hours. Still offered to a
                             player on a 24-hour pass, as an upgrade; hidden
                             once their pass already runs to the feud's end. */}
                         {showFeudPassOffer && (
-                          <div className="mt-3 rounded-sm border border-amber-500/50 bg-gradient-to-br from-amber-500/15 to-orange-500/10 px-3 py-2.5">
-                            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-amber-600">
+                          <OfferBranch last={lastBoostOffer === "feud"} className="pt-4">
+                            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-amber-600 [.feud-home[data-theme=dark]_&]:text-amber-400">
                               <InfinityIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
                               <span>{boostFeudPassOffer.name || t("boostUnlimitedFeudFallbackName")}</span>
                             </div>
-                            <p className="mt-1 text-[11px] font-light leading-relaxed text-amber-700">
+                            <p className="mt-1 text-[11px] font-light leading-relaxed text-[color:var(--k-muted)]">
                               {boostFeudPassOffer.description || t("boostUnlimitedFeudPitch")}
                             </p>
+                            <OfferBranchTarget className="mt-2.5">
                             <button
                               type="button"
                               onClick={() => handleBuyUnlimited(Number(boostFeudPassOffer.pass_id))}
                               disabled={boostsLocked || Boolean(boostBusyKey)}
                               title={boostsLocked ? t("boostComingSoonTitle") : undefined}
-                              className="mt-2.5 w-full rounded-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-amber-600 hover:bg-amber-500 hover:scale-[1.02] active:scale-100"
+                              className="w-full rounded-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-amber-600 hover:bg-amber-500 hover:scale-[1.02] active:scale-100"
                             >
                               {boostsLocked
                                 ? t("boostComingSoonCta")
@@ -7034,17 +7075,18 @@ export default function FeudPublic() {
                                     price: formatBoostPrice(boostFeudPassOffer.price_cents, boostFeudPassOffer.currency),
                                   })}
                             </button>
+                            </OfferBranchTarget>
                             {!boostsLocked && isBoostPriceConverted(boostFeudPassOffer.currency) && (
-                              <p className="mt-1.5 text-center text-[10px] font-light leading-relaxed text-amber-700">
+                              <p className="mt-1.5 text-center text-[10px] font-light leading-relaxed text-[color:var(--k-faint)]">
                                 {t("boostPriceChargedInUsd", {
                                   currency: viewerCurrency,
                                   price: formatBoostChargePrice(boostFeudPassOffer.price_cents, boostFeudPassOffer.currency),
                                 })}
                               </p>
                             )}
-                          </div>
+                          </OfferBranch>
                         )}
-                        <p className="mt-3 text-[11px] font-light leading-relaxed text-[color:var(--k-faint)]">
+                        <p className="mt-4 text-[11px] font-light leading-relaxed text-[color:var(--k-faint)]">
                           {t("boostOptionalNote")}
                         </p>
                         <p className="mt-1 text-[11px] font-light leading-relaxed text-[color:var(--k-faint)]">
