@@ -317,7 +317,6 @@ const FEUD_PUBLIC_TEXT = {
     boostReady: "Use {name} — {count} left",
     boostBuyHint: "Out of {name} — get more from the Boosts panel",
     boostRunning: "Boost active",
-    boostSpaceHint: "Space, J or S fires a Boost",
     boostOnePerAttempt: "Boost already used this attempt",
     boostNeedSession: "Sign in to this feud before using a Boost.",
     boostCheckoutFailed: "Could not open checkout. Please try again.",
@@ -2546,7 +2545,6 @@ const FEUD_PUBLIC_TEXT = {
     boostReady: "استخدم {name} — متبقٍّ {count}",
     boostBuyHint: "نفد {name} — احصل على المزيد من لوحة المعززات",
     boostRunning: "المعزز مفعّل",
-    boostSpaceHint: "مفتاح المسافة أو J أو S يُطلق معززًا",
     boostOnePerAttempt: "تم استخدام المعزز بالفعل في هذه المحاولة",
     boostNeedSession: "سجّل الدخول إلى هذا الـ Feud قبل استخدام معزز.",
     boostCheckoutFailed: "تعذّر فتح صفحة الدفع. يُرجى المحاولة مرة أخرى.",
@@ -2890,7 +2888,9 @@ function OfferLineDrop() {
   const edge = "border-[color:var(--k-elevated,#e5e5e5)]";
   return (
     <div aria-hidden="true" className="relative mt-1 h-5">
-      <span className={`absolute left-[7px] right-1/2 top-0 h-2.5 rounded-br-lg border-b border-r ${edge}`} />
+      {/* Starts 8px in from the line, where the lower piece's rounded corner
+          ends, so its straight edge doesn't overshoot that curve. */}
+      <span className={`absolute left-[15px] right-1/2 top-0 h-2.5 rounded-br-lg border-b border-r ${edge}`} />
       <span className={`absolute bottom-0 left-[7px] top-[9px] w-3 rounded-tl-lg border-l border-t ${edge}`} />
     </div>
   );
@@ -7730,16 +7730,6 @@ export default function FeudPublic() {
                       </button>
                     );
                   })}
-
-                  {/* Only worth showing when a shortcut would actually do
-                      something: a real keyboard, a boost in hand, and no boost
-                      already running. */}
-                  {isDesktopPointer && defaultBoostKey && !boostActiveKey && !boostUsedKeys.has(defaultBoostKey) && (
-                    <div className="pointer-events-none absolute left-1/2 top-full mt-2.5 -translate-x-1/2 whitespace-nowrap rounded-lg border border-yellow-400/40 bg-black/80 px-3 py-1.5 text-[11px] font-semibold text-yellow-300 shadow-lg backdrop-blur-md">
-                      <span className="absolute -top-[5px] left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border-l border-t border-yellow-400/40 bg-black/80" />
-                      {t("boostSpaceHint")}
-                    </div>
-                  )}
 
                   {boostActiveKey && (
                     <span className="pointer-events-none absolute left-1/2 top-full mt-2.5 -translate-x-1/2 whitespace-nowrap rounded-full bg-yellow-400/20 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-yellow-300">

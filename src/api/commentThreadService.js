@@ -89,11 +89,14 @@ export function commentThreadDelete({ feudId, commentId, playerId, playerToken, 
   });
 }
 
-/** Giphy search through Xano (trending when `q` is empty). Registered players only. */
-export function gifSearch({ feudId, playerId, playerToken, q = "", offset = 0 } = {}) {
+/**
+ * Giphy search through Xano (trending when `q` is empty). Registered players
+ * search with their session; the Feud's host with their account token.
+ */
+export function gifSearch({ feudId, playerId, playerToken, asHost = false, q = "", offset = 0 } = {}) {
   return send({
-    url: "/gifs/search",
+    url: asHost ? "/gifs/search/host" : "/gifs/search",
     method: "POST",
-    data: { feud_id: feudId, ...playerFields({ playerId, playerToken }), q, offset },
+    data: asHost ? { feud_id: feudId, q, offset } : { feud_id: feudId, ...playerFields({ playerId, playerToken }), q, offset },
   });
 }

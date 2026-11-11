@@ -234,7 +234,13 @@ function GifPicker({ copy, feudId, player, onPick, onClose }) {
       setLoading(true);
       setError(null);
       try {
-        const res = await gifSearch({ feudId, playerId: player.id, playerToken: player.token, q: query.trim() });
+        const res = await gifSearch({
+          feudId,
+          playerId: player.id,
+          playerToken: player.token,
+          asHost: Boolean(player.asHost),
+          q: query.trim(),
+        });
         if (!cancelled) setItems(Array.isArray(res?.items) ? res.items : []);
       } catch (err) {
         if (!cancelled) {
@@ -249,7 +255,7 @@ function GifPicker({ copy, feudId, player, onPick, onClose }) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, feudId, player.id, player.token, copy]);
+  }, [query, feudId, player.id, player.token, player.asHost, copy]);
 
   return (
     <div className="rounded-md border border-[color:var(--k-elevated,#e5e5e5)] bg-[color:var(--k-bg,#fff)] p-3">
@@ -916,7 +922,12 @@ export default function FeudComments({
 
   const canPost = Boolean(isHost || (player?.id && feudActive));
   const canLike = canPost;
-  const gifPlayer = !isHost && player?.id && player?.token ? player : null;
+  // Who searches GIFs: the host with their account, or a registered player
+  // with their session.
+  const gifPlayer = useMemo(() => {
+    if (isHost) return { asHost: true };
+    return player?.id && player?.token ? player : null;
+  }, [isHost, player]);
 
   const load = useCallback(
     async ({ silent = false } = {}) => {
