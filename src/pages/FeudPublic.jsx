@@ -2943,44 +2943,79 @@ const TINT_CSS = `
 
 const photoColorCache = new Map();
 
+const PHOTO_SAMPLE_SIZE = 32;
+
+// Saturation-weighted average colour of a tiny drawable (bitmap or image).
+function dominantColor(source) {
+  const size = PHOTO_SAMPLE_SIZE;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(source, 0, 0, size, size);
+  const { data } = ctx.getImageData(0, 0, size, size);
+  let wr = 0, wg = 0, wb = 0, wsum = 0, ar = 0, ag = 0, ab = 0, n = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 128) continue;
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    ar += r; ag += g; ab += b; n += 1;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    // Near-white backdrops and near-black shadows say little about the item.
+    if (min > 235 || max < 25) continue;
+    const sat = (max - min) / max;
+    const w = sat * sat;
+    wr += r * w; wg += g * w; wb += b * w; wsum += w;
+  }
+  if (!n) return null;
+  return wsum > n * 0.01 ? [wr / wsum, wg / wsum, wb / wsum] : [ar / n, ag / n, ab / n];
+}
+
+// Hosts upload full-size photos (several MB, thousands of pixels a side).
+// Drawing one of those into a canvas decodes the whole thing on the main
+// thread, which froze the page for half a second per photo. Decoding the file
+// straight to a 32x32 bitmap happens off the main thread instead.
+async function samplePhotoColorOffThread(url) {
+  if (typeof createImageBitmap !== "function" || typeof fetch !== "function") throw new Error("unsupported");
+  const res = await fetch(url, { mode: "cors", credentials: "omit" });
+  if (!res.ok) throw new Error(`status ${res.status}`);
+  const blob = await res.blob();
+  const bitmap = await createImageBitmap(blob, {
+    resizeWidth: PHOTO_SAMPLE_SIZE,
+    resizeHeight: PHOTO_SAMPLE_SIZE,
+    resizeQuality: "low",
+  });
+  try {
+    return dominantColor(bitmap);
+  } finally {
+    bitmap.close?.();
+  }
+}
+
+// Older browsers: the original image-element path, decoded asynchronously first.
+function samplePhotoColorWithImage(url) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.decoding = "async";
+    img.onload = async () => {
+      try {
+        await img.decode?.().catch(() => {});
+        resolve(dominantColor(img));
+      } catch (_) {
+        // Canvas tainted (no CORS) or unavailable: leave the page untinted.
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
 // Resolves to the photo's dominant [r, g, b], or null if it can't be read.
 function samplePhotoColor(url) {
   if (!photoColorCache.has(url)) {
-    photoColorCache.set(url, new Promise((resolve) => {
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      img.onload = () => {
-        try {
-          const size = 32;
-          const canvas = document.createElement("canvas");
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext("2d", { willReadFrequently: true });
-          ctx.drawImage(img, 0, 0, size, size);
-          const { data } = ctx.getImageData(0, 0, size, size);
-          let wr = 0, wg = 0, wb = 0, wsum = 0, ar = 0, ag = 0, ab = 0, n = 0;
-          for (let i = 0; i < data.length; i += 4) {
-            if (data[i + 3] < 128) continue;
-            const r = data[i], g = data[i + 1], b = data[i + 2];
-            ar += r; ag += g; ab += b; n += 1;
-            const max = Math.max(r, g, b);
-            const min = Math.min(r, g, b);
-            // Near-white backdrops and near-black shadows say little about the item.
-            if (min > 235 || max < 25) continue;
-            const sat = (max - min) / max;
-            const w = sat * sat;
-            wr += r * w; wg += g * w; wb += b * w; wsum += w;
-          }
-          if (!n) return resolve(null);
-          resolve(wsum > n * 0.01 ? [wr / wsum, wg / wsum, wb / wsum] : [ar / n, ag / n, ab / n]);
-        } catch (_) {
-          // Canvas tainted (no CORS) or unavailable: leave the page untinted.
-          resolve(null);
-        }
-      };
-      img.onerror = () => resolve(null);
-      img.src = url;
-    }));
+    photoColorCache.set(url, samplePhotoColorOffThread(url).catch(() => samplePhotoColorWithImage(url)));
   }
   return photoColorCache.get(url);
 }
@@ -3591,6 +3626,11 @@ function LeaderboardCard({
   const myRank = currentUsername
     ? entries.findIndex((e) => (e.username || e.full_name) === currentUsername) + 1
     : 0;
+  // The rows' layout animation measures the whole page (a forced layout) on
+  // every render unless told what it depends on. This page re-renders for the
+  // slideshow, the polls and every timer, so without this the measuring alone
+  // kept a laptop core busy and phones hot. Rows only move when the order does.
+  const rowOrderKey = entries.map((e, i) => e.id ?? e.username ?? i).join(",");
   return (
     <div className={`flex h-full flex-col bg-[color:var(--k-bg)] p-3 text-[color:var(--k-fg)] ${frame}`}>
       <div className="flex items-center justify-between rounded-md border border-[color:var(--k-elevated)] bg-[color:var(--k-surface)] px-3 py-2.5">
@@ -3634,6 +3674,7 @@ function LeaderboardCard({
             <motion.li
               key={entry.id ?? name}
               layout={!reduceMotion}
+              layoutDependency={rowOrderKey}
               initial={reduceMotion ? false : { opacity: 0, x: 12 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ layout: { type: "spring", stiffness: 380, damping: 34 }, duration: 0.3, delay: Math.min(idx, 12) * 0.025 }}
@@ -3871,6 +3912,10 @@ export default function FeudPublic() {
   const [leaderboard, setLeaderboard] = useState([]);
   const prevLeaderboardRef = useRef([]);
   const leaderboardRef = useRef([]);
+  // Last standings / boost flags handed to React, as JSON, so a poll that
+  // brings back the same thing can skip the re-render.
+  const leaderboardSignatureRef = useRef("");
+  const boostFlagsSignatureRef = useRef("");
   const impressionTrackedRef = useRef(null);
   const [_leaderboardMeta, setLeaderboardMeta] = useState({ total: 0 }); // eslint-disable-line no-unused-vars
   const [loading, setLoading] = useState(true);
@@ -4384,12 +4429,16 @@ export default function FeudPublic() {
     try {
       const res = await boostGetLeaderboardFlags(feudRef);
       const ids = Array.isArray(res?.boosted_player_ids) ? res.boosted_player_ids : [];
+      const pairs = Array.isArray(res?.boosted_players) ? res.boosted_players : [];
+      // Same as the standings: an unchanged answer must not re-render the page.
+      const signature = JSON.stringify([ids, pairs]);
+      if (signature === boostFlagsSignatureRef.current) return;
+      boostFlagsSignatureRef.current = signature;
       setBoostedPlayerIds(new Set(ids.map((id) => String(id))));
 
       // Which boost each of them used, so the row shows the matching icon.
       // Runs recorded before boosts had keys map to "", which falls through to
       // the default icon rather than losing the marker entirely.
-      const pairs = Array.isArray(res?.boosted_players) ? res.boosted_players : [];
       setBoostedPlayerKeys(
         new Map(pairs.map((row) => [String(row?.feud_player_id), String(row?.boost_key || "")]))
       );
@@ -5037,9 +5086,15 @@ export default function FeudPublic() {
     try {
       const res = await feudGetTopPlayers(feudRef, { limit: 100 });
       const list = Array.isArray(res) ? res : [];
-      leaderboardRef.current = list;
-      setLeaderboard(list);
-      setLeaderboardMeta({ total: list.length });
+      // The poll mostly brings back the same standings. Handing React a fresh
+      // array anyway re-renders this whole page every 10s for nothing.
+      const signature = JSON.stringify(list);
+      if (signature !== leaderboardSignatureRef.current) {
+        leaderboardSignatureRef.current = signature;
+        leaderboardRef.current = list;
+        setLeaderboard(list);
+        setLeaderboardMeta((prev) => (prev?.total === list.length ? prev : { total: list.length }));
+      }
       refreshBoostFlags(feudRef);
     } finally {
       if (!silent) setLeaderboardLoading(false);
@@ -5084,10 +5139,18 @@ export default function FeudPublic() {
       fetchLeaderboard(feud.slug, { silent: true }).catch(() => {});
     }
     leaderboardPollStartedRef.current = true;
-    const intervalId = setInterval(() => {
+    // Skipped while the tab is in the background (a phone in a pocket, a
+    // laptop tab left open); catches up the moment it comes back.
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
       fetchLeaderboard(feud.slug, { silent: true }).catch(() => {});
-    }, 10000);
-    return () => clearInterval(intervalId);
+    };
+    const intervalId = setInterval(refresh, 10000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [feud?.slug, feud?.status, fetchLeaderboard, playVisible]);
 
   useEffect(() => {
@@ -5293,6 +5356,7 @@ export default function FeudPublic() {
                 freshLeaderboard = Array.isArray(freshRes) ? freshRes : [];
                 prevLeaderboardRef.current = leaderboardRef.current;
                 leaderboardRef.current = freshLeaderboard;
+                leaderboardSignatureRef.current = JSON.stringify(freshLeaderboard);
                 setLeaderboard(freshLeaderboard);
                 setLeaderboardMeta({ total: freshLeaderboard.length });
                 refreshBoostFlags(feudRef);
