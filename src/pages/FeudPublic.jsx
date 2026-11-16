@@ -27,7 +27,6 @@ import {
   feudGamingPlatformFeudFeudIdCheckReferralCodePOST,
   feudGamingPlatformFeudFeudIdEmailSendCodePOST,
   feudGamingPlatformFeudFeudIdEmailVerifyCodePOST,
-  feudGamingPlatformFxUsdRatesGET,
   feudGamingPlatformFeudFeudIdPlayerDirectoryGET,
   feudGamingPlatformFeudFeudIdRegisterPlayerPOST,
   feudGamingPlatformFeudFeudIdPlayerLoginPOST,
@@ -56,7 +55,6 @@ import { useAppLanguage } from "../hooks/useAppLanguage";
 import { PHONE_COUNTRY_CODES } from "../constants/phoneCountryCodes";
 import { useAuth } from "../hooks/useAuth";
 import useVisibleVideo from "../hooks/useVisibleVideo";
-import { convertUsdCents, detectViewerCurrency } from "../lib/viewerCurrency";
 import { countryName } from "../constants/countries";
 import { RANK_BADGE, colorFor } from "./FeudHome";
 import { getGameSlug, getPlayUrl } from "../lib/gamePlayUrl";
@@ -280,8 +278,7 @@ const FEUD_PUBLIC_TEXT = {
     boostComingSoonTitle: "Boosts are coming soon",
     boostComingSoonBody: "Boosts aren't available yet, so nobody can buy or use one. Every attempt in this feud is decided on skill alone.",
     boostComingSoonCta: "Coming soon",
-    boostComboGetCta: "Get {count} of Each — {price}",
-    boostPriceChargedInUsd: "Shown in {currency} for reference. You're charged {price} USD.",
+    boostComboGetCta: "Get {count} of Each",
     boostComboFallbackName: "Boost Combo",
     boostBrowseMore: "Browse more boosts",
     boostPickerTitle: "Pick your {count} Boosts",
@@ -296,10 +293,10 @@ const FEUD_PUBLIC_TEXT = {
     boostFreeIn: "Refills to 2 free in {time}",
     boostFreeSoon: "Refill to 2 free arriving any moment",
     boostUnlimitedFallbackName: "Unlimited Boost Pass",
-    boostUnlimitedGetCta: "Go Unlimited for {hours}h — {price}",
+    boostUnlimitedGetCta: "Go Unlimited for {hours}h",
     boostUnlimitedFeudFallbackName: "Whole-Feud Unlimited Boost Pass",
     boostUnlimitedFeudPitch: "All Boosts unlimited until this feud ends. One of each per attempt.",
-    boostUnlimitedFeudGetCta: "Unlimited until the feud ends — {price}",
+    boostUnlimitedFeudGetCta: "Unlimited until the feud ends",
     boostUnlimitedPitch: "All Boosts unlimited for {hours} hours. One of each per attempt.",
     boostUnlimitedActiveTitle: "Unlimited Boost Pass active",
     boostUnlimitedActiveBody: "Every Boost in this game is yours, uncapped, for the next {time}. One of each kind per attempt, as always.",
@@ -2508,8 +2505,7 @@ const FEUD_PUBLIC_TEXT = {
     boostComingSoonTitle: "المعززات قادمة قريبًا",
     boostComingSoonBody: "المعززات غير متاحة بعد، فلا يمكن لأحد شراؤها أو استخدامها. كل محاولة في هذا الـ Feud تُحسم بالمهارة وحدها.",
     boostComingSoonCta: "قريبًا",
-    boostComboGetCta: "احصل على {count} من كلٍّ منهما — {price}",
-    boostPriceChargedInUsd: "معروض بـ {currency} للاسترشاد فقط. يُخصم منك {price} بالدولار الأمريكي.",
+    boostComboGetCta: "احصل على {count} من كلٍّ منهما",
     boostComboFallbackName: "مجموعة المعززات",
     boostBrowseMore: "تصفّح المزيد من المعززات",
     boostPickerTitle: "اختر معززاتك الـ {count}",
@@ -2524,10 +2520,10 @@ const FEUD_PUBLIC_TEXT = {
     boostFreeIn: "يُعاد تعبئته إلى 2 مجانًا خلال {time}",
     boostFreeSoon: "إعادة التعبئة إلى 2 مجانًا ستصل في أي لحظة",
     boostUnlimitedFallbackName: "تذكرة المعززات غير المحدودة",
-    boostUnlimitedGetCta: "معززات غير محدودة لمدة {hours} ساعة — {price}",
+    boostUnlimitedGetCta: "معززات غير محدودة لمدة {hours} ساعة",
     boostUnlimitedFeudFallbackName: "تذكرة المعززات غير المحدودة طوال الـ Feud",
     boostUnlimitedFeudPitch: "جميع المعززات بلا حدود حتى نهاية هذا الـ Feud. واحد من كل نوع في كل محاولة.",
-    boostUnlimitedFeudGetCta: "بلا حدود حتى نهاية الـ Feud — {price}",
+    boostUnlimitedFeudGetCta: "بلا حدود حتى نهاية الـ Feud",
     boostUnlimitedPitch: "جميع المعززات بلا حدود لمدة {hours} ساعة. واحد من كل نوع في كل محاولة.",
     boostUnlimitedActiveTitle: "تذكرة المعززات غير المحدودة مفعّلة",
     boostUnlimitedActiveBody: "كل معززات هذه اللعبة لك بلا حدود خلال الـ {time} القادمة. واحد من كل نوع في كل محاولة، كالمعتاد.",
@@ -4138,42 +4134,6 @@ export default function FeudPublic() {
   // catalogue.
   const boostSupported = Boolean(game?.boost_enabled);
 
-  // The visitor's own currency, from where their device says it is, and
-  // today's rates from USD. Boost prices are shown converted so a player
-  // abroad knows roughly what they're paying; checkout still charges the real
-  // USD price. Rates are kept for 6 hours per browser, and with none (or a
-  // USD visitor) prices simply stay in USD.
-  const viewerCurrency = useMemo(() => detectViewerCurrency(), []);
-  const [usdRates, setUsdRates] = useState(null);
-  useEffect(() => {
-    if (!boostSupported || viewerCurrency === "USD") return undefined;
-    const cacheKey = "feud_fx_usd_rates";
-    try {
-      const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
-      if (cached?.rates && Date.now() - Number(cached.savedAt) < 6 * 3600 * 1000) {
-        setUsdRates(cached.rates);
-        return undefined;
-      }
-    } catch (_) {
-      // Unreadable cache: fetch fresh rates instead.
-    }
-    let cancelled = false;
-    feudGamingPlatformFxUsdRatesGET()
-      .then((res) => {
-        if (cancelled || !res?.rates) return;
-        setUsdRates(res.rates);
-        try {
-          localStorage.setItem(cacheKey, JSON.stringify({ rates: res.rates, savedAt: Date.now() }));
-        } catch (_) {
-          // Storage full or blocked: the rates still apply for this visit.
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [boostSupported, viewerCurrency]);
-
   // A winning place as a heading, the way each language writes it: "1st place",
   // "1re place", "1.º puesto", "1. Platz", "第 1 名", "1位"...
   const formatPlace = useCallback((place) => {
@@ -4201,46 +4161,6 @@ export default function FeudPublic() {
       }
     }
   }, [language]);
-
-  const formatMoney = useCallback((value, currency) => {
-    // Arabic keeps Western digits (QAR 47.28, not ٤٧٫٢٨), as Gulf sites do.
-    const locale = language === "en" ? "en-US" : language === "ar" ? "ar-u-nu-latn" : language;
-    return new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency: String(currency || "usd").toUpperCase(),
-    }).format(value);
-  }, [language]);
-
-  // The price exactly as charged, in its own currency (USD).
-  const formatBoostChargePrice = useCallback((cents, currency) => {
-    const amount = Number(cents);
-    if (!Number.isFinite(amount) || amount <= 0) return "";
-    try {
-      return formatMoney(amount / 100, currency);
-    } catch (_) {
-      return `$${(amount / 100).toFixed(2)}`;
-    }
-  }, [formatMoney]);
-
-  // Whether a price in `currency` is shown converted to the viewer's own.
-  const isBoostPriceConverted = useCallback((currency) => {
-    if (String(currency || "usd").toUpperCase() !== "USD" || viewerCurrency === "USD") return false;
-    return convertUsdCents(100, viewerCurrency, usdRates) != null;
-  }, [viewerCurrency, usdRates]);
-
-  // The price as shown: in the viewer's own currency when it can be
-  // converted, otherwise exactly as charged.
-  const formatBoostPrice = useCallback((cents, currency) => {
-    if (isBoostPriceConverted(currency)) {
-      const local = convertUsdCents(cents, viewerCurrency, usdRates);
-      try {
-        if (local != null && local > 0) return formatMoney(local, viewerCurrency);
-      } catch (_) {
-        // A currency this browser can't format: show the charged price.
-      }
-    }
-    return formatBoostChargePrice(cents, currency);
-  }, [isBoostPriceConverted, viewerCurrency, usdRates, formatMoney, formatBoostChargePrice]);
 
   // Host-written copy per boost, with generic wording as a fallback so an
   // unfilled catalogue column never leaves a card blank.
@@ -7061,18 +6981,9 @@ export default function FeudPublic() {
                                 ? t("boostComingSoonCta")
                                 : t("boostComboGetCta", {
                                     count: Number(boostCombo.bundle_size) || 5,
-                                    price: formatBoostPrice(boostCombo.bundle_price_cents, boostCombo.currency),
                                   })}
                             </button>
                             </OfferBranchTarget>
-                            {!boostsLocked && isBoostPriceConverted(boostCombo.currency) && (
-                              <p className="mt-1.5 text-center text-[10px] font-light leading-relaxed text-[color:var(--k-faint)]">
-                                {t("boostPriceChargedInUsd", {
-                                  currency: viewerCurrency,
-                                  price: formatBoostChargePrice(boostCombo.bundle_price_cents, boostCombo.currency),
-                                })}
-                              </p>
-                            )}
                           </OfferBranch>
                         )}
                         {/* The third way to buy, and the only one that sells
@@ -7110,18 +7021,9 @@ export default function FeudPublic() {
                                 ? t("boostComingSoonCta")
                                 : t("boostUnlimitedGetCta", {
                                     hours: Number(boostPassOffer.duration_hours) || 24,
-                                    price: formatBoostPrice(boostPassOffer.price_cents, boostPassOffer.currency),
                                   })}
                             </button>
                             </OfferBranchTarget>
-                            {!boostsLocked && isBoostPriceConverted(boostPassOffer.currency) && (
-                              <p className="mt-1.5 text-center text-[10px] font-light leading-relaxed text-[color:var(--k-faint)]">
-                                {t("boostPriceChargedInUsd", {
-                                  currency: viewerCurrency,
-                                  price: formatBoostChargePrice(boostPassOffer.price_cents, boostPassOffer.currency),
-                                })}
-                              </p>
-                            )}
                           </OfferBranch>
                         )}
                         {/* The same pass, lasting until the feud ends rather
@@ -7147,19 +7049,9 @@ export default function FeudPublic() {
                             >
                               {boostsLocked
                                 ? t("boostComingSoonCta")
-                                : t("boostUnlimitedFeudGetCta", {
-                                    price: formatBoostPrice(boostFeudPassOffer.price_cents, boostFeudPassOffer.currency),
-                                  })}
+                                : t("boostUnlimitedFeudGetCta")}
                             </button>
                             </OfferBranchTarget>
-                            {!boostsLocked && isBoostPriceConverted(boostFeudPassOffer.currency) && (
-                              <p className="mt-1.5 text-center text-[10px] font-light leading-relaxed text-[color:var(--k-faint)]">
-                                {t("boostPriceChargedInUsd", {
-                                  currency: viewerCurrency,
-                                  price: formatBoostChargePrice(boostFeudPassOffer.price_cents, boostFeudPassOffer.currency),
-                                })}
-                              </p>
-                            )}
                           </OfferBranch>
                         )}
                         <p className="mt-4 text-[11px] font-light leading-relaxed text-[color:var(--k-faint)]">

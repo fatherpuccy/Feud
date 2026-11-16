@@ -206,18 +206,6 @@ export async function feudGamingPlatformFeudFeudIdEmailVerifyCodePOST({ feudId, 
   }
 }
 
-// Today's exchange rates from 1 USD, for showing boost prices in a visitor's own
-// currency (display only). Resolves to `{ base, date, rates }`, `rates` keyed
-// by lowercase currency code; `rates` is null when none are available yet.
-export async function feudGamingPlatformFxUsdRatesGET() {
-  try {
-    const res = await apiClient.request({ baseURL: SERVICE_BASE_URL, url: "/fx/usd_rates", method: "GET" });
-    return res.data;
-  } catch (e) {
-    return handleApiError(e);
-  }
-}
-
 // A registered player rates the feud's game 1–5 stars (rating again replaces it).
 // Resolves to `{ stars, rating_avg, rating_count }` for the game.
 export async function feudGamingPlatformFeudFeudIdPlayerPlayerIdRateGamePOST({ feudId, playerId, playerToken, stars } = {}) {
