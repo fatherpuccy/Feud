@@ -269,6 +269,21 @@ async function fetchAllFeuds() {
   return rows;
 }
 
+// The full list is the only source for Recommended Hosts, it is a slow request
+// (several seconds, ~150 KB), and the API client never retries a timeout. One
+// blip used to leave the sidebar on "No hosts yet." for the whole visit, since
+// the layout holding it stays mounted. So it gets a few tries with backoff.
+async function fetchAllFeudsWithRetry(tries = 3) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await fetchAllFeuds();
+    } catch (err) {
+      if (attempt >= tries) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 1500 * 2 ** (attempt - 1)));
+    }
+  }
+}
+
 // Same rows the sections endpoint returns, built from the raw feud list.
 function deriveSections(rawFeuds, gameTitles, country) {
   const now = Date.now();
@@ -341,14 +356,20 @@ function useHomeData(country) {
     });
 
     // The raw feud list renders first; server sections replace it when they arrive.
-    const fromList = Promise.all([fetchAllFeuds(), gameLibraryList().catch(() => [])]).then(([rawFeuds, games]) => {
+    const fromList = Promise.all([fetchAllFeudsWithRetry(), gameLibraryList().catch(() => [])]).then(([rawFeuds, games]) => {
       if (stop) return;
-      setHosts({ loading: false, list: deriveTopHosts(rawFeuds, TOP_HOSTS_COUNT) });
+      setHosts({ loading: false, failed: false, list: deriveTopHosts(rawFeuds, TOP_HOSTS_COUNT) });
       if (haveServerSections) return;
       const gameTitles = new Map(asList(games).map((g) => [String(g?.id), txt(g?.title)]));
       setState({ loading: false, error: null, sections: deriveSections(rawFeuds, gameTitles, country) });
     });
-    fromList.catch(() => { if (!stop) setHosts({ loading: false, list: [] }); });
+    fromList.catch((err) => {
+      if (stop) return;
+      // Not "no hosts": the list couldn't be loaded. The recovery effect below
+      // keeps trying, and the sidebar hides the section until it works.
+      console.warn("Recommended hosts: the feud list failed to load", err);
+      setHosts({ loading: false, failed: true, list: [] });
+    });
 
     Promise.allSettled([fromServer, fromList]).then((results) => {
       if (stop || results.some((r) => r.status === "fulfilled")) return;
@@ -356,6 +377,34 @@ function useHomeData(country) {
     });
     return () => { stop = true; };
   }, [country]);
+
+  // After a failed load: try again every 30s while the tab is visible, and
+  // straight away when the visitor comes back to the tab or the connection
+  // returns, until the hosts arrive.
+  useEffect(() => {
+    if (!hosts.failed) return undefined;
+    let stop = false;
+    let busy = false;
+    const retry = () => {
+      if (stop || busy || document.visibilityState === "hidden") return;
+      busy = true;
+      fetchAllFeudsWithRetry(2)
+        .then((rawFeuds) => {
+          if (!stop) setHosts({ loading: false, failed: false, list: deriveTopHosts(rawFeuds, TOP_HOSTS_COUNT) });
+        })
+        .catch(() => {})
+        .finally(() => { busy = false; });
+    };
+    const intervalId = setInterval(retry, 30000);
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", retry);
+    return () => {
+      stop = true;
+      clearInterval(intervalId);
+      window.removeEventListener("online", retry);
+      document.removeEventListener("visibilitychange", retry);
+    };
+  }, [hosts.failed]);
 
   return { ...state, hosts };
 }
@@ -891,7 +940,7 @@ function MobileHeader({ badges, theme, onToggleTheme, fadeOnScroll = false }) {
 
 /* ---------- Sidebar ---------- */
 
-function SidebarContent({ collapsed, recommended, loading, hosts, hostsLoading, onNavigate }) {
+function SidebarContent({ collapsed, recommended, loading, hosts, hostsLoading, hostsFailed, onNavigate }) {
   const { language, t } = useHomeText();
   const { pathname } = useLocation();
   const navItems = [
@@ -968,6 +1017,10 @@ function SidebarContent({ collapsed, recommended, loading, hosts, hostsLoading, 
         )}
       </ul>
 
+      {/* Hidden, rather than claiming "No hosts yet.", while the list can't be
+          loaded: it retries in the background and the section comes back. */}
+      {!hostsFailed && (
+      <>
       <div className="mx-2 my-3 border-t border-[color:var(--k-elevated)]" />
 
       {!collapsed && <h3 className="px-2 pb-2 pt-1 text-[17px] font-bold text-[color:var(--k-fg)]">{t("recommendedHosts")}</h3>}
@@ -1012,6 +1065,8 @@ function SidebarContent({ collapsed, recommended, loading, hosts, hostsLoading, 
           <li className="px-2 py-2 text-sm text-[color:var(--k-muted)]">{t("noHosts")}</li>
         )}
       </ul>
+      </>
+      )}
     </nav>
   );
 }
@@ -1535,6 +1590,7 @@ export function HomeLayout() {
             loading={loading}
             hosts={hosts.list}
             hostsLoading={hosts.loading}
+            hostsFailed={Boolean(hosts.failed)}
           />
         </aside>
 
@@ -1579,6 +1635,7 @@ export function HomeLayout() {
                   loading={loading}
                   hosts={hosts.list}
                   hostsLoading={hosts.loading}
+                  hostsFailed={Boolean(hosts.failed)}
                   onNavigate={() => setDrawerOpen(false)}
                 />
               </div>
