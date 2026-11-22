@@ -215,8 +215,9 @@ function "balance/player_account" {
     }
 
     // What the usage bar counts down from: the total right after the most
-    // recent money in (a top-up or a credit). Spends since then shrink the
-    // bar; the next top-up or credit fills it again.
+    // recent money in — any entry that added to paid money or free credit (a
+    // top-up, a referral or milestone credit, a gift from the Feud team).
+    // Spends since then shrink the bar; the next money in fills it again.
     var $full_cents {
       value = $total_cents
     }
@@ -224,7 +225,7 @@ function "balance/player_account" {
     conditional {
       if ($status == "linked" && $account_id > 0) {
         db.query boost_balance_txn {
-          where = $db.boost_balance_txn.account_id == $account_id && ($db.boost_balance_txn.kind == "topup" || $db.boost_balance_txn.kind == "referral_credit" || $db.boost_balance_txn.kind == "milestone_credit")
+          where = $db.boost_balance_txn.account_id == $account_id && ($db.boost_balance_txn.paid_delta > 0 || $db.boost_balance_txn.credit_delta > 0)
           sort = {boost_balance_txn.seq: "desc"}
           return = {type: "single"}
         } as $last_in
