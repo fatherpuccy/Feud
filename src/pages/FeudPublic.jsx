@@ -6962,6 +6962,9 @@ export default function FeudPublic() {
                             );
                           })}
                         </div>
+                        <p className="mt-3 text-[11px] font-light leading-relaxed text-[color:var(--k-muted)]">
+                          {t("boostTwoPerAttempt")}
+                        </p>
                         {/* Boost usage, right under the boosts it pays for:
                             what's left and a bar that empties with every
                             paid boost until it reaches zero, so players can
@@ -7003,9 +7006,6 @@ export default function FeudPublic() {
                             )}
                           </div>
                         )}
-                        <p className="mt-3 text-[11px] font-light leading-relaxed text-[color:var(--k-muted)]">
-                          {t("boostTwoPerAttempt")}
-                        </p>
                         {/* Topping up usage (docs/boost_balance_spec.md):
                             paid here, spent in any feud, shared by the
                             player's email. Usage from another feud must be
