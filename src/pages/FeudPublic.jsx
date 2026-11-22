@@ -7668,9 +7668,9 @@ export default function FeudPublic() {
                         }
                         className={`relative flex h-9 w-9 items-center justify-center rounded-full border shadow-lg backdrop-blur-md transition-colors ${
                           running
-                            ? "border-orange-300 bg-orange-400 text-black"
+                            ? "border-green-300 bg-green-400 text-black"
                             : usable
-                              ? "border-orange-400/60 bg-black/50 text-orange-400 hover:bg-orange-400 hover:text-black"
+                              ? "border-green-400/60 bg-black/50 text-green-400 hover:bg-green-400 hover:text-black"
                               : "border-white/10 bg-black/50 text-white/25 cursor-not-allowed"
                         }`}
                         // Phone players turn the device sideways to play, so an
@@ -7684,7 +7684,7 @@ export default function FeudPublic() {
                         {/* Badge: ∞ under a pass, the free count while any
                             are left, "$" when it would come off the balance. */}
                         {affordable && (
-                          <span className="absolute -bottom-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-orange-400 px-1 text-[10px] font-bold text-black">
+                          <span className="absolute -bottom-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-green-400 px-1 text-[10px] font-bold text-black">
                             {boostUnlimited ? t("boostUnlimitedBadge") : balance > 0 ? balance : "$"}
                           </span>
                         )}
@@ -7701,7 +7701,7 @@ export default function FeudPublic() {
                   })}
 
                   {boostActiveKey && (
-                    <span className="pointer-events-none absolute left-1/2 top-full mt-2.5 -translate-x-1/2 whitespace-nowrap rounded-full bg-orange-400/20 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-orange-300">
+                    <span className="pointer-events-none absolute left-1/2 top-full mt-2.5 -translate-x-1/2 whitespace-nowrap rounded-full bg-green-400/20 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-green-300">
                       {t("boostRunning")}
                     </span>
                   )}
