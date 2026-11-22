@@ -11,8 +11,8 @@ query "feud/{feud_id}/register_player" verb=POST {
     password password filters=min:8|minAlpha:1|minDigit:1
     text referrer_code_used?
   
-    // From email/verify_code: proof this player owns the inbox. Optional only
-    // until the sign-up page that sends it is deployed; then required.
+    // From email/verify_code: proof this player owns the inbox. Required
+    // since 2026-11-22: each email earns free Boost usage, so it must be real.
     text email_verification_token?
   }
 
@@ -97,6 +97,11 @@ query "feud/{feud_id}/register_player" verb=POST {
       value = 0
     }
   
+    precondition ($verification_token != "") {
+      error_type = "inputerror"
+      error = "Please verify your email with the code we sent you."
+    }
+  
     conditional {
       if ($verification_token != "") {
         db.query email_verification {
@@ -130,15 +135,19 @@ query "feud/{feud_id}/register_player" verb=POST {
   
     // A feud limited to certain countries can only be joined from them.
     function.run "geo/viewer_country" as $viewer
+  
     function.run "geo/feud_visible" {
-      input = {allowed_countries: $feud.allowed_countries, country: $viewer.country}
+      input = {
+        allowed_countries: $feud.allowed_countries
+        country          : $viewer.country
+      }
     } as $geo_check
-
+  
     precondition ($geo_check.visible) {
       error_type = "accessdenied"
       error = "This Feud isn't available in your country."
     }
-
+  
     // Referral code: another player's username in this feud. Resolved before the
     // insert, so a mistyped code fails the registration with nothing created.
     var $referral_code {
@@ -274,13 +283,14 @@ query "feud/{feud_id}/register_player" verb=POST {
       data = {session_token: $session_token}
     } as $__
   
-    // Welcome Boosts. Wrapped so a Boost failure can never cost the player a
-    // successful registration.
+    // Free Boost usage: $5 for a first-time email (balance/free_grant_due).
+    // Wrapped so a Boost failure can never cost the player a successful
+    // registration.
     try_catch {
       try {
-        function.run "feud/boost_grant_welcome" {
-          input = {feud_id: $input.feud_id, feud_player_id: $player.id}
-        } as $_welcome_boosts
+        function.run "balance/free_grant_due" {
+          input = {feud_player_id: $player.id}
+        } as $_free_usage
       }
     
       catch {

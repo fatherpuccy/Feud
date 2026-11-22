@@ -23,6 +23,13 @@ function "feud/boost_grant_welcome" {
   }
 
   stack {
+    // Retired 2026-11-22: free boosts were replaced by $5 of free Boost usage
+    // per person every 72 hours (balance/free_grant_due). No boosts are granted at registration any more. Boosts
+    // players already hold are kept and still used first.
+    return {
+      value = {retired: true}
+    }
+  
     db.get feud {
       field_name = "id"
       field_value = $input.feud_id
