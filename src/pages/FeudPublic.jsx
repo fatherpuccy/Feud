@@ -3,7 +3,7 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useM
 import { Link, useLocation, useParams } from "react-router-dom";
 // Infinity is aliased: lucide exports an icon by that name, and importing it
 // unaliased would shadow the JS global inside this module.
-import { X, Check, Camera, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, RotateCcw, BadgeCheck, BookOpen, Star, Zap, Snowflake, Ghost, ListOrdered, Pause, Timer, Coins, Rainbow, ShieldCheck, Shield, ChevronsUp, Instagram, Music2, Youtube, Facebook, Globe, Infinity as InfinityIcon } from "lucide-react";
+import { X, Check, Camera, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, RotateCcw, BadgeCheck, BookOpen, Star, Zap, Snowflake, Ghost, ListOrdered, Pause, Timer, Coins, Rainbow, ShieldCheck, Shield, ChevronsUp, Instagram, Music2, Youtube, Facebook, Globe, LogOut, Infinity as InfinityIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
@@ -7622,19 +7622,7 @@ export default function FeudPublic() {
                   <span>{t("restart")}</span>
                 </button>
               )}
-              <button
-                onClick={() => setShowExitConfirm(true)}
-                className="bg-black/50 backdrop-blur-md text-white border border-white/10 rounded-full text-xs font-bold uppercase tracking-widest hover:bg-white hover:text-black transition-colors shadow-lg flex items-center justify-center"
-                style={
-                  shouldRotateGameForMobile
-                    ? { padding: "8px 16px" }
-                    : { padding: "8px 20px" }
-                }
-              >
-                {t("exitGame")}
-              </button>
-
-              {/* Boost strip, sitting to the right of Exit Game — one button
+              {/* Boost strip, centred along the top edge — one button
                   per boost the game offers. Optional and paid; the feud itself
                   is always free to play. Practice runs are excluded so a paid
                   boost can never be spent on a run that isn't recorded. */}
@@ -7721,6 +7709,32 @@ export default function FeudPublic() {
               )}
             </div>
           </div>
+          {/* Exit: a plain icon in the player's top-right corner, clear of the
+              centred boost strip. On a phone the game frame is spun 90deg
+              clockwise, so the player's top-right is the screen's
+              bottom-right; the icon is spun with the frame to stand upright. */}
+          <button
+            type="button"
+            onClick={() => setShowExitConfirm(true)}
+            aria-label={t("exitGame")}
+            title={t("exitGame")}
+            className="absolute z-[160] flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/50 text-white shadow-lg backdrop-blur-md transition-colors hover:bg-white hover:text-black"
+            style={
+              shouldRotateGameForMobile
+                ? {
+                    right: "calc(env(safe-area-inset-right, 0px) + 12px)",
+                    bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)",
+                    transform: "rotate(90deg)",
+                  }
+                : {
+                    right: "calc(env(safe-area-inset-right, 0px) + 12px)",
+                    top: "calc(env(safe-area-inset-top, 0px) + 12px)",
+                  }
+            }
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+
           <div className="absolute inset-0 overflow-hidden">
             {/* Scrim, not a blackout: the game is loaded and rendering behind
                 this. It also swallows taps/clicks so the joystick and any
