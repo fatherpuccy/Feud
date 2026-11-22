@@ -1,10 +1,10 @@
-// Pay for one boost use from a balance: free credit first, then paid money.
-// The paid part is drawn from the oldest top-ups first (FIFO), and each slice
-// is recorded in boost_balance_spend so the hourly earnings job can pay the
-// host of feud_id their share of that money.
-//
-// Call inside the same db.transaction as the activation it pays for: if the
-// balance write loses a race, everything rolls back and nothing fires.
+//  Pay for one boost use from a balance: free credit first, then paid money.
+//  The paid part is drawn from the oldest top-ups first (FIFO), and each slice
+//  is recorded in boost_balance_spend so the hourly earnings job can pay the
+//  host of feud_id their share of that money.
+// 
+//  Call inside the same db.transaction as the activation it pays for: if the
+//  balance write loses a race, everything rolls back and nothing fires.
 function "balance/spend" {
   input {
     int account_id
@@ -20,20 +20,20 @@ function "balance/spend" {
       field_name = "id"
       field_value = $input.account_id
     } as $account
-
+  
     precondition ($account != null) {
       error_type = "notfound"
-      error = "Balance not found"
+      error = "Boost usage not found"
     }
-
+  
     var $credit_available {
       value = $account.credit_cents|first_notnull:0
     }
-
+  
     var $credit_part {
       value = $input.price_cents
     }
-
+  
     conditional {
       if ($credit_available < $input.price_cents) {
         var.update $credit_part {
@@ -41,11 +41,11 @@ function "balance/spend" {
         }
       }
     }
-
+  
     var $paid_part {
       value = $input.price_cents - $credit_part
     }
-
+  
     function.run "balance/apply" {
       input = {
         account_id    : $account.id
@@ -59,19 +59,19 @@ function "balance/spend" {
         activation_id : $input.activation_id
       }
     } as $applied
-
+  
     conditional {
-      if ($applied.applied == true && $paid_part > 0) {
+      if ($applied.applied && $paid_part > 0) {
         db.query boost_balance_topup {
           where = $db.boost_balance_topup.account_id == $account.id && $db.boost_balance_topup.status == "paid" && $db.boost_balance_topup.remaining_cents > 0
           sort = {boost_balance_topup.id: "asc"}
           return = {type: "list"}
         } as $lots
-
+      
         var $left {
           value = $paid_part
         }
-
+      
         foreach ($lots) {
           each as $lot {
             conditional {
@@ -79,11 +79,11 @@ function "balance/spend" {
                 var $lot_remaining {
                   value = $lot.remaining_cents|first_notnull:0
                 }
-
+              
                 var $take {
                   value = $left
                 }
-
+              
                 conditional {
                   if ($lot_remaining < $left) {
                     var.update $take {
@@ -91,7 +91,7 @@ function "balance/spend" {
                     }
                   }
                 }
-
+              
                 conditional {
                   if ($take > 0) {
                     db.edit boost_balance_topup {
@@ -99,7 +99,7 @@ function "balance/spend" {
                       field_value = $lot.id
                       data = {remaining_cents: $lot_remaining - $take}
                     } as $_lot_after
-
+                  
                     db.add boost_balance_spend {
                       data = {
                         txn_id       : $applied.txn_id
@@ -109,7 +109,7 @@ function "balance/spend" {
                         amount_cents : $take
                       }
                     } as $_slice
-
+                  
                     var.update $left {
                       value = $left - $take
                     }
@@ -130,5 +130,6 @@ function "balance/spend" {
     paid_after  : $applied.paid_after
     credit_after: $applied.credit_after
   }
+
   guid = "U8y4JNmlElS1QQaX2zdLtoiEzG0"
 }

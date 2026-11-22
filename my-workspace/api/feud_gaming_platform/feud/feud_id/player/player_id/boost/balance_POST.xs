@@ -114,12 +114,9 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
       if ($authed && $boost_enabled) {
         try_catch {
           try {
-            function.run "feud/boost_grant_renewal" {
-              input = {
-                feud_id       : $input.feud_id
-                feud_player_id: $input.player_id
-              }
-            } as $_renewed
+            function.run "balance/free_grant_due" {
+              input = {feud_player_id: $input.player_id}
+            } as $_free_usage
           }
         
           catch {
@@ -526,13 +523,14 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
         function.run "balance/player_account" {
           input = {feud_player_id: $input.player_id}
         } as $money_account
-  
+      
         var.update $money_out {
           value = {
             status      : $money_account.status
             paid_cents  : $money_account.paid_cents
             credit_cents: $money_account.credit_cents
             total_cents : $money_account.total_cents
+            full_cents  : $money_account.full_cents
             frozen      : $money_account.frozen
           }
         }

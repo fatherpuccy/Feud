@@ -249,15 +249,19 @@ query "feud/{feud_id}/player/google" verb=POST {
           
             // A feud limited to certain countries can only be joined from them.
             function.run "geo/viewer_country" as $viewer
+          
             function.run "geo/feud_visible" {
-              input = {allowed_countries: $feud.allowed_countries, country: $viewer.country}
+              input = {
+                allowed_countries: $feud.allowed_countries
+                country          : $viewer.country
+              }
             } as $geo_check
-
+          
             precondition ($geo_check.visible) {
               error_type = "accessdenied"
               error = "This Feud isn't available in your country."
             }
-
+          
             // Referral code: resolved before the insert so a mistyped code fails
             // the registration with nothing created.
             var $referral_code {
@@ -392,13 +396,14 @@ query "feud/{feud_id}/player/google" verb=POST {
               data = {session_token: $session_token}
             } as $__
           
-            // Welcome Boosts. Wrapped so a Boost failure can never cost the
-            // player a successful registration.
+            // Free Boost usage: $5 for a first-time email
+            // (balance/free_grant_due). Wrapped so a Boost failure can never
+            // cost the player a successful registration.
             try_catch {
               try {
-                function.run "feud/boost_grant_welcome" {
-                  input = {feud_id: $input.feud_id, feud_player_id: $new_player.id}
-                } as $_welcome_boosts
+                function.run "balance/free_grant_due" {
+                  input = {feud_player_id: $new_player.id}
+                } as $_free_usage
               }
             
               catch {

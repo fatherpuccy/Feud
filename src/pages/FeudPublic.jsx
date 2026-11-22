@@ -289,8 +289,8 @@ const FEUD_PUBLIC_TEXT = {
     boostPickerSave: "Use these {count}",
     boostPickerSaving: "Saving…",
     boostPickerSaveFailed: "Couldn't save your picks. Please try again.",
-    boostFreeIn: "Refills to 2 free in {time}",
-    boostFreeSoon: "Refill to 2 free arriving any moment",
+    boostFreeIn: "Refills to 1 free in {time}",
+    boostFreeSoon: "Refill to 1 free arriving any moment",
     boostUnlimitedFallbackName: "Unlimited Boost Pass",
     boostUnlimitedGetCta: "Go Unlimited for {hours}h",
     boostUnlimitedFeudFallbackName: "Whole-Feud Unlimited Boost Pass",
@@ -306,28 +306,29 @@ const FEUD_PUBLIC_TEXT = {
     boostPanelHint: "A temporary advantage lasting {seconds} seconds during your run.",
     boostPanelHintInstant: "A one-shot advantage you fire once during your run.",
     boostNotPayToWinTitle: "Boosts are not pay-to-win.",
-    boostNotPayToWinBody: "Up to 2 Boosts per attempt, one of each, no matter how much balance you hold, and you can't top up once a run has started. A Boost never posts a time for you — it buys you a few seconds of relief in a run you still have to make. Any leaderboard time set with one is marked on the leaderboard for everyone to see.",
-    boostWelcomeGrantNote: "Free Boosts: 2 of each, refilled every 72h once you run out. Free ones are always used before your balance.",
-    boostBalanceTitle: "Boost balance",
+    boostNotPayToWinBody: "Up to 2 Boosts per attempt, one of each, no matter how much usage you hold, and you can't top up once a run has started. A Boost never posts a time for you — it buys you a few seconds of relief in a run you still have to make. Any leaderboard time set with one is marked on the leaderboard for everyone to see.",
+    boostWelcomeGrantNote: "Free usage: $5 when you join, plus $5 more every 72 hours. Free usage is always spent before money you top up.",
+    boostBalanceTitle: "Boost usage",
+    boostUsageLeft: "{left} of {full} left",
     boostBalanceCreditNote: "Includes {amount} free credit",
     boostTopUpCta: "Top up {amount}",
     boostTopUpCustomLabel: "Other amount (USD)",
     boostTopUpCustomPlaceholder: "e.g. 15",
     boostTopUpInvalid: "Enter a whole-dollar amount from $5 to $200.",
-    boostTopUpTerms: "Charged in USD. Your balance never expires and works in every FEUD. It can't be withdrawn or refunded as cash.",
-    boostTopUpComplete: "Balance topped up: +{amount}",
-    boostTopUpPending: "Payment received. Your balance will update in a moment.",
+    boostTopUpTerms: "Charged in USD. Your usage never expires and works in every FEUD. It can't be withdrawn or refunded as cash.",
+    boostTopUpComplete: "Usage topped up: +{amount}",
+    boostTopUpPending: "Payment received. Your usage will update in a moment.",
     boostPricePerUse: "{price} per use",
     boostFreeLeft: "{count} free",
     boostTwoPerAttempt: "Up to 2 Boosts per attempt, one of each.",
     boostAttemptFull: "You've used your 2 Boosts for this attempt.",
-    boostReadyPrice: "Use {name} — {price} from your balance",
-    boostBalanceFrozen: "Your Boost balance is on hold while a payment is reviewed.",
+    boostReadyPrice: "Use {name} — {price} from your usage",
+    boostBalanceFrozen: "Your Boost usage is on hold while a payment is reviewed.",
     boostNoEmail: "Add an email to your player account to top up.",
-    boostLinkTitle: "You already have a Boost balance",
-    boostLinkBody: "This email has a Boost balance from another FEUD. Enter the password you use in that FEUD to use it here.",
+    boostLinkTitle: "You already have Boost usage",
+    boostLinkBody: "This email has Boost usage from another FEUD. Enter the password you use in that FEUD to use it here.",
     boostLinkPasswordLabel: "Password from that FEUD",
-    boostLinkCta: "Use my balance",
+    boostLinkCta: "Use it here",
     boostLinkFailed: "That password didn't match. Try again.",
     boostReadMore: "How Boosts work, and why they can't buy a feud",
     boostOptionalNote: "Free to play. Fire Boosts from the top of the game.",
@@ -2537,8 +2538,8 @@ const FEUD_PUBLIC_TEXT = {
     boostPickerSave: "استخدم هذه الـ {count}",
     boostPickerSaving: "جارٍ الحفظ…",
     boostPickerSaveFailed: "تعذّر حفظ اختياراتك. يُرجى المحاولة مرة أخرى.",
-    boostFreeIn: "يُعاد تعبئته إلى 2 مجانًا خلال {time}",
-    boostFreeSoon: "إعادة التعبئة إلى 2 مجانًا ستصل في أي لحظة",
+    boostFreeIn: "يُعاد تعبئته إلى 1 مجانًا خلال {time}",
+    boostFreeSoon: "إعادة التعبئة إلى 1 مجانًا ستصل في أي لحظة",
     boostUnlimitedFallbackName: "تذكرة المعززات غير المحدودة",
     boostUnlimitedGetCta: "معززات غير محدودة لمدة {hours} ساعة",
     boostUnlimitedFeudFallbackName: "تذكرة المعززات غير المحدودة طوال الـ Feud",
@@ -2554,28 +2555,29 @@ const FEUD_PUBLIC_TEXT = {
     boostPanelHint: "ميزة مؤقتة تدوم {seconds} ثانية أثناء محاولتك.",
     boostPanelHintInstant: "ميزة لمرة واحدة تُطلقها مرة واحدة أثناء محاولتك.",
     boostNotPayToWinTitle: "المعززات ليست شراءً للفوز.",
-    boostNotPayToWinBody: "حتى معززين في كل محاولة، واحد من كل نوع، مهما كان رصيدك، ولا يمكن شحن الرصيد بعد بدء المحاولة. المعزز لا يسجّل وقتًا نيابةً عنك — بل يمنحك بضع ثوانٍ من الراحة في محاولة عليك أن تُكملها بنفسك. وأي وقت يُسجَّل باستخدام معزز يظهر مميّزًا في لوحة الصدارة ليراه الجميع.",
-    boostWelcomeGrantNote: "المعززات المجانية: 2 من كل نوع، تُعاد كل 72 ساعة عند نفادها. تُستخدم المجانية دائمًا قبل رصيدك.",
-    boostBalanceTitle: "رصيد المعززات",
+    boostNotPayToWinBody: "حتى معززين في كل محاولة، واحد من كل نوع، مهما كان رصيد استخدامك، ولا يمكن الشحن بعد بدء المحاولة. المعزز لا يسجّل وقتًا نيابةً عنك — بل يمنحك بضع ثوانٍ من الراحة في محاولة عليك أن تُكملها بنفسك. وأي وقت يُسجَّل باستخدام معزز يظهر مميّزًا في لوحة الصدارة ليراه الجميع.",
+    boostWelcomeGrantNote: "استخدام مجاني: 5 دولارات عند انضمامك، و5 دولارات إضافية كل 72 ساعة. يُصرف الاستخدام المجاني دائمًا قبل المبلغ الذي تشحنه.",
+    boostBalanceTitle: "استخدام المعززات",
+    boostUsageLeft: "{left} من {full} متبقٍ",
     boostBalanceCreditNote: "يشمل {amount} رصيدًا مجانيًا",
     boostTopUpCta: "اشحن {amount}",
     boostTopUpCustomLabel: "مبلغ آخر (دولار أمريكي)",
     boostTopUpCustomPlaceholder: "مثلًا 15",
     boostTopUpInvalid: "أدخل مبلغًا بالدولار الكامل من 5 إلى 200 دولار.",
-    boostTopUpTerms: "يُخصم بالدولار الأمريكي. لا ينتهي رصيدك ويعمل في كل FEUD. لا يمكن سحبه أو استرداده نقدًا.",
-    boostTopUpComplete: "تم شحن الرصيد: +{amount}",
-    boostTopUpPending: "تم استلام الدفع. سيُحدَّث رصيدك بعد لحظات.",
+    boostTopUpTerms: "يُخصم بالدولار الأمريكي. لا ينتهي رصيد استخدامك ويعمل في كل FEUD. لا يمكن سحبه أو استرداده نقدًا.",
+    boostTopUpComplete: "تم شحن الاستخدام: +{amount}",
+    boostTopUpPending: "تم استلام الدفع. سيُحدَّث رصيد استخدامك بعد لحظات.",
     boostPricePerUse: "{price} لكل استخدام",
     boostFreeLeft: "{count} مجانًا",
     boostTwoPerAttempt: "حتى معززين في كل محاولة، واحد من كل نوع.",
     boostAttemptFull: "استخدمت معززَيك لهذه المحاولة.",
-    boostReadyPrice: "استخدم {name} — {price} من رصيدك",
-    boostBalanceFrozen: "رصيد معززاتك معلّق أثناء مراجعة إحدى الدفعات.",
-    boostNoEmail: "أضف بريدًا إلكترونيًا إلى حساب اللاعب لشحن الرصيد.",
-    boostLinkTitle: "لديك رصيد معززات بالفعل",
-    boostLinkBody: "لهذا البريد الإلكتروني رصيد معززات من FEUD آخر. أدخل كلمة المرور التي تستخدمها في ذلك الـ FEUD لاستخدامه هنا.",
+    boostReadyPrice: "استخدم {name} — {price} من رصيد استخدامك",
+    boostBalanceFrozen: "رصيد استخدام معززاتك معلّق أثناء مراجعة إحدى الدفعات.",
+    boostNoEmail: "أضف بريدًا إلكترونيًا إلى حساب اللاعب للشحن.",
+    boostLinkTitle: "لديك رصيد استخدام معززات بالفعل",
+    boostLinkBody: "لهذا البريد الإلكتروني رصيد استخدام معززات من FEUD آخر. أدخل كلمة المرور التي تستخدمها في ذلك الـ FEUD لاستخدامه هنا.",
     boostLinkPasswordLabel: "كلمة المرور في ذلك الـ FEUD",
-    boostLinkCta: "استخدم رصيدي",
+    boostLinkCta: "استخدمه هنا",
     boostLinkFailed: "كلمة المرور غير مطابقة. حاول مرة أخرى.",
     boostReadMore: "كيف تعمل المعززات، ولماذا لا يمكنها شراء الفوز في Feud",
     boostOptionalNote: "اللعب مجاني. أطلق المعززات من أعلى اللعبة.",
@@ -4205,6 +4207,18 @@ export default function FeudPublic() {
   const boostMoneyCents = boostMoney?.status === "linked" && !boostMoney?.frozen
     ? Number(boostMoney?.total_cents) || 0
     : 0;
+
+  // The usage bar under the boost list: what's left since the last top-up or
+  // credit (full_cents, from the server), shrinking with every paid boost
+  // until it's empty. Shown for the player's own usage, or an empty bar
+  // before their first top-up.
+  const boostUsageMeter = useMemo(() => {
+    if (!boostMoney || (boostMoney.status !== "linked" && boostMoney.status !== "none")) return null;
+    const left = Number(boostMoney.total_cents) || 0;
+    const full = Math.max(Number(boostMoney.full_cents) || 0, left);
+    const pct = full > 0 ? Math.min(100, Math.max(0, (left / full) * 100)) : 0;
+    return { left, full, pct };
+  }, [boostMoney]);
 
   // A boost the player can actually fire, in the order the server pays for
   // it: a live pass, a free (or previously bought) one of that kind, then the
@@ -6951,29 +6965,53 @@ export default function FeudPublic() {
                         <p className="mt-3 text-[11px] font-light leading-relaxed text-[color:var(--k-muted)]">
                           {t("boostTwoPerAttempt")}
                         </p>
-                        {/* The prepaid balance (docs/boost_balance_spec.md):
-                            topped up here, spent in any feud, shared by the
-                            player's email. A balance from another feud must
-                            be confirmed with that feud's password first.
-                            Hidden under a live pass, which already pays for
-                            every boost. */}
-                        {boostMoney && !boostUnlimited && (
-                          <div className="mt-4 border-t border-[color:var(--k-elevated)] pt-3">
+                        {/* Boost usage, right under the boosts it pays for:
+                            what's left and a bar that empties with every
+                            paid boost until it reaches zero, so players can
+                            track it. Hidden under a live pass, which already
+                            pays for every boost. */}
+                        {boostUsageMeter && !boostUnlimited && (
+                          <div className="mt-3">
                             <div className="flex items-baseline justify-between gap-2">
-                              <span className="text-xs font-bold uppercase tracking-wide text-[color:var(--k-fg)]">
+                              <span className="text-[10px] font-bold uppercase tracking-widest text-[color:var(--k-faint)]">
                                 {t("boostBalanceTitle")}
                               </span>
-                              {boostMoney.status === "linked" && (
-                                <span className="font-mono text-sm font-semibold text-[color:var(--k-fg)]">
-                                  {formatUsdCents(boostMoney.total_cents)}
-                                </span>
-                              )}
+                              <span className="font-mono text-xs font-semibold text-[color:var(--k-fg)]">
+                                {formatUsdCents(boostUsageMeter.left)}
+                              </span>
                             </div>
-                            {boostMoney.status === "linked" && Number(boostMoney.credit_cents) > 0 && (
-                              <p className="mt-0.5 text-[10px] font-light text-[color:var(--k-muted)]">
+                            <div
+                              role="progressbar"
+                              aria-label={t("boostBalanceTitle")}
+                              aria-valuemin={0}
+                              aria-valuemax={boostUsageMeter.full}
+                              aria-valuenow={boostUsageMeter.left}
+                              aria-valuetext={t("boostUsageLeft", {
+                                left: formatUsdCents(boostUsageMeter.left),
+                                full: formatUsdCents(boostUsageMeter.full),
+                              })}
+                              className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[color:var(--k-elevated)]"
+                            >
+                              <div
+                                className={`h-full rounded-full transition-[width] duration-500 ease-out ${
+                                  boostUsageMeter.pct > 25 ? "bg-green-500" : "bg-amber-500"
+                                }`}
+                                style={{ width: `${boostUsageMeter.pct}%` }}
+                              />
+                            </div>
+                            {Number(boostMoney.credit_cents) > 0 && (
+                              <p className="mt-1 text-[10px] font-light text-[color:var(--k-muted)]">
                                 {t("boostBalanceCreditNote", { amount: formatUsdCents(boostMoney.credit_cents) })}
                               </p>
                             )}
+                          </div>
+                        )}
+                        {/* Topping up usage (docs/boost_balance_spec.md):
+                            paid here, spent in any feud, shared by the
+                            player's email. Usage from another feud must be
+                            confirmed with that feud's password first. */}
+                        {boostMoney && !boostUnlimited && (
+                          <div className="mt-3 border-t border-[color:var(--k-elevated)] pt-3">
                             {boostMoney.frozen ? (
                               <p className="mt-2 text-[11px] font-light leading-relaxed text-[color:var(--k-warn)]">
                                 {t("boostBalanceFrozen")}

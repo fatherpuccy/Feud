@@ -176,3 +176,17 @@ changed: `boost/activate`, `boost/balance`, `provider_webhook`,
 `payout/run_record_earnings`, `referral/first_revenue_feud`,
 `referral/player_reward_on_milestone`. Admin-only test helpers
 `balance/zz_*` (not endpoints; the CLI can't delete functions).
+- **Free boosts cut to 1 (2026-11-21, owner's request, live):** sign-up now
+  grants 1 of every boost, and the 72-hour refill tops an empty boost up to
+  1 (both were 2). Players already holding 2 keep them; the refill only acts
+  at 0. Changed in `feud/boost_grant_welcome` and `feud/boost_grant_renewal`.
+- **Free boosts replaced by free usage (2026-11-22, owner's request, live):**
+  every person (email) gets $5 of free usage when they first register, then
+  another $5 every 72 hours, stacking. It's free credit (spent before paid
+  money, no host payout). The grant lands when the player registers or next
+  opens the boost panel after their 72 hours (`balance/free_grant_due`), so
+  someone away for a month gets one $5 on return, not ten. Free boosts are no
+  longer granted or refilled (`feud/boost_grant_welcome` and
+  `feud/boost_grant_renewal` are retired no-ops); boosts players already hold
+  are kept and still used first. Email verification at sign-up is now
+  required (`register_player`), so each free $5 needs a real inbox.
