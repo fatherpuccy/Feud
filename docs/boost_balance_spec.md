@@ -176,3 +176,7 @@ changed: `boost/activate`, `boost/balance`, `provider_webhook`,
 `payout/run_record_earnings`, `referral/first_revenue_feud`,
 `referral/player_reward_on_milestone`. Admin-only test helpers
 `balance/zz_*` (not endpoints; the CLI can't delete functions).
+- **Free boosts cut to 1 (2026-11-21, owner's request, live):** sign-up now
+  grants 1 of every boost, and the 72-hour refill tops an empty boost up to
+  1 (both were 2). Players already holding 2 keep them; the refill only acts
+  at 0. Changed in `feud/boost_grant_welcome` and `feud/boost_grant_renewal`.

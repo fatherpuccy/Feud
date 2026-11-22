@@ -14,22 +14,22 @@ function "balance/ensure_account" {
       where = $db.boost_balance_account.email_canonical == $input.email_canonical
       return = {type: "single"}
     } as $existing
-
+  
     var $account_id {
       value = 0
     }
-
+  
     var $created {
       value = false
     }
-
+  
     conditional {
       if ($existing != null) {
         var.update $account_id {
           value = $existing.id
         }
       }
-
+    
       else {
         try_catch {
           try {
@@ -42,33 +42,33 @@ function "balance/ensure_account" {
                 updated_at     : "now"|to_timestamp
               }
             } as $new_account
-
+          
             var.update $account_id {
               value = $new_account.id
             }
-
+          
             var.update $created {
               value = true
             }
           }
-
+        
           catch {
             db.query boost_balance_account {
               where = $db.boost_balance_account.email_canonical == $input.email_canonical
               return = {type: "single"}
             } as $raced
-
+          
             precondition ($raced != null) {
               error_type = "inputerror"
-              error = "Could not open a balance. Please try again."
+              error = "Could not set up your Boost usage. Please try again."
             }
-
+          
             var.update $account_id {
               value = $raced.id
             }
           }
         }
-
+      
         conditional {
           if ($created) {
             try_catch {
@@ -81,7 +81,7 @@ function "balance/ensure_account" {
                   }
                 } as $_link
               }
-
+            
               catch {
                 var $_already_linked {
                   value = $error.message

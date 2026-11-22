@@ -6,8 +6,8 @@
 //   skipped, since day 0 is functions/feud/41_boost_grant_welcome.xs's job.
 //  
 //   A boost is only topped up when it has run out: at 0 it goes to the target
-//   (2). Any boosts left, free or bought, are kept exactly as they are (1 stays
-//   1, a bought 5 stays 5) and only a delta-0 "free_renewal" row is written, to
+//   (1 since 2026-11-21; it was 2). Any boosts left, free or bought, are kept
+//   exactly as they are (a leftover 1 stays 1, a bought 5 stays 5) and only a delta-0 "free_renewal" row is written, to
 //   restart the clock so the next check is a full 72 hours away rather than
 //   the next time this runs.
 // 
@@ -19,7 +19,7 @@ function "feud/boost_grant_renewal" {
     int feud_player_id
   
     // Balance level a renewal tops the wallet back up to.
-    int target_balance?=2
+    int target_balance?=1
   }
 
   stack {
@@ -57,7 +57,7 @@ function "feud/boost_grant_renewal" {
             } as $catalogue
           
             var $target {
-              value = $input.target_balance|first_notnull:2
+              value = $input.target_balance|first_notnull:1
             }
           
             // Anything granted at or before this instant is due for renewal.
@@ -75,7 +75,7 @@ function "feud/boost_grant_renewal" {
               each as $boost {
                 // Last time this boost_key received a free grant (welcome or
                 // renewal), or was first picked: a boost picked from "Browse
-                // more boosts" gets its first free 2 72 hours after the pick.
+                // more boosts" gets its first free one 72 hours after the pick.
                 db.query feud_boost_ledger {
                   where = $db.feud_boost_ledger.feud_player_id == $input.feud_player_id && $db.feud_boost_ledger.boost_key == $boost.boost_key && ($db.feud_boost_ledger.reason == "welcome_grant" || $db.feud_boost_ledger.reason == "free_renewal" || $db.feud_boost_ledger.reason == "loadout_pick")
                   sort = {feud_boost_ledger.created_at: "desc"}

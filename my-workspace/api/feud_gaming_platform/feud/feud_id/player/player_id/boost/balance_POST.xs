@@ -526,13 +526,14 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
         function.run "balance/player_account" {
           input = {feud_player_id: $input.player_id}
         } as $money_account
-  
+      
         var.update $money_out {
           value = {
             status      : $money_account.status
             paid_cents  : $money_account.paid_cents
             credit_cents: $money_account.credit_cents
             total_cents : $money_account.total_cents
+            full_cents  : $money_account.full_cents
             frozen      : $money_account.frozen
           }
         }

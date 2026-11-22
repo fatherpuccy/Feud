@@ -132,57 +132,57 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
       value = $pass.active == true
     }
   
-    //  Per attempt (docs/boost_balance_spec.md 3.1): one use of each boost,
-    //  and at most TWO different boosts, chosen freely during the run. Two is
-    //  the skill rule: more turns a run into a button-pushing contest.
-    //  A player holding a live Unlimited Pass bought before the balance model
-    //  keeps what that pass was sold as (every boost, one of each) until it
-    //  lapses.
-    //
-    //  Keyed on the run's one-time nonce, which is reissued for every attempt
-    //  including replays. When no nonce is present we fall back to boosts
-    //  spent but not yet attached to a submitted run, the same question asked
-    //  a coarser way.
+    //   Per attempt (docs/boost_balance_spec.md 3.1): one use of each boost,
+    //   and at most TWO different boosts, chosen freely during the run. Two is
+    //   the skill rule: more turns a run into a button-pushing contest.
+    //   A player holding a live Unlimited Pass bought before the balance model
+    //   keeps what that pass was sold as (every boost, one of each) until it
+    //   lapses.
+    // 
+    //   Keyed on the run's one-time nonce, which is reissued for every attempt
+    //   including replays. When no nonce is present we fall back to boosts
+    //   spent but not yet attached to a submitted run, the same question asked
+    //   a coarser way.
     var $already_used_this_attempt {
       value = 0
     }
-
+  
     var $boosts_this_attempt {
       value = 0
     }
-
+  
     var $attempt_nonce_key {
       value = ($input.attempt_nonce|first_notnull:"")|to_text
     }
-
+  
     var $attempt_activations {
       value = []
     }
-
+  
     conditional {
       if ($attempt_nonce_key != "") {
         db.query feud_boost_activation {
           where = $db.feud_boost_activation.feud_id == $input.feud_id && $db.feud_boost_activation.feud_player_id == $input.player_id && $db.feud_boost_activation.attempt_nonce == $attempt_nonce_key
           return = {type: "list"}
         } as $nonce_activations
-
+      
         var.update $attempt_activations {
           value = $nonce_activations
         }
       }
-
+    
       else {
         db.query feud_boost_activation {
           where = $db.feud_boost_activation.feud_id == $input.feud_id && $db.feud_boost_activation.feud_player_id == $input.player_id && ($db.feud_boost_activation.attempt_id == null || $db.feud_boost_activation.attempt_id == 0)
           return = {type: "list"}
         } as $open_activations
-
+      
         var.update $attempt_activations {
           value = $open_activations
         }
       }
     }
-
+  
     // One of each is enforced below, so the rows are one per boost kind and
     // their count is the number of different boosts used.
     foreach ($attempt_activations) {
@@ -190,7 +190,7 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
         var.update $boosts_this_attempt {
           value = $boosts_this_attempt + 1
         }
-
+      
         conditional {
           if ($prior.boost_key == $input.boost_key) {
             var.update $already_used_this_attempt {
@@ -200,20 +200,20 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
         }
       }
     }
-
+  
     precondition ($already_used_this_attempt == 0) {
       error_type = "inputerror"
       error = "This Boost has already been used this attempt"
     }
-
+  
     precondition ($unlimited || $boosts_this_attempt < 2) {
       error_type = "inputerror"
       error = "You can use up to 2 Boosts per attempt"
     }
-
-    //  What pays for this use, in order (spec 3.2): a live pass; then a free
-    //  or previously bought boost of this kind (the per-feud wallet count);
-    //  then the prepaid balance at the boost's per-use price.
+  
+    // What pays for this use, in order (spec 3.2): a live pass; then a free
+    // or previously bought boost of this kind (the per-feud wallet count);
+    // then the prepaid balance at the boost's per-use price.
     function.run "payment/boost_get_wallet" {
       input = {
         feud_id       : $input.feud_id
@@ -221,85 +221,85 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
         boost_key     : $input.boost_key
       }
     } as $wallet
-
+  
     var $balance {
       value = $wallet.balance|first_notnull:0
     }
-
+  
     var $pay_with {
       value = "balance"
     }
-
+  
     conditional {
       if ($unlimited) {
         var.update $pay_with {
           value = "pass"
         }
       }
-
+    
       elseif ($balance > 0) {
         var.update $pay_with {
           value = "wallet"
         }
       }
     }
-
+  
     var $price_cents {
       value = $boost.use_price_cents|first_notnull:0|to_int
     }
-
+  
     var $money_account_id {
       value = 0
     }
-
+  
     conditional {
       if ($pay_with == "balance") {
         precondition ($price_cents > 0) {
           error_type = "inputerror"
           error = "No boosts available"
         }
-
+      
         function.run "balance/player_account" {
           input = {feud_player_id: $input.player_id}
         } as $money
-
+      
         precondition ($money.status != "needs_proof") {
           error_type = "inputerror"
-          error = "Confirm your Boost balance to use it here"
+          error = "Confirm your Boost usage to use it here"
         }
-
+      
         precondition ($money.status == "linked") {
           error_type = "inputerror"
           error = "No boosts available"
         }
-
+      
         precondition ($money.frozen != true) {
           error_type = "inputerror"
-          error = "Your Boost balance is on hold while a payment is reviewed"
+          error = "Your Boost usage is on hold while a payment is reviewed"
         }
-
+      
         precondition ($money.total_cents >= $price_cents) {
           error_type = "inputerror"
-          error = "Not enough Boost balance"
+          error = "Not enough Boost usage"
         }
-
+      
         var.update $money_account_id {
           value = $money.account_id
         }
       }
     }
-
-    //  Per-boost effect length, falling back to the platform default.
-    //
-    //  Resolved in steps rather than a first_notnull chain: an environment
-    //  variable that isn't set comes back as an empty string, not null, so the
-    //  chain would happily hand "" to to_int and produce 0 — which then fails
-    //  the min:1 filter on feud_boost_activation.duration_ms. Anything below 1
-    //  is treated as "not configured".
+  
+    //   Per-boost effect length, falling back to the platform default.
+    // 
+    //   Resolved in steps rather than a first_notnull chain: an environment
+    //   variable that isn't set comes back as an empty string, not null, so the
+    //   chain would happily hand "" to to_int and produce 0 — which then fails
+    //   the min:1 filter on feud_boost_activation.duration_ms. Anything below 1
+    //   is treated as "not configured".
     var $duration_ms {
       value = $boost.duration_ms|first_notnull:0|to_int
     }
-
+  
     conditional {
       if ($duration_ms < 1) {
         var.update $duration_ms {
@@ -307,7 +307,7 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
         }
       }
     }
-
+  
     conditional {
       if ($duration_ms < 1) {
         var.update $duration_ms {
@@ -315,32 +315,32 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
         }
       }
     }
-
+  
     var $duration_secs {
       value = $duration_ms / 1000
     }
-
+  
     var $expires_at {
       value = "now"
         |to_timestamp
         |add_secs_to_timestamp:$duration_secs
     }
-
+  
     var $new_balance {
       value = $balance
     }
-
+  
     var $money_charged_cents {
       value = 0
     }
-
+  
     var $money_left_cents {
       value = 0
     }
-
-    //  The activation and its payment land together or not at all: if the
-    //  balance write loses a race with another spend, nothing fires and
-    //  nothing is charged.
+  
+    // The activation and its payment land together or not at all: if the
+    // balance write loses a race with another spend, nothing fires and
+    // nothing is charged.
     db.transaction {
       stack {
         db.add feud_boost_activation {
@@ -355,7 +355,7 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
             expires_at    : $expires_at
           }
         } as $activation
-
+      
         conditional {
           if ($pay_with == "pass") {
             // Still recorded, with delta 0: the ledger is the answer to "where
@@ -375,18 +375,18 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
               }
             } as $_unlimited_ledger
           }
-
+        
           elseif ($pay_with == "wallet") {
             var.update $new_balance {
               value = $balance - 1
             }
-
+          
             db.edit feud_boost_wallet {
               field_name = "id"
               field_value = $wallet.id
               data = {balance: $new_balance, updated_at: "now"|to_timestamp}
             } as $updated_wallet
-
+          
             db.add feud_boost_ledger {
               data = {
                 feud_id       : $input.feud_id
@@ -399,7 +399,7 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
               }
             } as $_ledger
           }
-
+        
           else {
             function.run "balance/spend" {
               input = {
@@ -411,11 +411,11 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
                 activation_id : $activation.id
               }
             } as $spent
-
+          
             var.update $money_charged_cents {
               value = $spent.paid_part + $spent.credit_part
             }
-
+          
             var.update $money_left_cents {
               value = $spent.paid_after + $spent.credit_after
             }

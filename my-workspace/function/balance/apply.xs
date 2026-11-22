@@ -1,17 +1,17 @@
-// The ONLY way a boost_balance_account's balances change. Writes the next
-// ledger row, then the account.
-//
-// Two protections, both from unique indexes on boost_balance_txn:
-//   - idem_key: the same event is never applied twice. A repeat returns
-//     {applied: false, duplicate: true} without touching anything.
-//   - (account_id, seq): two changes racing on one account can't both land;
-//     the second insert fails. Callers that change anything else alongside
-//     (an activation, a top-up row) wrap the whole thing in db.transaction so
-//     that failure rolls everything back.
-//
-// Balances can never go below 0, and a frozen account (disputed top-up)
-// can't change unless allow_frozen is set (refunds, chargebacks, top-ups
-// already paid for).
+//  The ONLY way a boost_balance_account's balances change. Writes the next
+//  ledger row, then the account.
+// 
+//  Two protections, both from unique indexes on boost_balance_txn:
+//    - idem_key: the same event is never applied twice. A repeat returns
+//      {applied: false, duplicate: true} without touching anything.
+//    - (account_id, seq): two changes racing on one account can't both land;
+//      the second insert fails. Callers that change anything else alongside
+//      (an activation, a top-up row) wrap the whole thing in db.transaction so
+//      that failure rolls everything back.
+// 
+//  Balances can never go below 0, and a frozen account (disputed top-up)
+//  can't change unless allow_frozen is set (refunds, chargebacks, top-ups
+//  already paid for).
 function "balance/apply" {
   input {
     int account_id
@@ -33,7 +33,7 @@ function "balance/apply" {
       where = $db.boost_balance_txn.idem_key == $input.idem_key
       return = {type: "single"}
     } as $dup
-
+  
     conditional {
       if ($dup != null) {
         return {
@@ -47,59 +47,59 @@ function "balance/apply" {
         }
       }
     }
-
+  
     db.get boost_balance_account {
       field_name = "id"
       field_value = $input.account_id
     } as $account
-
+  
     precondition ($account != null) {
       error_type = "notfound"
-      error = "Balance not found"
+      error = "Boost usage not found"
     }
-
+  
     var $blocked {
       value = false
     }
-
+  
     conditional {
-      if ($account.frozen == true && $input.allow_frozen != true) {
+      if ($account.frozen && $input.allow_frozen != true) {
         var.update $blocked {
           value = true
         }
       }
     }
-
+  
     precondition ($blocked == false) {
       error_type = "accessdenied"
-      error = "This balance is on hold while a payment is reviewed"
+      error = "Your Boost usage is on hold while a payment is reviewed"
     }
-
+  
     var $paid_delta {
       value = $input.paid_delta|first_notnull:0|to_int
     }
-
+  
     var $credit_delta {
       value = $input.credit_delta|first_notnull:0|to_int
     }
-
+  
     var $paid_after {
       value = ($account.paid_cents|first_notnull:0) + $paid_delta
     }
-
+  
     var $credit_after {
       value = ($account.credit_cents|first_notnull:0) + $credit_delta
     }
-
+  
     precondition ($paid_after >= 0 && $credit_after >= 0) {
       error_type = "inputerror"
-      error = "Not enough balance"
+      error = "Not enough Boost usage"
     }
-
+  
     var $next_seq {
       value = ($account.seq|first_notnull:0) + 1
     }
-
+  
     db.add boost_balance_txn {
       data = {
         account_id    : $account.id
@@ -118,7 +118,7 @@ function "balance/apply" {
         note          : $input.note
       }
     } as $txn
-
+  
     db.edit boost_balance_account {
       field_name = "id"
       field_value = $account.id
@@ -138,5 +138,6 @@ function "balance/apply" {
     paid_after  : $paid_after
     credit_after: $credit_after
   }
+
   guid = "UI-VX1Z3JDB-s3dXeMlG4BAVAJg"
 }

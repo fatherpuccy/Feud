@@ -1,10 +1,11 @@
-//   Give a newly registered player two free Boosts of every boost the game
+//   Give a newly registered player ONE free Boost of every boost the game
 //   offers: its two free defaults (boost_type.free_default) and all the others.
 //   The two amounts are separate inputs so they can differ again later.
 // 
 //   Every grant here is a "welcome_grant" ledger row, which is also what starts
 //   each boost's 72-hour clock: feud/boost_grant_renewal tops every one of them
-//   up to 2 three days later, the non-defaults included.
+//   up to 1 three days later, the non-defaults included. (Was 2 of each
+//   until 2026-11-21, when the owner cut it to 1.)
 // 
 //   Called once from each registration path. It is deliberately silent when the
 //   game has no Boosts or has them switched off, so it is safe to call for every
@@ -15,10 +16,10 @@ function "feud/boost_grant_welcome" {
     int feud_player_id
   
     // How many of each default Boost to hand out.
-    int quantity?=2
+    int quantity?=1
   
     // How many of each other Boost to hand out.
-    int other_quantity?=2
+    int other_quantity?=1
   }
 
   stack {
@@ -58,11 +59,11 @@ function "feud/boost_grant_welcome" {
             } as $resolved
           
             var $default_qty {
-              value = $input.quantity|first_notnull:2
+              value = $input.quantity|first_notnull:1
             }
           
             var $other_qty {
-              value = $input.other_quantity|first_notnull:2
+              value = $input.other_quantity|first_notnull:1
             }
           
             foreach ($resolved.catalogue) {
