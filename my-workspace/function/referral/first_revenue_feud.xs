@@ -35,7 +35,7 @@ function "referral/first_revenue_feud" {
           sort = {feud_boost_combo_purchase.paid_at: "asc"}
           return = {type: "single"}
         } as $combo
-
+      
         // A pass granted for free by the Feud team (provider "comp") is not a
         // sale and must never make a feud the first revenue feud.
         db.query feud_boost_unlimited_purchase {
@@ -49,6 +49,34 @@ function "referral/first_revenue_feud" {
             |push:$pack
             |push:$combo
             |push:$pass
+        }
+
+        // A boost use paid from the prepaid balance is a sale in this feud
+        // too: its earliest paid slice (docs/boost_balance_spec.md 3.7).
+        db.query boost_balance_spend {
+          where = $db.boost_balance_spend.feud_id == $f.id
+          sort = {boost_balance_spend.created_at: "asc"}
+          return = {type: "single"}
+        } as $first_use
+      
+        conditional {
+          if ($first_use != null) {
+            var $use_at {
+              value = $first_use.created_at|first_notnull:0
+            }
+          
+            conditional {
+              if ($use_at > 0 && ($first_paid_at == null || $use_at < $first_paid_at)) {
+                var.update $first_paid_at {
+                  value = $use_at
+                }
+              
+                var.update $first_feud_id {
+                  value = $f.id
+                }
+              }
+            }
+          }
         }
       
         foreach ($candidates) {

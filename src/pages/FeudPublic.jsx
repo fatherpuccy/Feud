@@ -3,7 +3,7 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useM
 import { Link, useLocation, useParams } from "react-router-dom";
 // Infinity is aliased: lucide exports an icon by that name, and importing it
 // unaliased would shadow the JS global inside this module.
-import { X, Check, Camera, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, RotateCcw, BadgeCheck, BookOpen, Star, Zap, Snowflake, Ghost, ListOrdered, Pause, Timer, Coins, Rainbow, ShieldCheck, Shield, ChevronsUp, LayoutGrid, Instagram, Music2, Youtube, Facebook, Globe, Infinity as InfinityIcon } from "lucide-react";
+import { X, Check, Camera, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, RotateCcw, BadgeCheck, BookOpen, Star, Zap, Snowflake, Ghost, ListOrdered, Pause, Timer, Coins, Rainbow, ShieldCheck, Shield, ChevronsUp, Instagram, Music2, Youtube, Facebook, Globe, Infinity as InfinityIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ErrorAlert } from "../components/ErrorAlert";
@@ -42,13 +42,12 @@ import {
   boostActivate,
   boostWarm,
   boostConfirmCheckout,
-  boostCreateComboCheckout,
-  boostCreateUnlimitedCheckout,
   boostGetBalance,
   boostGetLeaderboardFlags,
-  boostSetLoadout,
+  boostTopupCheckout,
+  boostTopupConfirm,
+  boostBalanceLink,
 } from "../api/boostService";
-import { BoostPicker } from "../components/BoostPicker";
 import resolveImageUrl from "../lib/resolveImageUrl";
 import GoogleAuthButton from "../components/auth/GoogleAuthButton";
 import { useAppLanguage } from "../hooks/useAppLanguage";
@@ -172,7 +171,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "No player with that name in this feud.",
     errorReferralInvalid: "That referral code doesn't match any player in this feud.",
     referralTitle: "Invite players",
-    referralBody: "Share your code. When a player who joins with it makes their first purchase, you get the same thing for free: a 24-hour Unlimited Boost Pass if they bought any pass, or the same Boost combo. And for every 10 players who join with your code, whether they buy or not, you get 5 of every Boost.",
+    referralBody: "Share your code. When a player who joins with it makes their first top-up, you get 50% of it as free Boost credit. And for every 10 players who join with your code, you get $5 of Boost credit.",
     referralYourCode: "Your code",
     referralCopyCode: "Copy code",
     referralCopied: "Code copied!",
@@ -307,8 +306,29 @@ const FEUD_PUBLIC_TEXT = {
     boostPanelHint: "A temporary advantage lasting {seconds} seconds during your run.",
     boostPanelHintInstant: "A one-shot advantage you fire once during your run.",
     boostNotPayToWinTitle: "Boosts are not pay-to-win.",
-    boostNotPayToWinBody: "One Boost per attempt, no matter how many you hold, and none can be bought once a run has started. A Boost never posts a time for you — it buys you a few seconds of relief in a run you still have to make. Any leaderboard time set with one is marked on the leaderboard for everyone to see.",
-    boostWelcomeGrantNote: "Starter Boosts: 2 free each, refilled every 72h. Other Boosts: 2 free 72h after you pick them, or get the combo to skip the wait.",
+    boostNotPayToWinBody: "Up to 2 Boosts per attempt, one of each, no matter how much balance you hold, and you can't top up once a run has started. A Boost never posts a time for you — it buys you a few seconds of relief in a run you still have to make. Any leaderboard time set with one is marked on the leaderboard for everyone to see.",
+    boostWelcomeGrantNote: "Free Boosts: 2 of each, refilled every 72h once you run out. Free ones are always used before your balance.",
+    boostBalanceTitle: "Boost balance",
+    boostBalanceCreditNote: "Includes {amount} free credit",
+    boostTopUpCta: "Top up {amount}",
+    boostTopUpCustomLabel: "Other amount (USD)",
+    boostTopUpCustomPlaceholder: "e.g. 15",
+    boostTopUpInvalid: "Enter a whole-dollar amount from $5 to $200.",
+    boostTopUpTerms: "Charged in USD. Your balance never expires and works in every FEUD. It can't be withdrawn or refunded as cash.",
+    boostTopUpComplete: "Balance topped up: +{amount}",
+    boostTopUpPending: "Payment received. Your balance will update in a moment.",
+    boostPricePerUse: "{price} per use",
+    boostFreeLeft: "{count} free",
+    boostTwoPerAttempt: "Up to 2 Boosts per attempt, one of each.",
+    boostAttemptFull: "You've used your 2 Boosts for this attempt.",
+    boostReadyPrice: "Use {name} — {price} from your balance",
+    boostBalanceFrozen: "Your Boost balance is on hold while a payment is reviewed.",
+    boostNoEmail: "Add an email to your player account to top up.",
+    boostLinkTitle: "You already have a Boost balance",
+    boostLinkBody: "This email has a Boost balance from another FEUD. Enter the password you use in that FEUD to use it here.",
+    boostLinkPasswordLabel: "Password from that FEUD",
+    boostLinkCta: "Use my balance",
+    boostLinkFailed: "That password didn't match. Try again.",
     boostReadMore: "How Boosts work, and why they can't buy a feud",
     boostOptionalNote: "Free to play. Fire Boosts from the top of the game.",
     boostReady: "Use {name} — {count} left",
@@ -497,7 +517,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "Aucun joueur de ce feud ne porte ce nom.",
     errorReferralInvalid: "Ce code de parrainage ne correspond à aucun joueur de ce feud.",
     referralTitle: "Invitez des joueurs",
-    referralBody: "Partagez votre code. Quand un joueur qui s'inscrit avec fait son premier achat, vous recevez la même chose gratuitement : un Pass Boost Illimité de 24 heures s'il a acheté un pass, ou le même combo de Boosts. Et tous les 10 joueurs inscrits avec votre code, qu'ils achètent ou non, vous recevez 5 Boosts de chaque type.",
+    referralBody: "Partagez votre code. Quand un joueur qui s'inscrit avec fait sa première recharge, vous recevez 50 % de celle-ci en crédit Boost gratuit. Et tous les 10 joueurs inscrits avec votre code, vous recevez 5 $ de crédit Boost.",
     referralYourCode: "Votre code",
     referralCopyCode: "Copier le code",
     referralCopied: "Code copié !",
@@ -768,7 +788,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "Ningún jugador de este feud tiene ese nombre.",
     errorReferralInvalid: "Ese código de referido no coincide con ningún jugador de este feud.",
     referralTitle: "Invita jugadores",
-    referralBody: "Comparte tu código. Cuando un jugador que se una con él haga su primera compra, recibirás lo mismo gratis: un Pase de Boosts Ilimitados de 24 horas si compró cualquier pase, o el mismo combo de Boosts. Y por cada 10 jugadores que se unan con tu código, compren o no, recibes 5 Boosts de cada tipo.",
+    referralBody: "Comparte tu código. Cuando un jugador que se una con él haga su primera recarga, recibirás el 50 % como crédito de Boosts gratis. Y por cada 10 jugadores que se unan con tu código, recibirás 5 $ de crédito de Boosts.",
     referralYourCode: "Tu código",
     referralCopyCode: "Copiar código",
     referralCopied: "¡Código copiado!",
@@ -1041,7 +1061,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "Nenhum jogador deste feud tem esse nome.",
     errorReferralInvalid: "Esse código de indicação não corresponde a nenhum jogador deste feud.",
     referralTitle: "Convide jogadores",
-    referralBody: "Compartilhe seu código. Quando um jogador que entrar com ele fizer a primeira compra, você ganha a mesma coisa de graça: um Passe de Boosts Ilimitados de 24 horas se ele comprou qualquer passe, ou o mesmo combo de Boosts. E a cada 10 jogadores que entrarem com seu código, comprando ou não, você ganha 5 Boosts de cada tipo.",
+    referralBody: "Compartilhe seu código. Quando um jogador que entrar com ele fizer a primeira recarga, você ganha 50% dela em crédito de Boosts grátis. E a cada 10 jogadores que entrarem com seu código, você ganha US$ 5 em crédito de Boosts.",
     referralYourCode: "Seu código",
     referralCopyCode: "Copiar código",
     referralCopied: "Código copiado!",
@@ -1311,7 +1331,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "In diesem Feud gibt es keinen Spieler mit diesem Namen.",
     errorReferralInvalid: "Dieser Empfehlungscode passt zu keinem Spieler in diesem Feud.",
     referralTitle: "Spieler einladen",
-    referralBody: "Teile deinen Code. Wenn ein Spieler, der sich damit anmeldet, zum ersten Mal etwas kauft, bekommst du dasselbe kostenlos: einen 24-Stunden-Unlimited-Boost-Pass, wenn er irgendeinen Pass gekauft hat, oder dasselbe Boost-Kombi. Und für je 10 Spieler, die sich mit deinem Code anmelden, egal ob sie kaufen oder nicht, bekommst du 5 Boosts jeder Art.",
+    referralBody: "Teile deinen Code. Wenn ein Spieler, der sich damit anmeldet, zum ersten Mal Guthaben auflädt, bekommst du 50 % davon als kostenloses Boost-Guthaben. Und für je 10 Spieler, die sich mit deinem Code anmelden, bekommst du 5 $ Boost-Guthaben.",
     referralYourCode: "Dein Code",
     referralCopyCode: "Code kopieren",
     referralCopied: "Code kopiert!",
@@ -1581,7 +1601,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "Nessun giocatore di questo feud ha questo nome.",
     errorReferralInvalid: "Questo codice invito non corrisponde a nessun giocatore di questo feud.",
     referralTitle: "Invita giocatori",
-    referralBody: "Condividi il tuo codice. Quando un giocatore che si iscrive con esso fa il suo primo acquisto, ricevi la stessa cosa gratis: un Pass Boost Illimitato di 24 ore se ha acquistato un qualsiasi pass, o la stessa combo di Boost. E ogni 10 giocatori che si iscrivono con il tuo codice, che acquistino o no, ricevi 5 Boost di ogni tipo.",
+    referralBody: "Condividi il tuo codice. Quando un giocatore che si iscrive con esso fa la sua prima ricarica, ricevi il 50% in credito Boost gratuito. E ogni 10 giocatori che si iscrivono con il tuo codice, ricevi 5 $ di credito Boost.",
     referralYourCode: "Il tuo codice",
     referralCopyCode: "Copia codice",
     referralCopied: "Codice copiato!",
@@ -1852,7 +1872,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "此 Feud 中没有该名称的玩家。",
     errorReferralInvalid: "该邀请码与此 Feud 中的任何玩家都不匹配。",
     referralTitle: "邀请玩家",
-    referralBody: "分享你的邀请码。使用它加入的玩家首次购买时，你将免费获得相同的东西：如果对方购买了任意无限 Boost 通行证，你将获得一张 24 小时通行证；如果购买了 Boost 组合，你也获得同样的组合。此外，每有 10 名玩家使用你的邀请码加入，无论是否购买，你都会获得每种 Boost 各 5 个。",
+    referralBody: "分享你的邀请码。使用它加入的玩家首次充值时，你将获得其金额 50% 的免费 Boost 余额。每有 10 名玩家使用你的邀请码加入，你还将获得 5 美元的 Boost 余额。",
     referralYourCode: "你的邀请码",
     referralCopyCode: "复制邀请码",
     referralCopied: "邀请码已复制！",
@@ -2122,7 +2142,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "この Feud にその名前のプレイヤーはいません。",
     errorReferralInvalid: "この招待コードはこの Feud のどのプレイヤーとも一致しません。",
     referralTitle: "プレイヤーを招待",
-    referralBody: "コードを共有しましょう。そのコードで参加したプレイヤーが初めて購入すると、同じものが無料でもらえます。無制限 Boost パス（種類を問わず）を購入したら 24 時間パスを、Boost コンボを購入したら同じコンボを受け取れます。さらに、購入の有無にかかわらず、あなたのコードで 10 人が参加するごとに、すべての Boost を 5 個ずつもらえます。",
+    referralBody: "コードを共有しましょう。そのコードで参加したプレイヤーが初めてチャージすると、その 50% が無料の Boost クレジットとしてもらえます。さらに、あなたのコードで 10 人参加するごとに 5 ドル分の Boost クレジットがもらえます。",
     referralYourCode: "あなたのコード",
     referralCopyCode: "コードをコピー",
     referralCopied: "コードをコピーしました！",
@@ -2399,7 +2419,7 @@ const FEUD_PUBLIC_TEXT = {
     referralNoMatch: "لا يوجد لاعب بهذا الاسم في هذا الـ Feud.",
     errorReferralInvalid: "رمز الإحالة هذا لا يطابق أي لاعب في هذا الـ Feud.",
     referralTitle: "ادعُ لاعبين",
-    referralBody: "شارك رمزك. عندما يُجري لاعب انضم برمزك أول عملية شراء، تحصل على الشيء نفسه مجانًا: تذكرة معززات غير محدودة لمدة 24 ساعة إذا اشترى أي تذكرة، أو مجموعة المعززات نفسها. ومقابل كل 10 لاعبين ينضمون برمزك، سواء اشتروا أم لا، تحصل على 5 من كل نوع من المعززات.",
+    referralBody: "شارك رمزك. عندما يشحن لاعب انضم برمزك رصيده لأول مرة، تحصل على 50% منه رصيدًا مجانيًا للمعززات. ولكل 10 لاعبين ينضمون برمزك، تحصل على 5 دولارات رصيدًا للمعززات.",
     referralYourCode: "رمزك",
     referralCopyCode: "انسخ الرمز",
     referralCopied: "تم نسخ الرمز!",
@@ -2534,8 +2554,29 @@ const FEUD_PUBLIC_TEXT = {
     boostPanelHint: "ميزة مؤقتة تدوم {seconds} ثانية أثناء محاولتك.",
     boostPanelHintInstant: "ميزة لمرة واحدة تُطلقها مرة واحدة أثناء محاولتك.",
     boostNotPayToWinTitle: "المعززات ليست شراءً للفوز.",
-    boostNotPayToWinBody: "معزز واحد لكل محاولة مهما كان عدد ما تملكه، ولا يمكن شراء أي معزز بعد بدء المحاولة. المعزز لا يسجّل وقتًا نيابةً عنك — بل يمنحك بضع ثوانٍ من الراحة في محاولة عليك أن تُكملها بنفسك. وأي وقت يُسجَّل باستخدام معزز يظهر مميّزًا في لوحة الصدارة ليراه الجميع.",
-    boostWelcomeGrantNote: "المعززات الأساسية: 2 مجانًا لكل منها، تُعاد كل 72 ساعة. المعززات الأخرى: 2 مجانًا بعد 72 ساعة من اختيارها، أو احصل على المجموعة لتتجاوز الانتظار.",
+    boostNotPayToWinBody: "حتى معززين في كل محاولة، واحد من كل نوع، مهما كان رصيدك، ولا يمكن شحن الرصيد بعد بدء المحاولة. المعزز لا يسجّل وقتًا نيابةً عنك — بل يمنحك بضع ثوانٍ من الراحة في محاولة عليك أن تُكملها بنفسك. وأي وقت يُسجَّل باستخدام معزز يظهر مميّزًا في لوحة الصدارة ليراه الجميع.",
+    boostWelcomeGrantNote: "المعززات المجانية: 2 من كل نوع، تُعاد كل 72 ساعة عند نفادها. تُستخدم المجانية دائمًا قبل رصيدك.",
+    boostBalanceTitle: "رصيد المعززات",
+    boostBalanceCreditNote: "يشمل {amount} رصيدًا مجانيًا",
+    boostTopUpCta: "اشحن {amount}",
+    boostTopUpCustomLabel: "مبلغ آخر (دولار أمريكي)",
+    boostTopUpCustomPlaceholder: "مثلًا 15",
+    boostTopUpInvalid: "أدخل مبلغًا بالدولار الكامل من 5 إلى 200 دولار.",
+    boostTopUpTerms: "يُخصم بالدولار الأمريكي. لا ينتهي رصيدك ويعمل في كل FEUD. لا يمكن سحبه أو استرداده نقدًا.",
+    boostTopUpComplete: "تم شحن الرصيد: +{amount}",
+    boostTopUpPending: "تم استلام الدفع. سيُحدَّث رصيدك بعد لحظات.",
+    boostPricePerUse: "{price} لكل استخدام",
+    boostFreeLeft: "{count} مجانًا",
+    boostTwoPerAttempt: "حتى معززين في كل محاولة، واحد من كل نوع.",
+    boostAttemptFull: "استخدمت معززَيك لهذه المحاولة.",
+    boostReadyPrice: "استخدم {name} — {price} من رصيدك",
+    boostBalanceFrozen: "رصيد معززاتك معلّق أثناء مراجعة إحدى الدفعات.",
+    boostNoEmail: "أضف بريدًا إلكترونيًا إلى حساب اللاعب لشحن الرصيد.",
+    boostLinkTitle: "لديك رصيد معززات بالفعل",
+    boostLinkBody: "لهذا البريد الإلكتروني رصيد معززات من FEUD آخر. أدخل كلمة المرور التي تستخدمها في ذلك الـ FEUD لاستخدامه هنا.",
+    boostLinkPasswordLabel: "كلمة المرور في ذلك الـ FEUD",
+    boostLinkCta: "استخدم رصيدي",
+    boostLinkFailed: "كلمة المرور غير مطابقة. حاول مرة أخرى.",
     boostReadMore: "كيف تعمل المعززات، ولماذا لا يمكنها شراء الفوز في Feud",
     boostOptionalNote: "اللعب مجاني. أطلق المعززات من أعلى اللعبة.",
     boostReady: "استخدم {name} — متبقٍّ {count}",
@@ -2861,47 +2902,6 @@ const SUPPORTS_SCROLL_TIMELINE = typeof CSS !== "undefined" && typeof CSS.suppor
   && CSS.supports("animation-timeline: scroll()");
 
 const heroFade = { enter: { opacity: 0 }, center: { opacity: 1 }, exit: { opacity: 0 } };
-
-// The Boost offers hang off one thread line, like replies in the comments: it
-// runs down the left, 7px in, fed from the centred "Browse more boosts" link,
-// and a curved elbow runs off it into each offer's button. The line
-// carries on past every offer but the last.
-const OFFER_LINE = "bg-[color:var(--k-elevated,#e5e5e5)]";
-function OfferBranch({ last, className = "", children }) {
-  return (
-    // Clips the elbows above the offer's top (they're drawn tall, since how
-    // far down the button sits depends on its text) without clipping the
-    // buttons' hover growth sideways.
-    <div className={`relative pl-6 [overflow-y:clip] ${className}`}>
-      {!last && <span aria-hidden="true" className={`absolute bottom-0 left-[7px] top-0 w-px ${OFFER_LINE}`} />}
-      {children}
-    </div>
-  );
-}
-// Joins the centred "Browse more boosts" link to the offers' line: down from
-// under its middle, curving left, then down again onto the line at 7px.
-function OfferLineDrop() {
-  const edge = "border-[color:var(--k-elevated,#e5e5e5)]";
-  return (
-    <div aria-hidden="true" className="relative mt-1 h-5">
-      {/* Starts 8px in from the line, where the lower piece's rounded corner
-          ends, so its straight edge doesn't overshoot that curve. */}
-      <span className={`absolute left-[15px] right-1/2 top-0 h-2.5 rounded-br-lg border-b border-r ${edge}`} />
-      <span className={`absolute bottom-0 left-[7px] top-[9px] w-3 rounded-tl-lg border-l border-t ${edge}`} />
-    </div>
-  );
-}
-function OfferBranchTarget({ className = "", children }) {
-  return (
-    <div className={`relative ${className}`}>
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-1/2 right-full h-[100vh] w-[17px] rounded-bl-xl border-b border-l border-[color:var(--k-elevated,#e5e5e5)]"
-      />
-      {children}
-    </div>
-  );
-}
 
 function HeroChip({ children }) {
   return (
@@ -4002,11 +4002,6 @@ export default function FeudPublic() {
   const [gameKey, setGameKey] = useState(0);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
   const playUrl = useMemo(() => getPlayUrl(game), [game]);
-  // Boost demo clips live beside the game, as boosts/<boost_key>.mp4.
-  const boostVideoBase = useMemo(() => {
-    if (!playUrl) return "";
-    return `${playUrl.split(/[?#]/)[0].replace(/[^/]*$/, "")}boosts/`;
-  }, [playUrl]);
   const [isMobilePortraitGame, setIsMobilePortraitGame] = useState(false);
   const [pendingPlayType, setPendingPlayType] = useState(null);
   const [gameResult, setGameResult] = useState(null);
@@ -4063,24 +4058,21 @@ export default function FeudPublic() {
    * boost to a game is a data change rather than a release.
    * ------------------------------------------------------------------ */
   const [boostCatalog, setBoostCatalog] = useState([]);
-  const [boostCombo, setBoostCombo] = useState(null);
 
-  // Every boost the game offers is in the catalogue, but a player uses two at
-  // a time: their picks from "Browse more boosts", or the game's two free
-  // defaults until they pick. These are the two keys, in the server's order.
-  const [boostLoadoutKeys, setBoostLoadoutKeys] = useState([]);
-  const [boostLoadoutSize, setBoostLoadoutSize] = useState(2);
-  const [boostPickerOpen, setBoostPickerOpen] = useState(false);
-  const [boostPickerSaving, setBoostPickerSaving] = useState(false);
-  const [boostPickerError, setBoostPickerError] = useState("");
+  // The prepaid Boost balance (docs/boost_balance_spec.md), shared across
+  // every feud by the player's email: {status, paid_cents, credit_cents,
+  // total_cents, frozen}, null until loaded. status "needs_proof" means the
+  // email has a balance this player must confirm with a password first.
+  const [boostMoney, setBoostMoney] = useState(null);
+  // Different boosts a run may use (one of each); the server enforces it.
+  const [boostsPerAttempt, setBoostsPerAttempt] = useState(2);
+  const [topupCustom, setTopupCustom] = useState("");
+  const [balanceLinkPassword, setBalanceLinkPassword] = useState("");
+  const [balanceLinkBusy, setBalanceLinkBusy] = useState(false);
+  const [balanceLinkError, setBalanceLinkError] = useState("");
 
-  // The Unlimited Boost Pass, split the way the server reports it: what the
-  // game sells (catalogue copy and price) and whether this player currently
-  // holds a live one. A pass lifts the balance cap on every boost at once, so
-  // it is a property of the player rather than of any one wallet.
-  const [boostPassOffer, setBoostPassOffer] = useState(null);
-  // The pass that lasts until the feud ends, sold alongside the timed one.
-  const [boostFeudPassOffer, setBoostFeudPassOffer] = useState(null);
+  // A live Unlimited Boost Pass bought before the balance model: it pays for
+  // every boost until it lapses. Passes are no longer sold.
   const [boostPassExpiresAt, setBoostPassExpiresAt] = useState(null);
 
   // Boosts are temporarily unavailable platform-wide. They stay listed and
@@ -4200,14 +4192,6 @@ export default function FeudPublic() {
   // server then refuses.
   const boostUnlimited = boostPassExpiresMs != null && boostPassExpiresMs > boostPassNowMs;
 
-  // The whole-feud pass stays on offer to a player whose live pass ends
-  // before the feud does (a 24-hour one), so they can upgrade. A pass that
-  // already runs to the end (the server sets it to end_time) hides it.
-  const feudEndMs = feud?.end_time ? new Date(feud.end_time).getTime() : NaN;
-  const passCoversWholeFeud =
-    boostUnlimited && Number.isFinite(feudEndMs) && boostPassExpiresMs >= feudEndMs - 60 * 1000;
-  const showFeudPassOffer = Boolean(boostFeudPassOffer) && !passCoversWholeFeud;
-
   const boostPassTimeLeft = useMemo(() => {
     if (!boostUnlimited) return "";
     const totalMinutes = Math.max(0, Math.round((boostPassExpiresMs - boostPassNowMs) / 60000));
@@ -4217,64 +4201,57 @@ export default function FeudPublic() {
     return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
   }, [boostUnlimited, boostPassExpiresMs, boostPassNowMs]);
 
-  // A boost the player can actually fire: one they hold, or any of them while
-  // a pass is live. Every "do they have this" question below goes through
-  // here so the pass can never be honoured in one place and forgotten in
-  // another.
+  // The balance a player can spend right now: theirs (linked), and not on hold.
+  const boostMoneyCents = boostMoney?.status === "linked" && !boostMoney?.frozen
+    ? Number(boostMoney?.total_cents) || 0
+    : 0;
+
+  // A boost the player can actually fire, in the order the server pays for
+  // it: a live pass, a free (or previously bought) one of that kind, then the
+  // balance at the boost's per-use price. Every "can they fire this" question
+  // below goes through here so the three are never honoured in one place and
+  // forgotten in another.
   const hasBoostToSpend = useCallback(
-    (boost) => boostUnlimited || Number(boost?.balance) > 0,
-    [boostUnlimited]
+    (boost) => {
+      if (boostUnlimited || Number(boost?.balance) > 0) return true;
+      const price = Number(boost?.use_price_cents) || 0;
+      return price > 0 && boostMoneyCents >= price;
+    },
+    [boostUnlimited, boostMoneyCents]
   );
 
-  // The player's two boosts, as catalogue rows. These are the ones sold in the
-  // combo, and the only ones usable without a pass; the rest wait in "Browse
-  // more boosts".
-  const boostLoadout = useMemo(() => {
-    if (boostLoadoutKeys.length > 0) {
-      return boostLoadoutKeys
-        .map((key) => boostCatalog.find((boost) => boost?.boost_key === key))
-        .filter(Boolean);
-    }
-    return boostCatalog.filter((boost) => boost?.in_loadout);
-  }, [boostCatalog, boostLoadoutKeys]);
-
-  // The boosts the player can fire, listed on the panel and in the in-game
-  // strip: every boost the game offers while a pass is live (the server lets a
-  // pass holder fire any of them), otherwise just their two.
+  // Every boost the game offers that can be had: any of them under a pass,
+  // otherwise those sold per use or still held. No picking beforehand — a run
+  // may use any two (see boostAttemptFull).
   const boostUsable = useMemo(
-    () => (boostUnlimited ? boostCatalog : boostLoadout),
-    [boostUnlimited, boostCatalog, boostLoadout]
+    () => boostCatalog.filter(
+      (boost) => boostUnlimited || Number(boost?.balance) > 0 || Number(boost?.use_price_cents) > 0
+    ),
+    [boostUnlimited, boostCatalog]
   );
 
-  // Something to browse: the game offers more boosts than the two in use.
-  const boostHasMoreToPick = boostCatalog.length > boostLoadout.length;
+  // Two different boosts per attempt, one of each (a live pass keeps its own
+  // rule of one of each). Once two are spent the rest grey out for this run.
+  const boostAttemptFull = !boostUnlimited && boostUsedKeys.size >= boostsPerAttempt;
 
-  // The combo tops up both boosts at once, so it has nothing left to offer a
-  // player who is already stocked on both, so it only shows once at least one
-  // of them has run out. A live pass moots it entirely: there is no cap left
-  // for a pack to raise. The Unlimited Boost Pass offer does not use this
-  // gate: it shows whenever no pass is live.
-  const comboWorthOffering = useMemo(() => {
-    if (boostUnlimited) return false;
-    return boostLoadout.length > 0 && boostLoadout.some((boost) => Number(boost?.balance) <= 0);
-  }, [boostLoadout, boostUnlimited]);
-
-  // Which Boost offers show, and which is last: the thread line linking them
-  // stops at the last one's button.
-  const showComboOffer = Boolean(boostCombo) && comboWorthOffering;
-  const showPassOffer = Boolean(boostPassOffer) && !boostUnlimited;
-  const lastBoostOffer = showFeudPassOffer ? "feud" : showPassOffer ? "pass" : showComboOffer ? "combo" : null;
+  const formatUsdCents = useCallback(
+    (cents) => `$${((Number(cents) || 0) / 100).toFixed(2)}`,
+    []
+  );
 
   // The boost the space bar fires: the first usable one they actually hold
   // and haven't already spent this attempt, so the shortcut stays useful
   // without silently picking an empty or exhausted wallet. Under a pass every
   // boost qualifies, so this is simply the first one not yet fired this run.
+  //  Only free (held) boosts, or any under a pass: a fallback key must never
+  //  spend money the player didn't explicitly point at.
   const defaultBoostKey = useMemo(() => {
+    if (boostAttemptFull) return null;
     const held = boostUsable.find(
-      (boost) => hasBoostToSpend(boost) && !boostUsedKeys.has(boost?.boost_key)
+      (boost) => (boostUnlimited || Number(boost?.balance) > 0) && !boostUsedKeys.has(boost?.boost_key)
     );
     return held ? held.boost_key : null;
-  }, [boostUsable, boostUsedKeys, hasBoostToSpend]);
+  }, [boostUsable, boostUsedKeys, boostUnlimited, boostAttemptFull]);
 
   // Maps a physical key to one of the usable boosts. Space falls back to
   // whatever the player holds so it stays useful in games that don't have a
@@ -4319,11 +4296,8 @@ export default function FeudPublic() {
       const res = await boostGetBalance({ feudId: feud.id, playerId, playerToken: token, includeAll: true });
       if (res && typeof res === "object" && !res.status && Array.isArray(res.boosts)) {
         setBoostCatalog(res.boosts);
-        setBoostLoadoutKeys(Array.isArray(res.loadout) ? res.loadout : []);
-        setBoostLoadoutSize(Number(res.loadout_size) || 2);
-        setBoostCombo(res.combo || null);
-        setBoostPassOffer(res.unlimited_pass || null);
-        setBoostFeudPassOffer(res.unlimited_pass_feud || null);
+        setBoostMoney(res.money ?? null);
+        setBoostsPerAttempt(Number(res.boosts_per_attempt) || 2);
         // Only the deadline is kept. The server's `active` flag was true at
         // the instant it answered; the deadline stays true afterwards, which
         // is what lets the panel count down without re-asking.
@@ -4367,21 +4341,30 @@ export default function FeudPublic() {
     }
   }, [feud?.slug, slug]);
 
-  const handleBuyCombo = useCallback(async () => {
+  // Top up the prepaid balance: off to Stripe Checkout, back to this feud with
+  // ?topup_session=... (settled by the effect further down). Whole dollars,
+  // $5 to $200; the server re-checks the amount.
+  const handleTopUp = useCallback(async (amountCents) => {
     if (boostsLocked) return;
+    const cents = Math.round(Number(amountCents) || 0);
+    if (cents < 500 || cents > 20000 || cents % 100 !== 0) {
+      setBoostNotice(t("boostTopUpInvalid"));
+      return;
+    }
     const playerId = registrationSummary?.player_id;
     const token = getPlayerToken();
     if (!feud?.id || !playerId || !token) {
       setBoostNotice(t("boostNeedSession"));
       return;
     }
-    setBoostBusyKey("combo");
+    setBoostBusyKey("topup");
     setBoostNotice("");
     try {
-      const res = await boostCreateComboCheckout({
+      const res = await boostTopupCheckout({
         feudId: feud.id,
         playerId,
         playerToken: token,
+        amountCents: cents,
         returnPath: `/feud/${feud.slug || slug}`,
       });
       if (res?.checkout_url) {
@@ -4396,66 +4379,49 @@ export default function FeudPublic() {
     }
   }, [boostsLocked, feud?.id, feud?.slug, slug, registrationSummary?.player_id, getPlayerToken, t]);
 
-  // `passId` picks which pass (timed or until the feud ends); without it the
-  // server sells the timed one.
-  const handleBuyUnlimited = useCallback(async (passId) => {
-    if (boostsLocked) return;
+  // The custom amount field: whole dollars typed by the player.
+  const handleTopUpCustom = useCallback(() => {
+    const dollars = Number(String(topupCustom).trim());
+    if (!Number.isInteger(dollars)) {
+      setBoostNotice(t("boostTopUpInvalid"));
+      return;
+    }
+    handleTopUp(dollars * 100);
+  }, [topupCustom, handleTopUp, t]);
+
+  // A balance from another feud (same email): the password of the player
+  // account there proves it's theirs, after which it shows and works here.
+  const handleBalanceLink = useCallback(async (event) => {
+    event?.preventDefault?.();
     const playerId = registrationSummary?.player_id;
     const token = getPlayerToken();
     if (!feud?.id || !playerId || !token) {
-      setBoostNotice(t("boostNeedSession"));
+      setBalanceLinkError(t("boostNeedSession"));
       return;
     }
-    setBoostBusyKey("unlimited");
-    setBoostNotice("");
+    if (!balanceLinkPassword) return;
+    setBalanceLinkBusy(true);
+    setBalanceLinkError("");
     try {
-      const res = await boostCreateUnlimitedCheckout({
+      const res = await boostBalanceLink({
         feudId: feud.id,
         playerId,
         playerToken: token,
-        returnPath: `/feud/${feud.slug || slug}`,
-        passId: typeof passId === "number" ? passId : undefined,
+        password: balanceLinkPassword,
       });
-      if (res?.checkout_url) {
-        window.location.assign(res.checkout_url);
+      if (!res || res.status || !res.linked) {
+        setBalanceLinkError(res?.message || t("boostLinkFailed"));
         return;
       }
-      setBoostNotice(res?.message || t("boostCheckoutFailed"));
-    } catch (err) {
-      setBoostNotice(err?.message || t("boostCheckoutFailed"));
-    } finally {
-      setBoostBusyKey(null);
-    }
-  }, [boostsLocked, feud?.id, feud?.slug, slug, registrationSummary?.player_id, getPlayerToken, t]);
-
-  // Saves the two boosts picked in "Browse more boosts", then re-reads the
-  // panel so balances, the combo's name and any free-grant clock all match
-  // what the server now holds.
-  const handleSaveLoadout = useCallback(async (keys) => {
-    const playerId = registrationSummary?.player_id;
-    const token = getPlayerToken();
-    if (!feud?.id || !playerId || !token) {
-      setBoostPickerError(t("boostNeedSession"));
-      return;
-    }
-    setBoostPickerSaving(true);
-    setBoostPickerError("");
-    try {
-      const res = await boostSetLoadout({ feudId: feud.id, playerId, playerToken: token, boostKeys: keys });
-      if (!res || res.status || !Array.isArray(res.loadout)) {
-        setBoostPickerError(res?.message || t("boostPickerSaveFailed"));
-        return;
-      }
-      setBoostLoadoutKeys(res.loadout);
-      setBoostPickerOpen(false);
-      setOpenBoostKey(null);
+      setBalanceLinkPassword("");
+      if (res.balance) setBoostMoney(res.balance);
       await refreshBoostBalance();
     } catch (err) {
-      setBoostPickerError(err?.message || t("boostPickerSaveFailed"));
+      setBalanceLinkError(err?.message || t("boostLinkFailed"));
     } finally {
-      setBoostPickerSaving(false);
+      setBalanceLinkBusy(false);
     }
-  }, [feud?.id, registrationSummary?.player_id, getPlayerToken, refreshBoostBalance, t]);
+  }, [feud?.id, registrationSummary?.player_id, getPlayerToken, balanceLinkPassword, refreshBoostBalance, t]);
 
   const handleActivateBoost = useCallback(async (boostKey) => {
     if (boostsLocked) return;
@@ -4465,6 +4431,10 @@ export default function FeudPublic() {
     const key = boostKey || defaultBoostKey;
     if (!key) return;
     if (boostActiveKey || boostBusyKey || boostUsedKeys.has(key)) return;
+    if (boostAttemptFull) {
+      setBoostNotice(t("boostAttemptFull"));
+      return;
+    }
 
     const playerId = registrationSummary?.player_id;
     const token = getPlayerToken();
@@ -4504,6 +4474,12 @@ export default function FeudPublic() {
       setBoostCatalog((current) =>
         current.map((boost) => (boost?.boost_key === key ? { ...boost, balance: remaining } : boost))
       );
+      // Paid from the balance: show what's left now. The split between free
+      // credit and paid money catches up on the next refresh after the run.
+      if (res.paid_with === "balance") {
+        const left = Number(res.money_left_cents) || 0;
+        setBoostMoney((current) => (current ? { ...current, total_cents: left } : current));
+      }
       setBoostUsedKeys((current) => new Set(current).add(key));
       setBoostActiveKey(key);
 
@@ -4525,6 +4501,7 @@ export default function FeudPublic() {
     boostActiveKey,
     boostBusyKey,
     boostUsedKeys,
+    boostAttemptFull,
     boostUsable,
     hasBoostToSpend,
     feud?.id,
@@ -4664,6 +4641,56 @@ export default function FeudPublic() {
 
     return () => { cancelled = true; };
   }, [location.search, location.pathname, feud?.id, registrationSummary?.player_id, getPlayerToken, refreshBoostBalance, t]);
+
+  // Returning from a top-up Checkout (?topup_session=...): settle it now so
+  // the balance shows straight away; the webhook settles it too if this
+  // can't. A cancelled checkout (?topup_cancelled=1) just clears the URL.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const sessionId = params.get("topup_session");
+    const cancelledCheckout = params.get("topup_cancelled");
+    if (!sessionId && !cancelledCheckout) return undefined;
+
+    const clearParams = () => {
+      const next = new URLSearchParams(window.location.search);
+      next.delete("topup_session");
+      next.delete("topup_cancelled");
+      const qs = next.toString();
+      window.history.replaceState({}, "", `${location.pathname}${qs ? `?${qs}` : ""}`);
+    };
+
+    if (!sessionId) {
+      clearParams();
+      return undefined;
+    }
+
+    const playerId = registrationSummary?.player_id;
+    const token = getPlayerToken();
+    if (!feud?.id || !playerId || !token) return undefined;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await boostTopupConfirm({ feudId: feud.id, playerId, playerToken: token, sessionId });
+        if (cancelled) return;
+        if (res && !res.status) {
+          if (res.balance) setBoostMoney(res.balance);
+          setBoostNotice(
+            res.settled
+              ? t("boostTopUpComplete", { amount: formatUsdCents(res.amount_cents) })
+              : t("boostTopUpPending")
+          );
+          await refreshBoostBalance();
+        }
+      } catch (_) {
+        // The webhook is the fallback; the balance will catch up.
+      } finally {
+        if (!cancelled) clearParams();
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [location.search, location.pathname, feud?.id, registrationSummary?.player_id, getPlayerToken, refreshBoostBalance, formatUsdCents, t]);
 
   const highlightedCommentIdFromSearch = useMemo(() => {
     const params = new URLSearchParams(location.search);
@@ -6811,7 +6838,7 @@ export default function FeudPublic() {
                         The in-game strip only spends what's already owned.
                         No divider above it — it reads as part of the same
                         "start a run" group as the button. */}
-                    {boostSupported && boostLoadout.length > 0 && (
+                    {boostSupported && boostUsable.length > 0 && (
                       <div className="mx-auto w-full max-w-xs text-left">
                         <div className="text-[10px] font-bold uppercase tracking-widest text-[color:var(--k-faint)]">
                           {t("boostSectionTitle")}
@@ -6893,8 +6920,17 @@ export default function FeudPublic() {
                                 >
                                   <Icon className="h-4 w-4 shrink-0 text-yellow-500" />
                                   <span className="truncate">{boost?.name || t("boostLabel")}</span>
-                                  <span className="ml-auto shrink-0 text-xs font-mono font-normal text-[color:var(--k-muted)]">
-                                    ×{boostUnlimited ? t("boostUnlimitedBadge") : balance}
+                                  {/* What firing it costs: nothing under a
+                                      pass, a free one while any are left,
+                                      otherwise its price from the balance. */}
+                                  <span className="ml-auto shrink-0 text-xs font-mono font-normal normal-case tracking-normal text-[color:var(--k-muted)]">
+                                    {boostUnlimited
+                                      ? `×${t("boostUnlimitedBadge")}`
+                                      : balance > 0
+                                        ? t("boostFreeLeft", { count: balance })
+                                        : Number(boost?.use_price_cents) > 0
+                                          ? t("boostPricePerUse", { price: formatUsdCents(boost.use_price_cents) })
+                                          : "×0"}
                                   </span>
                                   <ChevronDown
                                     className={`h-4 w-4 shrink-0 text-[color:var(--k-faint)] transition-transform duration-300 ${open ? "rotate-180" : ""}`}
@@ -6912,147 +6948,126 @@ export default function FeudPublic() {
                             );
                           })}
                         </div>
-                        {/* The game's other boosts. Picking two from here
-                            swaps them in for the attempts, the combo and the
-                            in-game strip. */}
-                        {boostHasMoreToPick && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setBoostPickerError("");
-                              setBoostPickerOpen(true);
-                            }}
-                            className="mx-auto mt-3 flex w-fit items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-orange-500 transition-colors hover:text-orange-600"
-                          >
-                            <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            <span className="hover:underline">{t("boostBrowseMore")}</span>
-                          </button>
-                        )}
-                        {boostHasMoreToPick && lastBoostOffer && <OfferLineDrop />}
-                        <BoostPicker
-                          open={boostPickerOpen}
-                          onClose={() => setBoostPickerOpen(false)}
-                          onSave={handleSaveLoadout}
-                          boosts={boostCatalog}
-                          size={boostLoadoutSize}
-                          unlimited={boostUnlimited}
-                          saving={boostPickerSaving}
-                          error={boostPickerError}
-                          icons={BOOST_ICONS}
-                          describe={describeBoost}
-                          videoBase={boostVideoBase}
-                          t={t}
-                          container={pageRootRef.current?.closest(".feud-home") || undefined}
-                        />
-                        {/* Combo has no single "balance" of its own — it tops
-                            up every boost at once — so it renders outside
-                            the per-boost list rather than as another row in
-                            it. Boosts are no longer sold one kind at a
-                            time, so this and the pass below are the only
-                            ways to buy. The free-refill terms sit above
-                            both so they are read before a purchase, not
-                            after it. */}
-                        {(boostCombo || boostPassOffer) && comboWorthOffering && !boostsLocked && (
-                          <OfferBranch last={!lastBoostOffer} className="pt-3">
-                            <p className="text-[10px] font-light leading-relaxed text-[color:var(--k-faint)]">
-                              {t("boostRenewsInDaysNote")}
-                            </p>
-                          </OfferBranch>
-                        )}
-                        {showComboOffer && (
-                          <OfferBranch last={lastBoostOffer === "combo"} className="pt-4">
-                            <div className="text-xs font-bold uppercase tracking-wide text-purple-700 [.feud-home[data-theme=dark]_&]:text-purple-300">
-                              {boostCombo.name || t("boostComboFallbackName")}
+                        <p className="mt-3 text-[11px] font-light leading-relaxed text-[color:var(--k-muted)]">
+                          {t("boostTwoPerAttempt")}
+                        </p>
+                        {/* The prepaid balance (docs/boost_balance_spec.md):
+                            topped up here, spent in any feud, shared by the
+                            player's email. A balance from another feud must
+                            be confirmed with that feud's password first.
+                            Hidden under a live pass, which already pays for
+                            every boost. */}
+                        {boostMoney && !boostUnlimited && (
+                          <div className="mt-4 border-t border-[color:var(--k-elevated)] pt-3">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="text-xs font-bold uppercase tracking-wide text-[color:var(--k-fg)]">
+                                {t("boostBalanceTitle")}
+                              </span>
+                              {boostMoney.status === "linked" && (
+                                <span className="font-mono text-sm font-semibold text-[color:var(--k-fg)]">
+                                  {formatUsdCents(boostMoney.total_cents)}
+                                </span>
+                              )}
                             </div>
-                            {boostCombo.description && (
-                              <p className="mt-1 text-[11px] font-light leading-relaxed text-[color:var(--k-muted)]">
-                                {boostCombo.description}
+                            {boostMoney.status === "linked" && Number(boostMoney.credit_cents) > 0 && (
+                              <p className="mt-0.5 text-[10px] font-light text-[color:var(--k-muted)]">
+                                {t("boostBalanceCreditNote", { amount: formatUsdCents(boostMoney.credit_cents) })}
                               </p>
                             )}
-                            <OfferBranchTarget className="mt-2.5">
-                            <button
-                              type="button"
-                              onClick={handleBuyCombo}
-                              disabled={boostsLocked || Boolean(boostBusyKey)}
-                              title={boostsLocked ? t("boostComingSoonTitle") : undefined}
-                              className="w-full rounded-full px-8 py-3 text-black text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:text-white disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-yellow-500 hover:bg-yellow-400 hover:scale-[1.02] active:scale-100"
-                            >
-                              {boostsLocked
-                                ? t("boostComingSoonCta")
-                                : t("boostComboGetCta", {
-                                    count: Number(boostCombo.bundle_size) || 5,
-                                  })}
-                            </button>
-                            </OfferBranchTarget>
-                          </OfferBranch>
-                        )}
-                        {/* The third way to buy, and the only one that sells
-                            time rather than a quantity — so it sits last,
-                            below both pack options, and states the
-                            per-attempt rule on its face. Someone paying for
-                            "unlimited" must not discover afterwards that it
-                            never meant two of the same boost in one run.
-                            Unlike the combo it is always on offer, even to a
-                            player still holding boosts, since it unlocks
-                            every boost rather than topping up two. Only a
-                            live pass hides it: the card above already says
-                            what they have. */}
-                        {showPassOffer && (
-                          <OfferBranch last={lastBoostOffer === "pass"} className="pt-4">
-                            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[color:var(--k-success)]">
-                              <InfinityIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                              <span>{boostPassOffer.name || t("boostUnlimitedFallbackName")}</span>
-                            </div>
-                            <p className="mt-1 text-[11px] font-light leading-relaxed text-[color:var(--k-muted)]">
-                              {boostPassOffer.description
-                                || t("boostUnlimitedPitch", {
-                                  hours: Number(boostPassOffer.duration_hours) || 24,
-                                })}
-                            </p>
-                            <OfferBranchTarget className="mt-2.5">
-                            <button
-                              type="button"
-                              onClick={handleBuyUnlimited}
-                              disabled={boostsLocked || Boolean(boostBusyKey)}
-                              title={boostsLocked ? t("boostComingSoonTitle") : undefined}
-                              className="w-full rounded-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-green-600 hover:bg-green-500 hover:scale-[1.02] active:scale-100"
-                            >
-                              {boostsLocked
-                                ? t("boostComingSoonCta")
-                                : t("boostUnlimitedGetCta", {
-                                    hours: Number(boostPassOffer.duration_hours) || 24,
-                                  })}
-                            </button>
-                            </OfferBranchTarget>
-                          </OfferBranch>
-                        )}
-                        {/* The same pass, lasting until the feud ends rather
-                            than for a set number of hours. Still offered to a
-                            player on a 24-hour pass, as an upgrade; hidden
-                            once their pass already runs to the feud's end. */}
-                        {showFeudPassOffer && (
-                          <OfferBranch last={lastBoostOffer === "feud"} className="pt-4">
-                            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-amber-600 [.feud-home[data-theme=dark]_&]:text-amber-400">
-                              <InfinityIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                              <span>{boostFeudPassOffer.name || t("boostUnlimitedFeudFallbackName")}</span>
-                            </div>
-                            <p className="mt-1 text-[11px] font-light leading-relaxed text-[color:var(--k-muted)]">
-                              {boostFeudPassOffer.description || t("boostUnlimitedFeudPitch")}
-                            </p>
-                            <OfferBranchTarget className="mt-2.5">
-                            <button
-                              type="button"
-                              onClick={() => handleBuyUnlimited(Number(boostFeudPassOffer.pass_id))}
-                              disabled={boostsLocked || Boolean(boostBusyKey)}
-                              title={boostsLocked ? t("boostComingSoonTitle") : undefined}
-                              className="w-full rounded-full px-8 py-3 text-white text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:bg-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-amber-600 hover:bg-amber-500 hover:scale-[1.02] active:scale-100"
-                            >
-                              {boostsLocked
-                                ? t("boostComingSoonCta")
-                                : t("boostUnlimitedFeudGetCta")}
-                            </button>
-                            </OfferBranchTarget>
-                          </OfferBranch>
+                            {boostMoney.frozen ? (
+                              <p className="mt-2 text-[11px] font-light leading-relaxed text-[color:var(--k-warn)]">
+                                {t("boostBalanceFrozen")}
+                              </p>
+                            ) : boostMoney.status === "no_email" ? (
+                              <p className="mt-2 text-[11px] font-light leading-relaxed text-[color:var(--k-muted)]">
+                                {t("boostNoEmail")}
+                              </p>
+                            ) : boostMoney.status === "needs_proof" ? (
+                              <form onSubmit={handleBalanceLink} className="mt-2">
+                                <p className="text-[11px] font-semibold leading-relaxed text-[color:var(--k-fg)]">
+                                  {t("boostLinkTitle")}
+                                </p>
+                                <p className="mt-1 text-[11px] font-light leading-relaxed text-[color:var(--k-muted)]">
+                                  {t("boostLinkBody")}
+                                </p>
+                                <label
+                                  htmlFor="boost-link-password"
+                                  className="mt-2 block text-[10px] uppercase tracking-widest text-[color:var(--k-faint)]"
+                                >
+                                  {t("boostLinkPasswordLabel")}
+                                </label>
+                                <input
+                                  id="boost-link-password"
+                                  type="password"
+                                  autoComplete="current-password"
+                                  value={balanceLinkPassword}
+                                  onChange={(event) => setBalanceLinkPassword(event.target.value)}
+                                  className="mt-1 w-full rounded-sm border border-[color:var(--k-border)] bg-transparent px-3 py-2 text-sm text-[color:var(--k-fg)] focus:border-orange-500 focus:outline-none"
+                                />
+                                {balanceLinkError && (
+                                  <p className="mt-1 text-[11px] text-[color:var(--k-danger)]">{balanceLinkError}</p>
+                                )}
+                                <button
+                                  type="submit"
+                                  disabled={balanceLinkBusy || !balanceLinkPassword}
+                                  className="mt-2 w-full rounded-full bg-orange-500 px-4 py-2.5 text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                  {t("boostLinkCta")}
+                                </button>
+                              </form>
+                            ) : (
+                              <>
+                                <div className="mt-2.5 grid grid-cols-3 gap-2">
+                                  {[500, 1000, 2000].map((cents) => (
+                                    <button
+                                      key={cents}
+                                      type="button"
+                                      onClick={() => handleTopUp(cents)}
+                                      disabled={boostsLocked || Boolean(boostBusyKey)}
+                                      aria-label={t("boostTopUpCta", { amount: formatUsdCents(cents) })}
+                                      title={boostsLocked ? t("boostComingSoonTitle") : undefined}
+                                      className="rounded-full bg-green-600 px-2 py-2.5 text-xs font-bold tracking-wide text-white transition-colors hover:bg-green-500 disabled:cursor-not-allowed disabled:bg-neutral-400 disabled:opacity-50"
+                                    >
+                                      {`$${cents / 100}`}
+                                    </button>
+                                  ))}
+                                </div>
+                                <form
+                                  onSubmit={(event) => {
+                                    event.preventDefault();
+                                    handleTopUpCustom();
+                                  }}
+                                  className="mt-2 flex items-center gap-2"
+                                >
+                                  <div className="relative min-w-0 flex-1">
+                                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-[color:var(--k-muted)]">$</span>
+                                    <input
+                                      type="number"
+                                      inputMode="numeric"
+                                      min={5}
+                                      max={200}
+                                      step={1}
+                                      value={topupCustom}
+                                      onChange={(event) => setTopupCustom(event.target.value)}
+                                      placeholder={t("boostTopUpCustomPlaceholder")}
+                                      aria-label={t("boostTopUpCustomLabel")}
+                                      className="w-full rounded-full border border-[color:var(--k-border)] bg-transparent py-2 pl-7 pr-3 text-sm text-[color:var(--k-fg)] focus:border-green-600 focus:outline-none"
+                                    />
+                                  </div>
+                                  <button
+                                    type="submit"
+                                    disabled={boostsLocked || Boolean(boostBusyKey) || !topupCustom}
+                                    className="shrink-0 rounded-full border border-green-600 px-4 py-2 text-xs font-bold uppercase tracking-wide text-green-700 transition-colors hover:bg-green-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 [.feud-home[data-theme=dark]_&]:text-green-400"
+                                  >
+                                    {t("boostTopUpCta", { amount: topupCustom ? `$${topupCustom}` : "" }).trim()}
+                                  </button>
+                                </form>
+                                <p className="mt-2 text-[10px] font-light leading-relaxed text-[color:var(--k-faint)]">
+                                  {t("boostTopUpTerms")}
+                                </p>
+                              </>
+                            )}
+                          </div>
                         )}
                         <p className="mt-4 text-[11px] font-light leading-relaxed text-[color:var(--k-faint)]">
                           {t("boostOptionalNote")}
@@ -7636,24 +7651,32 @@ export default function FeudPublic() {
                     // untouched by it, which is what keeps one-of-each-per-
                     // attempt true for pass holders too.
                     const affordable = hasBoostToSpend(boost);
-                    const usable = !boostsLocked && affordable && !spent && !boostActiveKey;
+                    // Two different boosts per run: once two are spent the
+                    // others wait for the next attempt.
+                    const blockedThisRun = boostAttemptFull && !spent;
+                    const usable = !boostsLocked && affordable && !spent && !blockedThisRun && !boostActiveKey;
+                    const paidUse = !boostUnlimited && balance <= 0 && affordable;
                     return (
                       <button
                         key={key}
                         type="button"
                         onClick={() => handleActivateBoost(key)}
-                        disabled={boostsLocked || !affordable || Boolean(boostActiveKey) || Boolean(boostBusyKey) || spent}
+                        disabled={boostsLocked || !affordable || Boolean(boostActiveKey) || Boolean(boostBusyKey) || spent || blockedThisRun}
                         aria-label={boost?.name || t("boostLabel")}
                         title={
                           boostsLocked
                             ? t("boostComingSoonTitle")
                             : spent
                             ? t("boostOnePerAttempt")
+                            : blockedThisRun
+                            ? t("boostAttemptFull")
                             : boostUnlimited
                             ? t("boostUnlimitedReady", { name: boost?.name || t("boostLabel") })
                             : balance > 0
                               ? t("boostReady", { name: boost?.name || t("boostLabel"), count: balance })
-                              : t("boostBuyHint", { name: boost?.name || t("boostLabel") })
+                              : paidUse
+                                ? t("boostReadyPrice", { name: boost?.name || t("boostLabel"), price: formatUsdCents(boost?.use_price_cents) })
+                                : t("boostBuyHint", { name: boost?.name || t("boostLabel") })
                         }
                         className={`relative flex h-9 w-9 items-center justify-center rounded-full border shadow-lg backdrop-blur-md transition-colors ${
                           running
@@ -7670,9 +7693,11 @@ export default function FeudPublic() {
                         style={shouldRotateGameForMobile ? { transform: "rotate(90deg)" } : undefined}
                       >
                         <Icon className="h-4 w-4" />
+                        {/* Badge: ∞ under a pass, the free count while any
+                            are left, "$" when it would come off the balance. */}
                         {affordable && (
                           <span className="absolute -bottom-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-yellow-400 px-1 text-[10px] font-bold text-black">
-                            {boostUnlimited ? t("boostUnlimitedBadge") : balance}
+                            {boostUnlimited ? t("boostUnlimitedBadge") : balance > 0 ? balance : "$"}
                           </span>
                         )}
                         {/* Keyboard players get the shortcut on the button

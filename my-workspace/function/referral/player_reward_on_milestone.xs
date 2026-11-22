@@ -76,7 +76,68 @@ function "referral/player_reward_on_milestone" {
     var $granted {
       value = []
     }
-  
+
+    // Prepaid balance model (docs/boost_balance_spec.md 3.8): once the
+    // BOOST_BALANCE_LIVE environment variable is "1", a milestone pays $5 of
+    // free balance credit instead of boosts. The referrer's account is found
+    // or created before the transaction, so a creation race can't abort it.
+    var $mode_raw {
+      value = ($env.BOOST_BALANCE_LIVE|first_notnull:"")|to_text|trim
+    }
+
+    var $balance_mode {
+      value = $mode_raw == "1"
+    }
+
+    var $credit_account_id {
+      value = 0
+    }
+
+    var $boosts_each_recorded {
+      value = $each
+    }
+
+    var $credited_cents {
+      value = 0
+    }
+
+    conditional {
+      if ($balance_mode) {
+        var.update $boosts_each_recorded {
+          value = 0
+        }
+
+        function.run "balance/player_account" {
+          input = {feud_player_id: $input.referrer_player_id}
+        } as $referrer_balance
+
+        precondition ($referrer_balance.status != "no_email") {
+          error_type = "inputerror"
+          error = "Referrer has no email for a Boost balance"
+        }
+
+        var.update $credit_account_id {
+          value = $referrer_balance.account_id
+        }
+
+        conditional {
+          if ($credit_account_id == 0) {
+            function.run "balance/ensure_account" {
+              input = {
+                email_canonical: $referrer_balance.email_canonical
+                feud_player_id : $input.referrer_player_id
+                linked_via     : "referral"
+              }
+            } as $ensured
+
+            var.update $credit_account_id {
+              value = $ensured.account_id
+            }
+          }
+        }
+      }
+    }
+
     db.transaction {
       stack {
         // Claimed before anything is credited. The unique index on
@@ -89,37 +150,69 @@ function "referral/player_reward_on_milestone" {
             referrer_player_id     : $input.referrer_player_id
             milestone              : $milestone
             reward_pass_purchase_id: 0
-            reward_boosts_each     : $each
+            reward_boosts_each     : $boosts_each_recorded
           }
         } as $_milestone_row
-      
-        foreach ($catalogue) {
-          each as $boost {
-            function.run "payment/boost_credit" {
+
+        conditional {
+          if ($balance_mode) {
+            var $milestone_note {
+              value = "Referral milestone: " ~ ($milestone|to_text) ~ " players joined with this code"
+            }
+
+            function.run "balance/apply" {
               input = {
+                account_id    : $credit_account_id
+                idem_key      : "milestone:" ~ ($_milestone_row.id|to_text)
+                kind          : "milestone_credit"
+                credit_delta  : 500
                 feud_id       : $input.feud_id
                 feud_player_id: $input.referrer_player_id
-                boost_key     : $boost.boost_key
-                quantity      : $each
-                reason        : "referral_reward"
-                note          : "Referral milestone: " ~ $milestone ~ " players joined with this code"
+                note          : $milestone_note
+                allow_frozen  : true
               }
-            } as $credited
-          
-            array.push $granted {
-              value = {boost_key: $boost.boost_key, balance: $credited.balance}
+            } as $_milestone_credit
+
+            var.update $credited_cents {
+              value = 500
+            }
+          }
+
+          else {
+            foreach ($catalogue) {
+              each as $boost {
+                function.run "payment/boost_credit" {
+                  input = {
+                    feud_id       : $input.feud_id
+                    feud_player_id: $input.referrer_player_id
+                    boost_key     : $boost.boost_key
+                    quantity      : $each
+                    reason        : "referral_reward"
+                    note          : "Referral milestone: " ~ $milestone ~ " players joined with this code"
+                  }
+                } as $credited
+
+                array.push $granted {
+                  value = {boost_key: $boost.boost_key, balance: $credited.balance}
+                }
+              }
             }
           }
         }
       }
     }
+
+    var $rewarded {
+      value = ($granted|count) > 0 || $credited_cents > 0
+    }
   }
 
   response = {
-    rewarded   : ($granted|count) > 0
-    milestone  : $milestone
-    boosts_each: $each
-    granted    : $granted
+    rewarded    : $rewarded
+    milestone   : $milestone
+    boosts_each : $boosts_each_recorded
+    credit_cents: $credited_cents
+    granted     : $granted
   }
 
   guid = "xj6aNHhtT3p2Y9D8mGXu-xV_UxM"

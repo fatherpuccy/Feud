@@ -234,7 +234,78 @@ export async function boostConfirmCheckout({ feudId, playerId, playerToken, sess
   }
 }
 
+/**
+ * Start a Stripe Checkout to top up the player's prepaid Boost balance
+ * (docs/boost_balance_spec.md). `amountCents` is whole dollars from $5 to
+ * $200; the server re-checks it. The balance belongs to the player's email
+ * and works in every feud.
+ */
+export async function boostTopupCheckout({ feudId, playerId, playerToken, amountCents, returnPath } = {}) {
+  try {
+    const res = await apiClient.request({
+      baseURL: PAYMENTS_BASE_URL,
+      url: "/payment/boost/topup/checkout",
+      method: "POST",
+      data: {
+        feud_id: feudId,
+        player_id: playerId,
+        player_token: playerToken,
+        amount_cents: amountCents,
+        return_path: returnPath || null,
+      },
+    });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+/**
+ * Settle a top-up as soon as the player lands back from Checkout
+ * (?topup_session=...). The webhook settles it too; only one credit lands.
+ * Returns `{ settled, amount_cents, balance }`.
+ */
+export async function boostTopupConfirm({ feudId, playerId, playerToken, sessionId } = {}) {
+  try {
+    const res = await apiClient.request({
+      baseURL: PAYMENTS_BASE_URL,
+      url: "/payment/boost/topup/confirm",
+      method: "POST",
+      data: {
+        feud_id: feudId,
+        player_id: playerId,
+        player_token: playerToken,
+        session_id: sessionId,
+      },
+    });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+/**
+ * Prove a Boost balance belongs to this player: the password of their player
+ * account in the feud where they topped up. Returns `{ linked, balance }`.
+ */
+export async function boostBalanceLink({ feudId, playerId, playerToken, password } = {}) {
+  try {
+    const res = await apiClient.request({
+      baseURL: PLATFORM_BASE_URL,
+      url: `/feud/${feudId}/player/${playerId}/boost/balance_link`,
+      method: "POST",
+      data: { player_token: playerToken, password },
+    });
+    return res.data;
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
 const boostService = {
+  boostTopupCheckout,
+  boostTopupConfirm,
+  boostBalanceLink,
   boostGetBalance,
   boostSetLoadout,
   boostActivate,

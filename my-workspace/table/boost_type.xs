@@ -45,13 +45,18 @@ table boost_type {
   
     // Display order in the buy panel and the in-game control strip
     int sort_order?
-
+  
     bool enabled?
-
+  
     // One of the game's two starter boosts: granted free at registration and
     // the player's picks until they choose others. Any other enabled boost
     // has to be picked from "Browse more boosts" first.
     bool free_default?
+
+    // Price of ONE use, in USD cents, under the prepaid balance model
+    // (docs/boost_balance_spec.md). Unset or 0 = this boost cannot be paid
+    // for from the balance.
+    int use_price_cents? filters=min:0
   }
 
   index = [

@@ -93,7 +93,7 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
     var $pass_offer_out {
       value = null
     }
-
+  
     // The pass that lasts until the feud ends, null when the game has none.
     var $feud_pass_offer_out {
       value = null
@@ -241,7 +241,7 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
           where = $db.boost_unlimited_pass.game_id == $feud.game_id && $db.boost_unlimited_pass.enabled == true && $db.boost_unlimited_pass.until_feud_end != true
           return = {type: "single"}
         } as $pass_offer
-
+      
         conditional {
           if ($pass_offer != null) {
             var.update $pass_offer_out {
@@ -256,12 +256,12 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
             }
           }
         }
-
+      
         db.query boost_unlimited_pass {
           where = $db.boost_unlimited_pass.game_id == $feud.game_id && $db.boost_unlimited_pass.enabled == true && $db.boost_unlimited_pass.until_feud_end == true
           return = {type: "single"}
         } as $feud_pass_offer
-
+      
         conditional {
           if ($feud_pass_offer != null) {
             var.update $feud_pass_offer_out {
@@ -482,6 +482,11 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
               }
             }
           
+            // Price of one use from the prepaid balance; 0 = not sold per use.
+            var $row_use_price_cents {
+              value = $boost.use_price_cents|first_notnull:0|to_int
+            }
+          
             conditional {
               if ($listed) {
                 array.push $boosts {
@@ -498,6 +503,7 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
                     free_default       : $row_free_default
                     in_loadout         : $in_loadout
                     free_grant_at_ms   : $free_grant_at_ms
+                    use_price_cents    : $row_use_price_cents
                     sort_order         : $boost.sort_order|first_notnull:0
                   }
                 }
@@ -507,20 +513,47 @@ query "feud/{feud_id}/player/{player_id}/boost/balance" verb=POST {
         }
       }
     }
+  
+    // The prepaid balance (docs/boost_balance_spec.md): the player's own,
+    // only for a valid session. status "needs_proof" means their email has a
+    // balance they must confirm with balance_link before it shows here.
+    var $money_out {
+      value = null
+    }
+  
+    conditional {
+      if ($authed) {
+        function.run "balance/player_account" {
+          input = {feud_player_id: $input.player_id}
+        } as $money_account
+  
+        var.update $money_out {
+          value = {
+            status      : $money_account.status
+            paid_cents  : $money_account.paid_cents
+            credit_cents: $money_account.credit_cents
+            total_cents : $money_account.total_cents
+            frozen      : $money_account.frozen
+          }
+        }
+      }
+    }
   }
 
   response = {
-    boost_enabled : $boost_enabled
-    boosts_locked : $boosts_locked
-    session_valid : $authed
-    boosts        : $boosts
-    combo         : $combo_out
-    unlimited_pass: $pass_offer_out
+    boost_enabled      : $boost_enabled
+    money              : $money_out
+    boosts_per_attempt : 2
+    boosts_locked      : $boosts_locked
+    session_valid      : $authed
+    boosts             : $boosts
+    combo              : $combo_out
+    unlimited_pass     : $pass_offer_out
     unlimited_pass_feud: $feud_pass_offer_out
-    unlimited     : $pass_state_out
-    loadout       : $loadout
-    loadout_size  : $resolved.size
-    loadout_picked: $resolved.picked
+    unlimited          : $pass_state_out
+    loadout            : $loadout
+    loadout_size       : $resolved.size
+    loadout_picked     : $resolved.picked
   }
 
   guid = "NxFzeFd89ZKvta2CyPCOoehsxjc"

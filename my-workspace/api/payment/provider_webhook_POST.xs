@@ -89,6 +89,141 @@ query provider_webhook verb=POST {
       error = "Missing event data object"
     }
   
+    // ===== BOOST BALANCE TOP-UPS =====
+    // Handled first, and every top-up event returns here: the legacy
+    // paid-entry branches below would otherwise treat a top-up as an entry
+    // fee (create a feud_payment, grant an attempt). A settle failure is left
+    // to throw so Stripe retries the event. See docs/boost_balance_spec.md.
+    var $topup_session_id {
+      value = ""
+    }
+
+    conditional {
+      if ($event_type == "checkout.session.completed" || $event_type == "checkout.session.expired") {
+        var $topup_session_raw {
+          value = $event_object.id ?? ""
+        }
+
+        var.update $topup_session_id {
+          value = $topup_session_raw|to_text|trim
+        }
+      }
+    }
+
+    conditional {
+      if ($topup_session_id != "") {
+        db.query boost_balance_topup {
+          where = $db.boost_balance_topup.provider_session_id == $topup_session_id
+          return = {type: "single"}
+        } as $webhook_topup
+
+        conditional {
+          if ($webhook_topup != null) {
+            conditional {
+              if ($event_type == "checkout.session.completed") {
+                function.run "balance/settle_topup" {
+                  input = {session_id: $topup_session_id}
+                } as $_topup_settled
+              }
+
+              elseif ($webhook_topup.status == "pending") {
+                db.edit boost_balance_topup {
+                  field_name = "id"
+                  field_value = $webhook_topup.id
+                  data = {status: "expired"}
+                } as $_topup_expired
+              }
+            }
+
+            return {
+              value = {status: "ok", boost_topup: true}
+            }
+          }
+        }
+      }
+    }
+
+    conditional {
+      if (($event_type == "charge.refunded" || $event_type == "charge.dispute.created" || $event_type == "charge.dispute.closed") && $connected_account_id == "") {
+        var $topup_intent_raw {
+          value = $event_object.payment_intent ?? ""
+        }
+
+        var $topup_intent_id {
+          value = $topup_intent_raw|to_text|trim
+        }
+
+        var $topup_charge_id {
+          value = ""
+        }
+
+        var $topup_dispute_status {
+          value = ""
+        }
+
+        var $topup_amount_refunded {
+          value = 0
+        }
+
+        conditional {
+          if ($event_type == "charge.refunded") {
+            var $topup_charge_raw {
+              value = $event_object.id ?? ""
+            }
+
+            var.update $topup_charge_id {
+              value = $topup_charge_raw|to_text|trim
+            }
+
+            var $topup_refunded_raw {
+              value = $event_object.amount_refunded ?? 0
+            }
+
+            var.update $topup_amount_refunded {
+              value = $topup_refunded_raw|to_int
+            }
+          }
+
+          else {
+            var $topup_dispute_charge_raw {
+              value = $event_object.charge ?? ""
+            }
+
+            var.update $topup_charge_id {
+              value = $topup_dispute_charge_raw|to_text|trim
+            }
+
+            var $topup_dispute_status_raw {
+              value = $event_object.status ?? ""
+            }
+
+            var.update $topup_dispute_status {
+              value = $topup_dispute_status_raw|to_text|trim
+            }
+          }
+        }
+
+        function.run "balance/topup_payment_event" {
+          input = {
+            event_type       : $event_type
+            charge_id        : $topup_charge_id
+            payment_intent_id: $topup_intent_id
+            dispute_status   : $topup_dispute_status
+            amount_refunded  : $topup_amount_refunded
+            event_id         : $event_id
+          }
+        } as $topup_event
+
+        conditional {
+          if ($topup_event.handled == true) {
+            return {
+              value = {status: "ok", boost_topup: true}
+            }
+          }
+        }
+      }
+    }
+
     // ===== CHECKOUT.SESSION.COMPLETED =====
     conditional {
       if ($event_type == "checkout.session.completed") {
@@ -619,7 +754,7 @@ query provider_webhook verb=POST {
             }
           }
         }
-
+      
         // Boost purchases: a full refund marks the purchase refunded, and the
         // payout job then cancels the host's and referrer's earnings or claws
         // them back from the next payout. Only charges on Feud's own account;
@@ -629,7 +764,7 @@ query provider_webhook verb=POST {
             var $refund_charge_id {
               value = ($event_object.id|first_notnull:"")|to_text|trim
             }
-
+          
             conditional {
               if ($refund_charge_id|starts_with:"ch_") {
                 try_catch {
@@ -638,7 +773,7 @@ query provider_webhook verb=POST {
                       input = {charge_id: $refund_charge_id}
                     } as $boost_refund
                   }
-
+                
                   catch {
                     var $boost_refund_error {
                       value = $error.message
@@ -651,7 +786,7 @@ query provider_webhook verb=POST {
         }
       }
     }
-
+  
     // ===== CHARGE.DISPUTE.CREATED =====
     // Acknowledged — dispute handling to be extended in future phases
   

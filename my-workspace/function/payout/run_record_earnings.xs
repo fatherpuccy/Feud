@@ -40,11 +40,11 @@ function "payout/run_record_earnings" {
         var $start_ms {
           value = (($env.PAYOUTS_START_AT|first_notnull:"0")|to_text|trim|first_notempty:"0")|to_int
         }
-
+      
         var $recording_allowed {
           value = true
         }
-
+      
         conditional {
           if ($session_prefix == "cs_live_" && $start_ms <= 0) {
             var.update $recording_allowed {
@@ -52,15 +52,15 @@ function "payout/run_record_earnings" {
             }
           }
         }
-
+      
         var $recorded {
           value = 0
         }
-
+      
         var $failures {
           value = []
         }
-
+      
         // 1. Record earnings for paid sales that don't have any yet
         db.query feud_boost_purchase {
           where = $db.feud_boost_purchase.status == "paid"
@@ -114,11 +114,11 @@ function "payout/run_record_earnings" {
             var $intent_id {
               value = ($sale.row.provider_payment_intent_id|first_notnull:"")|to_text
             }
-
+          
             var $sale_paid_at {
               value = $sale.row.paid_at|first_notnull:0
             }
-
+          
             conditional {
               if ($recording_allowed && ($session_id|starts_with:$session_prefix) && $intent_id != "" && $sale_paid_at >= $start_ms) {
                 db.query boost_earning {
@@ -245,6 +245,34 @@ function "payout/run_record_earnings" {
           }
         }
       
+        // 2b. Boost uses paid from the prepaid balance: earnings for new ones,
+        //     undo for refunded top-ups (balance/record_use_earnings).
+        var $use_summary {
+          value = {}
+        }
+      
+        try_catch {
+          try {
+            function.run "balance/record_use_earnings" {
+              input = {
+                session_prefix   : $session_prefix
+                start_ms         : $start_ms
+                recording_allowed: $recording_allowed
+              }
+            } as $use_result
+          
+            var.update $use_summary {
+              value = $use_result
+            }
+          }
+        
+          catch {
+            var.update $use_summary {
+              value = {use_error: $error.message}
+            }
+          }
+        }
+      
         // 3. Release earnings whose hold is over, re-checking Stripe for refunds
         //    made in the Stripe dashboard that Feud never heard about
         var $now {
@@ -309,6 +337,7 @@ function "payout/run_record_earnings" {
             reversed: $reversed
             released: $released
             failures: $failures
+            uses    : $use_summary
             run_at  : $now
           }
         }
