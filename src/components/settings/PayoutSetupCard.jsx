@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, Clock, Landmark } from "lucide-react";
 import { ErrorAlert } from "../ErrorAlert";
 import { payoutGetStatus, payoutStartOnboarding } from "../../api/payoutService";
+import { isNativeApp, onAppReturn, openExternal, publicOrigin } from "../../lib/nativeApp";
 
 // Where hosts connect the bank account their boost earnings (and referral
 // earnings) are sent to every week. Onboarding happens on Stripe's own page.
@@ -12,15 +13,23 @@ export default function PayoutSetupCard() {
 
   useEffect(() => {
     let cancelled = false;
-    payoutGetStatus()
-      .then((res) => {
-        if (!cancelled) setStatus(res);
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err);
-      });
+    const load = () =>
+      payoutGetStatus()
+        .then((res) => {
+          if (!cancelled) setStatus(res);
+        })
+        .catch((err) => {
+          if (!cancelled) setError(err);
+        });
+    load();
+    // In the app, Stripe opens in a browser sheet; refresh once it closes.
+    const stopReturn = onAppReturn(() => {
+      setStarting(false);
+      load();
+    });
     return () => {
       cancelled = true;
+      stopReturn();
     };
   }, []);
 
@@ -28,9 +37,13 @@ export default function PayoutSetupCard() {
     setError(null);
     setStarting(true);
     try {
-      const here = `${window.location.origin}/settings`;
+      const here = `${publicOrigin()}/settings`;
       const res = await payoutStartOnboarding({ returnUrl: here, refreshUrl: here });
       if (!res?.url) throw new Error("Stripe didn't return an onboarding link. Please try again.");
+      if (isNativeApp()) {
+        await openExternal(res.url);
+        return;
+      }
       window.location.assign(res.url);
     } catch (err) {
       setError(err);

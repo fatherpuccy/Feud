@@ -49,6 +49,8 @@ import {
   boostBalanceLink,
 } from "../api/boostService";
 import resolveImageUrl from "../lib/resolveImageUrl";
+import { isNativeApp, onAppReturn, openExternal } from "../lib/nativeApp";
+import { useWebTopupAllowed } from "../lib/storefront";
 import GoogleAuthButton from "../components/auth/GoogleAuthButton";
 import { useAppLanguage } from "../hooks/useAppLanguage";
 import { PHONE_COUNTRY_CODES } from "../constants/phoneCountryCodes";
@@ -307,7 +309,7 @@ const FEUD_PUBLIC_TEXT = {
     boostPanelHintInstant: "A one-shot advantage you fire once during your run.",
     boostNotPayToWinTitle: "Boosts are not pay-to-win.",
     boostNotPayToWinBody: "Up to 2 Boosts per attempt, one of each, no matter how much usage you hold, and you can't top up once a run has started. A Boost never posts a time for you — it buys you a few seconds of relief in a run you still have to make. Any leaderboard time set with one is marked on the leaderboard for everyone to see.",
-    boostWelcomeGrantNote: "Free usage: $5 when you join, plus $5 more every 72 hours. Free usage is always spent before money you top up.",
+    boostWelcomeGrantNote: "Free usage: $5 when you join. Every 72 hours, if your usage is below $0.75, you get $5 more. Free usage is always spent before money you top up.",
     boostBalanceTitle: "Boost usage",
     boostUsageLeft: "{left} of {full} left",
     boostBalanceCreditNote: "Includes {amount} free credit",
@@ -316,6 +318,7 @@ const FEUD_PUBLIC_TEXT = {
     boostTopUpCustomPlaceholder: "e.g. 15",
     boostTopUpInvalid: "Enter a whole-dollar amount from $5 to $200.",
     boostTopUpTerms: "Charged in USD. Your usage never expires and works in every FEUD. It can't be withdrawn or refunded as cash.",
+    boostTopUpOpensWeb: "Payment opens on feuds.ca, handled by Stripe.",
     boostTopUpComplete: "Usage topped up: +{amount}",
     boostTopUpPending: "Payment received. Your usage will update in a moment.",
     boostPricePerUse: "{price} per use",
@@ -2556,7 +2559,7 @@ const FEUD_PUBLIC_TEXT = {
     boostPanelHintInstant: "ميزة لمرة واحدة تُطلقها مرة واحدة أثناء محاولتك.",
     boostNotPayToWinTitle: "المعززات ليست شراءً للفوز.",
     boostNotPayToWinBody: "حتى معززين في كل محاولة، واحد من كل نوع، مهما كان رصيد استخدامك، ولا يمكن الشحن بعد بدء المحاولة. المعزز لا يسجّل وقتًا نيابةً عنك — بل يمنحك بضع ثوانٍ من الراحة في محاولة عليك أن تُكملها بنفسك. وأي وقت يُسجَّل باستخدام معزز يظهر مميّزًا في لوحة الصدارة ليراه الجميع.",
-    boostWelcomeGrantNote: "استخدام مجاني: 5 دولارات عند انضمامك، و5 دولارات إضافية كل 72 ساعة. يُصرف الاستخدام المجاني دائمًا قبل المبلغ الذي تشحنه.",
+    boostWelcomeGrantNote: "استخدام مجاني: 5 دولارات عند انضمامك. كل 72 ساعة، إذا كان رصيد استخدامك أقل من 0.75 دولار، تحصل على 5 دولارات إضافية. يُصرف الاستخدام المجاني دائمًا قبل المبلغ الذي تشحنه.",
     boostBalanceTitle: "استخدام المعززات",
     boostUsageLeft: "{left} من {full} متبقٍ",
     boostBalanceCreditNote: "يشمل {amount} رصيدًا مجانيًا",
@@ -2565,6 +2568,7 @@ const FEUD_PUBLIC_TEXT = {
     boostTopUpCustomPlaceholder: "مثلًا 15",
     boostTopUpInvalid: "أدخل مبلغًا بالدولار الكامل من 5 إلى 200 دولار.",
     boostTopUpTerms: "يُخصم بالدولار الأمريكي. لا ينتهي رصيد استخدامك ويعمل في كل FEUD. لا يمكن سحبه أو استرداده نقدًا.",
+    boostTopUpOpensWeb: "يتم الدفع على feuds.ca عبر Stripe.",
     boostTopUpComplete: "تم شحن الاستخدام: +{amount}",
     boostTopUpPending: "تم استلام الدفع. سيُحدَّث رصيد استخدامك بعد لحظات.",
     boostPricePerUse: "{price} لكل استخدام",
@@ -4358,8 +4362,14 @@ export default function FeudPublic() {
   // Top up the prepaid balance: off to Stripe Checkout, back to this feud with
   // ?topup_session=... (settled by the effect further down). Whole dollars,
   // $5 to $200; the server re-checks the amount.
+  // In the iOS/Android apps the top-up button only exists where the store
+  // allows linking out to a web payment (see lib/storefront.js); there the
+  // Stripe page opens in a browser sheet and is confirmed when it closes.
+  const webTopupAllowed = useWebTopupAllowed();
+  const pendingAppTopupRef = useRef(null);
+
   const handleTopUp = useCallback(async (amountCents) => {
-    if (boostsLocked) return;
+    if (boostsLocked || !webTopupAllowed) return;
     const cents = Math.round(Number(amountCents) || 0);
     if (cents < 500 || cents > 20000 || cents % 100 !== 0) {
       setBoostNotice(t("boostTopUpInvalid"));
@@ -4379,9 +4389,15 @@ export default function FeudPublic() {
         playerId,
         playerToken: token,
         amountCents: cents,
-        returnPath: `/feud/${feud.slug || slug}`,
+        // The app's Stripe page returns to a "go back to the app" page.
+        returnPath: isNativeApp() ? "/app-return" : `/feud/${feud.slug || slug}`,
       });
       if (res?.checkout_url) {
+        if (isNativeApp()) {
+          pendingAppTopupRef.current = res.session_id || null;
+          await openExternal(res.checkout_url);
+          return;
+        }
         window.location.assign(res.checkout_url);
         return;
       }
@@ -4391,7 +4407,33 @@ export default function FeudPublic() {
     } finally {
       setBoostBusyKey(null);
     }
-  }, [boostsLocked, feud?.id, feud?.slug, slug, registrationSummary?.player_id, getPlayerToken, t]);
+  }, [boostsLocked, webTopupAllowed, feud?.id, feud?.slug, slug, registrationSummary?.player_id, getPlayerToken, t]);
+
+  // App only: when the Stripe sheet closes (or the app comes back), settle the
+  // top-up the player just made. Nothing is said if they closed without paying.
+  useEffect(() => {
+    if (!isNativeApp()) return undefined;
+    return onAppReturn(async () => {
+      const sessionId = pendingAppTopupRef.current;
+      const playerId = registrationSummary?.player_id;
+      const token = getPlayerToken();
+      if (!sessionId || !feud?.id || !playerId || !token) {
+        if (feud?.id) refreshBoostBalance();
+        return;
+      }
+      try {
+        const res = await boostTopupConfirm({ feudId: feud.id, playerId, playerToken: token, sessionId });
+        if (res && !res.status && res.settled) {
+          pendingAppTopupRef.current = null;
+          if (res.balance) setBoostMoney(res.balance);
+          setBoostNotice(t("boostTopUpComplete", { amount: formatUsdCents(res.amount_cents) }));
+        }
+      } catch (_) {
+        // The webhook settles it too; the refresh below catches up.
+      }
+      refreshBoostBalance();
+    });
+  }, [feud?.id, registrationSummary?.player_id, getPlayerToken, refreshBoostBalance, formatUsdCents, t]);
 
   // The custom amount field: whole dollars typed by the player.
   const handleTopUpCustom = useCallback(() => {
@@ -7053,7 +7095,7 @@ export default function FeudPublic() {
                                   {t("boostLinkCta")}
                                 </button>
                               </form>
-                            ) : (
+                            ) : !webTopupAllowed ? null : (
                               <>
                                 <div className="mt-2.5 grid grid-cols-3 gap-2">
                                   {[500, 1000, 2000].map((cents) => (
@@ -7102,6 +7144,7 @@ export default function FeudPublic() {
                                 </form>
                                 <p className="mt-2 text-[10px] font-light leading-relaxed text-[color:var(--k-faint)]">
                                   {t("boostTopUpTerms")}
+                                  {isNativeApp() ? ` ${t("boostTopUpOpensWeb")}` : ""}
                                 </p>
                               </>
                             )}

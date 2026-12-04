@@ -208,3 +208,12 @@ html.dark-mode .feud-board::before {
 @media (prefers-reduced-motion: reduce) {
   .c-rainbow__layer { animation: none; }
 }
+
+/* iOS/Android app only (html.native-app is set by src/lib/nativeApp.js):
+   keep content clear of the notch/status bar and the home indicator. */
+html.native-app body {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}

@@ -8,6 +8,7 @@ import { feudCancel, feudGetList, feudUpdate, feudDelete, feudGetStats, gameLibr
 import { authenticationUserUpdateProfilePATCH } from "../api/authenticationService";
 import { feudGamingPlatformUploadPOST } from "../api/feudgamingplatformService";
 import resolveImageUrl from "../lib/resolveImageUrl";
+import { publicOrigin } from "../lib/nativeApp";
 import ReferredHostsTab from "../components/profile/ReferredHostsTab";
 
 
@@ -190,7 +191,7 @@ export default function Profile() {
 
   const buildFeudUrl = useCallback((feudPath) => {
     if (!feudPath) return "";
-    const origin = typeof window !== "undefined" && window.location?.origin ? window.location.origin : "";
+    const origin = publicOrigin();
     const path = `/feud/${feudPath}`;
     return origin ? `${origin}${path}` : path;
   }, []);

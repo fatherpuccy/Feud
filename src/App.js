@@ -9,6 +9,7 @@ import { LogOut, PlusCircle, User, Info, Mail, Trophy, Settings, Home, Bell, Glo
 import { motion } from 'framer-motion';
 import { getStoredAppLanguage, readAppLanguageFromSearch, setStoredAppLanguage } from './lib/appLanguage';
 import { useHostPanelBadges } from './hooks/useHostPanelBadges';
+import { initNativeApp } from './lib/nativeApp';
 
 // Route-level code splitting: each page becomes its own chunk so that
 // initial navigation no longer has to download/parse every page in the app.
@@ -39,6 +40,7 @@ const FAQ = lazy(() => import('./pages/FAQ'));
 const About = lazy(() => import('./pages/About'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const Terms = lazy(() => import('./pages/Terms'));
+const AppReturn = lazy(() => import('./pages/AppReturn'));
 const GameGuides = lazy(() => import('./pages/GameGuides'));
 const Blog = lazy(() => import('./pages/Blog'));
 const BlogPost = lazy(() => import('./pages/BlogPost'));
@@ -162,7 +164,7 @@ function AppShell() {
     return `${path}${separator}lang=${language}`;
   };
   const isAdminRoute = location.pathname.startsWith('/admin');
-  const hideNav = location.pathname === '/login' || location.pathname === '/signup' || location.pathname === '/reset-password' || isAdminRoute;
+  const hideNav = location.pathname === '/login' || location.pathname === '/signup' || location.pathname === '/reset-password' || location.pathname === '/app-return' || isAdminRoute;
   const { isAuthenticated } = useAuth();
   const isPublicFeud = location.pathname.startsWith('/feud') || location.pathname.startsWith('/host');
   const isMarketplace = location.pathname === '/' || location.pathname.startsWith('/marketplace') || location.pathname === '/home';
@@ -222,6 +224,7 @@ function AppShell() {
       <Route path="/about" element={<About />} />
       <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="/terms" element={<Terms />} />
+      <Route path="/app-return" element={<AppReturn />} />
       <Route
         path="/contact"
         element={(
@@ -336,10 +339,30 @@ function ScrollToTop() {
   return null;
 }
 
+// iOS/Android app only: status bar, back button, in-app links. Does nothing on
+// the website.
+function NativeAppBridge() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    let cleanup = () => {};
+    let cancelled = false;
+    initNativeApp(navigate).then((fn) => {
+      if (cancelled) fn();
+      else cleanup = fn;
+    });
+    return () => {
+      cancelled = true;
+      cleanup();
+    };
+  }, [navigate]);
+  return null;
+}
+
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <NativeAppBridge />
         <ScrollToTop />
         <AppShell />
       </BrowserRouter>
