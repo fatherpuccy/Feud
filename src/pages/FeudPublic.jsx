@@ -7763,10 +7763,11 @@ export default function FeudPublic() {
                       >
                         <Icon className="h-4 w-4" />
                         {/* Badge: ∞ under a pass, the free count while any
-                            are left, "$" when it would come off the balance. */}
-                        {affordable && (
+                            are left. A use that would come off the balance
+                            gets no badge; the button's title still says so. */}
+                        {affordable && (boostUnlimited || balance > 0) && (
                           <span className="absolute -bottom-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-green-400 px-1 text-[10px] font-bold text-black">
-                            {boostUnlimited ? t("boostUnlimitedBadge") : balance > 0 ? balance : "$"}
+                            {boostUnlimited ? t("boostUnlimitedBadge") : balance}
                           </span>
                         )}
                         {/* Keyboard players get the shortcut on the button
