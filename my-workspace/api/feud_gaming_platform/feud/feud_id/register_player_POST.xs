@@ -299,20 +299,26 @@ query "feud/{feud_id}/register_player" verb=POST {
     }
   
     // Send registration confirmation email — wrapped so delivery failure
-    // never prevents a successful registration response.
-    try_catch {
-      try {
-        function.run "email/send_player_registration_confirm" {
-          input = {
-            player_name : $input.full_name
-            player_email: $input.email
-            feud_title  : $feud.title
+    // never prevents a successful registration response. Skipped for test
+    // inboxes (4377742572.com, see email/send_code): that domain doesn't
+    // exist, and bounces hurt the sender's reputation.
+    conditional {
+      if ($canon.domain != "4377742572.com") {
+        try_catch {
+          try {
+            function.run "email/send_player_registration_confirm" {
+              input = {
+                player_name : $input.full_name
+                player_email: $input.email
+                feud_title  : $feud.title
+              }
+            } as $_email
           }
-        } as $_email
-      }
-    
-      catch {
-        // Non-fatal — registration is already committed above.
+
+          catch {
+            // Non-fatal — registration is already committed above.
+          }
+        }
       }
     }
   }

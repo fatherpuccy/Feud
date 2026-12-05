@@ -183,7 +183,9 @@ export async function feudGamingPlatformFeudFeudIdCheckReferralCodePOST({ feudId
 
 // Emails a 6-digit code to someone signing up for this feud. Throws with the
 // server's message for a throwaway inbox, an email already registered here, or
-// too many requests. Resolves to `{ sent, expires_in_seconds }`.
+// too many requests. Resolves to `{ sent, expires_in_seconds }`, or, for a
+// test inbox the server confirms on the spot, `{ sent: false, verified: true,
+// verification_token }` with no email sent.
 export async function feudGamingPlatformFeudFeudIdEmailSendCodePOST({ feudId, email } = {}) {
   const url = `/feud/${encodeURIComponent(feudId ?? "")}/email/send_code`;
   try {

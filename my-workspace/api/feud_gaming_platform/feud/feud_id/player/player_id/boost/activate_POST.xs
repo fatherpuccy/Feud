@@ -132,12 +132,13 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
       value = $pass.active == true
     }
   
-    //   Per attempt (docs/boost_balance_spec.md 3.1): one use of each boost,
-    //   and at most TWO different boosts, chosen freely during the run. Two is
-    //   the skill rule: more turns a run into a button-pushing contest.
+    //   Per attempt (docs/boost_balance_spec.md 3.1): at most TWO boosts,
+    //   chosen freely during the run, and the same one twice is allowed (user's
+    //   rule, 2026-12-05). Two is the skill rule: more turns a run into a
+    //   button-pushing contest.
     //   A player holding a live Unlimited Pass bought before the balance model
-    //   keeps what that pass was sold as (every boost, one of each) until it
-    //   lapses.
+    //   keeps what that pass was sold as (every boost, one of each, no cap)
+    //   until it lapses.
     // 
     //   Keyed on the run's one-time nonce, which is reissued for every attempt
     //   including replays. When no nonce is present we fall back to boosts
@@ -183,8 +184,7 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
       }
     }
   
-    // One of each is enforced below, so the rows are one per boost kind and
-    // their count is the number of different boosts used.
+    // Every row is one boost fired this attempt, repeats included.
     foreach ($attempt_activations) {
       each as $prior {
         var.update $boosts_this_attempt {
@@ -201,7 +201,8 @@ query "feud/{feud_id}/player/{player_id}/boost/activate" verb=POST {
       }
     }
   
-    precondition ($already_used_this_attempt == 0) {
+    // One of each applies only under a live pass, which has no cap otherwise.
+    precondition ($unlimited == false || $already_used_this_attempt == 0) {
       error_type = "inputerror"
       error = "This Boost has already been used this attempt"
     }

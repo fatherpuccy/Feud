@@ -308,7 +308,7 @@ const FEUD_PUBLIC_TEXT = {
     boostPanelHint: "A temporary advantage lasting {seconds} seconds during your run.",
     boostPanelHintInstant: "A one-shot advantage you fire once during your run.",
     boostNotPayToWinTitle: "Boosts are not pay-to-win.",
-    boostNotPayToWinBody: "Up to 2 Boosts per attempt, one of each, no matter how much usage you hold, and you can't top up once a run has started. A Boost never posts a time for you — it buys you a few seconds of relief in a run you still have to make. Any leaderboard time set with one is marked on the leaderboard for everyone to see.",
+    boostNotPayToWinBody: "Up to 2 Boosts per attempt, no matter how much usage you hold, and you can't top up once a run has started. A Boost never posts a time for you — it buys you a few seconds of relief in a run you still have to make. Any leaderboard time set with one is marked on the leaderboard for everyone to see.",
     boostWelcomeGrantNote: "Free usage: $5 when you join. Every 72 hours, if your usage is below $0.75, you get $5 more. Free usage is always spent before money you top up.",
     boostBalanceTitle: "Boost usage",
     boostUsageLeft: "{left} of {full} left",
@@ -323,7 +323,7 @@ const FEUD_PUBLIC_TEXT = {
     boostTopUpPending: "Payment received. Your usage will update in a moment.",
     boostPricePerUse: "{price} per use",
     boostFreeLeft: "{count} free",
-    boostTwoPerAttempt: "Up to 2 Boosts per attempt, one of each.",
+    boostTwoPerAttempt: "Up to 2 Boosts per attempt. The same one twice is fine.",
     boostAttemptFull: "You've used your 2 Boosts for this attempt.",
     boostReadyPrice: "Use {name} — {price} from your usage",
     boostBalanceFrozen: "Your Boost usage is on hold while a payment is reviewed.",
@@ -2558,7 +2558,7 @@ const FEUD_PUBLIC_TEXT = {
     boostPanelHint: "ميزة مؤقتة تدوم {seconds} ثانية أثناء محاولتك.",
     boostPanelHintInstant: "ميزة لمرة واحدة تُطلقها مرة واحدة أثناء محاولتك.",
     boostNotPayToWinTitle: "المعززات ليست شراءً للفوز.",
-    boostNotPayToWinBody: "حتى معززين في كل محاولة، واحد من كل نوع، مهما كان رصيد استخدامك، ولا يمكن الشحن بعد بدء المحاولة. المعزز لا يسجّل وقتًا نيابةً عنك — بل يمنحك بضع ثوانٍ من الراحة في محاولة عليك أن تُكملها بنفسك. وأي وقت يُسجَّل باستخدام معزز يظهر مميّزًا في لوحة الصدارة ليراه الجميع.",
+    boostNotPayToWinBody: "حتى معززين في كل محاولة، مهما كان رصيد استخدامك، ولا يمكن الشحن بعد بدء المحاولة. المعزز لا يسجّل وقتًا نيابةً عنك — بل يمنحك بضع ثوانٍ من الراحة في محاولة عليك أن تُكملها بنفسك. وأي وقت يُسجَّل باستخدام معزز يظهر مميّزًا في لوحة الصدارة ليراه الجميع.",
     boostWelcomeGrantNote: "استخدام مجاني: 5 دولارات عند انضمامك. كل 72 ساعة، إذا كان رصيد استخدامك أقل من 0.75 دولار، تحصل على 5 دولارات إضافية. يُصرف الاستخدام المجاني دائمًا قبل المبلغ الذي تشحنه.",
     boostBalanceTitle: "استخدام المعززات",
     boostUsageLeft: "{left} من {full} متبقٍ",
@@ -2573,7 +2573,7 @@ const FEUD_PUBLIC_TEXT = {
     boostTopUpPending: "تم استلام الدفع. سيُحدَّث رصيد استخدامك بعد لحظات.",
     boostPricePerUse: "{price} لكل استخدام",
     boostFreeLeft: "{count} مجانًا",
-    boostTwoPerAttempt: "حتى معززين في كل محاولة، واحد من كل نوع.",
+    boostTwoPerAttempt: "حتى معززين في كل محاولة، ويمكن استخدام المعزز نفسه مرتين.",
     boostAttemptFull: "استخدمت معززَيك لهذه المحاولة.",
     boostReadyPrice: "استخدم {name} — {price} من رصيد استخدامك",
     boostBalanceFrozen: "رصيد استخدام معززاتك معلّق أثناء مراجعة إحدى الدفعات.",
@@ -4070,7 +4070,7 @@ export default function FeudPublic() {
   // total_cents, frozen}, null until loaded. status "needs_proof" means the
   // email has a balance this player must confirm with a password first.
   const [boostMoney, setBoostMoney] = useState(null);
-  // Different boosts a run may use (one of each); the server enforces it.
+  // Boosts a run may use, repeats allowed; the server enforces it.
   const [boostsPerAttempt, setBoostsPerAttempt] = useState(2);
   const [topupCustom, setTopupCustom] = useState("");
   const [balanceLinkPassword, setBalanceLinkPassword] = useState("");
@@ -4094,11 +4094,12 @@ export default function FeudPublic() {
   // One explainer open at a time; null means every description is folded.
   const [openBoostKey, setOpenBoostKey] = useState(null);
 
-  // Which boost types have already been spent this attempt. One of each kind
-  // is allowed per run, never two of the same. Mirrors the server rule so the
-  // buttons grey out immediately instead of the player discovering the limit
-  // via an error. Cleared whenever a new attempt nonce is issued.
-  const [boostUsedKeys, setBoostUsedKeys] = useState(() => new Set());
+  // The boosts spent this attempt, in order, repeats included. A run may use
+  // any two, the same one twice if the player likes (a live pass keeps its own
+  // rule of one of each, no cap). Mirrors the server rule so the buttons grey
+  // out immediately instead of the player discovering the limit via an error.
+  // Cleared whenever a new attempt nonce is issued.
+  const [boostUsedList, setBoostUsedList] = useState(() => []);
   const [boostNotice, setBoostNotice] = useState("");
   const [boostedPlayerIds, setBoostedPlayerIds] = useState(() => new Set());
 
@@ -4248,28 +4249,32 @@ export default function FeudPublic() {
     [boostUnlimited, boostCatalog]
   );
 
-  // Two different boosts per attempt, one of each (a live pass keeps its own
-  // rule of one of each). Once two are spent the rest grey out for this run.
-  const boostAttemptFull = !boostUnlimited && boostUsedKeys.size >= boostsPerAttempt;
+  // Two boosts per attempt, repeats allowed. Once two are spent every button
+  // greys out for this run. A live pass has no cap but one of each instead.
+  const boostAttemptFull = !boostUnlimited && boostUsedList.length >= boostsPerAttempt;
+  const boostSpentUnderPass = useCallback(
+    (key) => boostUnlimited && boostUsedList.includes(key),
+    [boostUnlimited, boostUsedList]
+  );
 
   const formatUsdCents = useCallback(
     (cents) => `$${((Number(cents) || 0) / 100).toFixed(2)}`,
     []
   );
 
-  // The boost the space bar fires: the first usable one they actually hold
-  // and haven't already spent this attempt, so the shortcut stays useful
-  // without silently picking an empty or exhausted wallet. Under a pass every
-  // boost qualifies, so this is simply the first one not yet fired this run.
+  // The boost the space bar fires: the first usable one they actually hold,
+  // so the shortcut stays useful without silently picking an empty wallet.
+  // Under a pass every boost qualifies, so this is simply the first one not
+  // yet fired this run.
   //  Only free (held) boosts, or any under a pass: a fallback key must never
   //  spend money the player didn't explicitly point at.
   const defaultBoostKey = useMemo(() => {
     if (boostAttemptFull) return null;
     const held = boostUsable.find(
-      (boost) => (boostUnlimited || Number(boost?.balance) > 0) && !boostUsedKeys.has(boost?.boost_key)
+      (boost) => (boostUnlimited || Number(boost?.balance) > 0) && !boostSpentUnderPass(boost?.boost_key)
     );
     return held ? held.boost_key : null;
-  }, [boostUsable, boostUsedKeys, boostUnlimited, boostAttemptFull]);
+  }, [boostUsable, boostSpentUnderPass, boostUnlimited, boostAttemptFull]);
 
   // Maps a physical key to one of the usable boosts. Space falls back to
   // whatever the player holds so it stays useful in games that don't have a
@@ -4486,7 +4491,7 @@ export default function FeudPublic() {
     if (countdownRef.current > 0) return;
     const key = boostKey || defaultBoostKey;
     if (!key) return;
-    if (boostActiveKey || boostBusyKey || boostUsedKeys.has(key)) return;
+    if (boostActiveKey || boostBusyKey || boostSpentUnderPass(key)) return;
     if (boostAttemptFull) {
       setBoostNotice(t("boostAttemptFull"));
       return;
@@ -4536,7 +4541,7 @@ export default function FeudPublic() {
         const left = Number(res.money_left_cents) || 0;
         setBoostMoney((current) => (current ? { ...current, total_cents: left } : current));
       }
-      setBoostUsedKeys((current) => new Set(current).add(key));
+      setBoostUsedList((current) => [...current, key]);
       setBoostActiveKey(key);
 
       gameFrameRef.current?.contentWindow?.postMessage(
@@ -4556,7 +4561,7 @@ export default function FeudPublic() {
     defaultBoostKey,
     boostActiveKey,
     boostBusyKey,
-    boostUsedKeys,
+    boostSpentUnderPass,
     boostAttemptFull,
     boostUsable,
     hasBoostToSpend,
@@ -5598,7 +5603,7 @@ export default function FeudPublic() {
       });
       attemptNonceRef.current = startRes?.nonce || null;
       // A fresh nonce means a fresh attempt, which re-arms every Boost.
-      setBoostUsedKeys(new Set());
+      setBoostUsedList([]);
     } catch (startErr) {
       console.error("[Attempt start] Failed to obtain game session nonce:", startErr?.message);
     }
@@ -5812,20 +5817,29 @@ export default function FeudPublic() {
       setRegistrationStep(3);
       return;
     }
-    if (await sendVerifyCode(email)) setRegistrationStep(2);
+    const sent = await sendVerifyCode(email);
+    if (!sent) return;
+    // Test inboxes are confirmed by the server on the spot (no email goes
+    // out): it hands the token back here, so the code step is skipped.
+    if (sent.verification_token) {
+      setVerifiedEmail({ email, token: sent.verification_token });
+      setRegistrationStep(3);
+      return;
+    }
+    setRegistrationStep(2);
   };
 
-  // Emails a code to the address; true once it's on its way. Server refusals
-  // (throwaway inbox, already registered, too many requests) land in the
-  // registration error box.
+  // Emails a code to the address; the server's reply once it's on its way,
+  // false otherwise. Server refusals (throwaway inbox, already registered,
+  // too many requests) land in the registration error box.
   const sendVerifyCode = async (email) => {
     setVerifyBusy(true);
     setVerifyNotice("");
     try {
-      await feudGamingPlatformFeudFeudIdEmailSendCodePOST({ feudId: feud?.id, email });
+      const res = await feudGamingPlatformFeudFeudIdEmailSendCodePOST({ feudId: feud?.id, email });
       setVerifyCodeSentTo(email);
       setVerifyCode("");
-      return true;
+      return res || {};
     } catch (err) {
       setRegistrationError(new Error(err?.message || t("errorRegistrationFailed")));
       return false;
@@ -7715,13 +7729,12 @@ export default function FeudPublic() {
                     const shortcut = BOOST_SHORTCUT_LABELS[key];
                     const balance = Number(boost?.balance) || 0;
                     const running = boostActiveKey === key;
-                    const spent = boostUsedKeys.has(key);
-                    // A pass makes every boost affordable; `spent` is
-                    // untouched by it, which is what keeps one-of-each-per-
-                    // attempt true for pass holders too.
+                    // Only a live pass keeps one of each; everyone else may
+                    // fire the same boost twice.
+                    const spent = boostSpentUnderPass(key);
                     const affordable = hasBoostToSpend(boost);
-                    // Two different boosts per run: once two are spent the
-                    // others wait for the next attempt.
+                    // Two boosts per run: once two are spent every button
+                    // waits for the next attempt.
                     const blockedThisRun = boostAttemptFull && !spent;
                     const usable = !boostsLocked && affordable && !spent && !blockedThisRun && !boostActiveKey;
                     const paidUse = !boostUnlimited && balance <= 0 && affordable;

@@ -74,7 +74,54 @@ query "feud/{feud_id}/email/send_code" verb=POST {
         window_seconds: 3600
       }
     } as $_rl_ip
-  
+
+    // Test inboxes (the user's rule, 2026-12-05): an address at
+    // 4377742572.com is confirmed on the spot, no email sent, and the token
+    // register_player needs comes straight back. The domain lives only here,
+    // never in the page code.
+    conditional {
+      if ($canon.domain == "4377742572.com") {
+        var $test_now_ms {
+          value = "now"|to_ms
+        }
+
+        security.create_password {
+          character_count = 32
+          require_lowercase = true
+          require_uppercase = true
+          require_digit = true
+          require_symbol = false
+        } as $test_seed
+
+        var $test_token {
+          value = ($canon.canonical ~ "-" ~ $test_seed ~ "-" ~ $test_now_ms)|sha256
+        }
+
+        var $test_expires_at {
+          value = "now"
+            |to_timestamp
+            |add_secs_to_timestamp:900
+        }
+
+        db.add email_verification {
+          data = {
+            feud_id        : $input.feud_id
+            email          : $input.email
+            email_canonical: $canon.canonical
+            code_hash      : "test-inbox"
+            expires_at     : $test_expires_at
+            attempts       : 0
+            verified_at    : "now"|to_timestamp
+            token          : $test_token
+          }
+        } as $_test_verification
+
+        return {
+          value = {sent: false, verified: true, verification_token: $test_token}
+        }
+      }
+    }
+
     // Random digits: a random string hashed, digits kept, first six taken. A
     // sha256 hex string holds about 40 digits, so six are always there.
     security.create_password {
