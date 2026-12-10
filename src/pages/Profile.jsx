@@ -7,7 +7,7 @@ import { useAuth } from "../hooks/useAuth";
 import { feudCancel, feudGetList, feudUpdate, feudDelete, feudGetStats, gameLibraryGetById, gameLibraryList } from "../api/feudMarketplaceService";
 import { authenticationUserUpdateProfilePATCH } from "../api/authenticationService";
 import { feudGamingPlatformUploadPOST } from "../api/feudgamingplatformService";
-import resolveImageUrl from "../lib/resolveImageUrl";
+import resolveImageUrl, { photoUrl } from "../lib/resolveImageUrl";
 import { publicOrigin } from "../lib/nativeApp";
 import ReferredHostsTab from "../components/profile/ReferredHostsTab";
 
@@ -918,8 +918,7 @@ export default function Profile() {
             <div className="grid gap-4">
               {feuds.map((feud) => {
                 const media = Array.isArray(feud.item_media) ? feud.item_media : [];
-                const firstMedia = media.find(Boolean);
-                const mediaUrl = firstMedia ? resolveImageUrl(firstMedia) : null;
+                const mediaUrl = photoUrl(media) || null;
     const feudPath = feud.slug || feud.id;
     const feudPublicUrl = buildFeudUrl(feudPath);
                 const gameTitle =

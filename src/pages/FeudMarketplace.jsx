@@ -29,7 +29,7 @@ import {
   feudMarketplaceGet,
   feudMarketplaceGetSections,
 } from "../api/feudMarketplaceService";
-import resolveImageUrl from "../lib/resolveImageUrl";
+import resolveImageUrl, { photoUrl } from "../lib/resolveImageUrl";
 import { getStoredAppLanguage, languageDirection, setStoredAppLanguage } from "../lib/appLanguage";
 import {
   localizeCategory,
@@ -1263,7 +1263,7 @@ export function toItem(raw) {
     title: txt(raw.title),
     description: txt(raw.description),
     tags,
-    image: resolveImageUrl(raw.primary_image || raw.item_media || raw.image) || "",
+    image: photoUrl(raw.primary_image, raw.item_media, raw.image),
     game: txt(raw.game_type || raw?.game_library?.title || ""),
     value: Number.isFinite(valueNum) && valueNum > 0 ? valueNum : null,
     endTime: raw.end_time,

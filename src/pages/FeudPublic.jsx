@@ -56,6 +56,7 @@ import { useAppLanguage } from "../hooks/useAppLanguage";
 import { PHONE_COUNTRY_CODES } from "../constants/phoneCountryCodes";
 import { useAuth } from "../hooks/useAuth";
 import useVisibleVideo from "../hooks/useVisibleVideo";
+import useTypedVideoSrc from "../hooks/useTypedVideoSrc";
 import { countryName } from "../constants/countries";
 import { RANK_BADGE, colorFor } from "./FeudHome";
 import { getGameSlug, getPlayUrl } from "../lib/gamePlayUrl";
@@ -3088,7 +3089,10 @@ function FeudHero({
 
   // No point decoding a video nobody can see: behind the game, scrolled away,
   // or in a background tab.
-  const { blocked: videoBlocked, play: playVideo } = useVisibleVideo(videoRef, { hold, src: current?.url });
+  // iPhones won't play the stored file as served (see useTypedVideoSrc), so the
+  // video plays from a correctly typed local copy, loaded when its slide is up.
+  const videoSrc = useTypedVideoSrc(current?.isVideo ? current.url : null, current?.type);
+  const { blocked: videoBlocked, play: playVideo } = useVisibleVideo(videoRef, { hold, src: videoSrc });
 
   // The hero opens tall enough to show the photos uncropped, then retracts to
   // the compact 4:3 (16:9 from sm) banner as the page scrolls down.
@@ -3302,12 +3306,16 @@ function FeudHero({
                 draggable={false}
               />
             )}
-            {current.isVideo ? (
+            {current.isVideo && !videoSrc ? (
+              <div className="absolute inset-0 flex items-center justify-center bg-black">
+                <span className="h-10 w-10 animate-spin rounded-full border-[3px] border-white/25 border-t-white" aria-hidden="true" />
+              </div>
+            ) : current.isVideo ? (
               <video
                 ref={videoRef}
                 // The time fragment makes iOS paint the first frame instead of
-                // a blank box when it won't autoplay.
-                src={current.url.includes("#") ? current.url : `${current.url}#t=0.001`}
+                // a blank box when it won't autoplay (not on a blob URL).
+                src={videoSrc.startsWith("blob:") || videoSrc.includes("#") ? videoSrc : `${videoSrc}#t=0.001`}
                 className={fit.className}
                 style={fit.style}
                 onLoadedMetadata={(e) => noteRatio(current.url, e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
@@ -5512,6 +5520,9 @@ export default function FeudPublic() {
           key: item.path || item.url || index,
           url,
           isVideo: isVideoAttachment(item),
+          // The type recorded at upload ("video/mp4"); the file host itself
+          // only ever says "application/octet-stream". See useTypedVideoSrc.
+          type: [item.type, item.mime].find((v) => typeof v === "string" && /^(?:video|image)\//i.test(v)) || "",
         };
       })
       .filter(Boolean);
@@ -6254,6 +6265,8 @@ export default function FeudPublic() {
   }, [fullscreenOpen, handleNextImage, handlePrevImage]);
   
   const currentMedia = mediaItems[currentImageIndex];
+  // Same correctly typed copy as the hero's (shared cache, so no second download).
+  const viewerVideoSrc = useTypedVideoSrc(fullscreenOpen && currentMedia?.isVideo ? currentMedia.url : null, currentMedia?.type);
 
   // Light theme: tint the whole page (header and left menu included) with the
   // photo on show. Videos keep the last photo's tint.
@@ -7590,7 +7603,7 @@ export default function FeudPublic() {
               )}
               <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-center">
                 {currentMedia.isVideo ? (
-                  <video src={currentMedia.url} className="max-h-[90vh] max-w-[90vw] object-contain" controls autoPlay playsInline />
+                  <video src={viewerVideoSrc || undefined} className="max-h-[90vh] max-w-[90vw] object-contain" controls autoPlay playsInline />
                 ) : (
                   <img src={currentMedia.url} alt={`feud-media-${currentImageIndex}`} className="max-h-[90vh] max-w-[90vw] object-contain" />
                 )}

@@ -485,10 +485,11 @@ export default function CreateFeud() {
       .filter(({ item }) => isVideoAttachment(item));
   }, [existingMedia]);
 
-  const totalImages = useMemo(() => imageFiles.length + existingImageEntries.length, [
-    imageFiles.length,
-    existingImageEntries.length,
-  ]);
+  // At least one piece of media is required: a photo or a video, either will do.
+  const totalMedia = useMemo(
+    () => imageFiles.length + existingImageEntries.length + videoFiles.length + existingVideoEntries.length,
+    [imageFiles.length, existingImageEntries.length, videoFiles.length, existingVideoEntries.length]
+  );
 
   // Every winning place lists at least one thing it gets.
   const everyPlaceHasIncludes = useMemo(
@@ -497,8 +498,8 @@ export default function CreateFeud() {
   );
 
   const canProceedListing = useMemo(() => {
-    return title.trim() && descriptionText && validItemSpecifics && everyPlaceHasIncludes && totalImages > 0;
-  }, [title, descriptionText, validItemSpecifics, everyPlaceHasIncludes, totalImages]);
+    return title.trim() && descriptionText && validItemSpecifics && everyPlaceHasIncludes && totalMedia > 0;
+  }, [title, descriptionText, validItemSpecifics, everyPlaceHasIncludes, totalMedia]);
 
   const canProceedGame = useMemo(() => {
     if (!gameId) return false;
@@ -653,7 +654,7 @@ export default function CreateFeud() {
       return;
     }
     if (!canProceedListing) {
-      setError(new Error('Please complete the listing details and prize specifics (including what the prize includes), and add at least one photo.'));
+      setError(new Error('Please complete the listing details and prize specifics (including what the prize includes), and add at least one photo or video.'));
       setStep(0);
       return;
     }
@@ -1049,7 +1050,7 @@ export default function CreateFeud() {
                   >
                     <PlusCircle className='h-5 w-5' />
                   </button>
-                  <p className='text-xs text-gray-500'>PNG, JPG, or GIF. At least one image is required.</p>
+                  <p className='text-xs text-gray-500'>PNG, JPG, or GIF. Add at least one photo or video.</p>
                 </div>
                 <input
                   ref={imageInputRef}
@@ -1117,7 +1118,7 @@ export default function CreateFeud() {
                   >
                     <PlusCircle className='h-5 w-5' />
                   </button>
-                  <p className='text-xs text-gray-500'>MP4 or MOV (optional).</p>
+                  <p className='text-xs text-gray-500'>MP4 or MOV. Add at least one photo or video.</p>
                 </div>
                 <input
                   ref={videoInputRef}

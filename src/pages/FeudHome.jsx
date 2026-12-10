@@ -35,7 +35,7 @@ import {
   feudMarketplaceGetSections,
   gameLibraryList,
 } from "../api/feudMarketplaceService";
-import resolveImageUrl from "../lib/resolveImageUrl";
+import resolveImageUrl, { photoUrl } from "../lib/resolveImageUrl";
 import { BeanheadAvatar } from "../components/BeanheadAvatar";
 import { PlayerAvatar } from "../components/PlayerAvatar";
 import HomeAuthModal from "../components/auth/HomeAuthModal";
@@ -173,7 +173,7 @@ export function toFeud(raw) {
     id: raw.id,
     slug: raw.slug || raw.id,
     title: txt(raw.title) || "Untitled FEUD",
-    image: resolveImageUrl(raw.primary_image || raw.item_media || raw.image) || "",
+    image: photoUrl(raw.primary_image, raw.item_media, raw.image),
     game: txt(raw.game_type || raw?.game_library?.title),
     endTime: raw.end_time,
     createdAt: raw.created_at,

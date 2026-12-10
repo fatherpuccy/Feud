@@ -62,5 +62,33 @@ export function resolveImageUrl(input) {
   return pick(input);
 }
 
+const VIDEO_EXTENSION = /\.(mp4|m4v|mov|webm|ogv|3gp)(?:[?#]|$)/i;
+
+// True for an uploaded video. Uploads carry their real type ("video/mp4") in
+// `type` or `mime`; the file name is the last resort.
+export function isVideoMedia(item) {
+  if (!item || typeof item !== "object") return typeof item === "string" && VIDEO_EXTENSION.test(item);
+  const kinds = [item.type, item.mime].map((v) => String(v || "").toLowerCase());
+  if (kinds.some((k) => k === "video" || k.startsWith("video/"))) return true;
+  if (kinds.some((k) => k === "image" || k.startsWith("image/"))) return false;
+  const name = [item.name, item.path, item.url].find((v) => typeof v === "string" && v);
+  return Boolean(name && VIDEO_EXTENSION.test(name));
+}
+
+// The picture for a FEUD's card: the first photo among the candidates (e.g.
+// primary_image, then item_media), skipping videos, which an <img> can't show.
+// A FEUD with only videos gets "" and the card's own placeholder.
+export function photoUrl(...candidates) {
+  for (const candidate of candidates) {
+    const list = Array.isArray(candidate) ? candidate : [candidate];
+    for (const item of list) {
+      if (!item || isVideoMedia(item)) continue;
+      const url = resolveImageUrl(item);
+      if (url) return url;
+    }
+  }
+  return "";
+}
+
 export default resolveImageUrl;
 

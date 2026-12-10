@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Loading } from "../components/Loading";
-import resolveImageUrl from "../lib/resolveImageUrl";
+import { photoUrl } from "../lib/resolveImageUrl";
 
 import {
   feudGetList,
@@ -494,8 +494,7 @@ export default function Winners() {
       <div className="grid gap-4">
         {feuds.map((feud) => {
           const media = Array.isArray(feud.item_media) ? feud.item_media : [];
-          const firstMedia = media.find(Boolean);
-          const mediaUrl = firstMedia ? resolveImageUrl(firstMedia) : null;
+          const mediaUrl = photoUrl(media) || null;
           const feudIdNum = Number(feud.id);
           const winnersCount = getWinnersCount(feud);
           const winners = winnersMap[feudIdNum] ?? [];

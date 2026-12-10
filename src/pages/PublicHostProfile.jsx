@@ -6,7 +6,7 @@ import { feudGetList, feudGetByRef } from "../api/feudMarketplaceService";
 import { feudGamingPlatformUploadPOST } from "../api/feudgamingplatformService";
 import { authenticationUserUpdateProfilePATCH } from "../api/authenticationService";
 import { useAuth } from "../hooks/useAuth";
-import resolveImageUrl from "../lib/resolveImageUrl";
+import resolveImageUrl, { photoUrl } from "../lib/resolveImageUrl";
 import { BeanheadAvatar } from "../components/BeanheadAvatar";
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -47,7 +47,7 @@ function toFeudItem(raw) {
     id: raw.id,
     slug: raw.slug || raw.ref || raw.id,
     title: raw.title || "Untitled Feud",
-    image: resolveImageUrl(raw.primary_image || raw.item_media || raw.image) || "",
+    image: photoUrl(raw.primary_image, raw.item_media, raw.image),
     endTime: parseTimestampMs(raw.end_time),
     status: (raw.status || "active").toLowerCase(),
     best: raw.best_completion_time ?? raw.best_time_ms ?? raw.score_time_ms ?? null,
