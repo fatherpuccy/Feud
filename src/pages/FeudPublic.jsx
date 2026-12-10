@@ -7588,9 +7588,12 @@ export default function FeudPublic() {
               className="fixed inset-0 z-[120] flex items-center justify-center bg-black/95 p-4"
               onClick={() => setFullscreenOpen(false)}
             >
+              {/* Fixed 44px circles with the icon centred: phones enforce a
+                  44px minimum on buttons, which a padding-sized circle grew
+                  into with its icon left in the top-left corner. */}
               <button
                 onClick={(e) => { e.stopPropagation(); setFullscreenOpen(false); }}
-                className="absolute top-6 right-6 z-50 text-white/90 bg-black/30 rounded-full p-2 hover:bg-black/50"
+                className="absolute top-6 right-6 z-50 inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/30 text-white/90 hover:bg-black/50"
                 aria-label={t("close")}
               >
                 <X className="w-5 h-5" />
@@ -7598,7 +7601,7 @@ export default function FeudPublic() {
               {mediaItems.length > 1 && (
                 <button
                   onClick={(e) => { e.stopPropagation(); handlePrevImage(); }}
-                  className="absolute left-6 z-40 text-white/90 bg-black/30 rounded-full p-2 hover:bg-black/50"
+                  className="absolute left-6 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/30 text-white/90 hover:bg-black/50"
                   aria-label={t("previous")}
                 >
                   <ChevronLeft className="w-6 h-6" />
@@ -7614,7 +7617,7 @@ export default function FeudPublic() {
               {mediaItems.length > 1 && (
                 <button
                   onClick={(e) => { e.stopPropagation(); handleNextImage(); }}
-                  className="absolute right-6 z-40 text-white/90 bg-black/30 rounded-full p-2 hover:bg-black/50"
+                  className="absolute right-6 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/30 text-white/90 hover:bg-black/50"
                   aria-label={t("nextMedia")}
                 >
                   <ChevronRight className="w-6 h-6" />
