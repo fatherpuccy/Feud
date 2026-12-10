@@ -3397,23 +3397,23 @@ function FeudHero({
           </button>
         </>
       )}
-    </section>
-
-    {/* Below the photos, like a post: progress dots centred under the media,
-        then the host, the title and the tags. */}
-    <div className="bg-[color:var(--k-bg)] px-4 pb-4 pt-3 text-[color:var(--k-fg)] sm:px-5">
-      {/* Where you are in the set; the photo itself is swiped (or the arrows
-          used), so the dots are only a readout. */}
+      {/* Where you are in the set, centred along the photo's bottom edge. The
+          photo itself is swiped (or the arrows used), so the dots are only a
+          readout and let taps through. */}
       {count > 1 && (
-        <div className="mb-3 flex items-center justify-center gap-1.5" aria-hidden="true">
+        <div className="pointer-events-none absolute inset-x-0 bottom-3 flex items-center justify-center gap-1.5" aria-hidden="true">
           {media.map((m, i) => (
             <span
               key={`${i}-${m.url}`}
-              className={`h-1.5 w-1.5 rounded-full transition-all duration-300 ${i === safeIndex ? "scale-125 bg-[#ff5a1f]" : "bg-[color:var(--k-fg)] opacity-25"}`}
+              className={`h-1.5 w-1.5 rounded-full shadow-[0_0_3px_rgba(0,0,0,0.6)] transition-all duration-300 ${i === safeIndex ? "scale-125 bg-[#ff5a1f]" : "bg-white/70"}`}
             />
           ))}
         </div>
       )}
+    </section>
+
+    {/* Below the photos, like a post: the host, the title and the tags. */}
+    <div className="bg-[color:var(--k-bg)] px-4 pb-4 pt-3 text-[color:var(--k-fg)] sm:px-5">
       <div className="flex items-start gap-3 sm:gap-4">
         {host?.id ? (
           <Link to={`/host/${host.id}`} aria-label={host?.name} className="shrink-0 rounded-full transition-transform hover:scale-105">
