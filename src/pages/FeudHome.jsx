@@ -894,8 +894,17 @@ function useHiddenOnScrollDown(enabled) {
 
 // `fadeOnScroll` (FEUD pages): the header stays pinned but fades out while the
 // visitor scrolls down, and comes back as soon as they scroll up.
-function MobileHeader({ badges, theme, onToggleTheme, fadeOnScroll = false }) {
+// `showBack` (FEUD pages): a back button leads the bar, and "Host a FEUD"
+// shrinks to its orange + to make room for it.
+function MobileHeader({ badges, theme, onToggleTheme, fadeOnScroll = false, showBack = false }) {
   const { t } = useHomeText();
+  const navigate = useNavigate();
+  // Back through the visitor's own history; a FEUD opened straight from a
+  // shared link has nothing behind it, so that goes home instead.
+  const goBack = () => {
+    if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
+    else navigate("/");
+  };
   const { isAuthenticated } = useAuth();
   const openAuth = useContext(AuthModalContext);
   const faded = useHiddenOnScrollDown(fadeOnScroll);
@@ -903,9 +912,21 @@ function MobileHeader({ badges, theme, onToggleTheme, fadeOnScroll = false }) {
     <header
       className={`sticky top-0 z-40 flex h-16 items-center justify-between gap-3 border-b border-[color:var(--k-surface-2)] bg-[color:var(--k-header)] px-4 backdrop-blur transition-opacity duration-300 md:hidden ${faded ? "pointer-events-none opacity-0" : "opacity-100"}`}
     >
-      <RouterLink to="/" aria-label={t("homeAria")}>
-        <Logo className="w-[100px]" />
-      </RouterLink>
+      <div className="flex min-w-0 items-center gap-2">
+        {showBack && (
+          <button
+            type="button"
+            onClick={goBack}
+            aria-label={t("goBack")}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[color:var(--k-elevated)] text-[color:var(--k-fg)]"
+          >
+            <ChevronLeft className="h-5 w-5 rtl:rotate-180" />
+          </button>
+        )}
+        <RouterLink to="/" aria-label={t("homeAria")}>
+          <Logo className="w-[100px]" />
+        </RouterLink>
+      </div>
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -915,12 +936,22 @@ function MobileHeader({ badges, theme, onToggleTheme, fadeOnScroll = false }) {
         >
           {theme === "dark" ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
         </button>
-        <CreateLink className="inline-flex h-10 items-center gap-2 rounded-full bg-[color:var(--k-elevated)] pl-1.5 pr-3.5 text-sm font-semibold text-[color:var(--k-fg)]">
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#ff5a1f] text-black">
-            <Plus className="h-4 w-4" strokeWidth={3} />
-          </span>
-          {t("hostAFeud")}
-        </CreateLink>
+        {showBack ? (
+          <CreateLink
+            aria-label={t("hostAFeud")}
+            title={t("hostAFeud")}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#ff5a1f] text-black"
+          >
+            <Plus className="h-5 w-5" strokeWidth={3} />
+          </CreateLink>
+        ) : (
+          <CreateLink className="inline-flex h-10 items-center gap-2 rounded-full bg-[color:var(--k-elevated)] pl-1.5 pr-3.5 text-sm font-semibold text-[color:var(--k-fg)]">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#ff5a1f] text-black">
+              <Plus className="h-4 w-4" strokeWidth={3} />
+            </span>
+            {t("hostAFeud")}
+          </CreateLink>
+        )}
         {isAuthenticated ? (
           <ProfileMenu size={40} badges={badges} />
         ) : (
@@ -1578,7 +1609,7 @@ export function HomeLayout() {
     >
       <style>{THEME_CSS}</style>
       <DesktopHeader onToggleSidebar={toggleSidebar} onSearch={runSearch} theme={theme} onToggleTheme={toggleTheme} badges={badges} />
-      <MobileHeader badges={badges} theme={theme} onToggleTheme={toggleTheme} fadeOnScroll={isFeudPage} />
+      <MobileHeader badges={badges} theme={theme} onToggleTheme={toggleTheme} fadeOnScroll={isFeudPage} showBack={isFeudPage} />
 
       <div className="flex md:pt-[60px]">
         <aside

@@ -3112,9 +3112,12 @@ function FeudHero({
     const el = sectionRef.current;
     if (!el) return undefined;
     const measure = () => setBox((prev) => {
+      const width = el.clientWidth;
       const next = {
-        width: el.clientWidth,
-        viewport: window.innerHeight,
+        width,
+        // Kept while the width holds: a phone's toolbar sliding away on
+        // scroll changes only the height, and shouldn't resize the frame.
+        viewport: prev.viewport && prev.width === width ? prev.viewport : window.innerHeight,
         wide: window.matchMedia("(min-width: 640px)").matches,
       };
       return prev.width === next.width && prev.viewport === next.viewport && prev.wide === next.wide ? prev : next;
@@ -3173,13 +3176,14 @@ function FeudHero({
   // Each photo keeps one fixed size, centred in the frame, while only the
   // frame's height changes: shown whole (over a blurred copy) while the frame
   // is taller than the photo, cropped top and bottom once it retracts past it.
-  // Photos taller than the cap are letterboxed instead.
-  // Videos get no blurred copy (a second decoder is too costly on phones), so
-  // a wide one fills the frame as before and a tall one sits on black.
+  // Media always spans the full width, like a post: one taller than the cap
+  // fills the frame and is cropped top and bottom. (Fitting it whole used to
+  // leave bands down both sides, which came and went as the phone's toolbar
+  // resized the viewport, and so the cap, on scroll.)
+  // Videos get no blurred copy (a second decoder is too costly on phones).
   const mediaFit = (url, isVideo) => {
     const h = naturalH(url);
-    if (h && h > capH + 1) return { className: `absolute inset-0 h-full w-full object-contain ${isVideo ? "bg-black" : ""}`, blur: !isVideo };
-    if (!h || (isVideo && h < expandedH - 1)) return { className: "absolute inset-0 h-full w-full object-cover", blur: false };
+    if (!h || h > capH + 1 || (isVideo && h < expandedH - 1)) return { className: "absolute inset-0 h-full w-full object-cover", blur: false };
     return {
       className: "absolute left-0 top-1/2 w-full -translate-y-1/2 object-cover",
       style: { height: Math.round(h) },
