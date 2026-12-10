@@ -7,7 +7,8 @@ import { useAuth } from "../hooks/useAuth";
 import { feudCancel, feudGetList, feudUpdate, feudDelete, feudGetStats, gameLibraryGetById, gameLibraryList } from "../api/feudMarketplaceService";
 import { authenticationUserUpdateProfilePATCH } from "../api/authenticationService";
 import { feudGamingPlatformUploadPOST } from "../api/feudgamingplatformService";
-import resolveImageUrl, { photoUrl } from "../lib/resolveImageUrl";
+import resolveImageUrl, { isVideoMedia, photoUrl } from "../lib/resolveImageUrl";
+import VideoThumb from "../components/VideoThumb";
 import { publicOrigin } from "../lib/nativeApp";
 import ReferredHostsTab from "../components/profile/ReferredHostsTab";
 
@@ -919,6 +920,8 @@ export default function Profile() {
               {feuds.map((feud) => {
                 const media = Array.isArray(feud.item_media) ? feud.item_media : [];
                 const mediaUrl = photoUrl(media) || null;
+                // A FEUD with only videos shows a still from its first one.
+                const videoMedia = mediaUrl ? null : media.find(isVideoMedia);
     const feudPath = feud.slug || feud.id;
     const feudPublicUrl = buildFeudUrl(feudPath);
                 const gameTitle =
@@ -934,6 +937,8 @@ export default function Profile() {
                         <div className="h-20 w-24 flex-shrink-0 overflow-hidden rounded-lg bg-gray-100">
                           {mediaUrl ? (
                             <img src={mediaUrl} alt={feud.title} className="h-full w-full object-cover" />
+                          ) : videoMedia && resolveImageUrl(videoMedia) ? (
+                            <VideoThumb url={resolveImageUrl(videoMedia)} type={videoMedia.type || videoMedia.mime} alt={feud.title} />
                           ) : (
                             <div className="flex h-full w-full items-center justify-center text-xs text-gray-400">No image</div>
                           )}
