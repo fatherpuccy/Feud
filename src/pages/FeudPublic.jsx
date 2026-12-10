@@ -1,6 +1,6 @@
 // ...existing code...
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigationType, useParams } from "react-router-dom";
 // Infinity is aliased: lucide exports an icon by that name, and importing it
 // unaliased would shadow the JS global inside this module.
 import { X, Check, Camera, Trophy, Gamepad2, Play, Lock, ChevronLeft, ChevronRight, ChevronDown, RotateCcw, BadgeCheck, BookOpen, Star, Zap, Snowflake, Ghost, ListOrdered, Pause, Timer, Coins, Rainbow, ShieldCheck, Shield, ChevronsUp, Instagram, Music2, Youtube, Facebook, Globe, LogOut, Infinity as InfinityIcon } from "lucide-react";
@@ -3401,23 +3401,23 @@ function FeudHero({
           </button>
         </>
       )}
-      {/* Where you are in the set, centred along the photo's bottom edge. The
-          photo itself is swiped (or the arrows used), so the dots are only a
-          readout and let taps through. */}
+    </section>
+
+    {/* Below the photos, like a post: progress dots centred under the media,
+        then the host, the title and the tags. */}
+    <div className="bg-[color:var(--k-bg)] px-4 pb-4 pt-3 text-[color:var(--k-fg)] sm:px-5">
+      {/* Where you are in the set; the photo itself is swiped (or the arrows
+          used), so the dots are only a readout. */}
       {count > 1 && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-3 flex items-center justify-center gap-1.5" aria-hidden="true">
+        <div className="mb-3 flex items-center justify-center gap-1.5" aria-hidden="true">
           {media.map((m, i) => (
             <span
               key={`${i}-${m.url}`}
-              className={`h-1.5 w-1.5 rounded-full shadow-[0_0_3px_rgba(0,0,0,0.6)] transition-all duration-300 ${i === safeIndex ? "scale-125 bg-[#ff5a1f]" : "bg-white/70"}`}
+              className={`h-1.5 w-1.5 rounded-full transition-all duration-300 ${i === safeIndex ? "scale-125 bg-[#ff5a1f]" : "bg-[color:var(--k-fg)] opacity-25"}`}
             />
           ))}
         </div>
       )}
-    </section>
-
-    {/* Below the photos, like a post: the host, the title and the tags. */}
-    <div className="bg-[color:var(--k-bg)] px-4 pb-4 pt-3 text-[color:var(--k-fg)] sm:px-5">
       <div className="flex items-start gap-3 sm:gap-4">
         {host?.id ? (
           <Link to={`/host/${host.id}`} aria-label={host?.name} className="shrink-0 rounded-full transition-transform hover:scale-105">
@@ -3965,6 +3965,29 @@ export default function FeudPublic() {
   const { user } = useAuth();
   const language = useAppLanguage("en");
   const [feud, setFeud] = useState(null);
+  const navigationType = useNavigationType();
+  // Opening a FEUD lands on the very top, photos in full. The app's own
+  // scroll-to-top runs while this page is still loading, and on iPhones a
+  // flick on the previous page can keep the page coasting after it, leaving
+  // it a little way down. So once the FEUD is on screen: stop any coasting
+  // (briefly locking the scroll does that), go to the top, and unlock. Back
+  // and forward (POP) keep the browser's restored position.
+  const feudLoaded = Boolean(feud?.id);
+  useLayoutEffect(() => {
+    if (!feudLoaded || navigationType === "POP") return undefined;
+    const html = document.documentElement;
+    const prev = html.style.overflow;
+    html.style.overflow = "hidden";
+    window.scrollTo(0, 0);
+    const frame = requestAnimationFrame(() => {
+      html.style.overflow = prev;
+      window.scrollTo(0, 0);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      html.style.overflow = prev;
+    };
+  }, [feudLoaded, slug, navigationType]);
   const [leaderboard, setLeaderboard] = useState([]);
   const prevLeaderboardRef = useRef([]);
   const leaderboardRef = useRef([]);
