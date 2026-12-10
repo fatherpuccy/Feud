@@ -90,5 +90,20 @@ export function photoUrl(...candidates) {
   return "";
 }
 
+// The first video in a FEUD's media, as { url, type }, or null. `type` is the
+// one recorded at upload ("video/mp4"), which useTypedVideoSrc needs.
+export function firstVideo(media) {
+  const list = Array.isArray(media) ? media : media ? [media] : [];
+  for (const item of list) {
+    if (!isVideoMedia(item)) continue;
+    const url = resolveImageUrl(item);
+    if (url) {
+      const type = [item.type, item.mime].find((v) => typeof v === "string" && /^video\//i.test(v)) || "";
+      return { url, type };
+    }
+  }
+  return null;
+}
+
 export default resolveImageUrl;
 

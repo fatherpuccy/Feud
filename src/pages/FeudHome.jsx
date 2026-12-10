@@ -35,7 +35,8 @@ import {
   feudMarketplaceGetSections,
   gameLibraryList,
 } from "../api/feudMarketplaceService";
-import resolveImageUrl, { photoUrl } from "../lib/resolveImageUrl";
+import resolveImageUrl, { firstVideo, photoUrl } from "../lib/resolveImageUrl";
+import CardVideo from "../components/CardVideo";
 import { BeanheadAvatar } from "../components/BeanheadAvatar";
 import { PlayerAvatar } from "../components/PlayerAvatar";
 import HomeAuthModal from "../components/auth/HomeAuthModal";
@@ -174,6 +175,9 @@ export function toFeud(raw) {
     slug: raw.slug || raw.id,
     title: txt(raw.title) || "Untitled FEUD",
     image: photoUrl(raw.primary_image, raw.item_media, raw.image),
+    // Played in place of the picture when the FEUD has only videos.
+    // The sections endpoint sends only primary_image, which may be the video.
+    video: firstVideo(raw.item_media) || firstVideo(raw.primary_image),
     game: txt(raw.game_type || raw?.game_library?.title),
     endTime: raw.end_time,
     createdAt: raw.created_at,
@@ -1129,6 +1133,8 @@ function FeaturedHero({ feuds, activeIndex, onSelect, detail }) {
   if (!feud) return null;
   const go = (delta) => onSelect((activeIndex + delta + feuds.length) % feuds.length);
   const current = images[slide % Math.max(1, images.length)];
+  // A FEUD with only videos plays its first one instead.
+  const heroVideo = feud.video || firstVideo(detail?.item_media);
 
   return (
     <section className="relative aspect-video w-full overflow-hidden rounded-lg bg-[color:var(--k-surface)]" aria-roledescription="carousel" aria-label={t("featuredAria")}>
@@ -1144,6 +1150,8 @@ function FeaturedHero({ feuds, activeIndex, onSelect, detail }) {
           >
             <img src={current} alt={feud.title} className="h-full w-full object-cover" />
           </motion.div>
+        ) : heroVideo ? (
+          <CardVideo key={feud.id} url={heroVideo.url} type={heroVideo.type} />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-sm font-semibold uppercase tracking-widest text-[color:var(--k-faint)]">{t("noImage")}</div>
         )}
@@ -1376,6 +1384,8 @@ export function FeudCard({ feud }) {
       <div className="relative aspect-video overflow-hidden rounded-lg bg-[color:var(--k-surface)] transition-transform duration-200 group-hover:-translate-y-1 group-hover:shadow-[-6px_6px_0_#ff5a1f]">
         {feud.image ? (
           <img src={feud.image} alt="" className="h-full w-full object-cover" />
+        ) : feud.video ? (
+          <CardVideo url={feud.video.url} type={feud.video.type} />
         ) : (
           <div className="flex h-full items-center justify-center text-xs font-semibold uppercase tracking-widest text-[color:var(--k-faint)]">{t("noImage")}</div>
         )}
@@ -1429,7 +1439,11 @@ function MobileFeaturedCard({ feud }) {
   return (
     <RouterLink to={feudPath(feud.slug)} className="block">
       <article className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-[color:var(--k-surface)]">
-        {feud.image && <img src={feud.image} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+        {feud.image ? (
+          <img src={feud.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        ) : feud.video ? (
+          <CardVideo url={feud.video.url} type={feud.video.type} />
+        ) : null}
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
         <LiveCount count={feud.players} className="absolute left-3 top-3 text-base" />
         {feud.best && (

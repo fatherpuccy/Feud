@@ -3089,9 +3089,9 @@ function FeudHero({
 
   // No point decoding a video nobody can see: behind the game, scrolled away,
   // or in a background tab.
-  // iPhones won't play the stored file as served (see useTypedVideoSrc), so the
-  // video plays from a correctly typed local copy, loaded when its slide is up.
-  const videoSrc = useTypedVideoSrc(current?.isVideo ? current.url : null, current?.type);
+  // iPhones won't play the stored file as served (see useTypedVideoSrc): where
+  // the browser rejects it, the video falls back to a correctly typed local copy.
+  const [videoSrc, onVideoError] = useTypedVideoSrc(current?.isVideo ? current.url : null, current?.type);
   const { blocked: videoBlocked, play: playVideo } = useVisibleVideo(videoRef, { hold, src: videoSrc });
 
   // The hero opens tall enough to show the photos uncropped, then retracts to
@@ -3322,6 +3322,7 @@ function FeudHero({
                 className={fit.className}
                 style={fit.style}
                 onLoadedMetadata={(e) => noteRatio(current.url, e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
+                onError={onVideoError}
                 preload="metadata"
                 autoPlay
                 loop
@@ -6269,7 +6270,7 @@ export default function FeudPublic() {
   
   const currentMedia = mediaItems[currentImageIndex];
   // Same correctly typed copy as the hero's (shared cache, so no second download).
-  const viewerVideoSrc = useTypedVideoSrc(fullscreenOpen && currentMedia?.isVideo ? currentMedia.url : null, currentMedia?.type);
+  const [viewerVideoSrc, onViewerVideoError] = useTypedVideoSrc(fullscreenOpen && currentMedia?.isVideo ? currentMedia.url : null, currentMedia?.type);
 
   // Light theme: tint the whole page (header and left menu included) with the
   // photo on show. Videos keep the last photo's tint.
@@ -7609,7 +7610,7 @@ export default function FeudPublic() {
               )}
               <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-center">
                 {currentMedia.isVideo ? (
-                  <video src={viewerVideoSrc || undefined} className="max-h-[90vh] max-w-[90vw] object-contain" controls autoPlay playsInline />
+                  <video src={viewerVideoSrc || undefined} onError={onViewerVideoError} className="max-h-[90vh] max-w-[90vw] object-contain" controls autoPlay playsInline />
                 ) : (
                   <img src={currentMedia.url} alt={`feud-media-${currentImageIndex}`} className="max-h-[90vh] max-w-[90vw] object-contain" />
                 )}

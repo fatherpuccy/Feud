@@ -31,12 +31,14 @@ export default function VideoThumb({ url, type, alt = "", className = "" }) {
     return () => io.disconnect();
   }, [frame, visible]);
 
-  const src = useTypedVideoSrc(url, type, visible && !frame);
+  const [src, onError] = useTypedVideoSrc(url, type, visible && !frame);
 
   useEffect(() => {
     if (!src || frame) return undefined;
     let done = false;
     const video = document.createElement("video");
+    // Read across origins with CORS, so the frame can be drawn to a canvas.
+    if (!/^blob:/i.test(src)) video.crossOrigin = "anonymous";
     video.muted = true;
     video.playsInline = true;
     video.preload = "auto";
@@ -67,14 +69,19 @@ export default function VideoThumb({ url, type, alt = "", className = "" }) {
         finish(null);
       }
     });
-    video.addEventListener("error", () => finish(null));
+    // A rejected file (iPhones) retries from a correctly typed copy; a copy
+    // that also fails leaves the plain video tile.
+    video.addEventListener("error", () => {
+      if (/^blob:/i.test(src)) finish(null);
+      else { done = true; onError(); }
+    });
     video.src = src;
     video.load();
     // iOS only starts fetching a video's data once it's asked to play; a muted
     // play is allowed, and it's paused straight away.
     video.play?.()?.then(() => video.pause()).catch(() => {});
     return () => { done = true; video.removeAttribute("src"); video.load(); };
-  }, [src, frame, url]);
+  }, [src, frame, url, onError]);
 
   return (
     <div ref={boxRef} className={`relative h-full w-full bg-gray-900 ${className}`}>
