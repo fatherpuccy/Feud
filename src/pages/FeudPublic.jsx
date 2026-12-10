@@ -2911,7 +2911,7 @@ const heroFade = { enter: { opacity: 0 }, center: { opacity: 1 }, exit: { opacit
 
 function HeroChip({ children }) {
   return (
-    <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-black/45 px-2.5 py-0.5 text-xs font-semibold text-white backdrop-blur-sm">
+    <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-[color:var(--k-elevated)] px-2.5 py-0.5 text-xs font-semibold text-[color:var(--k-fg)]">
       {children}
     </span>
   );
@@ -3065,8 +3065,6 @@ function FeudHero({
   onIndexChange,
   hold,
   onOpenMedia,
-  onTouchStart,
-  onTouchEnd,
   host,
   players,
   chips,
@@ -3078,6 +3076,8 @@ function FeudHero({
 }) {
   const reduceMotion = useReducedMotion();
   const [paused, setPaused] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const draggedRef = useRef(false);
   const [direction, setDirection] = useState(1);
   const socialLinks = buildHostSocialLinks(host?.social, t);
   const count = media.length;
@@ -3188,42 +3188,77 @@ function FeudHero({
   };
   const fit = current ? mediaFit(current.url, current.isVideo) : null;
 
-  const go = useCallback((delta) => {
+  // `from` is where the incoming slide starts, in px: after a drag it is the
+  // spot its peeking copy had reached, so the hand-off doesn't jump.
+  const [slideFrom, setSlideFrom] = useState(null);
+  const go = useCallback((delta, from = null) => {
     if (count < 2) return;
     setDirection(delta);
+    setSlideFrom(from);
     onIndexChange((i) => (i + delta + count) % count);
   }, [count, onIndexChange]);
 
   // Restarts on every slide change, so a manual step gets a full interval.
   useEffect(() => {
-    if (paused || hold || reduceMotion || count < 2) return undefined;
+    if (paused || dragging || hold || reduceMotion || count < 2) return undefined;
     const id = setTimeout(() => go(1), HERO_SLIDE_MS);
     return () => clearTimeout(id);
-  }, [paused, hold, reduceMotion, count, go, safeIndex]);
+  }, [paused, dragging, hold, reduceMotion, count, go, safeIndex]);
+
+  // The photo follows the finger like a post's carousel; a short flick or a
+  // drag past a quarter of the width turns the page, anything less springs back.
+  const onDragEnd = (_, info) => {
+    setDragging(false);
+    const width = box.width || 1;
+    const dx = info.offset.x;
+    if (dx < -width / 4 || info.velocity.x < -400) go(1, width + dx);
+    else if (dx > width / 4 || info.velocity.x > 400) go(-1, -width + dx);
+  };
+  const slideVariants = reduceMotion ? heroFade : {
+    ...heroSlide,
+    enter: (dir) => (slideFrom != null ? { x: slideFrom } : heroSlide.enter(dir)),
+  };
+  // The neighbours ride along either side of the dragged photo, so the next
+  // one slides into view under the finger. Videos peek as a dark panel rather
+  // than spinning up a second decoder.
+  const peek = (offset, side) => {
+    const m = media[(safeIndex + offset + count) % count];
+    if (!m) return null;
+    const pf = mediaFit(m.url, m.isVideo);
+    return (
+      <div aria-hidden="true" className={`absolute inset-y-0 w-full overflow-hidden ${side}`}>
+        {m.isVideo ? (
+          <div className="absolute inset-0 bg-black" />
+        ) : (
+          <img src={m.url} alt="" className={pf.className} style={pf.style} draggable={false} />
+        )}
+      </div>
+    );
+  };
+
 
   const hostInitial = String(host?.name || "F").charAt(0).toUpperCase();
   const avatar = host?.avatar && host.avatar !== "/default-avatar.png" ? (
     <img
       src={host.avatar}
       alt=""
-      className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-[#ff5a1f] ring-offset-2 ring-offset-black/40 sm:h-14 sm:w-14"
+      className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-[#ff5a1f] ring-offset-2 ring-offset-[color:var(--k-bg)] sm:h-14 sm:w-14"
       onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "/default-avatar.png"; }}
     />
   ) : (
-    <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20 text-lg font-bold text-white ring-2 ring-[#ff5a1f] ring-offset-2 ring-offset-black/40 sm:h-14 sm:w-14">
+    <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[color:var(--k-elevated)] text-lg font-bold text-[color:var(--k-fg)] ring-2 ring-[#ff5a1f] ring-offset-2 ring-offset-[color:var(--k-bg)] sm:h-14 sm:w-14">
       {hostInitial}
     </span>
   );
 
   return (
+    <>
     <section
       ref={sectionRef}
       className={`relative w-full overflow-hidden bg-[color:var(--k-surface)] ${box.width ? "" : "aspect-[4/3] sm:aspect-video"} ${cssRetract ? "feud-hero-retract" : ""}`}
       style={cssRetract ? { "--hero-expanded": `${Math.round(expandedH)}px`, "--hero-collapsed": `${Math.round(collapsedH)}px` } : undefined}
       aria-roledescription="carousel"
       aria-label={title}
-      onTouchStart={onTouchStart}
-      onTouchEnd={onTouchEnd}
     >
       {cssRetract && <style>{HERO_RETRACT_CSS}</style>}
       <AnimatePresence initial={false} custom={direction}>
@@ -3231,13 +3266,26 @@ function FeudHero({
           <motion.div
             key={`${safeIndex}-${current.url}`}
             custom={direction}
-            variants={reduceMotion ? heroFade : heroSlide}
+            variants={slideVariants}
             initial="enter"
             animate="center"
             exit="exit"
             transition={{ duration: 0.7, ease: [0.4, 0, 0.2, 1] }}
-            className="absolute inset-0"
+            className={`absolute inset-0 cursor-zoom-in ${count > 1 ? "active:cursor-grabbing" : ""}`}
+            drag={count > 1 ? "x" : false}
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.9}
+            dragMomentum={false}
+            onTapStart={() => { draggedRef.current = false; }}
+            onDragStart={() => { draggedRef.current = true; setDragging(true); }}
+            onDragEnd={onDragEnd}
+            // A tap opens the full-screen viewer; the release of a swipe
+            // doesn't.
+            onTap={() => { if (!draggedRef.current) onOpenMedia(); }}
+            style={{ touchAction: count > 1 ? "pan-y" : "auto" }}
           >
+            {count > 1 && !reduceMotion && peek(-1, "right-full")}
+            {count > 1 && !reduceMotion && peek(1, "left-full")}
             {!current.isVideo && fit.blur && (
               // Sized to the open frame, not the live one, so the blur is
               // painted once rather than on every frame of the retract.
@@ -3283,9 +3331,11 @@ function FeudHero({
         )}
       </AnimatePresence>
 
-      {/* Whole photo opens the full-screen viewer; the controls below sit on top. */}
+      {/* Tapping the photo opens the viewer; this is the keyboard route to it. */}
       {current && (
-        <button type="button" onClick={onOpenMedia} aria-label={t("openFullscreen")} className="absolute inset-0 cursor-zoom-in" />
+        <button type="button" onClick={onOpenMedia} aria-label={t("openFullscreen")} className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:bottom-3 focus:z-10 focus:rounded-md focus:bg-black/70 focus:px-3 focus:py-1.5 focus:text-xs focus:font-semibold focus:text-white">
+          {t("openFullscreen")}
+        </button>
       )}
 
       {/* The browser wouldn't start the video by itself (e.g. iOS Low Power
@@ -3300,9 +3350,6 @@ function FeudHero({
           <Play className="ml-1 h-7 w-7" fill="currentColor" />
         </button>
       )}
-
-      {/* Darkens the bottom so the title and controls read straight off the photo. */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 via-45% to-black/25" />
 
       <div className="absolute left-3 top-3 flex items-center gap-2 sm:left-4 sm:top-4">
         <span className="inline-flex items-center gap-1.5 rounded-md bg-black/70 px-2 py-1 text-sm font-bold text-white backdrop-blur-sm">
@@ -3338,77 +3385,80 @@ function FeudHero({
         </button>
       )}
 
-      <div className="absolute inset-x-0 bottom-0 p-4 text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.6)] sm:p-5">
-        <div className="flex items-start gap-3 sm:gap-4">
-          {host?.id ? (
-            <Link to={`/host/${host.id}`} aria-label={host?.name} className="shrink-0 rounded-full transition-transform hover:scale-105">
-              {avatar}
-            </Link>
-          ) : avatar}
-          <div className="min-w-0 flex-1">
-            <div className="min-w-0">
-              <h1 className="truncate text-lg font-bold text-white sm:text-xl">{title}</h1>
-              <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-white/85">
-                <span className="inline-flex min-w-0 items-center gap-1 truncate">
-                  {host?.username}
-                  <BadgeCheck className="h-4 w-4 shrink-0 text-[#60a5fa]" aria-label={t("verifiedSeller")} />
-                </span>
-              </p>
+      {/* Pointer users get arrows on the photo's sides; on touch the photo
+          is swiped. */}
+      {count > 1 && (
+        <>
+          <button type="button" onClick={() => go(-1)} aria-label={t("previous")} className="absolute left-3 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition-colors hover:bg-black/70 sm:inline-flex">
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <button type="button" onClick={() => go(1)} aria-label={t("nextMedia")} className="absolute right-3 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition-colors hover:bg-black/70 sm:inline-flex">
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </>
+      )}
+    </section>
+
+    {/* Below the photos, like a post: progress dots centred under the media,
+        then the host, the title and the tags. */}
+    <div className="bg-[color:var(--k-bg)] px-4 pb-4 pt-3 text-[color:var(--k-fg)] sm:px-5">
+      {/* Where you are in the set; the photo itself is swiped (or the arrows
+          used), so the dots are only a readout. */}
+      {count > 1 && (
+        <div className="mb-3 flex items-center justify-center gap-1.5" aria-hidden="true">
+          {media.map((m, i) => (
+            <span
+              key={`${i}-${m.url}`}
+              className={`h-1.5 w-1.5 rounded-full transition-all duration-300 ${i === safeIndex ? "scale-125 bg-[#ff5a1f]" : "bg-[color:var(--k-fg)] opacity-25"}`}
+            />
+          ))}
+        </div>
+      )}
+      <div className="flex items-start gap-3 sm:gap-4">
+        {host?.id ? (
+          <Link to={`/host/${host.id}`} aria-label={host?.name} className="shrink-0 rounded-full transition-transform hover:scale-105">
+            {avatar}
+          </Link>
+        ) : avatar}
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-lg font-bold sm:text-xl">{title}</h1>
+          <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-[color:var(--k-muted)]">
+            <span className="inline-flex min-w-0 items-center gap-1 truncate">
+              {host?.username}
+              <BadgeCheck className="h-4 w-4 shrink-0 text-[#60a5fa]" aria-label={t("verifiedSeller")} />
+            </span>
+          </p>
+          {chips.length > 0 && (
+            <div className="mt-2 flex min-w-0 flex-wrap gap-2">
+              {chips.map((chip) => <HeroChip key={chip}>{chip}</HeroChip>)}
             </div>
-            <div className="mt-2 flex items-center justify-between gap-3">
-              <div className="flex min-w-0 flex-wrap gap-2 [text-shadow:none]">
-                {chips.map((chip) => <HeroChip key={chip}>{chip}</HeroChip>)}
-              </div>
-              {count > 1 && (
-                <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-                  <div className="hidden items-center gap-1.5 sm:flex" role="tablist" aria-label={t("choosePhoto")}>
-                    {media.map((m, i) => (
-                      <button
-                        key={`${i}-${m.url}`}
-                        type="button"
-                        role="tab"
-                        aria-selected={i === safeIndex}
-                        aria-label={t("goToMedia", { index: i + 1 })}
-                        onClick={() => { setDirection(i > safeIndex ? 1 : -1); onIndexChange(i); }}
-                        className={`h-2 rounded-full transition-all duration-300 ${i === safeIndex ? "w-12 bg-white" : "w-2 bg-white/40 hover:bg-white/70"}`}
-                      />
-                    ))}
-                  </div>
-                  <button type="button" onClick={() => go(-1)} aria-label={t("previous")} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-white hover:bg-white/15">
-                    <ChevronLeft className="h-5 w-5" />
-                  </button>
-                  <button type="button" onClick={() => go(1)} aria-label={t("nextMedia")} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-white hover:bg-white/15">
-                    <ChevronRight className="h-5 w-5" />
-                  </button>
-                </div>
-              )}
+          )}
+          {/* The host's socials on one line under the chips; the label
+              truncates before anything wraps. */}
+          {socialLinks.length > 0 && (
+            <div className="mt-2 flex min-w-0 flex-nowrap items-center gap-1.5">
+              <span className="mr-0.5 min-w-0 truncate text-xs font-semibold text-[color:var(--k-muted)]">
+                {t("hostSocialHeading", { host: host?.username || host?.name || "" })}
+              </span>
+              {socialLinks.map(({ key, url, label, Icon }) => (
+                <a
+                  key={key}
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  aria-label={label}
+                  title={label}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--k-elevated)] text-[color:var(--k-fg)] transition-colors hover:bg-[#ff5a1f] hover:text-white"
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </a>
+              ))}
             </div>
-            {/* The host's socials on one line under the chips, full width of
-                the text column; the label truncates before anything wraps. */}
-            {socialLinks.length > 0 && (
-              <div className="mt-2 flex min-w-0 flex-nowrap items-center gap-1.5">
-                <span className="mr-0.5 min-w-0 truncate text-xs font-semibold text-white/80">
-                  {t("hostSocialHeading", { host: host?.username || host?.name || "" })}
-                </span>
-                {socialLinks.map(({ key, url, label, Icon }) => (
-                  <a
-                    key={key}
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer nofollow"
-                    aria-label={label}
-                    title={label}
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition-colors hover:bg-[#ff5a1f]"
-                  >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </a>
-                ))}
-              </div>
-            )}
-          </div>
+          )}
         </div>
       </div>
-    </section>
+    </div>
+    </>
   );
 }
 
@@ -4026,7 +4076,6 @@ export default function FeudPublic() {
   const gameFrameRef = useRef(null);
   // Anti-bot: one-time server-issued nonce for the current recorded attempt.
   const attemptNonceRef = useRef(null);
-  const galleryTouchStartRef = useRef({ x: 0, y: 0 });
   const suppressMediaClickRef = useRef(false);
   const suppressMediaClickTimerRef = useRef(null);
   const [showSpamNotice, setShowSpamNotice] = useState(false);
@@ -6155,45 +6204,6 @@ export default function FeudPublic() {
     });
   }, [mediaItems.length]);
 
-  const setSwipeClickSuppression = useCallback(() => {
-    suppressMediaClickRef.current = true;
-    if (suppressMediaClickTimerRef.current) {
-      clearTimeout(suppressMediaClickTimerRef.current);
-    }
-    suppressMediaClickTimerRef.current = setTimeout(() => {
-      suppressMediaClickRef.current = false;
-      suppressMediaClickTimerRef.current = null;
-    }, 350);
-  }, []);
-
-  const handleGalleryTouchStart = useCallback((event) => {
-    if (mediaItems.length <= 1) return;
-    const touch = event.touches?.[0];
-    if (!touch) return;
-    galleryTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
-  }, [mediaItems.length]);
-
-  const handleGalleryTouchEnd = useCallback((event) => {
-    if (mediaItems.length <= 1) return;
-    const touch = event.changedTouches?.[0];
-    if (!touch) return;
-
-    const deltaX = touch.clientX - galleryTouchStartRef.current.x;
-    const deltaY = touch.clientY - galleryTouchStartRef.current.y;
-    const absX = Math.abs(deltaX);
-    const absY = Math.abs(deltaY);
-
-    if (absX < 32 || absX <= absY || absY > 80) return;
-
-    event.preventDefault();
-    setSwipeClickSuppression();
-    if (deltaX < 0) {
-      handleNextImage();
-    } else {
-      handlePrevImage();
-    }
-  }, [mediaItems.length, handleNextImage, handlePrevImage, setSwipeClickSuppression]);
-
   const handleMediaOpen = useCallback(() => {
     if (suppressMediaClickRef.current) return;
     setFullscreenOpen(true);
@@ -7278,8 +7288,6 @@ export default function FeudPublic() {
             // each slide re-renders the page and fades the whole-page tint.
             hold={fullscreenOpen || playVisible}
             onOpenMedia={handleMediaOpen}
-            onTouchStart={handleGalleryTouchStart}
-            onTouchEnd={handleGalleryTouchEnd}
             host={sellerProfile}
             players={playersCount}
             chips={heroChips}
