@@ -3184,17 +3184,17 @@ function FeudHero({
   // fills the frame and is cropped top and bottom. (Fitting it whole used to
   // leave bands down both sides, which came and went as the phone's toolbar
   // resized the viewport, and so the cap, on scroll.)
-  // Videos are never cropped: always shown whole, on black, the frame growing
-  // to fit them up to the cap (a taller one gets bars down the sides). They
-  // get no blurred copy (a second decoder is too costly on phones).
+  // Videos follow the same rule, never with bars down the sides: shown whole
+  // when they fit under the cap (the frame grows to them), else full width and
+  // cropped top and bottom. A shorter one sits on black rather than a blurred
+  // copy (a second decoder is too costly on phones).
   const mediaFit = (url, isVideo) => {
-    if (isVideo) return { className: "absolute inset-0 h-full w-full bg-black object-contain", blur: false };
     const h = naturalH(url);
     if (!h || h > capH + 1) return { className: "absolute inset-0 h-full w-full object-cover", blur: false };
     return {
       className: "absolute left-0 top-1/2 w-full -translate-y-1/2 object-cover",
       style: { height: Math.round(h) },
-      blur: h < expandedH - 1,
+      blur: !isVideo && h < expandedH - 1,
     };
   };
   const fit = current ? mediaFit(current.url, current.isVideo) : null;
@@ -3282,7 +3282,7 @@ function FeudHero({
             animate="center"
             exit="exit"
             transition={{ duration: 0.7, ease: [0.4, 0, 0.2, 1] }}
-            className={`absolute inset-0 cursor-zoom-in ${count > 1 ? "active:cursor-grabbing" : ""}`}
+            className={`absolute inset-0 cursor-zoom-in ${current.isVideo ? "bg-black" : ""} ${count > 1 ? "active:cursor-grabbing" : ""}`}
             drag={count > 1 ? "x" : false}
             dragConstraints={{ left: 0, right: 0 }}
             dragElastic={0.9}
