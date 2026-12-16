@@ -320,7 +320,6 @@ const FEUD_PUBLIC_TEXT = {
     boostTopUpInvalid: "Enter a whole-dollar amount from $5 to $200.",
     boostTopUpTerms: "Charged in USD. Your usage never expires and works in every FEUD. It can't be withdrawn or refunded as cash.",
     boostTopUpOpensWeb: "Payment opens on feuds.ca, handled by Stripe.",
-    boostTopUpComplete: "Usage topped up: +{amount}",
     boostTopUpPending: "Payment received. Your usage will update in a moment.",
     boostPricePerUse: "{price} per use",
     boostFreeLeft: "{count} free",
@@ -2570,7 +2569,6 @@ const FEUD_PUBLIC_TEXT = {
     boostTopUpInvalid: "أدخل مبلغًا بالدولار الكامل من 5 إلى 200 دولار.",
     boostTopUpTerms: "يُخصم بالدولار الأمريكي. لا ينتهي رصيد استخدامك ويعمل في كل FEUD. لا يمكن سحبه أو استرداده نقدًا.",
     boostTopUpOpensWeb: "يتم الدفع على feuds.ca عبر Stripe.",
-    boostTopUpComplete: "تم شحن الاستخدام: +{amount}",
     boostTopUpPending: "تم استلام الدفع. سيُحدَّث رصيد استخدامك بعد لحظات.",
     boostPricePerUse: "{price} لكل استخدام",
     boostFreeLeft: "{count} مجانًا",
@@ -4518,8 +4516,8 @@ export default function FeudPublic() {
         const res = await boostTopupConfirm({ feudId: feud.id, playerId, playerToken: token, sessionId });
         if (res && !res.status && res.settled) {
           pendingAppTopupRef.current = null;
+          // No message: the balance updating is the confirmation.
           if (res.balance) setBoostMoney(res.balance);
-          setBoostNotice(t("boostTopUpComplete", { amount: formatUsdCents(res.amount_cents) }));
         }
       } catch (_) {
         // The webhook settles it too; the refresh below catches up.
@@ -4824,11 +4822,9 @@ export default function FeudPublic() {
         if (cancelled) return;
         if (res && !res.status) {
           if (res.balance) setBoostMoney(res.balance);
-          setBoostNotice(
-            res.settled
-              ? t("boostTopUpComplete", { amount: formatUsdCents(res.amount_cents) })
-              : t("boostTopUpPending")
-          );
+          // A settled top-up needs no message (the balance updating says it);
+          // one still processing says so, as the balance hasn't moved yet.
+          setBoostNotice(res.settled ? "" : t("boostTopUpPending"));
           await refreshBoostBalance();
         }
       } catch (_) {
