@@ -89,7 +89,7 @@ If none covers it, activation is refused and nothing is charged.
 
 The balance has two parts, tracked separately:
 
-- **Paid**: from top-ups. Spending it earns the host their share (3.7).
+- **Paid**: from top-ups. The top-up itself earns the host their share (3.7).
 - **Free credit**: referral rewards. Spending it earns **no one** a payout and
   must never count as revenue (same principle as `provider: "comp"` rows).
 
@@ -110,15 +110,28 @@ Free credit is spent before paid money.
 
 ### 3.7 Host earnings
 
-- The host of the feud where a boost is **used** earns **60% of the net**
-  (after Stripe's fee) of that use, paid from the paid part only. Referred-host
-  first-feud split (60 / 35 Feud / 5 referrer) applies as today.
-- Recorded **at use**, not at top-up. Stripe's fee is allocated per top-up:
-  each spend draws from the oldest unspent top-up first, and its net is
-  `price × (top-up net ÷ top-up gross)`.
-- Unspent balance earns no one anything.
-- Payout mechanics (weekly, 7-day hold, Stripe Connect) are unchanged; only
-  the event that creates an earnings row changes.
+**Changed 2026-12-16 (owner's decision): hosts earn at payment, not at use.**
+
+- When a player tops up, the host of the feud **where they topped up** earns
+  **60% of the top-up's net** (after Stripe's fee, in the settlement currency,
+  CAD). Referred-host first-feud split (60 / 35 Feud / 5 referrer) applies; a
+  top-up counts as a sale for `referral/first_revenue_feud`.
+- Recorded right after the top-up is credited (`balance/settle_topup` →
+  `balance/record_topup_earnings`, `purchase_kind: "topup"`). The hourly job
+  (`balance/record_use_earnings`) records any it missed, e.g. when Stripe had
+  not settled the charge yet.
+- Boost uses earn nothing more: if the player spends that usage in another
+  feud, that feud's host gets nothing from it. Open `boost_balance_spend`
+  slices are just marked done.
+- A refunded top-up, or a dispute lost, cancels the earnings (or claws them
+  back if already paid). A disputed top-up waits until the dispute closes.
+- Payout mechanics (weekly, 7-day hold from payment, Stripe Connect) are
+  unchanged. Because the host's share is recorded at payment, the weekly
+  sweep of Feud's own remainder holds it back.
+
+Before 2026-12-16 the host of the feud where a boost was **used** earned 60%
+of that use's net; unspent balance earned no one anything, and the weekly
+sweep did not hold it back. No "use" earnings were ever recorded.
 
 ### 3.8 Player referrals
 

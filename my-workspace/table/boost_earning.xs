@@ -17,7 +17,7 @@ table boost_earning {
   
     // Which purchase table the sale lives in
     enum purchase_kind {
-      values = ["pack", "combo", "pass", "use"]
+      values = ["pack", "combo", "pass", "use", "topup"]
     }
   
     int purchase_id

@@ -50,25 +50,26 @@ function "referral/first_revenue_feud" {
             |push:$combo
             |push:$pass
         }
-
-        // A boost use paid from the prepaid balance is a sale in this feud
-        // too: its earliest paid slice (docs/boost_balance_spec.md 3.7).
-        db.query boost_balance_spend {
-          where = $db.boost_balance_spend.feud_id == $f.id
-          sort = {boost_balance_spend.created_at: "asc"}
+      
+        // A prepaid usage top-up bought in this feud is a sale in this feud
+        // (pay-at-top-up earnings, 2026-12-16). Refunded and disputed ones
+        // still count, like refunded boost sales.
+        db.query boost_balance_topup {
+          where = $db.boost_balance_topup.feud_id == $f.id && $db.boost_balance_topup.paid_at > 0 && ($db.boost_balance_topup.status == "paid" || $db.boost_balance_topup.status == "refunded" || $db.boost_balance_topup.status == "disputed")
+          sort = {boost_balance_topup.paid_at: "asc"}
           return = {type: "single"}
-        } as $first_use
+        } as $first_topup
       
         conditional {
-          if ($first_use != null) {
-            var $use_at {
-              value = $first_use.created_at|first_notnull:0
+          if ($first_topup != null) {
+            var $topup_at {
+              value = $first_topup.paid_at|first_notnull:0
             }
           
             conditional {
-              if ($use_at > 0 && ($first_paid_at == null || $use_at < $first_paid_at)) {
+              if ($topup_at > 0 && ($first_paid_at == null || $topup_at < $first_paid_at)) {
                 var.update $first_paid_at {
-                  value = $use_at
+                  value = $topup_at
                 }
               
                 var.update $first_feud_id {
